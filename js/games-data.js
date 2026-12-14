@@ -70,6 +70,32 @@ const juegos = [
   { id:"game-057", nombre:"Salta Rana",          categoria:"arcade",   tags:["frogger","rana","cruzar","clasico"],         thumbnail:"assets/thumbs/hd-game-057.svg?v=11", embed_url:"games/juego-local-43.html", descripcion:"Cruzá la ruta y el río hasta los 5 nidos: troncos, tortugas que se sumergen, cocodrilos y mosca de bonus. Estilo Frogger.", tipo:"local", nuevo:true, movil:true },
   { id:"game-058", nombre:"Retro Racer",         categoria:"carreras", tags:["autos","carreras","contrarreloj","retro"],   thumbnail:"assets/thumbs/hd-game-058.svg?v=11", embed_url:"games/juego-local-44.html", descripcion:"Carreras pseudo-3D como los arcades de los 90: curvas, lomas, tráfico, nitro y checkpoints por Costa, Desierto y Ciudad Neón.", tipo:"local", nuevo:true, movil:true },
   { id:"game-059", nombre:"8-Bit Quest",         categoria:"aventura", tags:["plataformas","espada","retro","niveles"],    thumbnail:"assets/thumbs/hd-game-059.svg?v=11", embed_url:"games/juego-local-45.html", descripcion:"Plataformas de 8 bits con espada: 6 niveles con bloques sorpresa, monedas, monstruos, plataformas móviles y bandera final.", tipo:"local", nuevo:true, movil:true },
+  // ── V16: juegos de mesa con AltoVicio SDK (AV_MATCH_END, salas /rooms, tableros y dados) ──
+  // av: true → el visor usa el puente AltoVicio SDK (js/av-portal.js) en lugar de bg-score.
+  // cosmeticos: los ids tienen que coincidir con los temas del AltoVicioSDK de cada juego.
+  { id:"game-060", nombre:"Cuatro en Línea",  categoria:"estrategia", tags:["4 en linea","connect4","fichas","ia","online","2 jugadores"], thumbnail:"assets/thumbs/hd-game-060.svg?v=16", embed_url:"games/cuatro-en-linea.html", descripcion:"Conectá 4 fichas antes que tu rival. Ranked online 1v1, 2 jugadores en el mismo celular o contra la IA (fácil y difícil). Funciona sin internet.", tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticos:{ skin:[
+      { id:"classic",  nombre:"Clásico",   precio:0,   colores:["#1d4ed8","#ef4444","#facc15"] },
+      { id:"obsidian", nombre:"Obsidiana", precio:350, colores:["#18181b","#f59e0b","#e2e8f0"] },
+      { id:"cyber",    nombre:"Cyber",     precio:500, colores:["#311042","#06b6d4","#ec4899"] } ] } },
+  { id:"game-061", nombre:"Ludo",             categoria:"multijugador", tags:["ludo","parchis","dados","fichas","online","2 a 4 jugadores"], thumbnail:"assets/thumbs/hd-game-061.svg?v=16", embed_url:"games/ludo.html", descripcion:"Llevá tus fichas al centro antes que el resto. De 2 a 4 jugadores: Ranked online, en el mismo celular o contra bots. Partida rápida (2 fichas) o clásica (4).", tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticos:{ skin:[
+      { id:"classic", nombre:"Clásico", precio:0,   colores:["#f8fafc","#ef4444","#22c55e","#eab308","#3b82f6"] },
+      { id:"neon",    nombre:"Neón",    precio:450, colores:["#1e1b4b","#f43f5e","#10b981","#f59e0b","#06b6d4"] } ],
+      dice:[
+      { id:"default", nombre:"Dado blanco", precio:0,   colores:["#ffffff","#0f172a"] },
+      { id:"gold",    nombre:"Dado dorado", precio:300, colores:["#fef08a","#713f12"] } ] } },
+  { id:"game-062", nombre:"Generala",         categoria:"estrategia", tags:["generala","dados","yahtzee","poker","full","online"], thumbnail:"assets/thumbs/hd-game-062.svg?v=16", embed_url:"games/generala.html", descripcion:"Armá escalera, full, póker y generala en 3 tiros. De 2 a 4 jugadores: Ranked online, en el mismo celular o contra el bot.", tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticos:{ skin:[
+      { id:"classic",    nombre:"Paño verde",  precio:0,   colores:["#064e3b","#047857"] },
+      { id:"casino_red", nombre:"Casino rojo", precio:300, colores:["#7f1d1d","#b91c1c"] },
+      { id:"midnight",   nombre:"Medianoche",  precio:450, colores:["#1e1b4b","#4338ca"] } ],
+      dice:[
+      { id:"default", nombre:"Dados blancos", precio:0,   colores:["#ffffff","#0f172a"] },
+      { id:"gold",    nombre:"Dados dorados", precio:300, colores:["#fef08a","#713f12"] } ] } },
 ];
 
 if (typeof module !== "undefined") module.exports = { juegos };

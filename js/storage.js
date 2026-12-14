@@ -308,6 +308,28 @@ const PREMIOS = {
   primer_record: { xp: 10, monedas: 20 },
   bonus_diario:  { xp: 25, monedas: 50 },
 };
+// ── Economía de los juegos AltoVicio SDK (Cuatro en Línea, Ludo, Generala...) ──
+// Los juegos avisan {type:"AV_MATCH_END", payload:{gameId, mode, result}} y el portal decide
+// el premio según ECONOMY_MODE. Para pasar a la etapa 2 alcanza con cambiar esta línea:
+//   "LAUNCH_BOOST" → monedas generosas por jugar en cualquier modo (lanzamiento).
+//   "PLATO_DAILY"  → monedas solo por ganar Ranked (tope diario); Solo y Local dan XP y estadísticas.
+const ALTOVICIO_CONFIG = {
+  ECONOMY_MODE: "LAUNCH_BOOST",
+  LAUNCH_BOOST: {
+    partidas_con_monedas: 30,   // por día; después solo XP
+    premio: { win: { monedas: 30, xp: 20 }, draw: { monedas: 15, xp: 12 }, loss: { monedas: 10, xp: 8 } },
+    multiplicador_ranked: 1.5,
+  },
+  PLATO_DAILY: {
+    ranked_con_monedas: 3,      // victorias Ranked con premio por día
+    monedas_ranked: 60,
+    xp: { win: 15, draw: 8, loss: 5 },
+    xp_ranked_extra: 15,
+  },
+  partidas_con_xp: 60,          // tope diario de partidas que dan XP (cualquier modo)
+};
+if (typeof window !== "undefined") window.ALTOVICIO_CONFIG = ALTOVICIO_CONFIG;
+
 // tipo "diaria": se reinicia cada día y mide lo hecho HOY · tipo "unica": se cobra una sola vez
 const MISIONES = [
   { id: "m_jugar1", tipo: "diaria", titulo: "Calentando motores", desc: "Jugá al menos 1 partida hoy",  meta: 1,   premio: 25, xp: 30, progreso: (u, d) => d.partidas },
@@ -323,11 +345,11 @@ function _hoyLocal() {
 function _diarioDe(u) {
   const hoy = _hoyLocal();
   if (!u.diario || typeof u.diario !== "object" || u.diario.fecha !== hoy) {
-    u.diario = { fecha: hoy, partidas: 0, xp: 0, partidas_premiadas: 0, records_premiados: 0, bonus: false, reclamadas: [] };
+    u.diario = { fecha: hoy, partidas: 0, xp: 0, partidas_premiadas: 0, records_premiados: 0, bonus: false, reclamadas: [], av_partidas: 0, av_con_monedas: 0, av_ranked_ganadas: 0, av_monedas: 0 };
   }
   const d = u.diario;
   if (!Array.isArray(d.reclamadas)) d.reclamadas = [];
-  for (const k of ["partidas", "xp", "partidas_premiadas", "records_premiados"]) d[k] = Number(d[k]) || 0;
+  for (const k of ["partidas", "xp", "partidas_premiadas", "records_premiados", "av_partidas", "av_con_monedas", "av_ranked_ganadas", "av_monedas"]) d[k] = Number(d[k]) || 0;
   return d;
 }
 // Suma XP dentro de un mutador (actualiza nivel y el contador diario). Devuelve si subió de nivel.
@@ -337,6 +359,17 @@ function _sumarXPEn(u, cantidad) {
   u.nivel = _nivelPorXP(u.xp);
   _diarioDe(u).xp += cantidad;
   return u.nivel > antes;
+}
+
+// Progreso del día de la economía de los juegos AltoVicio SDK, para el widget del lobby.
+function _resumenEconomia(d) {
+  const c = ALTOVICIO_CONFIG;
+  if (c.ECONOMY_MODE === "PLATO_DAILY") {
+    return { modo: "PLATO_DAILY", actual: Math.min(d.av_ranked_ganadas, c.PLATO_DAILY.ranked_con_monedas), meta: c.PLATO_DAILY.ranked_con_monedas,
+             monedasHoy: d.av_monedas, partidasHoy: d.av_partidas, premio: c.PLATO_DAILY.monedas_ranked };
+  }
+  return { modo: "LAUNCH_BOOST", actual: Math.min(d.av_con_monedas, c.LAUNCH_BOOST.partidas_con_monedas), meta: c.LAUNCH_BOOST.partidas_con_monedas,
+           monedasHoy: d.av_monedas, partidasHoy: d.av_partidas, premio: c.LAUNCH_BOOST.premio.win.monedas };
 }
 
 // ── Ranking global ────────────────────────────────────────────────────────
@@ -490,7 +523,7 @@ const Storage = (() => {
       const reclamada = m.tipo === "unica" ? (u.misiones_unicas || []).includes(m.id) : d.reclamadas.includes(m.id);
       return { id: m.id, tipo: m.tipo, titulo: m.titulo, desc: m.desc, meta: m.meta, premio: m.premio, actual, reclamada, lista: actual >= m.meta && !reclamada };
     });
-    return { usuario: u, bonusReclamado: !!d.bonus, misiones, limites: LIMITES_DIARIOS, diario: d };
+    return { usuario: u, bonusReclamado: !!d.bonus, misiones, limites: LIMITES_DIARIOS, diario: d, economia: _resumenEconomia(d) };
   }
 
   async function reclamarBonusDiario() {
@@ -546,6 +579,68 @@ const Storage = (() => {
     });
     if (subioNivel) invalidarCacheRanking();
     return { xp, monedas, subioNivel, nuevoNivel: usuario.nivel, usuario };
+  }
+
+  // Fin de partida de un juego AltoVicio SDK (AV_MATCH_END). Aplica ECONOMY_MODE.
+  // juegoId = id del catálogo (game-060...). Devuelve lo ganado y las estadísticas nuevas.
+  const _MODOS_AV = ["ranked", "local", "solo", "solo_hard", "solo_easy"];
+  async function premiarPartidaAV(juegoId, { mode, result } = {}) {
+    if (!/^[\w-]{1,40}$/.test(String(juegoId))) return { ok: false, error: "Juego inválido" };
+    if (!_MODOS_AV.includes(mode)) return { ok: false, error: "Modo inválido" };
+    if (!["win", "loss", "draw"].includes(result)) return { ok: false, error: "Resultado inválido" };
+    const cfg = ALTOVICIO_CONFIG, modoEco = cfg.ECONOMY_MODE === "PLATO_DAILY" ? "PLATO_DAILY" : "LAUNCH_BOOST";
+    let xp = 0, monedas = 0, subioNivel = false, stats = null, victorias = 0;
+    const usuario = await actualizarUsuario(u => {
+      const d = _diarioDe(u);
+      xp = 0; monedas = 0;
+      d.partidas++; d.av_partidas++;
+      const ranked = mode === "ranked";
+      if (modoEco === "LAUNCH_BOOST") {
+        const c = cfg.LAUNCH_BOOST, p = c.premio[result];
+        if (d.av_con_monedas < c.partidas_con_monedas) {
+          d.av_con_monedas++;
+          monedas = Math.round(p.monedas * (ranked ? c.multiplicador_ranked : 1));
+        }
+        xp = p.xp;
+      } else {
+        const c = cfg.PLATO_DAILY;
+        xp = c.xp[result] + (ranked ? c.xp_ranked_extra : 0);
+        if (ranked && result === "win" && d.av_ranked_ganadas < c.ranked_con_monedas) { monedas = c.monedas_ranked; d.av_ranked_ganadas++; }
+      }
+      if (d.av_partidas > cfg.partidas_con_xp) xp = 0;
+      d.av_monedas += monedas;
+      u.monedas = (u.monedas || 0) + monedas;
+      subioNivel = xp > 0 && _sumarXPEn(u, xp);
+      // Estadísticas de perfil por juego
+      const todas = u.stats_juegos = (u.stats_juegos && typeof u.stats_juegos === "object") ? u.stats_juegos : {};
+      const st = todas[juegoId] = Object.assign({ jugadas: 0, ganadas: 0, perdidas: 0, empatadas: 0, ranked_ganadas: 0 }, todas[juegoId] || {});
+      st.jugadas++;
+      if (result === "win") st.ganadas++; else if (result === "loss") st.perdidas++; else st.empatadas++;
+      if (ranked && result === "win") st.ranked_ganadas++;
+      stats = { ...st };
+      victorias = st.ganadas;
+      // Récord "victorias" (para el ranking del juego), sin premio de récord
+      const recs = u.records = (u.records && typeof u.records === "object") ? u.records : {};
+      const rj = recs[juegoId] = (recs[juegoId] && typeof recs[juegoId] === "object") ? recs[juegoId] : {};
+      if (victorias > 0) rj.victorias = victorias;
+    });
+    if (subioNivel) invalidarCacheRanking();
+    if (result === "win" && victorias > 0 && _auth.currentUser) enviarPuntajeRanking(juegoId, "victorias", victorias, "desc", usuario).catch(() => {});
+    return { ok: true, xp, monedas, subioNivel, nuevoNivel: usuario.nivel, usuario, stats, modoEco, economia: _resumenEconomia(_diarioDe(_clone(usuario))) };
+  }
+
+  // Cosmético equipado de un juego (tablero/dados). Solo si ya es tuyo o es gratis (precio 0).
+  async function equiparItemJuego(juegoId, tipo, itemId, gratis = false) {
+    if (!/^[\w-]{1,40}$/.test(String(juegoId)) || !/^[\w-]{1,40}$/.test(String(itemId)) || !["skin", "dice"].includes(tipo)) return { ok: false, error: "Ítem inválido" };
+    let error = null;
+    const usuario = await actualizarUsuario(u => {
+      error = null;
+      const lista = ((u.items_juegos || {})[juegoId]) || [];
+      if (!gratis && !lista.includes(tipo + "_" + itemId)) { error = "Todavía no lo compraste"; return; }
+      const eq = u.equipo_juegos = (u.equipo_juegos && typeof u.equipo_juegos === "object") ? u.equipo_juegos : {};
+      eq[juegoId] = Object.assign({}, eq[juegoId] || {}, { [tipo]: itemId });
+    });
+    return { ok: !error, error, equipo: ((usuario.equipo_juegos || {})[juegoId]) || {} };
   }
 
   // Compra de un cosmético propio de un juego (tacos del pool, piezas del ajedrez...).
@@ -781,7 +876,10 @@ const Storage = (() => {
     reclamarBonusDiario,
     reclamarMision,
     premiarPartida,
+    premiarPartidaAV,
     comprarItemJuego,
+    equiparItemJuego,
+    CONFIG: ALTOVICIO_CONFIG,
     MISIONES,
     LIMITES_DIARIOS,
     FIREBASE_OK,

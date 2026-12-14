@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Generala - AltoVicio</title>
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-panel: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+
+      /* Skin de Tapete / Mesa (Tienda AltoVicio) */
+      --felt-bg: #064e3b;
+      --felt-border: #047857;
+
+      /* Skin de Dados */
+      --dice-bg: #ffffff;
+      --dice-dot: #0f172a;
+      --dice-held: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(120% 80% at 50% 0%, #1b2540 0%, var(--bg-app) 60%);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    h1, h2, .mode-badge, .roll-btn, .flash { font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif; }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      flex-shrink: 0;
+    }
+
+    .btn-icon {
+      background: rgba(255,255,255,0.08);
+      border: none;
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform .1s ease, background .15s ease;
+    }
+    .btn-icon:active { transform: scale(.94); background: rgba(255,255,255,0.14); }
+
+    .mode-badge {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+    }
+
+    .screen {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      gap: 10px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .screen.active { display: flex; animation: aparecer .25s ease-out; }
+    @keyframes aparecer { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    #menuScreen { justify-content: center; }
+
+    /* MENÚ */
+    .menu-card {
+      width: 100%;
+      max-width: 390px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), transparent), var(--bg-panel);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+    }
+
+    .menu-dados { display: flex; justify-content: center; gap: 8px; }
+    .menu-dados .die { width: 40px; cursor: default; animation: flotar 2.4s ease-in-out infinite; }
+    .menu-dados .die:nth-child(2) { animation-delay: .3s; } .menu-dados .die:nth-child(3) { animation-delay: .6s; }
+    @keyframes flotar { 50% { transform: translateY(-6px) rotate(6deg); } }
+
+    .game-title { text-align: center; font-size: 28px; font-weight: 800; }
+    .game-sub { text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 4px; }
+
+    .selector-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .pill-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .opt-pill {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .opt-pill.selected {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .mode-btn {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.05);
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: inherit;
+      box-shadow: 0 3px 0 rgba(0,0,0,.25);
+      transition: transform .1s ease, box-shadow .1s ease;
+    }
+    .mode-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.25); }
+
+    .mode-btn.ranked {
+      background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(99,102,241,0.2));
+      border-color: var(--accent);
+    }
+
+    .mode-btn strong { display: block; font-size: 14px; }
+    .mode-btn span { font-size: 11px; color: var(--text-muted); }
+
+    /* PLANILLA DE PUNTAJES */
+    .scorecard-wrap {
+      width: 100%;
+      max-width: 440px;
+      flex: 1;
+      min-height: 0;
+      background: var(--bg-panel);
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.08);
+      overflow-y: auto;
+      box-shadow: 0 10px 24px rgba(0,0,0,.3);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 7px 8px;
+      text-align: center;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+      padding-left: 12px;
+      font-weight: 700;
+    }
+
+    th {
+      background: rgba(15, 23, 42, 0.92);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      font-size: 12px;
+      color: var(--text-muted);
+      max-width: 80px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    th.active-col {
+      color: var(--accent);
+      border-bottom: 2px solid var(--accent);
+    }
+
+    td.preview {
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      font-weight: 800;
+      cursor: pointer;
+      transition: background .15s ease, transform .1s ease;
+    }
+    td.preview:active { background: rgba(56, 189, 248, 0.3); }
+    td.preview.top { box-shadow: inset 0 0 0 2px var(--accent); }
+
+    td.preview.zero {
+      color: #f87171;
+      background: rgba(248, 113, 113, 0.08);
+      box-shadow: none;
+    }
+
+    td.locked-val {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    td.recien { animation: anotar .6s ease-out; }
+    @keyframes anotar { 0% { background: rgba(250,204,21,.55); transform: scale(1.15); } 100% { background: transparent; transform: none; } }
+
+    tr.total-row td {
+      background: rgba(15, 23, 42, 0.95);
+      font-weight: 900;
+      font-size: 14px;
+      position: sticky;
+      bottom: 0;
+    }
+
+    /* TAPETE Y DADOS */
+    .felt-dock {
+      width: 100%;
+      max-width: 440px;
+      background:
+        radial-gradient(120% 90% at 50% 20%, rgba(255,255,255,.1), transparent 60%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,.025) 0 2px, transparent 2px 5px),
+        var(--felt-bg);
+      border: 4px solid var(--felt-border);
+      border-radius: 20px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45), inset 0 4px 12px rgba(0,0,0,.35);
+    }
+
+    .turn-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      gap: 8px;
+    }
+    #turnPlayerLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .dice-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    /* Dado con puntos de verdad */
+    .die {
+      aspect-ratio: 1 / 1;
+      background: radial-gradient(circle at 30% 25%, #fff 0%, var(--dice-bg) 55%);
+      border-radius: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 16%;
+      cursor: pointer;
+      border: 3px solid transparent;
+      box-shadow: 0 5px 0 color-mix(in srgb, var(--dice-bg) 65%, #000), 0 8px 14px rgba(0,0,0,0.35);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow .16s ease;
+      position: relative;
+    }
+    .die i { width: 78%; aspect-ratio: 1; border-radius: 50%; background: var(--dice-dot); place-self: center; box-shadow: inset 0 2px 2px rgba(0,0,0,.4); }
+    .die.vacio i { opacity: .18; }
+
+    .die.held {
+      border-color: var(--dice-held);
+      transform: translateY(-6px);
+      box-shadow: 0 10px 0 -2px color-mix(in srgb, var(--dice-held) 60%, #000), 0 14px 18px rgba(0,0,0,0.35);
+    }
+    .die.held::after { content: 'GUARDADO'; position: absolute; bottom: -17px; left: 50%; transform: translateX(-50%); font-size: 8px; font-weight: 900; letter-spacing: .5px; color: var(--dice-held); }
+
+    /* [CLAUDE-HOOK] cubilete: los dados se sacuden y caen rebotando uno por uno */
+    .die.rolling { animation: cubilete 0.18s linear infinite; }
+    .die.cae { animation: caer .42s cubic-bezier(.2,1.5,.45,1) both; }
+    @keyframes cubilete {
+      0%, 100% { transform: translate(0, 0) rotate(0deg) scale(.92); }
+      25% { transform: translate(-3px, -4px) rotate(-14deg) scale(.9); }
+      75% { transform: translate(3px, -2px) rotate(14deg) scale(.94); }
+    }
+    @keyframes caer {
+      0% { transform: translateY(-40px) rotate(var(--giro, 90deg)) scale(1.1); opacity: .2; }
+      60% { transform: translateY(4px) rotate(-6deg); opacity: 1; }
+      100% { transform: none; }
+    }
+
+    .roll-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0284c7;
+      transition: transform .1s ease, box-shadow .1s ease;
+      margin-top: 6px;
+    }
+    .roll-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #0284c7; }
+
+    .roll-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Cartel de jugada grande [CLAUDE-HOOK] */
+    .flash {
+      position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%) scale(.6);
+      font-size: 40px; font-weight: 900; letter-spacing: 1px; color: #fff; z-index: 45; pointer-events: none; opacity: 0;
+      text-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 24px var(--flash-color, #facc15);
+      white-space: nowrap;
+    }
+    .flash small { display: block; text-align: center; font-size: 16px; color: var(--flash-color, #facc15); }
+    .flash.show { animation: flash 1.3s ease-out forwards; }
+    @keyframes flash { 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 30% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -70%) scale(1); } }
+    .confeti { position: fixed; width: 8px; height: 12px; z-index: 44; pointer-events: none; animation: confeti 1.1s ease-in forwards; }
+    @keyframes confeti { to { transform: translate(var(--dx), 70vh) rotate(var(--rot)); opacity: 0; } }
+
+    /* MODAL / ESPERA */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .overlay.show { display: flex; animation: aparecer .2s ease-out; }
+
+    .result-box {
+      background: var(--bg-panel);
+      padding: 24px;
+      border-radius: 22px;
+      width: 100%;
+      max-width: 340px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 24px 50px rgba(0,0,0,.5);
+      animation: pop .3s cubic-bezier(.2,1.4,.4,1);
+    }
+    @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    .spinner { width: 42px; height: 42px; margin: 0 auto; border-radius: 50%; border: 4px solid rgba(255,255,255,.12); border-top-color: var(--accent); animation: girar .8s linear infinite; }
+    @keyframes girar { to { transform: rotate(360deg); } }
+    .toast { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 30px); opacity: 0; background: #0b1222; border: 1px solid rgba(255,255,255,.14); padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; z-index: 60; transition: all .25s ease; max-width: 90vw; text-align: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+
+  <header class="top-bar">
+    <button class="btn-icon" id="btnBack">← Salir</button>
+    <span class="mode-badge" id="modeBadge">Generala AltoVicio</span>
+    <button class="btn-icon" id="btnSound">🔊</button>
+  </header>
+
+  <!-- PANTALLA 1: MENÚ -->
+  <main class="screen active" id="menuScreen">
+    <div class="menu-card">
+      <div class="menu-dados" id="menuDados"></div>
+      <h1 class="game-title">Generala</h1>
+      <p class="game-sub">Armá las mejores combinaciones en 3 tiros</p>
+
+      <div>
+        <span class="selector-label">Cantidad de Jugadores</span>
+        <div class="pill-row" id="playerCountRow">
+          <button class="opt-pill selected" data-val="2">2 Jug.</button>
+          <button class="opt-pill" data-val="3">3 Jug.</button>
+          <button class="opt-pill" data-val="4">4 Jug.</button>
+        </div>
+      </div>
+
+      <button class="mode-btn ranked" onclick="startGame('ranked')">
+        <div>
+          <strong>🏆 Online Ranked</strong>
+          <span>Cuenta para tus misiones diarias</span>
+        </div>
+        <span>Jugar →</span>
+      </button>
+
+      <button class="mode-btn" onclick="startGame('local')">
+        <div>
+          <strong>📱 Mismo Celular (Pass & Play)</strong>
+          <span>2 a 4 amigos sin internet</span>
+        </div>
+        <span>Local →</span>
+      </button>
+
+      <button class="mode-btn" onclick="startGame('solo')">
+        <div>
+          <strong>🤖 1 Jugador vs Bot</strong>
+          <span>Duelo táctico offline</span>
+        </div>
+        <span>Solo →</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- PANTALLA 2: TABLERO -->
+  <section class="screen" id="gameScreen">
+    <div class="scorecard-wrap">
+      <table>
+        <thead>
+          <tr id="scoreHeader"></tr>
+        </thead>
+        <tbody id="scoreBody"></tbody>
+      </table>
+    </div>
+
+    <div class="felt-dock">
+      <div class="turn-header">
+        <span id="turnPlayerLabel">Turno: Vos</span>
+        <span id="rollsLeftLabel">Tiros restantes: 3</span>
+      </div>
+
+      <div class="dice-row" id="diceRow"></div>
+
+      <button class="roll-btn" id="rollBtn">Tirar Dados (3)</button>
+    </div>
+  </section>
+
+  <!-- MODAL FIN DE PARTIDA -->
+  <div class="overlay" id="resultOverlay">
+    <div class="result-box">
+      <h2 id="resultTitle" style="font-size:24px;">¡Victoria!</h2>
+      <p id="resultDesc" style="color:var(--text-muted); font-size:14px;"></p>
+      <button class="roll-btn" id="btnRematch">Jugar de nuevo</button>
+      <button class="btn-icon" id="btnMenu">Cambiar modo</button>
+    </div>
+  </div>
+
+  <!-- ESPERA DE RIVALES (Ranked) -->
+  <div class="overlay" id="waitOverlay">
+    <div class="result-box">
+      <div class="spinner"></div>
+      <h2 style="font-size:20px;">Ranked</h2>
+      <p id="waitText" style="color:var(--text-muted); font-size:14px;">Buscando rivales…</p>
+      <button class="btn-icon" id="btnCancelWait">Cancelar</button>
+    </div>
+  </div>
+  <div class="flash" id="flash"></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /**
+     * =========================================================================
+     * ALTOVICIO UNIVERSAL GAME SDK
+     * =========================================================================
+     */
+    const AltoVicioSDK = {
+      gameId: 'generala',
+      soundEnabled: true,
+      themes: {
+        'classic': { '--felt-bg': '#064e3b', '--felt-border': '#047857' },
+        'casino_red': { '--felt-bg': '#7f1d1d', '--felt-border': '#b91c1c' },
+        'midnight': { '--felt-bg': '#1e1b4b', '--felt-border': '#4338ca' }
+      },
+      diceSkins: {
+        'default': { '--dice-bg': '#ffffff', '--dice-dot': '#0f172a', '--dice-held': '#facc15' },
+        'gold': { '--dice-bg': '#fef08a', '--dice-dot': '#713f12', '--dice-held': '#38bdf8' }
+      },
+
+      init() {
+        const params = new URLSearchParams(window.location.search);
+        this.applyTheme(params.get('skin') || 'classic');
+        this.applyDice(params.get('dice') || 'default');
+
+        window.addEventListener('message', (e) => {
+          if (!e.data || typeof e.data !== 'object') return;
+          if (e.data.type === 'AV_EQUIP_SKIN') this.applyTheme(e.data.skinId);
+          if (e.data.type === 'AV_EQUIP_DICE') this.applyDice(e.data.diceId);
+          if (e.data.type === 'AV_REMOTE_STATE' && typeof applyRemoteState === 'function') {
+            applyRemoteState(e.data.state);
+          }
+        });
+      },
+
+      applyTheme(id) {
+        const t = this.themes[id] || this.themes.classic;
+        Object.entries(t).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+      },
+
+      applyDice(id) {
+        const d = this.diceSkins[id] || this.diceSkins.default;
+        Object.entries(d).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+      },
+
+      reportMatchEnd({ mode, playersCount, result }) {
+        const payload = { gameId: this.gameId, mode, playersCount, result, timestamp: Date.now() };
+        if (window.parent !== window) window.parent.postMessage({ type: 'AV_MATCH_END', payload }, '*');
+        if (typeof window.onAltoVicioMatchEnd === 'function') window.onAltoVicioMatchEnd(payload);
+      },
+
+      beep(freq = 440, duration = 0.07) {
+        if (!this.soundEnabled) return;
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.frequency.value = freq;
+          gain.gain.value = 0.08;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + duration);
+        } catch (_) {}
+      }
+    };
+
+    /**
+     * =========================================================================
+     * SALA RANKED (portal AltoVicio ↔ Firebase /rooms) y utilidades de pantalla
+     * AV_FIND_MATCH → el portal arma la sala → AV_ROOM_READY {seat, names}.
+     * Los asientos son absolutos (columna N de la planilla = asiento N). Empieza el 0.
+     * =========================================================================
+     */
+    const IS_PREVIEW = new URLSearchParams(location.search).get('preview') === '1';
+    const AVRoom = {
+      seat: 0, names: null, onReady: null,
+      buscar(playersCount, onReady) {
+        if (window.parent === window) { avToast('El Ranked se juega desde AltoVicio con internet. Probá Solo o Mismo Celular.'); return; }
+        this.onReady = onReady;
+        document.getElementById('waitText').textContent = 'Buscando rivales…';
+        document.getElementById('waitOverlay').classList.add('show');
+        window.parent.postMessage({ type: 'AV_FIND_MATCH', gameId: AltoVicioSDK.gameId, playersCount }, '*');
+      },
+      cancelar() {
+        document.getElementById('waitOverlay').classList.remove('show');
+        this.onReady = null;
+        if (window.parent !== window) window.parent.postMessage({ type: 'AV_CANCEL_MATCH' }, '*');
+      },
+      init() {
+        window.addEventListener('message', (e) => {
+          const d = e.data;
+          if (!d || typeof d !== 'object' || e.source !== window.parent) return;
+          if (d.type === 'AV_ROOM_READY' && this.onReady) {
+            this.seat = Number(d.seat) || 0;
+            this.names = Array.isArray(d.names) ? d.names.map(n => String(n).slice(0, 24)) : null;
+            document.getElementById('waitOverlay').classList.remove('show');
+            const cb = this.onReady; this.onReady = null; cb();
+          } else if (d.type === 'AV_MATCH_ERROR') {
+            document.getElementById('waitOverlay').classList.remove('show');
+            this.onReady = null;
+            avToast(String(d.message || 'No se pudo entrar al Ranked'));
+          } else if (d.type === 'AV_MATCH_STATUS') {
+            document.getElementById('waitText').textContent = String(d.text || '');
+          } else if (d.type === 'AV_PEER_STATUS' && d.left) {
+            avToast('Un rival abandonó la partida');
+          }
+        });
+        document.getElementById('btnCancelWait').onclick = () => this.cancelar();
+      }
+    };
+    let toastTimer = null;
+    function avToast(text) {
+      const t = document.getElementById('toast');
+      t.textContent = text; t.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    /**
+     * =========================================================================
+     * MOTOR DE GENERALA
+     * =========================================================================
+     */
+    const CATEGORIES = [
+      { id: '1', label: '1 (Unos)' },
+      { id: '2', label: '2 (Doses)' },
+      { id: '3', label: '3 (Treses)' },
+      { id: '4', label: '4 (Cuatros)' },
+      { id: '5', label: '5 (Cincos)' },
+      { id: '6', label: '6 (Seises)' },
+      { id: 'escalera', label: 'Escalera' },
+      { id: 'full', label: 'Full' },
+      { id: 'poker', label: 'Poker' },
+      { id: 'generala', label: 'Generala' },
+      { id: 'doble', label: 'G. Doble' }
+    ];
+
+    // Posición de los puntos de cada cara en la grilla 3×3 del dado
+    const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+    // Jugadas que merecen cartel
+    const JUGADAS_GRANDES = { escalera: ['Escalera', '#38bdf8'], full: ['Full', '#a78bfa'], poker: ['Póker', '#f472b6'], generala: ['¡Generala!', '#facc15'], doble: ['¡Generala doble!', '#facc15'] };
+
+    let selectedPlayers = 2;
+    let gameMode = 'solo';
+    let players = [];
+    let currentIdx = 0;
+    let dice = [1, 2, 3, 4, 5];
+    let held = [false, false, false, false, false];
+    let rollCount = 0; // 0 = aún no tiró en este turno
+    let isBusy = false;
+    let mySeat = 0;
+    let matchId = 0;
+    let lastScored = null;   // {pIdx, catId} para resaltar la casilla recién anotada
+
+    document.querySelectorAll('#playerCountRow .opt-pill').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#playerCountRow .opt-pill').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedPlayers = Number(btn.dataset.val);
+      };
+    });
+
+    function makeDie(value, empty) {
+      const el = document.createElement('div');
+      el.className = 'die' + (empty ? ' vacio' : '');
+      const pips = PIPS[value] || PIPS[5];
+      for (let i = 0; i < 9; i++) {
+        const dot = document.createElement('i');
+        if (!pips.includes(i)) dot.style.visibility = 'hidden';
+        dot.style.gridArea = `${Math.floor(i / 3) + 1} / ${i % 3 + 1}`;
+        el.appendChild(dot);
+      }
+      return el;
+    }
+
+    function startGame(mode) {
+      if (mode === 'ranked') {
+        AVRoom.buscar(selectedPlayers, () => beginMatch('ranked'));
+        return;
+      }
+      beginMatch(mode);
+    }
+
+    function beginMatch(mode) {
+      gameMode = mode;
+      matchId++;
+      mySeat = mode === 'ranked' ? AVRoom.seat : 0;
+      const names = AVRoom.names || [];
+      const count = (mode === 'solo' || mode === 'preview') ? 2 : selectedPlayers;
+      players = Array.from({ length: count }, (_, idx) => {
+        const scores = {};
+        CATEGORIES.forEach(c => scores[c.id] = null);
+        return {
+          name: mode === 'solo' ? (idx === 0 ? 'Vos' : 'Bot')
+            : mode === 'ranked' ? (idx === mySeat ? 'Vos' : (names[idx] || `Rival ${idx}`))
+            : mode === 'preview' ? `Bot ${idx + 1}`
+            : `Jug. ${idx + 1}`,
+          isBot: (mode === 'solo' && idx === 1) || mode === 'preview',
+          isRemote: mode === 'ranked' && idx !== mySeat,
+          scores
+        };
+      });
+
+      currentIdx = 0;
+      lastScored = null;
+      document.getElementById('modeBadge').textContent = mode === 'preview' ? 'DEMO' : mode.toUpperCase();
+      document.getElementById('menuScreen').classList.remove('active');
+      document.getElementById('gameScreen').classList.add('active');
+      document.getElementById('resultOverlay').classList.remove('show');
+
+      startTurn();
+    }
+
+    function startTurn() {
+      rollCount = 0;
+      held = [false, false, false, false, false];
+      isBusy = false;
+      renderAll();
+
+      const p = players[currentIdx];
+      if (p.isBot) {
+        const id = matchId;
+        setTimeout(() => { if (id === matchId) runBotTurn(); }, 450);
+      }
+    }
+
+    document.getElementById('rollBtn').onclick = () => {
+      const p = players[currentIdx];
+      if (isBusy || p.isBot || p.isRemote || rollCount >= 3) return;
+      rollDice();
+    };
+
+    function rollDice(callback = null) {
+      isBusy = true;
+      rollCount++;
+      AltoVicioSDK.beep(340, 0.08);
+      renderAll();
+      renderDice(true);
+      const id = matchId;
+
+      setTimeout(() => {
+        if (id !== matchId) return;
+        for (let i = 0; i < 5; i++) {
+          if (!held[i]) dice[i] = Math.floor(Math.random() * 6) + 1;
+        }
+        isBusy = false;
+        // [CLAUDE-HOOK]: Efecto visual de cubilete / rebote de dados al caer
+        if (navigator.vibrate && !IS_PREVIEW) navigator.vibrate(18);
+        syncOnlineState();
+        renderAll(true);
+        if (callback) callback();
+      }, 520);
+    }
+
+    function toggleHold(i) {
+      const p = players[currentIdx];
+      if (isBusy || p.isBot || p.isRemote || rollCount === 0 || rollCount >= 3) return;
+      held[i] = !held[i];
+      AltoVicioSDK.beep(520, 0.04);
+      if (navigator.vibrate) navigator.vibrate(8);
+      syncOnlineState();
+      renderDice(false);
+    }
+
+    function calculateScore(catId, currentDice, currentRoll) {
+      const counts = [0, 0, 0, 0, 0, 0, 0];
+      currentDice.forEach(d => counts[d]++);
+      const freqs = counts.slice(1).filter(n => n > 0).sort((a, b) => b - a);
+      const isServida = currentRoll === 1;
+
+      if (['1', '2', '3', '4', '5', '6'].includes(catId)) {
+        const face = Number(catId);
+        return counts[face] * face;
+      }
+
+      if (catId === 'escalera') {
+        const unique = [...new Set(currentDice)].sort((a, b) => a - b).join('');
+        if (unique === '12345' || unique === '23456' || unique === '13456') {
+          return isServida ? 25 : 20;
+        }
+        return 0;
+      }
+
+      if (catId === 'full') {
+        return (freqs[0] === 3 && freqs[1] === 2) ? (isServida ? 35 : 30) : 0;
+      }
+
+      if (catId === 'poker') {
+        return freqs[0] >= 4 ? (isServida ? 45 : 40) : 0;
+      }
+
+      if (catId === 'generala') {
+        return freqs[0] === 5 ? (isServida ? 60 : 50) : 0;
+      }
+
+      if (catId === 'doble') {
+        const p = players[currentIdx];
+        const hasFirstGenerala = p.scores['generala'] !== null && p.scores['generala'] > 0;
+        return (freqs[0] === 5 && hasFirstGenerala) ? 100 : 0;
+      }
+
+      return 0;
+    }
+
+    function selectCategory(catId) {
+      const p = players[currentIdx];
+      if (isBusy || rollCount === 0 || p.scores[catId] !== null) return;
+
+      const pts = calculateScore(catId, dice, rollCount);
+      p.scores[catId] = pts;
+      lastScored = { pIdx: currentIdx, catId };
+      AltoVicioSDK.beep(pts > 0 ? 660 : 240, 0.1);
+      if (navigator.vibrate && !IS_PREVIEW) navigator.vibrate(15);
+
+      // [CLAUDE-HOOK]: Destello / toast cuando el jugador anota Full, Poker o Generala
+      if (pts > 0) celebrarJugada(catId, pts, rollCount === 1);
+
+      if (isMatchFinished()) {
+        syncOnlineState();
+        finishMatch();
+        return;
+      }
+
+      currentIdx = (currentIdx + 1) % players.length;
+      startTurn();
+      // Se manda después de pasar el turno: el rival recibe la planilla nueva y de quién es el turno
+      syncOnlineState();
+    }
+
+    function celebrarJugada(catId, pts, servida) {
+      const j = JUGADAS_GRANDES[catId];
+      if (!j || IS_PREVIEW) return;
+      const f = document.getElementById('flash');
+      f.style.setProperty('--flash-color', j[1]);
+      f.textContent = j[0];
+      const s = document.createElement('small');
+      s.textContent = `+${pts}${servida ? ' · servida' : ''}`;
+      f.appendChild(s);
+      f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
+      AltoVicioSDK.beep(880, 0.12);
+      if (catId === 'generala' || catId === 'doble') {
+        const colores = ['#facc15', '#38bdf8', '#f472b6', '#34d399', '#ffffff'];
+        for (let i = 0; i < 36; i++) {
+          const c = document.createElement('i');
+          c.className = 'confeti';
+          c.style.left = (Math.random() * 100) + 'vw';
+          c.style.top = (-5 - Math.random() * 10) + 'vh';
+          c.style.background = colores[i % colores.length];
+          c.style.animationDelay = (Math.random() * 0.4) + 's';
+          c.style.setProperty('--dx', (Math.random() * 80 - 40) + 'px');
+          c.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
+          document.body.appendChild(c);
+          setTimeout(() => c.remove(), 1700);
+        }
+      }
+    }
+
+    function isMatchFinished() {
+      return players.every(p => CATEGORIES.every(c => p.scores[c.id] !== null));
+    }
+
+    function getPlayerTotal(p) {
+      return CATEGORIES.reduce((sum, c) => sum + (p.scores[c.id] || 0), 0);
+    }
+
+    /* IA TÁCTICA DE GENERALA */
+    function runBotTurn() {
+      const id = matchId;
+      rollDice(() => {
+        if (decideBotStop()) {
+          setTimeout(() => { if (id === matchId) pickBestBotCategory(); }, 380);
+          return;
+        }
+        setTimeout(() => {
+          if (id !== matchId) return;
+          rollDice(() => {
+            if (decideBotStop()) {
+              setTimeout(() => { if (id === matchId) pickBestBotCategory(); }, 380);
+              return;
+            }
+            setTimeout(() => {
+              if (id !== matchId) return;
+              rollDice(() => setTimeout(() => { if (id === matchId) pickBestBotCategory(); }, 380));
+            }, 420);
+          });
+        }, 420);
+      });
+    }
+
+    function decideBotStop() {
+      const bot = players[currentIdx];
+      // Si sacó jugada mayor abierta, se planta
+      for (const cat of ['doble', 'generala', 'poker', 'full', 'escalera']) {
+        if (bot.scores[cat] === null && calculateScore(cat, dice, rollCount) > 0) return true;
+      }
+      // Bloquear los dados más repetidos para el próximo tiro
+      const counts = [0, 0, 0, 0, 0, 0, 0];
+      dice.forEach(d => counts[d]++);
+      let bestFace = 1;
+      for (let f = 2; f <= 6; f++) {
+        if (counts[f] >= counts[bestFace]) bestFace = f;
+      }
+      held = dice.map(d => d === bestFace && counts[bestFace] >= 2);
+      renderDice(false);
+      return false;
+    }
+
+    function pickBestBotCategory() {
+      const bot = players[currentIdx];
+      const openCats = CATEGORIES.filter(c => bot.scores[c.id] === null);
+      let bestCat = openCats[0].id;
+      let bestPts = -1;
+
+      openCats.forEach(c => {
+        const pts = calculateScore(c.id, dice, rollCount);
+        if (pts > bestPts) {
+          bestPts = pts;
+          bestCat = c.id;
+        }
+      });
+
+      // Si todos dan 0, tachar primero G. Doble o el 1
+      if (bestPts === 0) {
+        const sacrificeOrder = ['doble', '1', '2', 'generala', 'escalera'];
+        const found = sacrificeOrder.find(id => bot.scores[id] === null);
+        if (found) bestCat = found;
+      }
+
+      selectCategory(bestCat);
+    }
+
+    /* RENDERIZADO */
+    function renderAll(landing = false) {
+      const p = players[currentIdx];
+      document.getElementById('turnPlayerLabel').textContent = `Turno: ${p.name}`;
+      document.getElementById('rollsLeftLabel').textContent = `Tiros: ${3 - rollCount}/3`;
+
+      const rollBtn = document.getElementById('rollBtn');
+      rollBtn.disabled = isBusy || p.isBot || p.isRemote || rollCount >= 3;
+      rollBtn.textContent = p.isRemote ? `Juega ${p.name}…`
+        : p.isBot ? 'Juega el bot…'
+        : rollCount === 0
+        ? 'Tirar Dados (3)'
+        : (rollCount < 3 ? `Volver a Tirar (${3 - rollCount})` : 'Elegí una casilla arriba');
+
+      if (!isBusy) renderDice(false, landing);
+      renderScorecard();
+    }
+
+    function renderDice(isRolling, landing = false) {
+      const row = document.getElementById('diceRow');
+      row.innerHTML = '';
+      dice.forEach((val, idx) => {
+        const rolling = isRolling && !held[idx];
+        const el = makeDie(rolling ? Math.floor(Math.random() * 6) + 1 : val, rollCount === 0 && !isRolling);
+        if (held[idx] && rollCount > 0) el.classList.add('held');
+        if (rolling) el.classList.add('rolling');
+        if (landing && !held[idx]) {
+          el.classList.add('cae');
+          el.style.animationDelay = (idx * 0.06) + 's';
+          el.style.setProperty('--giro', (Math.random() > .5 ? 1 : -1) * (90 + Math.random() * 180) + 'deg');
+        }
+        el.onclick = () => toggleHold(idx);
+        row.appendChild(el);
+      });
+    }
+
+    function renderScorecard() {
+      // Los nombres pueden venir de otros jugadores (Ranked): siempre con textContent
+      const header = document.getElementById('scoreHeader');
+      header.innerHTML = '';
+      const th0 = document.createElement('th'); th0.textContent = 'Jugada'; header.appendChild(th0);
+      players.forEach((p, i) => {
+        const th = document.createElement('th');
+        th.textContent = p.name;
+        if (i === currentIdx) th.className = 'active-col';
+        header.appendChild(th);
+      });
+
+      const activeP = players[currentIdx];
+      const canClick = !isBusy && !activeP.isBot && !activeP.isRemote && rollCount > 0;
+
+      // La mejor opción del turno se marca con un borde
+      let best = 0;
+      if (canClick) CATEGORIES.forEach(c => { if (activeP.scores[c.id] === null) best = Math.max(best, calculateScore(c.id, dice, rollCount)); });
+
+      const body = document.getElementById('scoreBody');
+      body.innerHTML = '';
+
+      CATEGORIES.forEach(cat => {
+        const tr = document.createElement('tr');
+        const tdLabel = document.createElement('td');
+        tdLabel.textContent = cat.label;
+        tr.appendChild(tdLabel);
+
+        players.forEach((p, pIdx) => {
+          const td = document.createElement('td');
+          const val = p.scores[cat.id];
+
+          if (val !== null) {
+            td.className = 'locked-val';
+            td.textContent = val === 0 ? '—' : val;
+            if (lastScored && lastScored.pIdx === pIdx && lastScored.catId === cat.id) td.classList.add('recien');
+          } else if (pIdx === currentIdx && rollCount > 0 && !isBusy) {
+            const previewPts = calculateScore(cat.id, dice, rollCount);
+            td.className = `preview ${previewPts === 0 ? 'zero' : ''} ${canClick && best > 0 && previewPts === best ? 'top' : ''}`;
+            td.textContent = `+${previewPts}`;
+            if (canClick) td.onclick = () => selectCategory(cat.id);
+          } else {
+            td.textContent = '';
+          }
+          tr.appendChild(td);
+        });
+
+        body.appendChild(tr);
+      });
+      lastScored = null;
+
+      const totalTr = document.createElement('tr');
+      totalTr.className = 'total-row';
+      const tdT = document.createElement('td'); tdT.textContent = 'TOTAL'; totalTr.appendChild(tdT);
+      players.forEach(p => { const td = document.createElement('td'); td.textContent = getPlayerTotal(p); totalTr.appendChild(td); });
+      body.appendChild(totalTr);
+    }
+
+    function syncOnlineState() {
+      if (gameMode === 'ranked' && window.parent !== window) {
+        window.parent.postMessage({
+          type: 'AV_SEND_STATE',
+          state: { scores: players.map(p => p.scores), currentIdx, dice, held, rollCount }
+        }, '*');
+      }
+    }
+
+    // La planilla es absoluta (columna = asiento), así que el estado del rival se aplica tal cual.
+    // Se valida la forma antes de usarlo.
+    function applyRemoteState(state) {
+      if (!state || gameMode !== 'ranked' || !Array.isArray(state.scores) || state.scores.length !== players.length) return;
+      const okDado = v => Number.isInteger(v) && v >= 1 && v <= 6;
+      if (!Array.isArray(state.dice) || state.dice.length !== 5 || !state.dice.every(okDado)) return;
+      const idx = Number(state.currentIdx), rc = Number(state.rollCount);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= players.length || !Number.isInteger(rc) || rc < 0 || rc > 3) return;
+
+      const prevCount = rollCount, prevIdx = currentIdx;
+      // ¿Qué anotó el rival? (para el cartel y el resaltado)
+      state.scores.forEach((sc, pIdx) => {
+        if (pIdx === mySeat || !sc || typeof sc !== 'object') return;
+        CATEGORIES.forEach(c => {
+          const v = sc[c.id];
+          const nuevo = v === null || v === undefined ? null : Number(v) || 0;
+          if (players[pIdx].scores[c.id] === null && nuevo !== null) {
+            lastScored = { pIdx, catId: c.id };
+            if (nuevo > 0) celebrarJugada(c.id, nuevo, false);
+          }
+          players[pIdx].scores[c.id] = nuevo;
+        });
+      });
+      dice = state.dice.slice();
+      held = Array.isArray(state.held) ? state.held.slice(0, 5).map(Boolean) : [false, false, false, false, false];
+      rollCount = rc;
+      currentIdx = idx;
+      isBusy = false;
+      const tiro = idx === prevIdx && rc > prevCount;
+      if (tiro) AltoVicioSDK.beep(340, 0.06);
+      renderAll(tiro);
+      if (isMatchFinished()) finishMatch();
+      else if (idx === mySeat && prevIdx !== mySeat) { AltoVicioSDK.beep(600, 0.08); if (navigator.vibrate) navigator.vibrate(20); }
+    }
+
+    let finished = false;
+    function finishMatch() {
+      if (finished) return;   // una sola vez por partida (también si llega el estado del rival)
+      isBusy = true;
+      finished = true;
+      const ranked = [...players].sort((a, b) => getPlayerTotal(b) - getPlayerTotal(a));
+      const winner = ranked[0];
+      const me = players[mySeat];
+      const empate = ranked.length > 1 && getPlayerTotal(ranked[0]) === getPlayerTotal(ranked[1]);
+      const userWon = !empate && winner === me;
+
+      if (gameMode === 'preview') { setTimeout(() => { finished = false; beginMatch('preview'); }, 1800); return; }
+
+      document.getElementById('resultTitle').textContent = empate ? '¡Empate!'
+        : gameMode === 'local' ? `¡Ganó ${winner.name}!`
+        : (userWon ? '¡Ganaste!' : `Ganó ${winner.name}`);
+
+      document.getElementById('resultDesc').textContent = ranked
+        .map(p => `${p.name}: ${getPlayerTotal(p)} pts`)
+        .join('  •  ');
+
+      const resultado = gameMode === 'local'
+        ? (empate ? 'draw' : 'win')
+        : (userWon ? 'win' : (empate && getPlayerTotal(me) === getPlayerTotal(winner) ? 'draw' : 'loss'));
+      AltoVicioSDK.reportMatchEnd({
+        mode: gameMode,
+        playersCount: players.length,
+        result: resultado
+      });
+
+      setTimeout(() => document.getElementById('resultOverlay').classList.add('show'), 650);
+    }
+
+    document.getElementById('btnRematch').onclick = () => { finished = false; startGame(gameMode); };
+    document.getElementById('btnMenu').onclick = () => {
+      matchId++;
+      finished = false;
+      document.getElementById('resultOverlay').classList.remove('show');
+      document.getElementById('gameScreen').classList.remove('active');
+      document.getElementById('menuScreen').classList.add('active');
+    };
+    document.getElementById('btnBack').onclick = () => {
+      if (document.getElementById('gameScreen').classList.contains('active') && !isMatchFinished()) {
+        if (!confirm('¿Abandonar la partida actual?')) return;
+      }
+      if (window.parent !== window) window.parent.postMessage({ type: 'AV_EXIT_GAME' }, '*');
+      else document.getElementById('btnMenu').click();
+    };
+    document.getElementById('btnSound').onclick = (e) => {
+      AltoVicioSDK.soundEnabled = !AltoVicioSDK.soundEnabled;
+      e.target.textContent = AltoVicioSDK.soundEnabled ? '🔊' : '🔇';
+    };
+
+    [5, 6, 1].forEach(v => document.getElementById('menuDados').appendChild(makeDie(v)));
+    AltoVicioSDK.init();
+    AVRoom.init();
+
+    // Vista previa del catálogo (?preview=1): dos bots juegan solos, sin sonido
+    if (IS_PREVIEW) {
+      AltoVicioSDK.soundEnabled = false;
+      document.querySelector('.top-bar').style.display = 'none';
+      beginMatch('preview');
+    }
+  </script>
+</body>
+</html>

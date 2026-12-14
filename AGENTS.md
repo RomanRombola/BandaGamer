@@ -17,7 +17,7 @@ Este repo lo trabajan varias IAs a la vez (Claude Code, Google Antigravity, Gemi
 ## 3. División del trabajo (evitar editar el mismo archivo a la vez)
 | Área | Responsable | Archivos |
 |---|---|---|
-| Lógica, Firebase, economía, salas online, Social, app (PWA) | Claude Code | `js/*.js`, `firebase/`, `pages/social.html`, `pages/impostor/`, `pages/gartic/`, `pages/gartic-phone/`, `sw.js`, `manifest.webmanifest` |
+| Lógica, Firebase, economía, salas online, Social, app (PWA) | Claude Code | `js/*.js` (incluye `js/av-portal.js`), `firebase/`, `pages/social.html`, `pages/impostor/`, `pages/gartic/`, `pages/gartic-phone/`, `sw.js`, `manifest.webmanifest` |
 | Motor común de los juegos | Claude Code | `pages/games/kit/` (BG Kit) |
 | Tienda: catálogo, integración del arte, estudio de avatar | Claude Code | `assets/tienda/`, `window.TIENDA_ILUSTRADA` y `renderAvatar` en `js/avatar.js` |
 | Gráficos de juegos, portadas, arte nuevo | Antigravity / Gemini | `pages/games/juego-local-N.html`, `assets/` (salvo `assets/tienda/`), los dibujos SVG viejos de `js/avatar.js` |
@@ -53,6 +53,10 @@ Si necesitás tocar un archivo del área de otro agente, hacé el cambio mínimo
 - Los marcos se normalizan: lienzo de 320×320 con el aro centrado y de radio 128 px. Así cualquier marco nuevo calza solo.
 - Los ítems con `legacy: true` no se venden más, pero quien los tiene los sigue viendo. Los ids no se reutilizan nunca, porque ya están guardados en las cuentas.
 - **Cómo pedir arte nuevo:** una lámina con un ítem por casilla y fondo liso (mejor PNG con transparencia), cada ítem de al menos 256 px.
+
+### Juegos con AltoVicio SDK (V16)
+- Cuatro en Línea, Ludo y Generala (`pages/games/cuatro-en-linea.html`, `ludo.html`, `generala.html`) usan el protocolo `AV_*` y el puente `js/av-portal.js` (se activa con `av: true` en `games-data.js`).
+- Economía con `ECONOMY_MODE`, salas en `/rooms`, tableros y dados: todo está documentado en **`CLAUDE.md`**. Seguí ese formato para juegos nuevos de mesa o casuales.
 
 ### Comunicación juego ↔ portal (postMessage)
 - Juego → portal: `{type:"bg-hello"}`, `{type:"bg-score", score, mode, order}`, `{type:"bg-room", code}` (código de sala o `null` al salir),

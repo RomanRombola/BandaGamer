@@ -14,6 +14,7 @@ Estado: ✅ hecho · 🔄 en curso · ⬜ pendiente
 - ✅ BG Kit en celular: barra compacta en una fila y aviso único de "girá el celular".
 - ✅ App instalable: `manifest.webmanifest`, íconos y `sw.js` (abre sin conexión).
 - ✅ Compra de cosméticos dentro de los juegos: mensaje `bg-buy` → `Storage.comprarItemJuego` (ver AGENTS.md).
+- ✅ V16: Cuatro en Línea, Ludo y Generala con AltoVicio SDK, visor unificado, `ECONOMY_MODE`, salas `/rooms` y tienda de tableros y dados (ver `CLAUDE.md`).
 - ➡️ Las tareas pendientes de Claude pasaron a **Antigravity** (A9 a A13), porque Román necesita sus tokens en otro proyecto.
 
 ## Antigravity — 8 Ball Pool y juegos de acción
