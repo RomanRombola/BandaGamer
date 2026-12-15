@@ -1026,7 +1026,7 @@ async function renderizarHeroYMisiones() {
 
   // El estado diario vive en la cuenta (Firestore) o en el perfil del invitado,
   // ya no en claves sueltas del navegador.
-  const { bonusReclamado, misiones } = await Storage.getEstadoDiario();
+  const { bonusReclamado, misiones, economia } = await Storage.getEstadoDiario();
   const totalJuegos = juegos.length;
 
   heroEl.innerHTML = `
@@ -1046,7 +1046,7 @@ async function renderizarHeroYMisiones() {
     </div>
   `;
 
-  misEl.innerHTML = `<div class="av-misiones-bar">` + misiones.map(m => {
+  misEl.innerHTML = widgetEconomia(economia) + `<div class="av-misiones-bar">` + misiones.map(m => {
     const pct = Math.min(100, Math.round((m.actual / m.meta) * 100));
     return `
       <div class="av-mision-card ${m.lista ? 'lista' : ''}">
@@ -1064,6 +1064,26 @@ async function renderizarHeroYMisiones() {
         }
       </div>`;
   }).join("") + `</div>`;
+}
+
+// Progreso diario de la economía de los juegos de mesa (ECONOMY_MODE en storage.js)
+function widgetEconomia(e) {
+  if (!e) return "";
+  const pct = Math.min(100, Math.round((e.actual / Math.max(1, e.meta)) * 100));
+  const boost = e.modo === "LAUNCH_BOOST";
+  const tit = boost ? "Bono de lanzamiento" : "Victorias Ranked del día";
+  const desc = boost
+    ? `Cada partida de Cuatro en Línea, Ludo o Generala da VicioCoins (en cualquier modo; Ranked da ×1,5). Hoy: ${e.actual}/${e.meta} partidas con premio.`
+    : `Ganá partidas Ranked: cada victoria da +${e.premio} VicioCoins, hasta ${e.meta} por día. Solo y Mismo Celular suman XP.`;
+  return `<a class="av-eco" href="pages/juego.html?id=game-060" style="text-decoration:none">
+      <div class="av-eco-ico">${boost ? "🚀" : "🏆"}</div>
+      <div class="av-eco-txt">
+        <div class="av-eco-tit">${tit}</div>
+        <div class="av-eco-desc">${desc}</div>
+        <div class="av-eco-prog"><div class="av-eco-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="av-eco-num">+${Number(e.monedasHoy) || 0} 🪙<div style="font-size:11px;color:var(--color-muted);font-weight:700;text-align:right">hoy</div></div>
+    </a>`;
 }
 
 function celebrarSubidaNivel(res) {

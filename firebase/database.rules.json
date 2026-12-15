@@ -13,6 +13,20 @@
     "gameRooms":  { "$room": { ".read": "auth != null", ".write": "auth != null" } },
     "chessRooms": { "$room": { ".read": "auth != null", ".write": "auth != null" } },
 
+    "avMatch": { "$key": { ".read": "auth != null", ".write": "auth != null" } },
+    "rooms": {
+      "$room": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('host').val() == auth.uid)",
+        "status":  { ".write": "auth != null && data.parent().exists()" },
+        "players": { "$uid": { ".write": "auth != null && auth.uid == $uid && data.parent().parent().exists()" } },
+        "ev": { "$ev": {
+          ".write": "auth != null && !data.exists() && data.parent().parent().exists()",
+          ".validate": "newData.child('by').val() == auth.uid"
+        } }
+      }
+    },
+
     "impost": {
       "$room": {
         ".read": "auth != null && !$room.endsWith('__sec')",

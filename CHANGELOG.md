@@ -1,5 +1,26 @@
 # AltoVicio — Changelog
 
+## 🎲 V16 — Juegos de mesa con AltoVicio SDK: Cuatro en Línea, Ludo y Generala
+
+- **3 juegos nuevos** en `pages/games/`: `cuatro-en-linea.html`, `ludo.html` y `generala.html` (catálogo `game-060` a `game-062`). Cada uno tiene Ranked online, Mismo Celular (2 a 4 jugadores, sin internet) y Solo contra bots.
+  - Acabado visual: tablero con relieve, fichas que caen y rebotan con chispas, dados con puntos de verdad y efecto cubilete, fichas de Ludo que avanzan casilla por casilla y explotan al comerlas, y cartel al anotar Escalera, Full, Póker o Generala (con confeti).
+  - Vista previa del catálogo (`?preview=1`): bots que juegan solos.
+- **Visor unificado** (`js/av-portal.js`, en `pages/juego.html`):
+  - en el celular el juego ocupa toda la pantalla;
+  - recibe por URL el tablero y los dados equipados (`?skin=&dice=`);
+  - "Salir" (`AV_EXIT_GAME`) vuelve al lobby, y el botón Atrás de Android o del navegador pregunta antes de salir.
+- **Economía por etapas** (`ALTOVICIO_CONFIG.ECONOMY_MODE` en `js/storage.js`):
+  - `LAUNCH_BOOST` (activo): VicioCoins por cada partida en cualquier modo, con tope de 30 partidas por día.
+  - `PLATO_DAILY`: VicioCoins solo por ganar Ranked, hasta 3 por día. Solo y Local suman XP y estadísticas.
+  - Widget de progreso del día en el lobby. Los juegos no tocan las monedas: solo avisan `AV_MATCH_END`.
+- **Tienda de tableros y dados:** botón "Personalizar" en el visor. El primer toque muestra la vista previa en la partida y el segundo lo compra con VicioCoins. Se guarda en `items_juegos` y `equipo_juegos`.
+- **Salas Ranked** en Realtime Database (`/rooms`, `/avMatch`):
+  - emparejamiento automático de 2 a 4 jugadores, con identidad de Google o anónima;
+  - aviso si un rival se desconecta, vuelve o abandona, y reconexión sola al volver a abrir la app.
+- **App sin conexión:** el service worker guarda el shell y los juegos con "primero la caché" y se actualiza en segundo plano. Solo y Mismo Celular andan sin internet.
+- `CLAUDE.md`: arquitectura estándar de los juegos y protocolo completo `AV_*`.
+- **Hay que publicar `firebase/database.rules.json`** en la consola (Realtime Database → Reglas) **después** de aceptar el pull request. Sin eso, el Ranked de estos 3 juegos no conecta.
+
 ## 🎨 V15.4 — Rediseño e integración de juegos casuales y de lógica (A10 · G1 a G6)
 
 - **Ahorcado HD (`pages/games/juego-local-40.html`, G1)**: diseño vertical completo (560×820) que aprovecha toda la pantalla en celular (`390×844`), escenario de cápsula de contención energética con personaje guardián ilustrado que reacciona y pierde piezas de escudo con cada error, más de 240 palabras en 8 categorías con pistas y cosméticos desbloqueables con VicioCoins vía `bg-buy` (sin leer `bandagamer_usuario_v2`).
