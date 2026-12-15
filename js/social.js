@@ -276,7 +276,7 @@ function Social_getChatId(uid1, uid2) {
   return [uid1, uid2].sort().join('_');
 }
 
-async function Social_enviarMensaje(toUid, texto) {
+async function Social_enviarMensaje(toUid, texto, extra) {
   if (!_currentUid || !toUid) return;
   texto = String(texto == null ? '' : texto).trim().slice(0, MAX_MENSAJE);
   if (!texto) return;
@@ -292,7 +292,7 @@ async function Social_enviarMensaje(toUid, texto) {
 
   // Mensaje + metadata del chat en un único batch (antes eran dos escrituras sueltas)
   const batch = _db.batch();
-  batch.set(msgRef, { from: _currentUid, fromNombre: nombre, texto, at: ts, leido: false });
+  batch.set(msgRef, Object.assign({ from: _currentUid, fromNombre: nombre, texto, at: ts, leido: false }, extra || {}));
   batch.set(chatRef, {
     participants:     [_currentUid, toUid],
     lastMessage:      texto.substring(0, 60),
@@ -349,6 +349,24 @@ function Social_onChatsActivos(callback) {
       chats.sort((a, b) => ms(b) - ms(a));
       callback(chats);
     }, _onErr('chats'));
+}
+
+// ── Desafíos estilo Plato ─────────────────────────────────────────────────
+// Crea una sala privada de 2 en Realtime Database (/rooms/{roomId}, la misma que usa el Ranked de
+// js/av-portal.js) y manda al chat una tarjeta con "Unirse": juego.html?id=…&avroom={roomId}.
+// Quien desafía es el anfitrión (asiento 0). Reglas: firebase/database.rules.json → rooms.
+const JUEGOS_DESAFIO = ['game-051', 'game-060', 'game-061', 'game-062', 'game-054'];
+async function Social_desafiar(toUid, juegoId, juegoNombre) {
+  if (!_currentUid || !toUid || !JUEGOS_DESAFIO.includes(juegoId)) return { ok: false, error: 'Juego no disponible para desafíos' };
+  if (!_rtdb) return { ok: false, error: 'Sin conexión con el servidor de salas' };
+  const roomRef = _rtdb.ref('rooms').push();
+  await roomRef.set({
+    gameId: juegoId, n: 2, host: _currentUid, status: 'waiting', privada: true, invitado: toUid,
+    created: firebase.database.ServerValue.TIMESTAMP
+  });
+  const nombreJuego = String(juegoNombre || 'un juego').slice(0, 40);
+  await Social_enviarMensaje(toUid, `⚔️ Te desafío a ${nombreJuego}`, { tipo: 'desafio', juegoId, roomId: roomRef.key });
+  return { ok: true, roomId: roomRef.key, url: `juego.html?id=${encodeURIComponent(juegoId)}&avroom=${encodeURIComponent(roomRef.key)}` };
 }
 
 // ── Invitaciones a juego ──────────────────────────────────────────────────
@@ -609,6 +627,8 @@ window.Social = {
   onPresenciaAmigos:      Social_onPresenciaAmigos,
   getChatId:              Social_getChatId,
   enviarMensaje:          Social_enviarMensaje,
+  desafiar:               Social_desafiar,
+  JUEGOS_DESAFIO,
   onMensajes:             Social_onMensajes,
   marcarLeido:            Social_marcarLeido,
   onChatsActivos:         Social_onChatsActivos,

@@ -21,6 +21,11 @@
   --bad: #ff2a5f;
   --text: #f8fafc;
   --muted: #94a3b8;
+  /* Tablero (AltoVicioSDK.applySkin los cambia: ?skin=… o AV_EQUIP_SKIN) */
+  --board-light: #e2e8f0;
+  --board-dark: #334155;
+  --board-border: #1e293b;
+  --board-hl: rgba(255, 184, 0, 0.42);
 }
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
 html, body { height: 100%; overflow: hidden; }
@@ -57,6 +62,16 @@ body.bg-cyber  { --bg-main: radial-gradient(circle at 50% 0%, #0d324d 0%, #1a0b2
 }
 .btn-top:hover { border-color: var(--primary); background: rgba(255, 102, 0, 0.14); }
 .btn-top.accent { background: linear-gradient(135deg, #ff6600, #ff9900); border: none; color: #fff; }
+#btn-salir { display: none; }
+body.en-portal #btn-salir { display: inline-flex; }
+@media (max-width: 520px) {
+  /* En el celular el visor ya dice "Ajedrez": queda el ELO y los botones en una línea */
+  body.en-portal .brand > span:first-child { display: none; }
+  body.en-portal .top-bar { padding: 8px 10px; }
+  body.en-portal .btn-top { padding: 7px 9px; white-space: nowrap; }
+}
+.ranked-row { display: flex; gap: 8px; margin-top: 8px; }
+#btn-cancel-ranked { display: none; }
 
 /* Escenario principal */
 .stage {
@@ -96,7 +111,7 @@ body.bg-cyber  { --bg-main: radial-gradient(circle at 50% 0%, #0d324d 0%, #1a0b2
 .eval-fill-white { background: linear-gradient(180deg, #f8fafc, #cbd5e1); width: 100%; flex: 1; }
 canvas#chess-canvas {
   display: block; border-radius: 16px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7), 0 0 0 2px rgba(255, 255, 255, 0.1);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7), 0 0 0 3px var(--board-border);
   cursor: pointer; touch-action: none;
 }
 
@@ -210,6 +225,7 @@ body.thumb-mode .top-bar, body.thumb-mode .side-panel, body.thumb-mode .player-b
   <div class="top-actions">
     <button class="btn-top accent" onclick="abrirModalCosmeticos()">Personalizar</button>
     <button class="btn-top" onclick="abrirMenu()">Modo / Sala</button>
+    <button class="btn-top" id="btn-salir" onclick="salirDelJuego()" title="Volver a AltoVicio">Salir</button>
   </div>
 </div>
 
@@ -303,6 +319,10 @@ body.thumb-mode .top-bar, body.thumb-mode .side-panel, body.thumb-mode .player-b
         <input type="text" id="inp-room-code" placeholder="Código (ej: AB12)" maxlength="6" style="flex:1;background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:10px;padding:10px;color:#fff;font-family:'Outfit',sans-serif;font-weight:800;text-transform:uppercase;text-align:center;outline:none;user-select:text">
         <button class="opt-btn" style="padding:10px 18px;border-color:var(--secondary);color:var(--secondary)" onclick="unirseSalaOnline()">Unirse</button>
       </div>
+      <div class="ranked-row">
+        <button class="opt-btn" style="flex:1;border-color:var(--accent);color:var(--accent)" id="btn-ranked" onclick="buscarRanked()">Ranked<small>Rival al azar · premio x1,5</small></button>
+        <button class="opt-btn" style="flex:0 0 auto" id="btn-cancel-ranked" onclick="cancelarRanked()">Cancelar</button>
+      </div>
       <div id="room-status-txt" style="font-size:12px;color:var(--accent);margin-top:8px;font-weight:700"></div>
       <div style="font-size:11px;color:var(--muted);margin-top:6px">Las partidas online son sin reloj.</div>
     </div>
@@ -379,12 +399,15 @@ const CATALOGO_AJEDREZ = {
     { id: 'p_clasico',  nombre: 'Torneo HD',      precio: 0,   desc: 'Marfil y Obsidiana' },
     { id: 'p_neon',     nombre: 'Cyber Neón',     precio: 120, desc: 'Láser Cian y Naranja' },
     { id: 'p_esmeralda',nombre: 'Jade Imperial',  precio: 180, desc: 'Esmeralda y Ónix' },
-    { id: 'p_imperial', nombre: 'Realeza Oro',    precio: 250, desc: 'Oro Puro y Platino' }
+    { id: 'p_imperial', nombre: 'Realeza Oro',    precio: 250, desc: 'Oro Puro y Platino' },
+    { id: 'p_rubi',     nombre: 'Rubí y Plata',   precio: 220, desc: 'Plata pulida y Rubí' }
   ],
   tableros: [
     { id: 'b_pizarra',  nombre: 'Pizarra Pro',    precio: 0,   light: '#e2e8f0', dark: '#334155', border: '#1e293b', hl: 'rgba(255, 184, 0, 0.42)' },
     { id: 'b_madera',   nombre: 'Madera Noble',   precio: 80,  light: '#f3d9b1', dark: '#8b5a2b', border: '#4a2c11', hl: 'rgba(255, 160, 0, 0.45)' },
     { id: 'b_cristal',  nombre: 'Cristal Ártico', precio: 140, light: '#e0f2fe', dark: '#0284c7', border: '#0c4a6e', hl: 'rgba(56, 189, 248, 0.5)' },
+    { id: 'b_marmol',   nombre: 'Mármol Real',    precio: 160, light: '#f1ece4', dark: '#7c6f64', border: '#3f3a35', hl: 'rgba(212, 175, 55, 0.5)' },
+    { id: 'b_coral',    nombre: 'Arrecife Coral', precio: 220, light: '#ffe8dc', dark: '#e0624f', border: '#7a2318', hl: 'rgba(0, 180, 255, 0.42)' },
     { id: 'b_neon',     nombre: 'Cyber Grid',     precio: 200, light: '#1e293b', dark: '#0f172a', border: '#00b4ff', hl: 'rgba(0, 180, 255, 0.38)', neonGrid: true }
   ],
   fondos: [
@@ -403,11 +426,15 @@ const Portal = {
   enviar(msg) { try { if (this.enPortal) window.parent.postMessage(msg, '*'); } catch (e) {} }
 };
 function itemCatalogo(catKey, id) { return CATALOGO_AJEDREZ[catKey].find(i => i.id === id); }
-function loTengo(catKey, id) { const it = itemCatalogo(catKey, id); return !!it && (it.precio === 0 || Portal.items.includes(id)); }
+function loTengo(catKey, id) {
+  const it = itemCatalogo(catKey, id);
+  // Los tableros también se compran en el panel "Personalizar" del portal (se guardan como skin_<id>)
+  return !!it && (it.precio === 0 || Portal.items.includes(id) || (catKey === 'tableros' && Portal.items.includes('skin_' + id)));
+}
 function validarEquipados() {
   // Si algo equipado no está comprado en esta cuenta, vuelve al gratis
   for (const k of Object.keys(DEF_COSM)) if (!loTengo(k, cosmEquipados[k])) cosmEquipados[k] = DEF_COSM[k];
-  aplicarFondoEquipado(); dibujarTablero();
+  aplicarFondoEquipado(); AltoVicioSDK.applySkin(cosmEquipados.tableros, true); dibujarTablero();
 }
 window.addEventListener('message', e => {
   if (!Portal.enPortal || e.source !== window.parent) return;
@@ -427,11 +454,75 @@ window.addEventListener('message', e => {
   }
 });
 Portal.enviar({ type: 'bg-hello' });
+window.addEventListener('message', e => {
+  if (!Portal.enPortal || e.source !== window.parent) return;
+  const d = e.data; if (!d || typeof d !== 'object' || typeof d.type !== 'string') return;
+  if (d.type === 'AV_EQUIP_SKIN') { if (typeof d.skinId === 'string') AltoVicioSDK.applySkin(d.skinId); }
+  else if (d.type === 'AV_ROOM_READY') entrarRankedAV(d);
+  else if (d.type === 'AV_MATCH_STATUS') { if (AVNet.buscando) estadoSala(String(d.text || '')); }
+  else if (d.type === 'AV_MATCH_ERROR') { AVNet.buscando = false; mostrarBuscando(false); estadoSala(String(d.message || 'No se pudo entrar al Ranked')); abrirMenu(); }
+  else if (d.type === 'AV_REMOTE_MOVE') {
+    if (Net.via !== 'av' || gameOver) return;
+    const ok = jugadaLegal(d.move);
+    if (ok) ejecutarMovimiento(ok, true);
+  } else if (d.type === 'AV_PEER_STATUS') {
+    if (Net.via !== 'av' || gameOver) return;
+    Net.rivalConectado = !!d.online && !d.left;
+    if (d.left) finalizarPartida(Net.miColor, 'Tu rival abandonó la partida');
+    else actualizarUI();
+  }
+});
 function miNombre() { return String((Portal.usuario && Portal.usuario.nombre) || 'Jugador').slice(0, 24); }
 
 function aplicarFondoEquipado() {
   document.body.className = cosmEquipados.fondos || 'bg-cosmos';
   if (urlParams.has('thumb')) document.body.classList.add('thumb-mode');
+  if (Portal.enPortal && !ES_PREVIEW) document.body.classList.add('en-portal');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  AltoVicioSDK (ver CLAUDE.md): fin de partida, salir, tableros por URL y Ranked en /rooms
+// ═══════════════════════════════════════════════════════════════════════════
+const AltoVicioSDK = {
+  gameId: 'game-051',
+  skin: null,                        // tablero que se está viendo (puede ser una vista previa del portal)
+  // Pasa el tema a variables CSS (--board-*): el canvas las lee al dibujar
+  applySkin(id, soloSiNoHayOtro) {
+    if (soloSiNoHayOtro && this.skinUrl) id = this.skinUrl;
+    const t = CATALOGO_AJEDREZ.tableros.find(x => x.id === id) || CATALOGO_AJEDREZ.tableros.find(x => x.id === cosmEquipados.tableros) || CATALOGO_AJEDREZ.tableros[0];
+    this.skin = t.id;
+    const st = document.documentElement.style;
+    st.setProperty('--board-light', t.light);
+    st.setProperty('--board-dark', t.dark);
+    st.setProperty('--board-border', t.border);
+    st.setProperty('--board-hl', t.hl);
+    _temaCache = null;
+    if (typeof board !== 'undefined' && board.length) dibujarTablero();
+  },
+  reportMatchEnd({ mode, result }) {
+    if (ES_PREVIEW || !Portal.enPortal) return;
+    Portal.enviar({ type: 'AV_MATCH_END', payload: { gameId: this.gameId, mode, playersCount: 2, result, timestamp: Date.now() } });
+  }
+};
+let _temaCache = null;
+function temaTablero() {
+  if (_temaCache) return _temaCache;
+  const cs = getComputedStyle(document.documentElement);
+  const v = k => cs.getPropertyValue(k).trim();
+  const t = CATALOGO_AJEDREZ.tableros.find(x => x.id === AltoVicioSDK.skin) || {};
+  _temaCache = { light: v('--board-light'), dark: v('--board-dark'), border: v('--board-border'), hl: v('--board-hl'), neonGrid: !!t.neonGrid };
+  return _temaCache;
+}
+// ?skin=… lo manda el visor con el tablero equipado en el portal
+(function () {
+  const s = urlParams.get('skin');
+  if (s && CATALOGO_AJEDREZ.tableros.some(t => t.id === s)) AltoVicioSDK.skinUrl = s;
+})();
+
+function salirDelJuego() {
+  if (!gameOver && history.length && cfg.modo !== 'ai' && !confirm('¿Abandonar la partida?')) return;
+  Net.salir();
+  Portal.enviar({ type: 'AV_EXIT_GAME' });
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -442,7 +533,8 @@ const ESTILOS_COLORES = {
   p_clasico:  { w1: '#ffffff', w2: '#cbd5e1', ws: '#1e293b', wa: '#3b82f6', b1: '#334155', b2: '#0f172a', bs: '#e2e8f0', ba: '#ff6600' },
   p_neon:     { w1: '#e0f2fe', w2: '#00b4ff', ws: '#00e5ff', wa: '#ffffff', b1: '#2e1035', b2: '#0f0718', bs: '#ff2a5f', ba: '#ff6600' },
   p_imperial: { w1: '#fef08a', w2: '#d97706', ws: '#78350f', wa: '#ffffff', b1: '#e2e8f0', b2: '#475569', bs: '#0f172a', ba: '#38bdf8' },
-  p_esmeralda:{ w1: '#a7f3d0', w2: '#059669', ws: '#064e3b', wa: '#ffffff', b1: '#27272a', b2: '#09090b', bs: '#10b981', ba: '#fde047' }
+  p_esmeralda:{ w1: '#a7f3d0', w2: '#059669', ws: '#064e3b', wa: '#ffffff', b1: '#27272a', b2: '#09090b', bs: '#10b981', ba: '#fde047' },
+  p_rubi:     { w1: '#ffffff', w2: '#94a3b8', ws: '#334155', wa: '#e11d48', b1: '#fb7185', b2: '#881337', bs: '#fecdd3', ba: '#f8fafc' }
 };
 
 function crearSvgPieza(tipo, esBlanca, estiloId) {
@@ -808,7 +900,7 @@ function coordAVista(r, c)   { return flipped ? [7 - r, 7 - c] : [r, c]; }
 function dibujarTablero() {
   if (!board.length) return;
   const side = CS * 8;
-  const temaTab = CATALOGO_AJEDREZ.tableros.find(t => t.id === cosmEquipados.tableros) || CATALOGO_AJEDREZ.tableros[0];
+  const temaTab = temaTablero();
   preCargarSprites(cosmEquipados.piezas);
   const sprites = PIECE_SVGS[cosmEquipados.piezas] || PIECE_SVGS.p_clasico;
 
@@ -1030,7 +1122,11 @@ function ejecutarMovimiento(m, fromOnline = false) {
   actualizarUI();
   dibujarTablero();
 
-  if (cfg.modo === 'online' && !fromOnline && Net.ref) {
+  if (cfg.modo === 'online' && !fromOnline && Net.via === 'av') {
+    const mv = { fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc };
+    if (m.promo) mv.promo = m.promo;
+    Portal.enviar({ type: 'AV_SEND_MOVE', move: mv });
+  } else if (cfg.modo === 'online' && !fromOnline && Net.ref) {
     Net.ref.child('moves/' + ply).set({ fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc, promo: m.promo || null, by: Net.uid, ts: Date.now() }).catch(() => {});
   }
 
@@ -1087,6 +1183,12 @@ function finalizarPartida(ganador, motivo) {
 
   const miColor = cfg.modo === 'online' ? Net.miColor : cfg.myColor;
   const ganoJugador = cfg.modo !== 'local' && ganador === miColor;
+  // Premio (lo da el portal según ECONOMY_MODE): Ranked/desafío = 'ranked', sala con código o mismo
+  // dispositivo = 'local', contra la IA = 'solo' (fácil / difícil según el nivel)
+  const modoAV = cfg.modo === 'online' ? (Net.via === 'av' ? 'ranked' : 'local')
+    : (cfg.modo === 'local' ? 'local' : (cfg.aiLevel <= 1 ? 'solo_easy' : (cfg.aiLevel >= 4 ? 'solo_hard' : 'solo')));
+  const resAV = ganador === 'draw' ? 'draw' : (cfg.modo === 'local' || ganoJugador ? 'win' : 'loss');
+  AltoVicioSDK.reportMatchEnd({ mode: modoAV, result: resAV });
   let delta = 0;
   if (cfg.modo === 'ai') {
     const aiElo = [0, 800, 1350, 1750, 2100][cfg.aiLevel] || 1350;
@@ -1228,6 +1330,7 @@ function equipar(catKey, itemId) {
   cosmEquipados[catKey] = itemId;
   lsSet('av_chess_cosm', cosmEquipados);
   aplicarFondoEquipado();
+  if (catKey === 'tableros') { AltoVicioSDK.skinUrl = null; AltoVicioSDK.applySkin(itemId); }
   dibujarTablero();
 }
 
@@ -1267,12 +1370,14 @@ async function asegurarIdentidad() {
 }
 
 const Net = {
-  ref: null, code: '', uid: null, miColor: 'w', listo: false, rivalConectado: false, rivalNombre: '', offs: [],
+  ref: null, code: '', uid: null, miColor: 'w', listo: false, rivalConectado: false, rivalNombre: '', offs: [], via: null,
   sub(r, ev, fn) { r.on(ev, fn); this.offs.push(() => r.off(ev, fn)); },
   salir() {
     this.offs.forEach(f => { try { f(); } catch (e) {} }); this.offs = [];
     if (this.ref) Portal.enviar({ type: 'bg-room', code: null });
-    this.ref = null; this.code = ''; this.listo = false; this.rivalConectado = false; this.rivalNombre = '';
+    if (this.via === 'av' || AVNet.buscando) Portal.enviar({ type: 'AV_CANCEL_MATCH' });
+    AVNet.buscando = false; mostrarBuscando(false);
+    this.ref = null; this.code = ''; this.listo = false; this.rivalConectado = false; this.rivalNombre = ''; this.via = null;
     document.getElementById('online-chat').classList.remove('on');
   }
 };
@@ -1310,7 +1415,7 @@ async function unirseSalaOnline(codeParam) {
 }
 
 function entrarSala(ref, code, uid, color) {
-  Object.assign(Net, { ref, code, uid, miColor: color, listo: false, rivalConectado: false, rivalNombre: '' });
+  Object.assign(Net, { ref, code, uid, miColor: color, listo: false, rivalConectado: false, rivalNombre: '', via: 'code' });
   cfg.modo = 'online';
   flipped = color === 'b';
   if (clockTimer) clearInterval(clockTimer);
@@ -1350,6 +1455,39 @@ function entrarSala(ref, code, uid, color) {
   actualizarUI();
 }
 
+// ── Ranked y desafíos de amigos: sala en /rooms/{roomId} armada por el portal (js/av-portal.js) ──
+// Asiento 0 = Blancas. Las jugadas viajan como AV_SEND_MOVE {move:{fr,fc,tr,tc,promo}}.
+const AVNet = { buscando: false };
+function mostrarBuscando(si) {
+  document.getElementById('btn-cancel-ranked').style.display = si ? 'block' : 'none';
+  document.getElementById('btn-ranked').disabled = !!si;
+}
+function buscarRanked() {
+  if (!Portal.enPortal) { estadoSala('El Ranked se juega desde AltoVicio con internet.'); return; }
+  Net.salir();
+  AVNet.buscando = true; mostrarBuscando(true);
+  estadoSala(urlParams.get('desafio') ? 'Entrando al desafío…' : 'Buscando rival…');
+  Portal.enviar({ type: 'AV_FIND_MATCH', gameId: AltoVicioSDK.gameId, playersCount: 2 });
+}
+function cancelarRanked() {
+  Net.salir();
+  estadoSala('');
+}
+function entrarRankedAV(d) {
+  if (!AVNet.buscando) return;
+  AVNet.buscando = false; mostrarBuscando(false);
+  const seat = Number(d.seat) === 1 ? 1 : 0;
+  const nombres = Array.isArray(d.names) ? d.names.map(n => String(n).slice(0, 24)) : [];
+  Object.assign(Net, { ref: null, code: '', miColor: seat === 0 ? 'w' : 'b', listo: true, rivalConectado: true, rivalNombre: nombres[1 - seat] || 'Rival', via: 'av' });
+  cfg.modo = 'online';
+  flipped = seat === 1;
+  if (clockTimer) clearInterval(clockTimer);
+  ['modal-menu', 'modal-gameover'].forEach(id => document.getElementById(id).classList.remove('on'));
+  document.getElementById('online-chat').classList.remove('on');
+  estadoSala('');
+  initBoard(); iniciarReloj(); actualizarBarrasJugadores(); actualizarUI(); dibujarTablero();
+}
+
 let _ultimoChat = 0;
 function enviarChatOnline() {
   const inp = document.getElementById('chat-inp');
@@ -1364,13 +1502,19 @@ function enviarChatOnline() {
 //  8. ARRANQUE (y vista previa automática IA contra IA en el catálogo)
 // ═══════════════════════════════════════════════════════════════════════════
 aplicarFondoEquipado();
+AltoVicioSDK.applySkin(AltoVicioSDK.skinUrl || cosmEquipados.tableros);
 initBoard();
 iniciarReloj();
 setTimeout(ajustarTamanoCanvas, 40);
 
 let salaInicial = urlParams.get('room');
 if (!salaInicial && location.hash) salaInicial = new URLSearchParams(location.hash.slice(1)).get('room');
-if (salaInicial) {
+if (urlParams.get('desafio') === '1' && Portal.enPortal && !ES_PREVIEW) {
+  // Desafío de un amigo desde Social: el portal ya sabe la sala privada
+  abrirMenu();
+  selOpt('modo', 'online', document.querySelector('#grid-modo [data-val="online"]'));
+  buscarRanked();
+} else if (salaInicial) {
   unirseSalaOnline(salaInicial);
 } else if (ES_PREVIEW) {
   setInterval(() => {

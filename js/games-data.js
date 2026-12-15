@@ -59,10 +59,25 @@ const juegos = [
   // ── Batch V3.2 ────────────────────────────────────────────────────────────
   { id:"game-049", nombre:"Sudoku",            categoria:"puzzle",     tags:["sudoku","logica","numeros","dificultad"],   thumbnail:"assets/thumbs/hd-game-049.svg?v=11", embed_url:"games/juego-local-35.html",  descripcion:"Sudoku completo con 3 dificultades, pistas, timer y records.",                              tipo:"local" , nuevo:true, movil:true , modos:[{id:"medio",nombre:"Medio"},{id:"facil",nombre:"Fácil"},{id:"dificil",nombre:"Difícil"},{id:"experto",nombre:"Experto"}], orden:"asc", formato:"seg" },
   { id:"game-050", nombre:"Infinite Runner",   categoria:"accion",     tags:["runner","carriles","obstaculos","velocidad"],thumbnail:"assets/thumbs/hd-game-050.svg?v=11", embed_url:"games/juego-local-36.html",  descripcion:"Esquivá obstáculos cambiando de carril. Perspectiva 3D. Cada vez más rápido.",               tipo:"local" , nuevo:true, movil:true },
-  { id:"game-051", nombre:"Ajedrez",           categoria:"estrategia", tags:["ajedrez","chess","ia","elo","multijugador","online","estrategia"],       thumbnail:"assets/thumbs/hd-game-051.svg?v=11", embed_url:"games/juego-local-37.html",  descripcion:"Ajedrez HD: 4 niveles de IA (ELO 800 a 2100), ELO personal, online 1v1 con código de sala y chat, reloj, pistas y piezas, tableros y fondos para personalizar con VicioCoins.",           tipo:"local", multi:true },
+  { id:"game-051", nombre:"Ajedrez",           categoria:"estrategia", tags:["ajedrez","chess","ia","elo","multijugador","online","estrategia"],       thumbnail:"assets/thumbs/hd-game-051.svg?v=11", embed_url:"games/juego-local-37.html",  descripcion:"Ajedrez HD: 4 niveles de IA (ELO 800 a 2100), ELO personal, online 1v1 con código de sala y chat, reloj, pistas y piezas, tableros y fondos para personalizar con VicioCoins. Ranked y desafíos de amigos.",           tipo:"local", multi:true, av:true,
+    // skin = tablero. Mismos ids que la tienda propia del juego (bg-buy): lo comprado en un lado sirve en el otro
+    cosmeticos:{ skin:[
+      { id:"b_pizarra", nombre:"Pizarra Pro",    precio:0,   colores:["#e2e8f0","#334155"] },
+      { id:"b_madera",  nombre:"Madera Noble",   precio:80,  colores:["#f3d9b1","#8b5a2b"] },
+      { id:"b_cristal", nombre:"Cristal Ártico", precio:140, colores:["#e0f2fe","#0284c7"] },
+      { id:"b_marmol",  nombre:"Mármol Real",    precio:160, colores:["#f1ece4","#7c6f64"] },
+      { id:"b_neon",    nombre:"Cyber Grid",     precio:200, colores:["#1e293b","#00b4ff"] },
+      { id:"b_coral",   nombre:"Arrecife Coral", precio:220, colores:["#ffe8dc","#e0624f"] } ] } },
   { id:"game-052", nombre:"Whack-a-Mole",      categoria:"accion",     tags:["topo","reflejos","golpear","rapido"],      thumbnail:"assets/thumbs/hd-game-052.svg?v=11", embed_url:"games/juego-local-38.html",  descripcion:"Golpeá los topos que salen de los agujeros. ¡Cuidado con las bombas!",                       tipo:"local" , nuevo:true, movil:true },
   { id:"game-053", nombre:"Piano Tiles",       categoria:"casual",     tags:["piano","musica","ritmo","reflejos"],       thumbnail:"assets/thumbs/hd-game-053.svg?v=11", embed_url:"games/juego-local-39.html",  descripcion:"Tocá las teclas moradas que caen antes de que lleguen al fondo. Con sonido real.",            tipo:"local" , nuevo:true, movil:true , modos:[{id:"arcade",nombre:"Arcade"},{id:"zen",nombre:"Zen"},{id:"classic",nombre:"Clásico",orden:"asc",formato:"ms"}] },
-  { id:"game-054", nombre:"Ahorcado",          categoria:"puzzle",     tags:["palabras","ahorcado","español","letras"],  thumbnail:"assets/thumbs/hd-game-054.svg?v=11", embed_url:"games/juego-local-40.html",  descripcion:"El clásico ahorcado en español con 20 palabras y pistas. Estadísticas de victorias.",        tipo:"local" , nuevo:true, movil:true },
+  { id:"game-054", nombre:"Ahorcado",          categoria:"puzzle",     tags:["palabras","ahorcado","español","letras"],  thumbnail:"assets/thumbs/hd-game-054.svg?v=11", embed_url:"games/juego-local-40.html",  descripcion:"Ahorcado HD en español: 3 modos, pistas, personajes y escenarios ilustrados, y duelo online contra un amigo con las mismas palabras.",        tipo:"local" , nuevo:true, movil:true, multi:true, av:true,
+    modos:[{ id:"classic", nombre:"Clásico" }, { id:"streak", nombre:"Racha" }, { id:"timed", nombre:"Contrarreloj" }],
+    cosmeticosNombres:{ skin:"Escenario" },
+    // skin = escenario. Mismos ids que la tienda propia del juego (bg-buy)
+    cosmeticos:{ skin:[
+      { id:"sc_bosque",  nombre:"Bosque Nocturno", precio:0,   colores:["#0f172a","#14532d"] },
+      { id:"sc_volcan",  nombre:"Forja Volcánica", precio:120, colores:["#3b1518","#ff6600"] },
+      { id:"sc_espacio", nombre:"Base Orbital",    precio:200, colores:["#1a103c","#00b4ff"] } ] } },
   { id:"game-055", nombre:"8 Ball Pool",       categoria:"multijugador", tags:["pool","billar","bolas","8ball","online","versus"], thumbnail:"assets/thumbs/hd-game-055.svg?v=11", embed_url:"games/juego-local-41.html", descripcion:"Billar 8 Ball con física realista, efecto (english) y modo online 1v1. Jugá contra la CPU o contra un amigo con código de sala.", tipo:"local", multi:true },
 
   // ── V6: adaptados de 90s-games (MIT © 2026 Prateek) y reescritos para AltoVicio ──

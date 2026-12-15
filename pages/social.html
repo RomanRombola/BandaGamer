@@ -11,11 +11,11 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script src="../js/storage.js?v=16"></script>
-<script src="../js/games-data.js?v=16"></script>
-<script src="../js/social.js?v=16"></script>
-<script src="../js/notifs.js?v=16"></script>
-<script src="../js/avatar.js?v=16"></script>
+<script src="../js/storage.js?v=17"></script>
+<script src="../js/games-data.js?v=17"></script>
+<script src="../js/social.js?v=17"></script>
+<script src="../js/notifs.js?v=17"></script>
+<script src="../js/avatar.js?v=17"></script>
 <style>
 :root{
   --bg:#0a0a15;--surface:#111120;--surface2:#1a1a2e;
@@ -144,6 +144,18 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
 }
 
 /* Invite modal */
+.desafio-msg{display:flex;flex-direction:column;gap:8px;min-width:200px;}
+.desafio-msg .d-head{display:flex;align-items:center;gap:10px;}
+.desafio-msg img{width:64px;height:36px;border-radius:6px;object-fit:cover;background:rgba(255,255,255,0.05);flex:0 0 auto;}
+.desafio-msg .d-tit{font-family:'Outfit',sans-serif;font-weight:800;font-size:14px;}
+.desafio-msg .d-sub{font-size:11px;color:var(--muted);}
+.desafio-msg .join-btn{font-size:13px;padding:8px 12px;border-radius:8px;}
+.desafio-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:0 16px 16px;}
+.desafio-juego{background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px;padding:8px;cursor:pointer;text-align:left;color:var(--text);font-family:inherit;display:flex;flex-direction:column;gap:6px;transition:all .15s;}
+.desafio-juego:hover{border-color:rgba(255,102,0,0.5);transform:translateY(-2px);}
+.desafio-juego img{width:100%;aspect-ratio:16/9;border-radius:8px;object-fit:cover;background:rgba(255,255,255,0.05);}
+.desafio-juego b{font-family:'Outfit',sans-serif;font-size:13px;}
+.desafio-juego:disabled{opacity:.5;cursor:wait;}
 .invite-modal{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(6px);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;}
 .invite-modal.show{display:flex;}
 .invite-card{background:var(--surface);border:1px solid rgba(255,102,0,0.3);border-radius:16px;max-width:440px;width:100%;max-height:85vh;overflow-y:auto;}
@@ -168,8 +180,8 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
 </head>
 <body>
 <header class="header">
-  <a href="../?v=16" class="back-btn">← INICIO</a>
-  <a href="../?v=16" class="header-logo">
+  <a href="../?v=17" class="back-btn">← INICIO</a>
+  <a href="../?v=17" class="header-logo">
     <img src="../assets/logo/logo.svg" alt="AltoVicio">
     ALTOVICIO
   </a>
@@ -284,6 +296,7 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
                 <button class="action-btn" onclick="closeChatWindow()">← Volver</button>
                 <div class="user-avatar" id="chat-partner-avatar">😊</div>
                 <div><div class="user-name" id="chat-partner-name">-</div><div class="user-sub" id="chat-partner-status">-</div></div>
+                <button class="action-btn primary" style="margin-left:auto" onclick="abrirDesafio(_activeChatUid, _activeChatNombre)" title="Desafiar a una partida">Desafiar</button>
               </div>
               <div class="chat-messages" id="chat-messages"></div>
               <div class="chat-input-row">
@@ -310,6 +323,18 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
     <div class="invite-sub">Elegí un juego multijugador para jugar juntos:</div>
     <div id="invite-game-list"></div>
     <div class="invite-hint">💡 Los juegos ONLINE (8 Ball, Ajedrez, Impostor, Gartic) se juegan juntos en una sala. En el resto es un desafío: comparen récords en el ranking de amigos.</div>
+  </div>
+</div>
+
+<!-- Modal: desafiar (sala privada en /rooms + tarjeta en el chat) -->
+<div id="desafio-modal" class="invite-modal">
+  <div class="invite-card">
+    <div class="invite-head">
+      <span>Desafiar a <b id="desafio-nombre">—</b></span>
+      <button class="invite-close" onclick="cerrarDesafio()">✕</button>
+    </div>
+    <div class="invite-sub">Elegí el juego. Se crea una sala privada y le llega una tarjeta al chat para unirse.</div>
+    <div class="desafio-grid" id="desafio-juegos"></div>
   </div>
 </div>
 
@@ -404,6 +429,7 @@ function renderAmigos(amigos, presence) {
       <div class="user-actions">
         ${joinBtn}
         <button class="action-btn blue" data-act="chat" data-uid="${escHtml(a.uid)}" data-nombre="${escHtml(nombre)}" data-avatar="${escHtml(a.avatar || '😊')}" title="Chatear">💬</button>
+        <button class="action-btn primary" data-act="desafiar" data-uid="${escHtml(a.uid)}" data-nombre="${escHtml(nombre)}" title="Desafiar a una partida">Desafiar</button>
         <button class="action-btn" data-act="invitar" data-uid="${escHtml(a.uid)}" data-nombre="${escHtml(nombre)}" title="Invitar a jugar">🎮</button>
         <button class="action-btn danger" data-act="eliminar" data-uid="${escHtml(a.uid)}" title="Eliminar amigo">✕</button>
       </div>
@@ -676,12 +702,71 @@ function closeChatWindow() {
   document.getElementById('chat-list-view').style.display = 'block';
 }
 
+// ── Desafíos (estilo Plato) ─────────────────────────────────────────────
+let _desafioUid = null, _desafioNombre = null, _desafiando = false;
+function juegoDesafio(id) {
+  const catalogo = typeof juegos !== 'undefined' ? juegos : [];
+  return (Social.JUEGOS_DESAFIO || []).includes(id) ? catalogo.find(j => j.id === id) : null;
+}
+function abrirDesafio(uid, nombre) {
+  if (!uid) return;
+  _desafioUid = uid; _desafioNombre = nombre || 'tu amigo';
+  document.getElementById('desafio-nombre').textContent = _desafioNombre;
+  const grid = document.getElementById('desafio-juegos');
+  grid.innerHTML = '';
+  (Social.JUEGOS_DESAFIO || []).map(juegoDesafio).filter(Boolean).forEach(j => {
+    const b = document.createElement('button');
+    b.className = 'desafio-juego'; b.dataset.act = 'desafio-juego'; b.dataset.id = j.id;
+    const img = document.createElement('img'); img.src = '../' + j.thumbnail; img.alt = ''; img.loading = 'lazy';
+    const t = document.createElement('b'); t.textContent = j.nombre;
+    b.append(img, t);
+    grid.appendChild(b);
+  });
+  document.getElementById('desafio-modal').classList.add('show');
+}
+function cerrarDesafio() {
+  document.getElementById('desafio-modal').classList.remove('show');
+  _desafioUid = null; _desafioNombre = null;
+}
+async function enviarDesafio(juegoId) {
+  const j = juegoDesafio(juegoId);
+  if (!j || !_desafioUid || _desafiando) return;
+  _desafiando = true;
+  document.querySelectorAll('.desafio-juego').forEach(b => b.disabled = true);
+  try {
+    const r = await Social.desafiar(_desafioUid, j.id, j.nombre);
+    if (!r || !r.ok) throw new Error((r && r.error) || 'No se pudo crear el desafío');
+    toast(`Desafío a ${j.nombre} enviado a ${_desafioNombre}`, 'success');
+    cerrarDesafio();
+    // Quien desafía entra directo a la sala y espera ahí a su amigo
+    setTimeout(() => { window.location.href = r.url; }, 700);
+  } catch (e) {
+    toast(e.message || 'No se pudo crear el desafío', 'error');
+    document.querySelectorAll('.desafio-juego').forEach(b => b.disabled = false);
+  }
+  _desafiando = false;
+}
+// Tarjeta del chat: solo datos validados (juego del catálogo y id de sala con formato de Firebase)
+function tarjetaDesafio(m, isMine) {
+  const j = juegoDesafio(m.juegoId);
+  if (!j || typeof m.roomId !== 'string' || !/^[\w-]{10,40}$/.test(m.roomId)) return null;
+  const url = `juego.html?id=${encodeURIComponent(j.id)}&avroom=${encodeURIComponent(m.roomId)}`;
+  return `<div class="desafio-msg">
+      <div class="d-head"><img src="../${escHtml(j.thumbnail)}" alt="">
+        <div><div class="d-tit">${escHtml(isMine ? 'Desafiaste a ' + (_activeChatNombre || 'tu amigo') : (m.fromNombre || 'Tu amigo') + ' te desafía')}</div>
+        <div class="d-sub">${escHtml(j.nombre)} · sala privada 1 vs 1</div></div></div>
+      <button class="join-btn" data-act="unirse-desafio" data-url="${escHtml(url)}">${isMine ? 'Volver a la sala' : 'Unirse'}</button>
+    </div>`;
+}
+
 function renderMessages(msgs) {
   const el = document.getElementById('chat-messages');
   if (!msgs.length) { el.innerHTML = '<div class="empty">Sin mensajes aún — ¡decí hola!</div>'; return; }
   el.innerHTML = msgs.map(m => {
     const isMine = m.from === _uid;
     const time = m.at?.toDate ? m.at.toDate().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}) : '';
+    const card = m.tipo === 'desafio' ? tarjetaDesafio(m, isMine) : null;
+    if (card) return `<div class="msg ${isMine?'mine':'theirs'}">${card}<div class="msg-meta">${time}</div></div>`;
     return `<div class="msg ${isMine?'mine':'theirs'}">
       ${escHtml(m.texto)}
       <div class="msg-meta">${time}${isMine && m.leido ? ' ✓✓' : ''}</div>
@@ -873,7 +958,7 @@ async function init() {
           <div style="font-size:48px;margin-bottom:16px">🔒</div>
           <div style="font-size:18px;font-weight:700;color:var(--primary);margin-bottom:8px">Necesitás iniciar sesión</div>
           <div style="font-size:14px;color:var(--muted);margin-bottom:20px">Las funciones sociales requieren una cuenta de Google</div>
-          <a href="../?v=16" style="background:rgba(255,102,0,0.15);border:1px solid rgba(255,102,0,0.4);color:var(--primary);padding:10px 24px;border-radius:10px;text-decoration:none;font-weight:700">
+          <a href="../?v=17" style="background:rgba(255,102,0,0.15);border:1px solid rgba(255,102,0,0.4);color:var(--primary);padding:10px 24px;border-radius:10px;text-decoration:none;font-weight:700">
             Ir al inicio a conectarme
           </a>
         </div>`;
@@ -980,6 +1065,11 @@ document.addEventListener('click', e => {
     case 'unirse-sala':   unirseASalaAmigo(d.juego, d.room); break;
     case 'chat':          openChat(d.uid, d.nombre, d.avatar); break;
     case 'invitar':       invitarAmigo(d.uid, d.nombre); break;
+    case 'desafiar':      abrirDesafio(d.uid, d.nombre); break;
+    case 'desafio-juego': enviarDesafio(d.id); break;
+    case 'unirse-desafio':
+      if (/^juego\.html\?id=game-\d+&avroom=[\w-]+$/.test(d.url)) window.location.href = d.url;
+      break;
     case 'eliminar':      eliminarAmigo(d.uid); break;
     case 'agregar':       enviarSolicitud(d.uid, d.nombre); break;
     case 'aceptar':       aceptarSolicitud(d.uid); break;

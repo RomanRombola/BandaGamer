@@ -1,4 +1,4 @@
-// Service worker de AltoVicio (V16): app instalable (Play Store con TWA) que funciona sin conexión.
+// Service worker de AltoVicio (V17): app instalable (Play Store con TWA) que funciona sin conexión.
 //
 // · Shell de la app y juegos (pages/games/, js/, css/, assets/): "primero la caché".
 //   Se responde al instante con la copia guardada y, en segundo plano, se baja la versión nueva
@@ -6,10 +6,15 @@
 // · El resto del sitio: "primero la red" (si no hay conexión, la copia guardada).
 // · Firebase, Google Fonts y cualquier otro dominio NO se guardan: sin internet el portal entra
 //   en modo invitado (storage.js ya lo soporta) y el Ranked avisa que necesita conexión.
+//   Realtime Database (WebSocket / long-polling a *.firebaseio.com) y Auth (identitytoolkit,
+//   securetoken, /__/auth/) ni pasan por la caché: el worker no los toca (ver NUNCA).
+// · Las páginas con parámetros (?id=, ?avroom=, ?skin=) se guardan UNA vez, sin la query:
+//   antes cada desafío o cada tablero dejaba una copia nueva en la caché.
+// · Versionado: al activarse una versión nueva se borran todas las cachés "altovicio-*" viejas.
 //
 // Al publicar cambios de JS/CSS: subir CACHE y el ?v=N de PRECARGA junto con el de los HTML.
-const CACHE = 'altovicio-v16';
-const V = '?v=16';
+const CACHE = 'altovicio-v17';
+const V = '?v=17';
 const BASE = new URL('./', self.location).href;
 const PRECARGA = [
   'index.html', 'pages/juego.html', 'manifest.webmanifest',
@@ -31,8 +36,16 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
-const guardar = (req, res) => {
-  if (res && res.ok && res.type === 'basic') { const copia = res.clone(); caches.open(CACHE).then(c => c.put(req, copia)).catch(() => {}); }
+// Nunca se cachea ni se intercepta: Firebase (Realtime Database, Auth, Firestore), APIs de Google
+// y las rutas reservadas de Firebase Hosting (/__/auth/, /__/firebase/) por si el sitio se muda ahí.
+const NUNCA = /(firebaseio\.com|firebasedatabase\.app|googleapis\.com|identitytoolkit|securetoken|firebaseapp\.com|gstatic\.com)|\/__\//;
+
+// clave: la URL sin query para páginas y juegos (se buscan con ignoreSearch)
+const guardar = (req, res, clave) => {
+  if (res && res.ok && res.type === 'basic' && res.status === 200 && !/no-store/.test(res.headers.get('Cache-Control') || '')) {
+    const copia = res.clone();
+    caches.open(CACHE).then(c => c.put(clave || req, copia)).catch(() => {});
+  }
   return res;
 };
 const sinConexion = () => new Response('Sin conexión', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
@@ -46,22 +59,24 @@ function esShell(url) {
 
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || !req.url.startsWith(BASE)) return;      // solo este sitio
+  if (req.method !== 'GET' || !req.url.startsWith(BASE) || NUNCA.test(req.url)) return;   // solo este sitio
+  if (req.headers.has('range')) return;                                 // audio/video por partes: directo a la red
   // Las páginas y los juegos llevan parámetros (?id=, ?skin=, ?preview=): se buscan sin ellos.
   // Los JS/CSS versionados (?v=N) se buscan exactos.
-  const sinQuery = req.mode === 'navigate' || /\/pages\/games\/[^?]*\.html/.test(req.url);
+  const sinQuery = req.mode === 'navigate' || /^[^?#]*\.html([?#]|$)/.test(req.url);
   const opciones = { ignoreSearch: sinQuery };
+  const clave = sinQuery ? req.url.split('?')[0].split('#')[0] : req;
 
   if (esShell(req.url)) {
     e.respondWith(caches.match(req, opciones).then(guardada => {
-      const red = fetch(req).then(res => guardar(req, res)).catch(() => null);
+      const red = fetch(req).then(res => guardar(req, res, clave)).catch(() => null);
       if (guardada) { e.waitUntil(red); return guardada; }
       return red.then(res => res || (req.mode === 'navigate' ? caches.match(BASE + 'index.html') : null)).then(r => r || sinConexion());
     }));
     return;
   }
 
-  e.respondWith(fetch(req).then(res => guardar(req, res))
+  e.respondWith(fetch(req).then(res => guardar(req, res, clave))
     .catch(() => caches.match(req, opciones)
       .then(r => r || (req.mode === 'navigate' ? caches.match(BASE + 'index.html') : undefined))
       .then(r => r || sinConexion())));

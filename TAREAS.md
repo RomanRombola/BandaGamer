@@ -15,6 +15,7 @@ Estado: ✅ hecho · 🔄 en curso · ⬜ pendiente
 - ✅ App instalable: `manifest.webmanifest`, íconos y `sw.js` (abre sin conexión).
 - ✅ Compra de cosméticos dentro de los juegos: mensaje `bg-buy` → `Storage.comprarItemJuego` (ver AGENTS.md).
 - ✅ V16: Cuatro en Línea, Ludo y Generala con AltoVicio SDK, visor unificado, `ECONOMY_MODE`, salas `/rooms` y tienda de tableros y dados (ver `CLAUDE.md`).
+- ✅ V17: Ahorcado y Ajedrez HD migrados al AltoVicio SDK (duelo online de Ahorcado, Ranked de ajedrez, 3 temas nuevos), desafíos desde Social y auditoría de `sw.js` (ver `CLAUDE.md` §6.1 y §9).
 - ➡️ Las tareas pendientes de Claude pasaron a **Antigravity** (A9 a A13), porque Román necesita sus tokens en otro proyecto.
 
 ## Antigravity — 8 Ball Pool y juegos de acción

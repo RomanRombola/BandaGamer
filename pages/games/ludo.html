@@ -1170,6 +1170,13 @@
     AltoVicioSDK.init();
     AVRoom.init();
 
+    // Desafío de un amigo desde Social (?desafio=1): el portal ya tiene la sala privada de 2
+    if (!IS_PREVIEW && window.parent !== window && new URLSearchParams(location.search).get('desafio') === '1') {
+      selectedPlayers = 2;
+      document.querySelectorAll('#playerCountRow .opt-pill').forEach(b => b.classList.toggle('selected', b.dataset.val === '2'));
+      startGame('ranked');
+    }
+
     // Vista previa del catálogo (?preview=1): 4 bots juegan solos, sin sonido
     if (IS_PREVIEW) {
       AltoVicioSDK.soundEnabled = false;

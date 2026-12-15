@@ -18,6 +18,9 @@
   const toast = m => { try { toastJuego(m); } catch (e) { console.log(m); } };
   const post = msg => { try { iframe && iframe.contentWindow && iframe.contentWindow.postMessage(msg, "*"); } catch (e) {} };
   const ID_OK = /^[\w-]{1,40}$/;
+  // Desafío de un amigo (Social): pages/juego.html?id=…&avroom={roomId}. La sala privada ya existe.
+  const SALA_DESAFIO = (() => { const r = new URLSearchParams(location.search).get("avroom"); return r && /^[\w-]{10,40}$/.test(r) ? r : null; })();
+  AV.salaDesafio = SALA_DESAFIO;
 
   // ── Arranque ────────────────────────────────────────────────────────────
   AV.preparar = async function (j) {
@@ -37,6 +40,7 @@
     const p = [];
     if (equipo.skin && ID_OK.test(equipo.skin)) p.push("skin=" + encodeURIComponent(equipo.skin));
     if (equipo.dice && ID_OK.test(equipo.dice)) p.push("dice=" + encodeURIComponent(equipo.dice));
+    if (SALA_DESAFIO) p.push("desafio=1");          // el juego arranca solo el Ranked de 2
     return p.length ? url + (url.includes("?") ? "&" : "?") + p.join("&") : url;
   };
 
@@ -116,7 +120,8 @@
   }
 
   const TITULOS = { skin: "Tablero", dice: "Dados" };
-  function tieneItem(tipo, it) { return it.precio === 0 || comprados.includes(tipo + "_" + it.id); }
+  // Ajedrez y Ahorcado también venden sus temas en su propia tienda (bg-buy, id sin prefijo)
+  function tieneItem(tipo, it) { return it.precio === 0 || comprados.includes(tipo + "_" + it.id) || comprados.includes(it.id); }
   function equipado(tipo) { const l = juego.cosmeticos[tipo] || []; return equipo[tipo] || (l[0] && l[0].id); }
   function aplicarEnVivo(tipo, id) { post(tipo === "skin" ? { type: "AV_EQUIP_SKIN", skinId: id } : { type: "AV_EQUIP_DICE", diceId: id }); }
 
@@ -145,7 +150,7 @@
     if (!cuerpo) return;
     cuerpo.innerHTML = "";
     for (const [tipo, lista] of Object.entries(juego.cosmeticos)) {
-      const h = document.createElement("div"); h.className = "av-panel-tit"; h.textContent = TITULOS[tipo] || tipo;
+      const h = document.createElement("div"); h.className = "av-panel-tit"; h.textContent = (juego.cosmeticosNombres || {})[tipo] || TITULOS[tipo] || tipo;
       const grid = document.createElement("div"); grid.className = "av-panel-grid";
       for (const it of lista) {
         const tiene = tieneItem(tipo, it), esEq = equipado(tipo) === it.id;
@@ -195,6 +200,12 @@
     if (t === "MOVE") {
       if (entero(d.col, 0, 6)) return { col: d.col };
       if (entero(d.tokenIdx, 0, 3)) return { tokenIdx: d.tokenIdx };
+      const m = d.move;                                   // Ajedrez: {fr, fc, tr, tc, promo?}
+      if (m && typeof m === "object" && [m.fr, m.fc, m.tr, m.tc].every(v => entero(v, 0, 7))) {
+        const mv = { fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc };
+        if (typeof m.promo === "string" && /^[qrbn]$/.test(m.promo)) mv.promo = m.promo;
+        return { move: mv };
+      }
       return null;
     }
     if (t === "ROLL") return entero(d.value, 1, 6) ? { value: d.value } : null;
@@ -211,6 +222,7 @@
 
   const Rooms = AV.rooms = {
     db: null, uid: null, ref: null, seat: null, n: 0, key: null, estado: "libre", latido: null, conRef: null, ultimos: {},
+    privada: false, desafioJugado: false,
 
     async identidad() {
       if (typeof firebase === "undefined" || !firebase.auth || !firebase.database) throw new Error("sin-firebase");
@@ -223,10 +235,12 @@
     error(msg) { this.estado = "libre"; post({ type: "AV_MATCH_ERROR", message: msg }); },
 
     async buscar(n, intento = 0) {
+      if (this.estado === "jugando" && this.terminada) this.salir();   // revancha: se suelta la sala anterior
       if (this.estado !== "libre") return;
       n = Math.min(4, Math.max(2, n | 0));
       if (!navigator.onLine) return this.error("Sin conexión: el Ranked necesita internet. Probá Solo o Mismo Celular.");
-      this.estado = "buscando"; this.n = n;
+      if (SALA_DESAFIO && !this.desafioJugado) return this.unirsePrivada(SALA_DESAFIO);
+      this.estado = "buscando"; this.n = n; this.privada = false;
       try {
         this.uid = await this.identidad();
         this.db = firebase.database();
@@ -265,9 +279,39 @@
       }
     },
 
+    // Sala privada creada por un desafío desde Social: el que desafía es el asiento 0
+    async unirsePrivada(roomId) {
+      this.estado = "buscando"; this.privada = true; this.key = null;
+      try {
+        this.uid = await this.identidad();
+        this.db = firebase.database();
+        const u = await Storage.getUsuario().catch(() => ({}));
+        const nombre = String(u.nombre || "Jugador").slice(0, 24);
+        const r = (await this.db.ref("rooms/" + roomId).get()).val();
+        if (this.estado !== "buscando") return;
+        if (!r || r.gameId !== juego.id || !r.privada) return this.error("Este desafío ya no existe. Pedile a tu amigo que te mande otro.");
+        if (r.status === "done") return this.error("Este desafío ya se jugó. Mandá uno nuevo desde Social.");
+        const n = Math.min(4, Math.max(2, r.n | 0));
+        const ps = r.players || {};
+        let seat = -1;
+        if (ps[this.uid]) seat = ps[this.uid].seat | 0;
+        else if (r.host === this.uid) seat = 0;
+        else {
+          const ocupados = new Set(Object.values(ps).map(p => p.seat | 0));
+          for (let s = 1; s < n; s++) if (!ocupados.has(s)) { seat = s; break; }
+        }
+        if (seat < 0) return this.error("La sala del desafío ya está llena.");
+        this.n = n;
+        this.entrar(roomId, seat, nombre);
+      } catch (err) {
+        console.warn("[AV desafío]", err);
+        this.error("No se pudo entrar al desafío. Revisá tu conexión.");
+      }
+    },
+
     entrar(roomId, seat, nombre) {
       this.ref = this.db.ref("rooms/" + roomId);
-      this.seat = seat; this.estado = "esperando"; this.ultimos = {};
+      this.seat = seat; this.estado = "esperando"; this.ultimos = {}; this.terminada = false;
       const yo = this.ref.child("players/" + this.uid);
       yo.set({ seat, name: nombre, online: true });
       // Presencia: se marca desconectado si se cae la conexión o se cierra la app,
@@ -286,20 +330,23 @@
         const d = limpiar(ev.t, ev.d);
         if (d) { delete d.stateJson; post(Object.assign({ type: "AV_REMOTE_" + ev.t, seat: ev.seat }, d)); }
       });
-      post({ type: "AV_MATCH_STATUS", text: `Buscando rivales… 1/${this.n}` });
+      post({ type: "AV_MATCH_STATUS", text: this.textoEspera(1) });
     },
 
     alCambiarJugadores(ps) {
       const lista = Object.entries(ps).map(([uid, p]) => ({ uid, seat: p.seat | 0, name: String(p.name || "Jugador").slice(0, 24), online: p.online !== false, left: !!p.left }))
         .sort((a, b) => a.seat - b.seat);
       if (this.estado === "esperando") {
-        post({ type: "AV_MATCH_STATUS", text: `Buscando rivales… ${lista.length}/${this.n}` });
+        post({ type: "AV_MATCH_STATUS", text: this.textoEspera(lista.length) });
         if (lista.length >= this.n) {
           this.estado = "jugando";
           clearInterval(this.latido); this.latido = null;
-          try { this.db.ref("avMatch/" + this.key).onDisconnect().cancel(); } catch (e) {}
+          if (this.key) { try { this.db.ref("avMatch/" + this.key).onDisconnect().cancel(); } catch (e) {} }
           if (this.seat === 0) this.ref.child("status").set("playing");
-          post({ type: "AV_ROOM_READY", seat: this.seat, playersCount: this.n, names: lista.map(p => p.uid === this.uid ? "Vos" : p.name) });
+          // seed: el mismo número para todos (Ahorcado lo usa para sortear las mismas palabras)
+          // Estado inicial de cada rival: sin esto se perdía el primer "se desconectó" / "abandonó"
+          for (const p of lista) this.ultimos[p.uid] = p.left ? "fuera" : (p.online ? "on" : "off");
+          post({ type: "AV_ROOM_READY", seat: this.seat, playersCount: this.n, names: lista.map(p => p.uid === this.uid ? "Vos" : p.name), seed: semilla(this.ref.key), privada: this.privada });
         }
         return;
       }
@@ -318,6 +365,10 @@
       }
     },
 
+    textoEspera(k) {
+      return this.privada ? (k < this.n ? "Esperando a tu amigo… Ya le llegó el desafío al chat." : "¡Listo!") : `Buscando rivales… ${k}/${this.n}`;
+    },
+
     enviar(d) {
       if (this.estado !== "jugando" || !this.ref) return;
       const t = TIPOS[d.type];
@@ -329,7 +380,8 @@
 
     terminar() {
       // La sala sigue abierta: la jugada ganadora puede llegar justo después de AV_MATCH_END
-      if (this.ref && this.estado === "jugando") this.ref.child("status").set("done").catch(() => {});
+      if (this.ref && this.estado === "jugando") { this.ref.child("status").set("done").catch(() => {}); this.terminada = true; }
+      if (this.privada) this.desafioJugado = true;     // la revancha ya es por Ranked normal
     },
 
     salir() {
@@ -339,7 +391,12 @@
       if (this.conRef) { this.conRef.off(); this.conRef = null; }
       if (!ref) return;
       ref.child("players").off(); ref.child("ev").off();
-      if (estado === "esperando" && this.seat === 0) {
+      // Si no, onDisconnect volvería a crear players/{uid} = {online:false} en una sala vacía
+      try { ref.child("players/" + this.uid + "/online").onDisconnect().cancel(); } catch (e) {}
+      if (estado === "esperando" && this.privada) {
+        // El desafío sigue abierto para cuando vuelva: solo saco mi lugar
+        ref.child("players/" + this.uid).remove().catch(() => {});
+      } else if (estado === "esperando" && this.seat === 0) {
         const key = ref.key;
         this.db.ref("avMatch/" + this.key).transaction(c => (c && c.room === key) ? null : c).catch(() => {});
         ref.remove().catch(() => {});
@@ -349,6 +406,12 @@
       this.ref = null;
     },
   };
+
+  function semilla(txt) {
+    let h = 2166136261;
+    for (const ch of String(txt)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
 
   // Al volver a abrir la app (celular minimizado) se fuerza la reconexión
   document.addEventListener("visibilitychange", () => {

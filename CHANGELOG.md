@@ -1,5 +1,32 @@
 # AltoVicio — Changelog
 
+## ⚔️ V17 — Ahorcado y Ajedrez con AltoVicio SDK, desafíos desde Social y service worker revisado
+
+- **Ahorcado y Ajedrez HD con AltoVicio SDK:**
+  - el premio sale de `AV_MATCH_END` según `ECONOMY_MODE`;
+  - `bg-score` solo guarda el récord y el ranking, así no se cobra dos veces;
+  - botón "Salir" que vuelve al lobby;
+  - tablero / escenario por `?skin=` y en vivo desde el panel "Personalizar" del visor, con variables CSS;
+  - lo comprado en la tienda del juego (`bg-buy`) y en el panel del portal vale en los dos lados.
+- **Ajedrez:**
+  - Ranked con rival al azar por `/rooms`; la sala con código sigue igual;
+  - 2 tableros nuevos (Mármol Real y Arrecife Coral) y piezas Rubí y Plata;
+  - Contra la IA paga como Solo (Novato = fácil, Gran Maestro = difícil).
+- **Ahorcado:** Duelo online. Los dos adivinan las mismas 5 palabras y gana quien suma más puntos.
+- **Desafíos estilo Plato:**
+  - botón "Desafiar" en la lista de amigos y en el chat;
+  - se elige uno de los 5 juegos (Ajedrez, Cuatro en Línea, Ludo, Generala, Ahorcado);
+  - se crea una sala privada en `/rooms` y le llega al amigo una tarjeta con "Unirse";
+  - los dos entran directo a la misma partida.
+- **Arreglos en las salas:**
+  - el primer "se desconectó" / "abandonó" de un rival se perdía;
+  - después de una partida Ranked no se podía buscar otra sin recargar.
+- **`sw.js` (caché `altovicio-v17`):**
+  - Firebase (Realtime Database, Auth, Firestore) y las rutas `/__/` nunca se interceptan ni se guardan;
+  - las páginas se guardan sin query (antes cada desafío dejaba una copia);
+  - las cachés viejas se borran al activarse.
+- No hay reglas nuevas de Firebase: `rooms` ya cubre los desafíos (si todavía no publicaste las de V16, hacelo).
+
 ## 🎲 V16 — Juegos de mesa con AltoVicio SDK: Cuatro en Línea, Ludo y Generala
 
 - **3 juegos nuevos** en `pages/games/`: `cuatro-en-linea.html`, `ludo.html` y `generala.html` (catálogo `game-060` a `game-062`). Cada uno tiene Ranked online, Mismo Celular (2 a 4 jugadores, sin internet) y Solo contra bots.
