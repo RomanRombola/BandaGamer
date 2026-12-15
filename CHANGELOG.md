@@ -1,5 +1,23 @@
 # AltoVicio — Changelog
 
+## 🔊 V18 — Pulido general: sonido nuevo, carteles de turno, duelo de Ahorcado en el mismo celu y modos del Ajedrez
+
+- **Sonido sintetizado (Web Audio, sin archivos)** en Cuatro en Línea, Ludo, Generala y Ajedrez, en lugar de los beeps:
+  - ficha que cae, dado que rebota en el cubilete, paso, seis, captura, ficha que llega a casa y jugada anotada;
+  - victoria con acorde ascendente y derrota suave (más confeti y vibración al ganar);
+  - el botón de sonido de cada juego sigue funcionando (el Ajedrez ahora tiene el suyo, 🔊).
+- **Cartel de turno en Mismo Celu:** "Turno del Jugador 2", "Turno de Azul", "Turno de las Negras"… en el color de quien juega,
+  así nadie duda de a quién le toca después de pasar el celu.
+- **Ahorcado:** modo nuevo **"Duelo 2 jugadores"** en el mismo celu.
+  - Cada uno escribe una palabra secreta (oculta, con una pista opcional) y el otro la adivina.
+  - Gana quien la adivina con menos errores; paga como `local`.
+  - El modo de 1 jugador por categorías sigue igual.
+- **Ajedrez:**
+  - modos con nombres claros: **1P vs IA**, **2P Mismo Celu** y **Online Ranked** (la sala con código para jugar con un amigo queda abajo);
+  - 3 temas nuevos que se compran con VicioCoins (`bg-buy`), con tablero y piezas: **Obsidiana**, **Sakura** y **Dunas**.
+    Los tableros también están en el panel "Personalizar" del visor.
+- Caché `altovicio-v18` y `?v=18`.
+
 ## ⚔️ V17 — Ahorcado y Ajedrez con AltoVicio SDK, desafíos desde Social y service worker revisado
 
 - **Ahorcado y Ajedrez HD con AltoVicio SDK:**

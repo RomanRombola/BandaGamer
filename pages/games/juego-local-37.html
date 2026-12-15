@@ -63,6 +63,16 @@ body.bg-cyber  { --bg-main: radial-gradient(circle at 50% 0%, #0d324d 0%, #1a0b2
 .btn-top:hover { border-color: var(--primary); background: rgba(255, 102, 0, 0.14); }
 .btn-top.accent { background: linear-gradient(135deg, #ff6600, #ff9900); border: none; color: #fff; }
 #btn-salir { display: none; }
+#av-turn-banner {
+  position: fixed; left: 50%; top: 42%; z-index: 60; pointer-events: none; opacity: 0;
+  transform: translate(-50%, -50%) scale(.9); padding: 12px 26px; border-radius: 999px;
+  font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: .3px; white-space: nowrap;
+  background: #0f172a; color: #f8fafc; border: 2px solid rgba(255,255,255,.25); box-shadow: 0 12px 34px rgba(0,0,0,.45);
+}
+#av-turn-banner.claro { background: #f8fafc; color: #0f172a; border-color: rgba(15,23,42,.25); }
+#av-turn-banner.on { animation: avTurno 1.3s ease forwards; }
+@keyframes avTurno { 0% { opacity: 0; transform: translate(-50%,-50%) scale(.85); } 15%,75% { opacity: 1; transform: translate(-50%,-50%) scale(1); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { #av-turn-banner.on { animation-duration: .01s; } }
 body.en-portal #btn-salir { display: inline-flex; }
 @media (max-width: 520px) {
   /* En el celular el visor ya dice "Ajedrez": queda el ELO y los botones en una línea */
@@ -225,6 +235,7 @@ body.thumb-mode .top-bar, body.thumb-mode .side-panel, body.thumb-mode .player-b
   <div class="top-actions">
     <button class="btn-top accent" onclick="abrirModalCosmeticos()">Personalizar</button>
     <button class="btn-top" onclick="abrirMenu()">Modo / Sala</button>
+    <button class="btn-top" id="btn-sonido" onclick="alternarSonido()" title="Sonido" aria-label="Sonido">🔊</button>
     <button class="btn-top" id="btn-salir" onclick="salirDelJuego()" title="Volver a AltoVicio">Salir</button>
   </div>
 </div>
@@ -289,9 +300,9 @@ body.thumb-mode .top-bar, body.thumb-mode .side-panel, body.thumb-mode .player-b
 
     <div class="sec-lbl">Modo de Juego</div>
     <div class="opt-grid" id="grid-modo">
-      <button class="opt-btn sel" data-val="ai" onclick="selOpt('modo','ai',this)">Contra IA<small>4 niveles ELO</small></button>
-      <button class="opt-btn" data-val="local" onclick="selOpt('modo','local',this)">2 Jugadores<small>Mismo dispositivo</small></button>
-      <button class="opt-btn" data-val="online" onclick="selOpt('modo','online',this)">Online 1v1<small>Con amigos</small></button>
+      <button class="opt-btn sel" data-val="ai" onclick="selOpt('modo','ai',this)">1P vs IA<small>4 niveles ELO</small></button>
+      <button class="opt-btn" data-val="local" onclick="selOpt('modo','local',this)">2P Mismo Celu<small>Pasan el celu por turno</small></button>
+      <button class="opt-btn" data-val="online" onclick="selOpt('modo','online',this)">Online Ranked<small>Rival online o amigo</small></button>
     </div>
 
     <div id="box-ai-opts">
@@ -311,17 +322,18 @@ body.thumb-mode .top-bar, body.thumb-mode .side-panel, body.thumb-mode .player-b
     </div>
 
     <div id="box-online-opts" style="display:none">
-      <div class="sec-lbl">Sala Multijugador en Tiempo Real</div>
+      <div class="sec-lbl">Online Ranked</div>
+      <div class="ranked-row">
+        <button class="opt-btn sel" style="flex:1;border-color:var(--accent);color:var(--accent)" id="btn-ranked" onclick="buscarRanked()">Buscar rival<small>Partida Ranked · premio x1,5</small></button>
+        <button class="opt-btn" style="flex:0 0 auto" id="btn-cancel-ranked" onclick="cancelarRanked()">Cancelar</button>
+      </div>
+      <div class="sec-lbl">O jugá con un amigo por código</div>
       <div style="display:flex;gap:8px;margin-bottom:8px">
-        <button class="opt-btn sel" style="flex:1" onclick="crearSalaOnline()">Crear Sala Nueva</button>
+        <button class="opt-btn" style="flex:1" onclick="crearSalaOnline()">Crear Sala Nueva</button>
       </div>
       <div style="display:flex;gap:8px">
         <input type="text" id="inp-room-code" placeholder="Código (ej: AB12)" maxlength="6" style="flex:1;background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:10px;padding:10px;color:#fff;font-family:'Outfit',sans-serif;font-weight:800;text-transform:uppercase;text-align:center;outline:none;user-select:text">
         <button class="opt-btn" style="padding:10px 18px;border-color:var(--secondary);color:var(--secondary)" onclick="unirseSalaOnline()">Unirse</button>
-      </div>
-      <div class="ranked-row">
-        <button class="opt-btn" style="flex:1;border-color:var(--accent);color:var(--accent)" id="btn-ranked" onclick="buscarRanked()">Ranked<small>Rival al azar · premio x1,5</small></button>
-        <button class="opt-btn" style="flex:0 0 auto" id="btn-cancel-ranked" onclick="cancelarRanked()">Cancelar</button>
       </div>
       <div id="room-status-txt" style="font-size:12px;color:var(--accent);margin-top:8px;font-weight:700"></div>
       <div style="font-size:11px;color:var(--muted);margin-top:6px">Las partidas online son sin reloj.</div>
@@ -400,7 +412,10 @@ const CATALOGO_AJEDREZ = {
     { id: 'p_neon',     nombre: 'Cyber Neón',     precio: 120, desc: 'Láser Cian y Naranja' },
     { id: 'p_esmeralda',nombre: 'Jade Imperial',  precio: 180, desc: 'Esmeralda y Ónix' },
     { id: 'p_imperial', nombre: 'Realeza Oro',    precio: 250, desc: 'Oro Puro y Platino' },
-    { id: 'p_rubi',     nombre: 'Rubí y Plata',   precio: 220, desc: 'Plata pulida y Rubí' }
+    { id: 'p_rubi',     nombre: 'Rubí y Plata',   precio: 220, desc: 'Plata pulida y Rubí' },
+    { id: 'p_obsidiana',nombre: 'Obsidiana',      precio: 240, desc: 'Oro viejo y Violeta noche' },
+    { id: 'p_sakura',   nombre: 'Sakura',         precio: 200, desc: 'Porcelana y Cerezo' },
+    { id: 'p_arena',    nombre: 'Dunas',          precio: 160, desc: 'Arenisca y Terracota' }
   ],
   tableros: [
     { id: 'b_pizarra',  nombre: 'Pizarra Pro',    precio: 0,   light: '#e2e8f0', dark: '#334155', border: '#1e293b', hl: 'rgba(255, 184, 0, 0.42)' },
@@ -408,6 +423,9 @@ const CATALOGO_AJEDREZ = {
     { id: 'b_cristal',  nombre: 'Cristal Ártico', precio: 140, light: '#e0f2fe', dark: '#0284c7', border: '#0c4a6e', hl: 'rgba(56, 189, 248, 0.5)' },
     { id: 'b_marmol',   nombre: 'Mármol Real',    precio: 160, light: '#f1ece4', dark: '#7c6f64', border: '#3f3a35', hl: 'rgba(212, 175, 55, 0.5)' },
     { id: 'b_coral',    nombre: 'Arrecife Coral', precio: 220, light: '#ffe8dc', dark: '#e0624f', border: '#7a2318', hl: 'rgba(0, 180, 255, 0.42)' },
+    { id: 'b_obsidiana',nombre: 'Obsidiana',      precio: 240, light: '#a99ac4', dark: '#3b2a5c', border: '#c9a227', hl: 'rgba(201, 162, 39, 0.5)' },
+    { id: 'b_sakura',   nombre: 'Sakura',         precio: 200, light: '#fff1f5', dark: '#e88aa8', border: '#8f3355', hl: 'rgba(16, 185, 129, 0.42)' },
+    { id: 'b_arena',    nombre: 'Dunas',          precio: 160, light: '#f6e3bf', dark: '#c98a4b', border: '#6b3f1d', hl: 'rgba(0, 150, 200, 0.4)' },
     { id: 'b_neon',     nombre: 'Cyber Grid',     precio: 200, light: '#1e293b', dark: '#0f172a', border: '#00b4ff', hl: 'rgba(0, 180, 255, 0.38)', neonGrid: true }
   ],
   fondos: [
@@ -534,7 +552,10 @@ const ESTILOS_COLORES = {
   p_neon:     { w1: '#e0f2fe', w2: '#00b4ff', ws: '#00e5ff', wa: '#ffffff', b1: '#2e1035', b2: '#0f0718', bs: '#ff2a5f', ba: '#ff6600' },
   p_imperial: { w1: '#fef08a', w2: '#d97706', ws: '#78350f', wa: '#ffffff', b1: '#e2e8f0', b2: '#475569', bs: '#0f172a', ba: '#38bdf8' },
   p_esmeralda:{ w1: '#a7f3d0', w2: '#059669', ws: '#064e3b', wa: '#ffffff', b1: '#27272a', b2: '#09090b', bs: '#10b981', ba: '#fde047' },
-  p_rubi:     { w1: '#ffffff', w2: '#94a3b8', ws: '#334155', wa: '#e11d48', b1: '#fb7185', b2: '#881337', bs: '#fecdd3', ba: '#f8fafc' }
+  p_rubi:     { w1: '#ffffff', w2: '#94a3b8', ws: '#334155', wa: '#e11d48', b1: '#fb7185', b2: '#881337', bs: '#fecdd3', ba: '#f8fafc' },
+  p_obsidiana:{ w1: '#fde68a', w2: '#b8860b', ws: '#3b2a10', wa: '#ffffff', b1: '#4c3575', b2: '#1a1030', bs: '#c9a227', ba: '#e9d5ff' },
+  p_sakura:   { w1: '#ffffff', w2: '#fbcfe8', ws: '#831843', wa: '#10b981', b1: '#db2777', b2: '#500724', bs: '#fce7f3', ba: '#fde047' },
+  p_arena:    { w1: '#fef3c7', w2: '#d6a35c', ws: '#5c3a12', wa: '#0ea5e9', b1: '#b45309', b2: '#451a03', bs: '#fde68a', ba: '#ffffff' }
 };
 
 function crearSvgPieza(tipo, esBlanca, estiloId) {
@@ -994,24 +1015,62 @@ function dibujarSpritePieza(img, x, y, size) {
 // ═══════════════════════════════════════════════════════════════════════════
 //  5. INTERACCIÓN, SONIDOS Y RELOJ
 // ═══════════════════════════════════════════════════════════════════════════
-let audioCtx = null;
+// Sintetizador Web Audio (sin archivos): madera para mover, golpe seco para capturar,
+// dos notas para el jaque, arpegio para ganar y caída suave para perder.
+let audioCtx = null, audioOut = null, sonidoOn = lsGet('av_chess_sonido', true);
+{ const b = document.getElementById('btn-sonido'); if (b && !sonidoOn) b.textContent = '🔇'; }
+function alternarSonido() {
+  sonidoOn = !sonidoOn; lsSet('av_chess_sonido', sonidoOn);
+  const b = document.getElementById('btn-sonido'); if (b) b.textContent = sonidoOn ? '🔊' : '🔇';
+}
+function audio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!audioCtx) {
+    audioCtx = new AC();
+    const comp = audioCtx.createDynamicsCompressor();
+    audioOut = audioCtx.createGain(); audioOut.gain.value = 0.6;
+    audioOut.connect(comp); comp.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function tono(ac, { f, f2, dur = 0.12, tipo = 'sine', vol = 0.15, t = 0 }) {
+  const t0 = ac.currentTime + t, o = ac.createOscillator(), g = ac.createGain();
+  o.type = tipo; o.frequency.setValueAtTime(f, t0);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(audioOut); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function golpe(ac, { dur = 0.06, frec = 1800, q = 3, vol = 0.3, t = 0 }) {
+  const t0 = ac.currentTime + t, n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  const src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buf; fl.type = 'bandpass'; fl.frequency.value = frec; fl.Q.value = q; g.gain.value = vol;
+  src.connect(fl); fl.connect(g); g.connect(audioOut); src.start(t0);
+}
 function sfx(type) {
-  if (ES_PREVIEW) return;
+  if (ES_PREVIEW || !sonidoOn) return;
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!audioCtx) audioCtx = new AC();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-    const t = audioCtx.currentTime;
-    const f = type === 'capture' ? 260 : (type === 'check' ? 580 : (type === 'win' ? 880 : 380));
-    osc.type = type === 'check' ? 'triangle' : 'sine';
-    osc.frequency.setValueAtTime(f, t);
-    g.gain.setValueAtTime(0.12, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
-    osc.connect(g); g.connect(audioCtx.destination);
-    osc.start(t); osc.stop(t + 0.12);
-  } catch(e) {}
+    const ac = audio(); if (!ac) return;
+    if (type === 'move') { golpe(ac, { frec: 2200, vol: 0.35 }); tono(ac, { f: 420, f2: 300, dur: 0.07, tipo: 'triangle', vol: 0.08 }); }
+    else if (type === 'capture') { golpe(ac, { frec: 900, q: 1.5, vol: 0.5, dur: 0.09 }); tono(ac, { f: 180, f2: 90, dur: 0.16, vol: 0.18 }); golpe(ac, { frec: 2600, vol: 0.2, t: 0.05 }); }
+    else if (type === 'check') { golpe(ac, { frec: 2200, vol: 0.3 }); tono(ac, { f: 660, dur: 0.12, tipo: 'triangle', vol: 0.12, t: 0.02 }); tono(ac, { f: 880, dur: 0.18, tipo: 'triangle', vol: 0.12, t: 0.12 }); }
+    else if (type === 'win') { [523, 659, 784, 1047].forEach((f, i) => tono(ac, { f, dur: 0.22, tipo: 'triangle', vol: 0.13, t: i * 0.09 })); [523, 659, 784].forEach(f => tono(ac, { f, dur: 0.9, vol: 0.06, t: 0.4 })); }
+    else if (type === 'lose') { [440, 392, 349].forEach((f, i) => tono(ac, { f, f2: f * 0.97, dur: 0.32, vol: 0.09, t: i * 0.16 })); }
+    else if (type === 'draw') { tono(ac, { f: 523, dur: 0.25, tipo: 'triangle', vol: 0.1 }); tono(ac, { f: 659, dur: 0.35, tipo: 'triangle', vol: 0.1, t: 0.14 }); }
+  } catch (e) {}
+}
+
+// Cartel de turno en "2P Mismo Celu": deja claro a quién le toca después de pasar el celu
+function bannerTurno(texto, claro) {
+  if (ES_PREVIEW) return;
+  let el = document.getElementById('av-turn-banner');
+  if (!el) { el = document.createElement('div'); el.id = 'av-turn-banner'; document.body.appendChild(el); }
+  el.textContent = texto;
+  el.classList.toggle('claro', !!claro);
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
 }
 
 function puedoMover() {
@@ -1121,6 +1180,7 @@ function ejecutarMovimiento(m, fromOnline = false) {
   sfx(inCheck ? 'check' : (captured ? 'capture' : 'move'));
   actualizarUI();
   dibujarTablero();
+  if (cfg.modo === 'local' && legalsNext.length) bannerTurno(turn === 'w' ? 'Turno de las Blancas' : 'Turno de las Negras', turn === 'w');
 
   if (cfg.modo === 'online' && !fromOnline && Net.via === 'av') {
     const mv = { fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc };
@@ -1178,7 +1238,6 @@ function actualizarUI() {
 function finalizarPartida(ganador, motivo) {
   gameOver = true;
   if (clockTimer) clearInterval(clockTimer);
-  sfx('win');
   if (ES_PREVIEW) return;
 
   const miColor = cfg.modo === 'online' ? Net.miColor : cfg.myColor;
@@ -1188,6 +1247,8 @@ function finalizarPartida(ganador, motivo) {
   const modoAV = cfg.modo === 'online' ? (Net.via === 'av' ? 'ranked' : 'local')
     : (cfg.modo === 'local' ? 'local' : (cfg.aiLevel <= 1 ? 'solo_easy' : (cfg.aiLevel >= 4 ? 'solo_hard' : 'solo')));
   const resAV = ganador === 'draw' ? 'draw' : (cfg.modo === 'local' || ganoJugador ? 'win' : 'loss');
+  sfx(resAV === 'draw' ? 'draw' : (resAV === 'win' ? 'win' : 'lose'));
+  if (resAV === 'win' && navigator.vibrate) try { navigator.vibrate([40, 60, 40]); } catch (e) {}
   AltoVicioSDK.reportMatchEnd({ mode: modoAV, result: resAV });
   let delta = 0;
   if (cfg.modo === 'ai') {

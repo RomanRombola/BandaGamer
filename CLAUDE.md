@@ -23,6 +23,13 @@ sirven de ejemplo para migrar un juego que ya existe (ver §9).
 - `?preview=1`: el juego se juega solo (bots contra bots), sin sonido y sin barra superior. Lo usa el catálogo.
 - Los comentarios `// [CLAUDE-HOOK]` marcan dónde va el acabado visual (partículas, rebotes, carteles).
   Se completan sin tocar las reglas del juego ni el objeto `AltoVicioSDK`.
+- **Sonido y efectos comunes (V18)**: Cuatro en Línea, Ludo y Generala traen el mismo bloque `AVAudio` (Web Audio, sin archivos),
+  copiado en cada juego para que siga siendo un solo archivo. Usalo así:
+  - `AltoVicioSDK.sfx('drop' | 'dice' | 'step' | 'six' | 'capture' | 'home' | 'select' | 'turn' | 'score' | 'zero' | 'big' | 'win' | 'lose' | 'draw')`
+    respeta el botón de sonido. `AltoVicioSDK.beep()` sigue existiendo, pero usa el mismo motor.
+  - `avBanner(texto, color)`: cartel de turno. **En Mismo Celu, mostralo siempre al cambiar de jugador.**
+  - `avFinal('win' | 'loss' | 'draw')`: sonido de fin, más confeti y vibración si gana. Va justo antes de `reportMatchEnd`.
+  - En `?preview=1` no suena ni se muestra nada de esto.
 
 ## 2. Alta en el catálogo (`js/games-data.js`)
 ```js
@@ -125,7 +132,7 @@ python3 -m http.server 8765
   otra "Unirse" en la tarjeta del chat.
 - El sitio se publica con GitHub Pages desde `main`. Las reglas de Firebase se publican a mano en la consola.
 
-## 9. Migrar un juego que ya existe (Ahorcado y Ajedrez, V17)
+## 9. Migrar un juego que ya existe (Ahorcado y Ajedrez, V17 y V18)
 - Agregá un objeto `AltoVicioSDK` con `gameId`, `applySkin(id)` (pasa el tema a variables CSS; si el juego dibuja en
   canvas, que lea esas variables, ver `temaTablero()` / `temaEscenario()`) y `reportMatchEnd({mode, result})`.
 - Escuchá `AV_EQUIP_SKIN` y leé `?skin=` al cargar. Botón "Salir" → `AV_EXIT_GAME`.
@@ -133,3 +140,8 @@ python3 -m http.server 8765
   premio viejo de `bg-score` (solo el de `AV_MATCH_END`), así no se cobra dos veces.
 - Online: `AV_FIND_MATCH` y las jugadas con `AV_SEND_*`. Ajedrez conserva además su sala con código (`chessRooms`),
   que paga como `local`.
+- V18:
+  - Ahorcado: "Duelo 2 jugadores" en el mismo celu (`DueloLocal`). La palabra secreta se escribe en un `<input type="password">`,
+    se normaliza (sin tildes, con Ñ, de 3 a 14 letras) y se dibuja en el canvas, nunca con `innerHTML`.
+  - Ajedrez: modos "1P vs IA", "2P Mismo Celu" y "Online Ranked". Cada tema nuevo es un tablero (`CATALOGO_AJEDREZ.tableros`,
+    y también en `cosmeticos.skin` del catálogo) más unas piezas (`piezas` + `ESTILOS_COLORES`) con el mismo nombre.
