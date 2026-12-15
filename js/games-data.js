@@ -93,13 +93,13 @@ const juegos = [
   // ── V16: juegos de mesa con AltoVicio SDK (AV_MATCH_END, salas /rooms, tableros y dados) ──
   // av: true → el visor usa el puente AltoVicio SDK (js/av-portal.js) en lugar de bg-score.
   // cosmeticos: los ids tienen que coincidir con los temas del AltoVicioSDK de cada juego.
-  { id:"game-060", nombre:"Cuatro en Línea",  categoria:"mesa", tags:["4 en linea","connect4","fichas","ia","online","2 jugadores"], thumbnail:"assets/thumbs/hd-game-060.svg?v=19", embed_url:"games/cuatro-en-linea.html", descripcion:"Conectá 4 fichas antes que tu rival. Ranked online 1v1, 2 jugadores en el mismo celular o contra la IA (fácil y difícil). Funciona sin internet.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+  { id:"game-060", nombre:"Cuatro en Línea",  categoria:"mesa", tags:["4 en linea","connect4","fichas","ia","online","2 jugadores"], thumbnail:"assets/thumbs/hd-game-060.svg?v=20", embed_url:"games/cuatro-en-linea.html", descripcion:"Conectá 4 fichas antes que tu rival. Ranked online 1v1, 2 jugadores en el mismo celular o contra la IA (fácil y difícil). Funciona sin internet.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
     cosmeticos:{ skin:[
       { id:"classic",  nombre:"Clásico",   precio:0,   colores:["#1d4ed8","#ef4444","#facc15"] },
       { id:"obsidian", nombre:"Obsidiana", precio:350, colores:["#18181b","#f59e0b","#e2e8f0"] },
       { id:"cyber",    nombre:"Cyber",     precio:500, colores:["#311042","#06b6d4","#ec4899"] } ] } },
-  { id:"game-061", nombre:"Ludo",             categoria:"mesa", tags:["ludo","parchis","dados","fichas","online","2 a 4 jugadores"], thumbnail:"assets/thumbs/hd-game-061.svg?v=19", embed_url:"games/ludo.html", descripcion:"Llevá tus fichas al centro antes que el resto. De 2 a 4 jugadores: Ranked online, en el mismo celular o contra bots. Partida rápida (2 fichas) o clásica (4).", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+  { id:"game-061", nombre:"Ludo",             categoria:"mesa", tags:["ludo","parchis","dados","fichas","online","2 a 4 jugadores"], thumbnail:"assets/thumbs/hd-game-061.svg?v=20", embed_url:"games/ludo.html", descripcion:"Llevá tus fichas al centro antes que el resto. De 2 a 4 jugadores: Ranked online, en el mismo celular o contra bots. Partida rápida (2 fichas) o clásica (4).", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
     cosmeticos:{ skin:[
       { id:"classic", nombre:"Clásico", precio:0,   colores:["#f8fafc","#ef4444","#22c55e","#eab308","#3b82f6"] },
@@ -107,7 +107,7 @@ const juegos = [
       dice:[
       { id:"default", nombre:"Dado blanco", precio:0,   colores:["#ffffff","#0f172a"] },
       { id:"gold",    nombre:"Dado dorado", precio:300, colores:["#fef08a","#713f12"] } ] } },
-  { id:"game-062", nombre:"Generala",         categoria:"mesa", tags:["generala","dados","yahtzee","poker","full","online"], thumbnail:"assets/thumbs/hd-game-062.svg?v=19", embed_url:"games/generala.html", descripcion:"Armá escalera, full, póker y generala en 3 tiros. De 2 a 4 jugadores: Ranked online, en el mismo celular o contra el bot.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+  { id:"game-062", nombre:"Generala",         categoria:"mesa", tags:["generala","dados","yahtzee","poker","full","online"], thumbnail:"assets/thumbs/hd-game-062.svg?v=20", embed_url:"games/generala.html", descripcion:"Armá escalera, full, póker y generala en 3 tiros. De 2 a 4 jugadores: Ranked online, en el mismo celular o contra el bot.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
     cosmeticos:{ skin:[
       { id:"classic",    nombre:"Paño verde",  precio:0,   colores:["#064e3b","#047857"] },
@@ -117,7 +117,7 @@ const juegos = [
       { id:"default", nombre:"Dados blancos", precio:0,   colores:["#ffffff","#0f172a"] },
       { id:"gold",    nombre:"Dados dorados", precio:300, colores:["#fef08a","#713f12"] } ] } },
   // ── V19: 5 juegos nuevos con AltoVicio SDK (Ranked por /rooms, Mismo Celu y Solo sin internet) ──
-  { id:"game-063", nombre:"Ocho Loco", categoria:"cartas", tags:["cartas","uno","ocho loco","comodin","online","2 a 4 jugadores"], thumbnail:"assets/thumbs/hd-game-063.svg?v=19", embed_url:"games/ocho-loco.html", descripcion:"Quedate sin cartas antes que el resto: saltos, reversa, +2, comodines y +4. De 2 a 4 jugadores: Ranked online, en el mismo celu o contra bots.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+  { id:"game-063", nombre:"Ocho Loco", categoria:"cartas", tags:["cartas","uno","ocho loco","comodin","online","2 a 4 jugadores"], thumbnail:"assets/thumbs/hd-game-063.svg?v=20", embed_url:"games/ocho-loco.html", descripcion:"Quedate sin cartas antes que el resto: saltos, reversa, +2, comodines y +4. De 2 a 4 jugadores: Ranked online, en el mismo celu o contra bots.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
     cosmeticosNombres:{ skin:"Tapete", card_back:"Dorso de cartas" },
     cosmeticos:{ skin:[
@@ -128,32 +128,89 @@ const juegos = [
       { id:"default",   nombre:"AltoVicio",  precio:0,   colores:["#0f172a","#38bdf8"] },
       { id:"gold_vip",  nombre:"Oro VIP",    precio:400, colores:["#1c1917","#facc15"] },
       { id:"neon_pink", nombre:"Neón rosa",  precio:300, colores:["#2e1065","#f472b6"] } ] } },
-  { id:"game-064", nombre:"Batalla Naval", categoria:"mesa", tags:["batalla naval","barcos","flota","estrategia","online"], thumbnail:"assets/thumbs/hd-game-064.svg?v=19", embed_url:"games/batalla-naval.html", descripcion:"Ubicá tu flota y hundí la del rival antes que él encuentre la tuya. Ranked 1v1, 2 jugadores en el mismo celu con turnos ocultos o contra la IA.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+  { id:"game-064", nombre:"Batalla Naval", categoria:"mesa", tags:["batalla naval","barcos","flota","estrategia","online"], thumbnail:"assets/thumbs/hd-game-064.svg?v=20", embed_url:"games/batalla-naval.html", descripcion:"Ubicá tu flota y hundí la del rival antes que él encuentre la tuya. Ranked 1v1, 2 jugadores en el mismo celu con turnos ocultos o contra la IA.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
     cosmeticosNombres:{ skin:"Radar" },
     cosmeticos:{ skin:[
       { id:"classic", nombre:"Océano",  precio:0,   colores:["#0c4a6e","#0369a1","#64748b"] },
       { id:"stealth", nombre:"Sigilo",  precio:300, colores:["#052e16","#14532d","#4ade80"] },
       { id:"arctic",  nombre:"Ártico",  precio:350, colores:["#1e293b","#334155","#38bdf8"] } ] } },
-  { id:"game-065", nombre:"Damas", categoria:"mesa", tags:["damas","checkers","fichas","ia","online","estrategia"], thumbnail:"assets/thumbs/hd-game-065.svg?v=19", embed_url:"games/damas.html", descripcion:"Damas con captura obligatoria, saltos en cadena y dama voladora. Ranked 1v1, 2 jugadores en el mismo celu o contra la IA (fácil y difícil).", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+  { id:"game-065", nombre:"Damas", categoria:"mesa", tags:["damas","checkers","fichas","ia","online","estrategia"], thumbnail:"assets/thumbs/hd-game-065.svg?v=20", embed_url:"games/damas.html", descripcion:"Damas con captura obligatoria, saltos en cadena y dama voladora. Ranked 1v1, 2 jugadores en el mismo celu o contra la IA (fácil y difícil).", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
     cosmeticos:{ skin:[
       { id:"classic",       nombre:"Madera",         precio:0,   colores:["#f3d9b1","#8b5a2b","#ef4444"] },
       { id:"obsidian_gold", nombre:"Obsidiana y Oro", precio:350, colores:["#3f3f46","#18181b","#f59e0b"] },
       { id:"cyber",         nombre:"Cyber",          precio:400, colores:["#1e1b4b","#312e81","#06b6d4"] } ] } },
-  { id:"game-066", nombre:"Tutti Frutti", categoria:"palabras", tags:["tutti frutti","basta","stop","palabras","letras","online"], thumbnail:"assets/thumbs/hd-game-066.svg?v=19", embed_url:"games/tutti-frutti.html", descripcion:"Sale una letra y hay que completar Nombre, Animal, País, Color y Comida antes del ¡BASTA! 100 puntos si es única, 50 si se repite. De 2 a 4 jugadores.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+  { id:"game-066", nombre:"Tutti Frutti", categoria:"palabras", tags:["tutti frutti","basta","stop","palabras","letras","online"], thumbnail:"assets/thumbs/hd-game-066.svg?v=20", embed_url:"games/tutti-frutti.html", descripcion:"Sale una letra y hay que completar Nombre, Animal, País, Color y Comida antes del ¡BASTA! 100 puntos si es única, 50 si se repite. De 2 a 4 jugadores.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
     cosmeticosNombres:{ skin:"Planilla" },
     cosmeticos:{ skin:[
       { id:"classic",  nombre:"Clásica",  precio:0,   colores:["#1e293b","#38bdf8","#6366f1"] },
       { id:"notebook", nombre:"Cuaderno", precio:250, colores:["#1c1917","#facc15","#ef4444"] },
       { id:"neon",     nombre:"Neón",     precio:300, colores:["#2e1065","#ec4899","#8b5cf6"] } ] } },
-  { id:"game-067", nombre:"2048 Duelo", categoria:"arcade", tags:["2048","numeros","duelo","contrarreloj","online"], thumbnail:"assets/thumbs/hd-game-067.svg?v=19", embed_url:"games/2048.html", descripcion:"El 2048 de siempre y un duelo: las mismas fichas para los dos y gana quien suma más en 2 minutos. Ranked 1v1, 2 jugadores en el mismo celu o clásico sin reloj, con ranking semanal entre amigos.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+  { id:"game-067", nombre:"2048 Duelo", categoria:"arcade", tags:["2048","numeros","duelo","contrarreloj","online"], thumbnail:"assets/thumbs/hd-game-067.svg?v=20", embed_url:"games/2048.html", descripcion:"El 2048 de siempre y un duelo: las mismas fichas para los dos y gana quien suma más en 2 minutos. Ranked 1v1, 2 jugadores en el mismo celu o clásico sin reloj, con ranking semanal entre amigos.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
     cosmeticos:{ skin:[
       { id:"classic",      nombre:"Clásico",        precio:0,   colores:["#1e293b","#fb923c","#eab308"] },
       { id:"cyber_neon",   nombre:"Cyber Neón",     precio:300, colores:["#2e1065","#06b6d4","#ec4899"] },
       { id:"emerald_gold", nombre:"Esmeralda y Oro", precio:350, colores:["#064e3b","#34d399","#facc15"] } ] } },
+  // ── V20: juegos arcade con AVKit V20 (adaptados de 90s-games, licencia MIT) ──
+  { id:"game-068", nombre:"8-Bit Quest", categoria:"accion", tags:["plataformas", "run and gun", "retro", "disparos", "online"], thumbnail:"assets/thumbs/hd-game-068.svg?v=20", embed_url:"games/8bit-quest.html", descripcion:"Plataformas de acción estilo run & gun: cruceta táctil, salto, armas mejoradas y niveles nuevos en cada partida. Duelo Ranked por puntaje con el mismo mundo para los dos y récord semanal entre amigos.", jugadores:["1P", "Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticos:{ skin:[
+      { id:"classic", nombre:"Explorador", precio:0, colores:["#22c55e", "#1d4ed8", "#facc15"] },
+      { id:"comando", nombre:"Comando", precio:250, colores:["#dc2626", "#1e3a8a", "#ef4444"] },
+      { id:"ninja", nombre:"Ninja", precio:300, colores:["#1f2937", "#111827", "#a855f7"] },
+      { id:"dorado", nombre:"Leyenda dorada", precio:450, colores:["#eab308", "#92400e", "#ffffff"] } ] } },
+  { id:"game-069", nombre:"Chip-Tune Battle", categoria:"accion", tags:["rpg", "duelo", "turnos", "estrategia", "online"], thumbnail:"assets/thumbs/hd-game-069.svg?v=20", embed_url:"games/chip-tune-battle.html", descripcion:"Duelo RPG 1 contra 1 por turnos simultáneos: Atacar, Defender o Especial. Leé a tu rival contra la IA, en el mismo celu o en el Ranked online, con récord semanal.", jugadores:["1P", "2P Local", "Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticos:{ skin:[
+      { id:"classic", nombre:"Héroe 8-bit", precio:0, colores:["#2563eb", "#facc15", "#f97316"] },
+      { id:"gameboy", nombre:"Portátil verde", precio:250, colores:["#306230", "#9bbc0f", "#0f380f"] },
+      { id:"vapor", nombre:"Vaporwave", precio:300, colores:["#ec4899", "#22d3ee", "#a78bfa"] },
+      { id:"samurai", nombre:"Samurái", precio:450, colores:["#b91c1c", "#fbbf24", "#111827"] } ] } },
+  { id:"game-070", nombre:"Titan Clash", categoria:"estrategia", tags:["tower defense", "torres", "estrategia", "oleadas", "online"], thumbnail:"assets/thumbs/hd-game-070.svg?v=20", embed_url:"games/titan-clash.html", descripcion:"Tower Defense para el celu: poné torres tocando el mapa, mejoralas y frená oleadas y titanes. Duelo Ranked con el mismo mapa para los dos y récord semanal.", jugadores:["1P", "Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticos:{ skin:[
+      { id:"classic", nombre:"Acero", precio:0, colores:["#64748b", "#38bdf8", "#166534"] },
+      { id:"medieval", nombre:"Castillo", precio:250, colores:["#a8a29e", "#dc2626", "#3f6212"] },
+      { id:"cyber", nombre:"Ciber", precio:300, colores:["#1e1b4b", "#e879f9", "#1d4ed8"] },
+      { id:"desierto", nombre:"Desierto", precio:450, colores:["#d97706", "#fde047", "#ca8a04"] } ] } },
+  { id:"game-071", nombre:"Retro Racer", categoria:"arcade", tags:["carreras", "autos", "nitro", "arcade", "online"], thumbnail:"assets/thumbs/hd-game-071.svg?v=20", embed_url:"games/retro-racer.html", descripcion:"Carreras arcade en vertical: acelera solo, esquivá el tránsito, pasá finito para hacer combos y quemá nitro. Duelo Ranked de 90 segundos por la misma ruta.", jugadores:["1P", "Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticos:{ skin:[
+      { id:"classic", nombre:"Rojo clásico", precio:0, colores:["#ef4444", "#ffffff", "#38bdf8"] },
+      { id:"taxi", nombre:"Taxi porteño", precio:250, colores:["#facc15", "#111827", "#fb923c"] },
+      { id:"neon", nombre:"Neón nocturno", precio:300, colores:["#a855f7", "#22d3ee", "#f0abfc"] },
+      { id:"f1", nombre:"Fórmula", precio:450, colores:["#0ea5e9", "#f97316", "#facc15"] } ] } },
+  { id:"game-072", nombre:"Bullet Hell", categoria:"arcade", tags:["naves", "shoot em up", "esquive", "jefes", "online"], thumbnail:"assets/thumbs/hd-game-072.svg?v=20", embed_url:"games/bullet-hell.html", descripcion:"Naves y lluvias de balas: la nave sigue tu dedo sin taparse, rozá las balas para sumar y vencé a los jefes. Duelo Ranked con las mismas oleadas.", jugadores:["1P", "Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticos:{ skin:[
+      { id:"classic", nombre:"Interceptor", precio:0, colores:["#e2e8f0", "#3b82f6", "#38bdf8"] },
+      { id:"fenix", nombre:"Fénix", precio:250, colores:["#fef3c7", "#ea580c", "#f97316"] },
+      { id:"fantasma", nombre:"Fantasma", precio:300, colores:["#c4b5fd", "#4c1d95", "#a78bfa"] },
+      { id:"toxica", nombre:"Estela tóxica", precio:450, colores:["#d9f99d", "#15803d", "#84cc16"] } ] } },
+  { id:"game-073", nombre:"Apex Predator", categoria:"accion", tags:["supervivencia", "arena", "crecer", "criaturas", "online"], thumbnail:"assets/thumbs/hd-game-073.svg?v=20", embed_url:"games/apex-predator.html", descripcion:"Arena de supervivencia: comé criaturas más chicas, escapá de las grandes y evolucioná hasta Ápex. Mando por arrastre, embestida y Duelo Ranked de 90 segundos.", jugadores:["1P", "Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticos:{ skin:[
+      { id:"classic", nombre:"Coral", precio:0, colores:["#22d3ee", "#cffafe", "#0891b2"] },
+      { id:"tigre", nombre:"Tigre", precio:250, colores:["#f97316", "#fed7aa", "#1c1917"] },
+      { id:"abisal", nombre:"Abisal", precio:300, colores:["#1e1b4b", "#6366f1", "#a5b4fc"] },
+      { id:"dragon", nombre:"Dragón", precio:450, colores:["#16a34a", "#fde047", "#b91c1c"] } ] } },
+  { id:"game-074", nombre:"Rhythm Master", categoria:"arcade", tags:["ritmo", "musica", "carriles", "precision", "online"], thumbnail:"assets/thumbs/hd-game-074.svg?v=20", embed_url:"games/rhythm-master.html", descripcion:"Ritmo musical con 4 carriles táctiles: tres canciones chiptune, precisión al milisegundo y combos. Duelo Ranked con la misma canción y récord semanal.", jugadores:["1P", "Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticos:{ skin:[
+      { id:"classic", nombre:"Arcade", precio:0, colores:["#f43f5e", "#facc15", "#22c55e", "#38bdf8"] },
+      { id:"synth", nombre:"Synthwave", precio:250, colores:["#f0abfc", "#c084fc", "#818cf8", "#22d3ee"] },
+      { id:"lava", nombre:"Lava", precio:300, colores:["#fde047", "#fb923c", "#ef4444", "#be123c"] },
+      { id:"matrix", nombre:"Matrix", precio:450, colores:["#bbf7d0", "#4ade80", "#16a34a", "#a3e635"] } ] } },
+  { id:"game-075", nombre:"Cyber Breach", categoria:"estrategia", tags:["hackeo", "puzzle", "red", "neon", "online"], thumbnail:"assets/thumbs/hd-game-075.svg?v=20", embed_url:"games/cyber-breach.html", descripcion:"Puzzle de hackeo: abrite paso por la red hasta el CORE, esquivando firewalls y virus antes de que te rastreen. Duelo Ranked con la misma red para los dos.", jugadores:["1P", "Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticos:{ skin:[
+      { id:"classic", nombre:"Azul eléctrico", precio:0, colores:["#38bdf8", "#22c55e", "#f472b6"] },
+      { id:"rojo", nombre:"Alerta roja", precio:250, colores:["#f87171", "#fbbf24", "#f43f5e"] },
+      { id:"ghost", nombre:"Fantasma", precio:300, colores:["#c084fc", "#f0abfc", "#22d3ee"] },
+      { id:"terminal", nombre:"Terminal", precio:450, colores:["#86efac", "#22c55e", "#facc15"] } ] } },
 ];
 
 if (typeof module !== "undefined") module.exports = { juegos };

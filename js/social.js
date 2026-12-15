@@ -355,7 +355,8 @@ function Social_onChatsActivos(callback) {
 // Crea una sala privada de 2 en Realtime Database (/rooms/{roomId}, la misma que usa el Ranked de
 // js/av-portal.js) y manda al chat una tarjeta con "Unirse": juego.html?id=…&avroom={roomId}.
 // Quien desafía es el anfitrión (asiento 0). Reglas: firebase/database.rules.json → rooms.
-const JUEGOS_DESAFIO = ['game-051', 'game-060', 'game-061', 'game-062', 'game-054', 'game-063', 'game-064', 'game-065', 'game-066', 'game-067'];
+const JUEGOS_DESAFIO = ['game-051', 'game-060', 'game-061', 'game-062', 'game-054', 'game-063', 'game-064', 'game-065', 'game-066', 'game-067',
+  'game-068', 'game-069', 'game-070', 'game-071', 'game-072', 'game-073', 'game-074', 'game-075'];
 async function Social_desafiar(toUid, juegoId, juegoNombre) {
   if (!_currentUid || !toUid || !JUEGOS_DESAFIO.includes(juegoId)) return { ok: false, error: 'Juego no disponible para desafíos' };
   if (!_rtdb) return { ok: false, error: 'Sin conexión con el servidor de salas' };

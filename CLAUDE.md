@@ -1,6 +1,6 @@
 @AGENTS.md
 
-# Arquitectura estándar de juegos AltoVicio (AltoVicio SDK, V19)
+# Arquitectura estándar de juegos AltoVicio (AltoVicio SDK, V20)
 
 Guía para futuras sesiones. Las reglas generales del repo están en `AGENTS.md` (importado arriba) y el reparto
 de tareas en `TAREAS.md`. Esta sección describe cómo se arma **un juego nuevo** de mesa o casual con el
@@ -8,7 +8,7 @@ AltoVicio SDK. Ejemplos completos: `pages/games/cuatro-en-linea.html`, `ludo.htm
 Ahorcado (`juego-local-40.html`, BG Kit) y Ajedrez HD (`juego-local-37.html`) también usan el SDK desde V17:
 sirven de ejemplo para migrar un juego que ya existe (ver §9).
 
-## 0. Catálogo de juegos con AltoVicio SDK (V19: 10 juegos)
+## 0. Catálogo de juegos con AltoVicio SDK (V20: 18 juegos)
 Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar desde Social y abren sin conexión (`PRECARGA`).
 
 | id | Juego | Archivo | Categoría | Jugadores | Online (mensajes) | Cosméticos (`skin` / otros) |
@@ -23,8 +23,16 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
 | game-065 | Damas | `damas.html` | mesa | 1P, 2P Local, Online | `MOVE` (un salto por mensaje) | tableros |
 | game-066 | Tutti Frutti | `tutti-frutti.html` | palabras | 1P, 2-4P, Online | `ANSWERS` | planillas |
 | game-067 | 2048 Duelo | `2048.html` | arcade | 1P, 2P Local, Online | `SCORE` | tableros; `rankingSemanal: true` |
+| game-068 | 8-Bit Quest | `8bit-quest.html` | accion | 1P, Online | `SCORE` | trajes; `rankingSemanal` |
+| game-069 | Chip-Tune Battle | `chip-tune-battle.html` | accion | 1P vs IA, 2P Local, Online | `MOVE` (`accion`, `ronda`) | trajes; `rankingSemanal` |
+| game-070 | Titan Clash | `titan-clash.html` | estrategia | 1P, Online | `SCORE` | estilos de torres; `rankingSemanal` |
+| game-071 | Retro Racer | `retro-racer.html` | arcade | 1P, Online | `SCORE` | autos; `rankingSemanal` |
+| game-072 | Bullet Hell | `bullet-hell.html` | arcade | 1P, Online | `SCORE` | naves y estelas; `rankingSemanal` |
+| game-073 | Apex Predator | `apex-predator.html` | accion | 1P, Online | `SCORE` | pieles; `rankingSemanal` |
+| game-074 | Rhythm Master | `rhythm-master.html` | arcade | 1P (3 canciones), Online | `SCORE` | temas neón; `rankingSemanal` |
+| game-075 | Cyber Breach | `cyber-breach.html` | estrategia | 1P, Online | `SCORE` | temas neón; `rankingSemanal` |
 
-- `categoria` de los juegos de mesa y casuales: `mesa`, `cartas`, `palabras` o `arcade` (botones del lobby en `index.html`,
+- `categoria` de los juegos de mesa y casuales: `mesa`, `cartas`, `palabras`, `arcade`, `accion` ("Acción & RPG") o `estrategia` (botones del lobby en `index.html`,
   nombres en `ETIQUETAS_CATEGORIA` de `js/main.js`). `jugadores: ["1P", "2P Local" | "2-4P", "Online"]` se muestra en la tarjeta.
 - Detalles de cada juego online:
   - **Ocho Loco**: el mazo sale de `avRandom(seed)`; quien juega manda el estado entero (`seq` creciente, cartas en código corto)
@@ -94,13 +102,14 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 | `AV_EQUIP_SKIN` | portal → juego | `skinId` | Cambia el tablero en vivo (vista previa de la tienda). |
 | `AV_EQUIP_DICE` | portal → juego | `diceId` | Cambia los dados en vivo. |
 | `AV_EQUIP_CARD_BACK` | portal → juego | `cardBackId` | Cambia el dorso de las cartas en vivo (Ocho Loco). |
+| `AV_EQUIP_ITEM` | juego → portal | `tipo` (`skin`), `id` | El jugador equipó una skin desde la tienda del juego (V20). El portal la guarda solo si la tiene. |
 | `AV_FIND_MATCH` | juego → portal | `gameId, playersCount` | Pide partida Ranked. |
 | `AV_CANCEL_MATCH` | juego → portal | — | Cancela la búsqueda. |
 | `AV_MATCH_STATUS` | portal → juego | `text` | "Buscando rivales… 1/4". |
 | `AV_ROOM_READY` | portal → juego | `seat, playersCount, names[], seed, privada` | Sala completa. `seat` es el asiento absoluto (0 empieza); `names[seat]` es `"Vos"`. `seed` es un entero igual para todos (Ahorcado sortea con él las mismas palabras); `privada` es `true` en un desafío. |
 | `AV_MATCH_ERROR` | portal → juego | `message` | Sin conexión, sin Firebase, etc. |
 | `AV_PEER_STATUS` | portal → juego | `seat, online, left` | Un rival se desconectó, volvió o abandonó. |
-| `AV_SEND_MOVE` → `AV_REMOTE_MOVE` | juego → portal → rivales | `col` (0-6), `tokenIdx` (0-3) o `move: {fr, fc, tr, tc, promo?}` (0-7, `promo` `q\|r\|b\|n`) | Jugada (Cuatro en Línea, Ludo, Ajedrez). El ajedrez la vuelve a validar contra las jugadas legales. |
+| `AV_SEND_MOVE` → `AV_REMOTE_MOVE` | juego → portal → rivales | `col` (0-6), `tokenIdx` (0-3) o `move: {fr, fc, tr, tc, promo?}` (0-7, `promo` `q\|r\|b\|n`) | Jugada (Cuatro en Línea, Ludo, Ajedrez). Chip-Tune Battle: `{accion: 0-2, ronda: 1-500}`. El ajedrez la vuelve a validar contra las jugadas legales. |
 | `AV_SEND_ROLL` → `AV_REMOTE_ROLL` | ídem | `value` (1-6) | Tirada de dado (la tira quien tiene el turno y la manda). |
 | `AV_SEND_STATE` → `AV_REMOTE_STATE` | ídem | `state` (objeto JSON, < 20 KB) | Estado completo (Generala, Ocho Loco) o progreso (duelo de Ahorcado: `{score, res, idx, done}`). |
 | `AV_SEND_FLEET` → `AV_REMOTE_FLEET` | ídem | `{hash}` (64 hex) o `{board, salt}` (64 dígitos 0-5, sal 8-32 `[0-9a-z]`) | Flota comprometida y revelada (Batalla Naval). |
@@ -180,7 +189,7 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 ```bash
 python3 -m http.server 8765
 ```
-- Abrí `http://localhost:8765/pages/juego.html?id=game-060` (o de 061 a 067). Solo y Mismo Celular andan sin Firebase.
+- Abrí `http://localhost:8765/pages/juego.html?id=game-060` (o de 061 a 075). Solo y Mismo Celular andan sin Firebase.
 - Ranked: emuladores (AGENTS.md §6) y dos navegadores; los dos tocan "Online Ranked".
 - Sin conexión: cargá el lobby una vez, poné el navegador offline (DevTools → Network → Offline) y abrí un juego.
 - Desafíos: dos cuentas de Google de prueba en los emuladores, amigos entre sí; una toca "Desafiar" en Social y la
@@ -200,3 +209,36 @@ python3 -m http.server 8765
     se normaliza (sin tildes, con Ñ, de 3 a 14 letras) y se dibuja en el canvas, nunca con `innerHTML`.
   - Ajedrez: modos "1P vs IA", "2P Mismo Celu" y "Online Ranked". Cada tema nuevo es un tablero (`CATALOGO_AJEDREZ.tableros`,
     y también en `cosmeticos.skin` del catálogo) más unas piezas (`piezas` + `ESTILOS_COLORES`) con el mismo nombre.
+
+## 10. Juegos arcade con AVKit V20 (`pages/games/kit/avkit.js` + `avkit.css`)
+Los 8 juegos de V20 (game-068 a 075, adaptados de 90s-games, licencia MIT: cada archivo conserva el aviso
+"Copyright (c) 2026 Prateek") comparten un kit más completo que el de V19. Sigue siendo **un solo archivo por juego**:
+- La fuente del kit está en `pages/games/kit/avkit.js` y `avkit.css`. Cada juego tiene los marcadores
+  `/*AVKIT:CSS*/ … /*AVKIT:CSS:FIN*/` y `/*AVKIT:JS*/ … /*AVKIT:JS:FIN*/`, que llena
+  `python3 pages/games/kit/inyectar-avkit.py`. **Si cambiás el kit, corré el script** (copia el kit en todos los juegos que tengan los marcadores).
+- Antes del bloque JS el juego declara `const AV_CONFIG = { gameId, temas: { id: { '--var': color } }, skins: [{ id, nombre, precio, colores }] }`.
+  Los `id` y `precio` de `skins` tienen que ser los mismos que `cosmeticos.skin` en `js/games-data.js`.
+- `AVJuego.iniciar({ titulo, icono, subtitulo, metaTexto, ayuda, duelo: { segundos }, modos?, empezar(modo, rnd), detener(), empezarRanked? })`
+  arma la barra de arriba, el menú (`1P Clásico` y `Duelo Ranked`), la pantalla final y la tienda de skins.
+  - `empezar(modo, rnd)`: `rnd` es `avRandom(seed de la sala)` en el Ranked (el mismo mundo para los dos) y al azar en Solo.
+  - `AVJuego.bucle(actualizar, dibujar)`: 60 pasos por segundo fijos (igual en pantallas de 60 y 120 Hz).
+  - `AVJuego.puntos(n)` durante la partida (manda `AV_SEND_SCORE` cada 1,5 s en el Ranked) y `AVJuego.termino({ score, gano, detalle })` al final.
+    En Solo, `gano` = llegó a la meta (`metaTexto`) → `result: 'win'`; si no, `'loss'`. Siempre manda `score` para el ranking semanal.
+  - Duelo por puntaje: mismo tiempo para los dos; se decide cuando los dos terminan, si el rival abandona (gana el que queda)
+    o 20 s después del reloj con el último puntaje del rival.
+  - Un juego con Ranked propio (Chip-Tune Battle) pasa `empezarRanked` y `modos`, y cierra con `AVJuego._mostrarFin` + `reportMatchEnd`.
+- `avLienzo(canvas, W, H)`: canvas de tamaño lógico fijo, escalado a la pantalla y nítido en retina; `L.punto(clientX, clientY)` da coordenadas del juego.
+- `AltoVicioGamepad` (controles táctiles, multitouch, `touch-action: none`, abajo del juego sin taparlo):
+  - `botonera(el, [{ lado: 'izq'|'der'|'centro', botones: [{ id, txt, sub, clase: 'grande'|'ancho'|'chico'|'a'|'b'|'c' }] }])`; se puede deslizar el dedo entre botones.
+    Se lee con `presionado(id)` y `pulso(id)` (una vez por toque). `teclado({ tecla: id })` para la compu.
+  - `arrastre(el, L, { pos, mover, sens, alTocar, soltar })`: movimiento relativo al dedo (Bullet Hell, Apex Predator); un toque corto llama `alTocar`.
+  - `toques(el, L, { abajo, mover, arriba })`: toques directos sobre el lienzo (Titan Clash, Cyber Breach, carriles de Rhythm Master).
+- Skins dentro del juego (botón 🎨): primer toque prueba, segundo compra con `bg-buy {item: 'skin_<id>', price}`.
+  `pages/juego.html` cobra siempre el precio del catálogo (nunca menos que ese). Al equipar, el juego manda
+  `AV_EQUIP_ITEM {tipo: 'skin', id}` y `js/av-portal.js` lo guarda con `Storage.equiparItemJuego` (solo si ya la tiene).
+- Sonidos extra (`AltoVicioSDK.sfx`): `jump`, `laser`, `hit`, `hurt`, `coin`, `power`, `dash`, `hack`, `alarm`, `shield`, `special`,
+  `nitro`, `brake`, `count`, `go`, `miss`, `kick`, `hat`, `bass` (frecuencia), `note` (frecuencia). `avVibrar(patrón)` respeta el botón de sonido.
+- Chip-Tune Battle online: elecciones simultáneas ocultas, `AV_SEND_MOVE {accion: 0 atacar | 1 defender | 2 especial, ronda}`.
+  Las dos partes resuelven la ronda con el mismo `avRandom(seed)` (4 números por ronda). 20 s por ronda (si no elegís, defiende solo).
+- Probar los controles táctiles en un celu: ver §8 (mismo Wi-Fi: `python3 -m http.server 8765 --bind 0.0.0.0` y abrir
+  `http://IP-de-la-compu:8765/pages/games/retro-racer.html`; sin el portal no hay Ranked ni compras, pero sí 1P y las skins de prueba).

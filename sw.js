@@ -13,8 +13,8 @@
 // · Versionado: al activarse una versión nueva se borran todas las cachés "altovicio-*" viejas.
 //
 // Al publicar cambios de JS/CSS: subir CACHE y el ?v=N de PRECARGA junto con el de los HTML.
-const CACHE = 'altovicio-v19';
-const V = '?v=19';
+const CACHE = 'altovicio-v20';
+const V = '?v=20';
 const BASE = new URL('./', self.location).href;
 const PRECARGA = [
   'index.html', 'pages/juego.html', 'manifest.webmanifest',
@@ -26,10 +26,15 @@ const PRECARGA = [
   'pages/games/juego-local-37.html', 'pages/games/juego-local-40.html',
   'pages/games/ocho-loco.html', 'pages/games/batalla-naval.html', 'pages/games/damas.html',
   'pages/games/tutti-frutti.html', 'pages/games/2048.html',
+  // V20: juegos arcade (AVKit V20, todo adentro de cada archivo)
+  'pages/games/8bit-quest.html', 'pages/games/chip-tune-battle.html', 'pages/games/titan-clash.html',
+  'pages/games/retro-racer.html', 'pages/games/bullet-hell.html', 'pages/games/apex-predator.html',
+  'pages/games/rhythm-master.html', 'pages/games/cyber-breach.html',
   'assets/logo/logo.svg', 'assets/logo/icon-192.png', 'assets/logo/icon-512.png',
   'assets/thumbs/hd-game-060.svg' + V, 'assets/thumbs/hd-game-061.svg' + V, 'assets/thumbs/hd-game-062.svg' + V,
   'assets/thumbs/hd-game-063.svg' + V, 'assets/thumbs/hd-game-064.svg' + V, 'assets/thumbs/hd-game-065.svg' + V,
   'assets/thumbs/hd-game-066.svg' + V, 'assets/thumbs/hd-game-067.svg' + V,
+  ...[68, 69, 70, 71, 72, 73, 74, 75].map(n => 'assets/thumbs/hd-game-0' + n + '.svg' + V),
 ].map(p => BASE + p);
 
 self.addEventListener('install', e => {

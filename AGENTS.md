@@ -54,10 +54,11 @@ Si necesitás tocar un archivo del área de otro agente, hacé el cambio mínimo
 - Los ítems con `legacy: true` no se venden más, pero quien los tiene los sigue viendo. Los ids no se reutilizan nunca, porque ya están guardados en las cuentas.
 - **Cómo pedir arte nuevo:** una lámina con un ítem por casilla y fondo liso (mejor PNG con transparencia), cada ítem de al menos 256 px.
 
-### Juegos con AltoVicio SDK (V16 a V19)
+### Juegos con AltoVicio SDK (V16 a V20)
 - Cuatro en Línea, Ludo y Generala (`pages/games/cuatro-en-linea.html`, `ludo.html`, `generala.html`) usan el protocolo `AV_*` y el puente `js/av-portal.js` (se activa con `av: true` en `games-data.js`).
 - Desde V17 también Ahorcado (`juego-local-40.html`) y Ajedrez HD (`juego-local-37.html`). Siguen mandando `bg-score` para el récord, pero el premio sale solo de `AV_MATCH_END`.
-- Desde V19 también Ocho Loco, Batalla Naval, Damas, Tutti Frutti y 2048 Duelo (`ocho-loco.html`, `batalla-naval.html`, `damas.html`, `tutti-frutti.html`, `2048.html`). La tabla de los 10 juegos está en `CLAUDE.md` §0.
+- Desde V19 también Ocho Loco, Batalla Naval, Damas, Tutti Frutti y 2048 Duelo (`ocho-loco.html`, `batalla-naval.html`, `damas.html`, `tutti-frutti.html`, `2048.html`). La tabla de los juegos está en `CLAUDE.md` §0.
+- Desde V20, 8 juegos arcade con el kit AVKit V20 (`pages/games/kit/avkit.js`, se copia en cada juego con `inyectar-avkit.py`): 8-Bit Quest, Chip-Tune Battle, Titan Clash, Retro Racer, Bullet Hell, Apex Predator, Rhythm Master y Cyber Breach. Ver `CLAUDE.md` §10.
 - **Desafíos** desde Social (botón "Desafiar"): sala privada en `/rooms` y tarjeta "Unirse" en el chat. Ver `CLAUDE.md` §6.1.
 - Economía con `ECONOMY_MODE`, salas en `/rooms`, tableros y dados: todo está documentado en **`CLAUDE.md`**. Seguí ese formato para juegos nuevos de mesa o casuales.
 

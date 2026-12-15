@@ -1,5 +1,28 @@
 # AltoVicio — Changelog
 
+## 🕹 V20 — 8 juegos arcade con controles táctiles, Duelo Ranked y skins
+
+- **8 juegos nuevos** en `pages/games/` (catálogo `game-068` a `game-075`), adaptados de 90s-games (licencia MIT, aviso conservado
+  en cada archivo) y rehechos para celular vertical, sin dependencias (`../lib/` no se usa) y 100% offline:
+  - **8-Bit Quest** (Acción & RPG): run & gun con cruceta, SALTAR, DISPARAR y selector de armas (Blaster, Triple, Láser, Ráfaga); niveles generados.
+  - **Chip-Tune Battle** (Acción & RPG): duelo RPG 1v1 con Atacar / Defender-Contraatacar / Especial; 1P vs IA (aprende tus costumbres),
+    2P Mismo Celu (elegís a escondidas y pasás el celu) y Online Ranked con `AV_SEND_MOVE {accion, ronda}`.
+  - **Titan Clash** (Estrategia): Tower Defense tocando el mapa; 3 torres con mejoras y venta, titanes cada 5 oleadas.
+  - **Retro Racer** (Arcade): acelera solo, ◀ ▶, TURBO y FRENO, combos por pasar finito, aceite y nitro.
+  - **Bullet Hell** (Arcade): la nave sigue al dedo en forma relativa (no se tapa), disparo automático, roce, bombas y jefes.
+  - **Apex Predator** (Acción & RPG): arrastre como palanca invisible, embestida con un toque, hambre y evolución.
+  - **Rhythm Master** (Arcade): 4 carriles táctiles grandes, 3 canciones chiptune sintetizadas, ventanas en milisegundos.
+  - **Cyber Breach** (Estrategia): puzzle de hackeo con firewalls, virus ICE, EMP y medidor de rastreo.
+- **AVKit V20** (`pages/games/kit/avkit.js` + `avkit.css`, copiado en cada juego con `inyectar-avkit.py`): `AltoVicioGamepad`
+  (botonera multitouch, arrastre relativo y toques sobre el lienzo), `avLienzo` (escala a cualquier pantalla), bucle fijo a 60 pasos,
+  menú, Duelo Ranked por puntaje (misma semilla y mismo tiempo, `AV_SEND_SCORE` en vivo), sonidos y vibración.
+- **Ranking semanal de amigos** en los 8 (`rankingSemanal: true`, el puntaje va en `AV_MATCH_END`).
+- **Skins** (4 por juego, 3 pagas) compradas desde adentro del juego con `bg-buy`; el visor cobra siempre el precio del catálogo
+  y el juego las equipa con el mensaje nuevo `AV_EQUIP_ITEM`. También se ven y compran en "Personalizar".
+- **Portal:** categoría "Acción & RPG"; "Desafiar" ofrece 18 juegos; `MOVE` acepta `{accion 0-2, ronda}`.
+- **Reglas de Firebase:** sin cambios (los mensajes nuevos entran en `/rooms/ev` y `/semanal` como antes).
+- Caché `altovicio-v20` y `?v=20`; los 8 juegos y sus portadas se guardan al instalar.
+
 ## 🃏 V19 — 5 juegos nuevos con AltoVicio SDK: Ocho Loco, Batalla Naval, Damas, Tutti Frutti y 2048 Duelo
 
 - **5 juegos nuevos** en `pages/games/` (catálogo `game-063` a `game-067`), todos con Ranked online, Mismo Celu y Solo,

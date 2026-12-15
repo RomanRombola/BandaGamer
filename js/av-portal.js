@@ -61,6 +61,7 @@
       case "AV_EXIT_GAME": salir(); break;
       case "AV_FIND_MATCH": Rooms.buscar(Number(d.playersCount) || 2); break;
       case "AV_CANCEL_MATCH": Rooms.salir(); break;
+      case "AV_EQUIP_ITEM": equiparDesdeJuego(d); break;
       default: if (TIPOS[d.type]) Rooms.enviar(d);
     }
   });
@@ -131,6 +132,20 @@
   function tieneItem(tipo, it) { return it.precio === 0 || comprados.includes(tipo + "_" + it.id) || comprados.includes(it.id); }
   function equipado(tipo) { const l = juego.cosmeticos[tipo] || []; return equipo[tipo] || (l[0] && l[0].id); }
   function aplicarEnVivo(tipo, id) { const m = EQUIPAR[tipo]; if (m) post({ type: m[0], [m[1]]: id }); }
+
+  // El juego equipa una skin desde su propia tienda (después de comprarla con bg-buy)
+  async function equiparDesdeJuego(d) {
+    const tipo = String(d.tipo || ""), id = String(d.id || "");
+    const it = ((juego.cosmeticos || {})[tipo] || []).find(x => x.id === id);
+    if (!EQUIPAR[tipo] || !it) return;
+    try {
+      const u = await Storage.getUsuario();
+      comprados = ((u.items_juegos || {})[juego.id]) || comprados;
+      if (!tieneItem(tipo, it)) return;
+      const r = await Storage.equiparItemJuego(juego.id, tipo, id, it.precio === 0);
+      if (r.ok) equipo = r.equipo;
+    } catch (err) {}
+  }
 
   function abrirPanel() {
     cerrarPanel();
@@ -209,6 +224,8 @@
     if (t === "MOVE") {
       if (entero(d.col, 0, 6)) return { col: d.col };
       if (entero(d.tokenIdx, 0, 3)) return { tokenIdx: d.tokenIdx };
+      // Chip-Tune Battle: acción de la ronda (0 atacar, 1 defender, 2 especial)
+      if (entero(d.accion, 0, 2) && entero(d.ronda, 1, 500)) return { accion: d.accion, ronda: d.ronda };
       const m = d.move;                                   // Ajedrez: {fr, fc, tr, tc, promo?}
       if (m && typeof m === "object" && [m.fr, m.fc, m.tr, m.tc].every(v => entero(v, 0, 7))) {
         const mv = { fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc };
