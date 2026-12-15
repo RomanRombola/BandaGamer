@@ -6,7 +6,7 @@
 <title>AltoVicio — Jugando</title>
 <link rel="icon" type="image/x-icon" href="../favicon.ico">
 <link rel="icon" type="image/svg+xml" href="../assets/logo/logo.svg">
-<link rel="stylesheet" href="../css/styles.css?v=18">
+<link rel="stylesheet" href="../css/styles.css?v=19">
 <link rel="manifest" href="../manifest.webmanifest">
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js").catch(() => {}));</script>
 <link rel="apple-touch-icon" href="../assets/logo/icon-192.png">
@@ -26,13 +26,13 @@
 
 <!-- === HEADER === -->
 <header>
-  <a id="logo-container" href="../?v=18" title="AltoVicio">
+  <a id="logo-container" href="../?v=19" title="AltoVicio">
     <div class="logo-icon"><svg viewBox="0 0 48 48" width="24" height="24"><rect x="4" y="12" width="40" height="24" rx="12" fill="#fff"/><circle cx="16" cy="24" r="5" fill="#ff6600"/><circle cx="31" cy="20" r="2.8" fill="#0f172a"/><circle cx="36" cy="26" r="2.8" fill="#ff2a5f"/></svg></div>
     <span class="logo-texto">ALTOVICIO</span>
   </a>
 
   <nav id="nav-menu">
-    <a href="../?v=18" class="nav-btn">Inicio</a>
+    <a href="../?v=19" class="nav-btn">Inicio</a>
     <a href="social.html" class="nav-btn">Social <span class="nav-badge" data-social-badge style="display:none">0</span></a>
   </nav>
 
@@ -64,7 +64,7 @@
     <div style="font-size:60px;margin-bottom:16px">❌</div>
     <h2 style="font-family:'Outfit',sans-serif;color:var(--color-primary);font-size:24px;margin-bottom:8px">JUEGO NO ENCONTRADO</h2>
     <p style="color:var(--color-muted);margin-bottom:20px">El ID del juego no existe o es inválido.</p>
-    <a href="../?v=18" class="btn-volver-inicio">← Volver al Inicio</a>
+    <a href="../?v=19" class="btn-volver-inicio">← Volver al Inicio</a>
   </div>
 
   <div id="juego-contenido" style="display:none">
@@ -92,7 +92,7 @@
           <span class="fallback-icon">⚠️</span>
           <span class="fallback-msg" id="fallback-msg">Este juego no pudo cargarse en el frame.</span>
           <a id="btn-nueva-pestana" href="#" target="_blank" rel="noopener" class="btn-nueva-pestana">Abrir en nueva pestaña →</a>
-          <a href="../?v=18" class="btn-volver-inicio" style="margin-top:8px">← Inicio</a>
+          <a href="../?v=19" class="btn-volver-inicio" style="margin-top:8px">← Inicio</a>
         </div>
         <div id="juego-emulador-container" style="display:none;width:100%;height:100%"></div>
       </div>
@@ -107,6 +107,7 @@
 
         <!-- Ranking del juego -->
         <section class="jp-tab on" id="tab-ranking">
+          <div id="rk-semanal" class="rk-semanal" style="display:none"></div>
           <div class="jp-mirec">
             <div><span class="jp-lbl">TU RÉCORD</span><b id="mi-record">—</b></div>
             <div style="text-align:right"><span class="jp-lbl">TU PUESTO</span><b id="mi-puesto">—</b></div>
@@ -161,12 +162,12 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script src="../js/games-data.js?v=18"></script>
-<script src="../js/storage.js?v=18"></script>
-<script src="../js/social.js?v=18"></script>
-<script src="../js/notifs.js?v=18"></script>
-<script src="../js/avatar.js?v=18"></script>
-<script src="../js/av-portal.js?v=18"></script>
+<script src="../js/games-data.js?v=19"></script>
+<script src="../js/storage.js?v=19"></script>
+<script src="../js/social.js?v=19"></script>
+<script src="../js/notifs.js?v=19"></script>
+<script src="../js/avatar.js?v=19"></script>
+<script src="../js/av-portal.js?v=19"></script>
 <script>
 // ── Página de juego ────────────────────────────────────────────────────────
 const NOMBRES_NIVEL = ["", "Novato", "Jugador", "Veterano", "Experto", "Élite", "Leyenda", "Maestro", "Campeón", "Gran Maestro", "Supremo"];
@@ -599,6 +600,7 @@ async function renderizarJuego(juego) {
   const tags = [`<span class="jp-tag">${esc(juego.categoria)}</span>`];
   if (juego.multi) tags.push('<span class="jp-tag online">🌐 Online</span>');
   if (juego.movil) tags.push('<span class="jp-tag movil">📱 Táctil</span>');
+  (juego.jugadores || []).filter(t => t !== "Online").forEach(t => tags.push(`<span class="jp-tag">${esc(t)}</span>`));
   if (juego.nuevo) tags.push('<span class="jp-tag nuevo">✨ Renovado</span>');
   $("juego-tags").innerHTML = tags.join("");
   $("stat-visitas").textContent = await Storage.getContadorVisitas(juego.id);
@@ -623,7 +625,32 @@ async function renderizarJuego(juego) {
 
   modoRanking = modos()[0].id;
   pintarModos();
-  Storage.authListo.then(() => cargarRanking());
+  Storage.authListo.then(() => { cargarRanking(); if (juego.rankingSemanal) cargarPodioSemanal(); });
+}
+
+// ── Podio semanal de amigos (2048 Duelo): /semanal/{juegoId}/{semana}/{uid} ─────
+// Lo guarda js/av-portal.js al terminar cada partida (solo el mejor de la semana).
+async function cargarPodioSemanal() {
+  const box = $("rk-semanal");
+  if (!box || !juegoActual || !juegoActual.rankingSemanal) return;
+  box.style.display = "";
+  const user = Storage.auth.currentUser;
+  const cab = `<div class="rk-semanal-tit">🏅 Podio de la semana <small>entre amigos · se reinicia el lunes</small></div>`;
+  if (!user) { box.innerHTML = cab + `<div class="jp-vacio">Iniciá sesión con Google para competir con tus amigos esta semana.</div>`; return; }
+  if (typeof firebase === "undefined" || !firebase.database || !window.AVPortal) { box.style.display = "none"; return; }
+  try {
+    const uids = [...new Set([...(await amigosUids()), user.uid])].slice(0, 60);
+    const base = "semanal/" + juegoActual.id + "/" + AVPortal.semana() + "/";
+    const filas = (await Promise.all(uids.map(uid => firebase.database().ref(base + uid).get()
+      .then(sn => sn.exists() ? { uid, score: Number(sn.val().score) || 0, name: String(sn.val().name || "Jugador") } : null).catch(() => null))))
+      .filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 3);
+    if (!filas.length) { box.innerHTML = cab + `<div class="jp-vacio">Nadie jugó esta semana. ¡Jugá una partida y quedate con el primer puesto!</div>`; return; }
+    const col = (f, i) => f ? `<div class="podio-col p${i + 1}${f.uid === user.uid ? " yo" : ""}">
+        <span class="podio-nom">${esc(f.uid === user.uid ? "Vos" : f.name)}</span>
+        <span class="podio-pts">${esc(f.score.toLocaleString())}</span>
+        <div class="podio-base">${["🥇", "🥈", "🥉"][i]}</div></div>` : `<div class="podio-col"></div>`;
+    box.innerHTML = cab + `<div class="podio">${col(filas[1], 1)}${col(filas[0], 0)}${col(filas[2], 2)}</div>`;
+  } catch (e) { console.warn("[Podio semanal]", e); box.style.display = "none"; }
 }
 
 async function iniciarPaginaJuego() {

@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Damas - AltoVicio</title>
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-panel: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+
+      /* Skin de Tablero y Fichas (Tienda AltoVicio) */
+      --sq-light: #f3d9b1;
+      --sq-dark: #8b5a2b;
+      --frame: #4a2c11;
+      --pc-w1: #fefce8;
+      --pc-w2: #d6d3d1;
+      --pc-b1: #ef4444;
+      --pc-b2: #7f1d1d;
+      --hl: #facc15;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg-app); color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
+      height: 100dvh; display: flex; flex-direction: column; overflow: hidden; touch-action: manipulation;
+    }
+    h1, h2, .game-title, .mode-badge, .btn-primary, .pl-name { font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif; }
+    button { font-family: inherit; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--bg-panel); border-bottom: 1px solid rgba(255,255,255,0.08); flex-shrink: 0; }
+    .btn-icon { background: rgba(255,255,255,0.08); border: none; color: var(--text-main); padding: 8px 12px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer; }
+    .mode-badge { font-size: 11px; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: rgba(56,189,248,0.15); color: var(--accent); }
+    .screen { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 12px; gap: 12px; overflow: hidden; }
+    .screen.active { display: flex; }
+    .menu-card { width: 100%; max-width: 390px; background: var(--bg-panel); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 12px; border: 1px solid rgba(255,255,255,0.08); }
+    .game-title { text-align: center; font-size: 26px; font-weight: 800; }
+    .game-sub { text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 6px; }
+    .mode-btn { width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); color: var(--text-main); text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .mode-btn.ranked { background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(99,102,241,0.2)); border-color: var(--accent); }
+    .mode-btn strong { display: block; font-size: 14px; }
+    .mode-btn span { font-size: 11px; color: var(--text-muted); }
+    .solo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* JUGADORES */
+    .player-bar { width: min(94vw, 420px, 60dvh); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .pl { flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: var(--bg-panel); border: 2px solid transparent; opacity: .6; transition: .2s; min-width: 0; }
+    .pl.on { opacity: 1; border-color: var(--accent); box-shadow: 0 0 18px rgba(56,189,248,.2); }
+    .pl-disc { width: 22px; height: 22px; border-radius: 50%; flex: 0 0 auto; box-shadow: inset 0 -3px 0 rgba(0,0,0,.3); }
+    .pl-disc.w { background: radial-gradient(circle at 35% 30%, var(--pc-w1), var(--pc-w2)); }
+    .pl-disc.b { background: radial-gradient(circle at 35% 30%, var(--pc-b1), var(--pc-b2)); }
+    .pl-name { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pl-count { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+    .status { font-size: 13px; font-weight: 700; color: var(--text-muted); min-height: 18px; text-align: center; }
+    .status.warn { color: #fb923c; }
+
+    /* TABLERO */
+    .board { width: min(94vw, 420px, 60dvh); aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+      border: 8px solid var(--frame); border-radius: 12px; overflow: hidden; box-shadow: 0 16px 36px rgba(0,0,0,.5); position: relative; }
+    .sq { position: relative; display: flex; align-items: center; justify-content: center; }
+    .sq.l { background: var(--sq-light); }
+    .sq.d { background: var(--sq-dark); cursor: pointer; }
+    .sq.last::after { content: ''; position: absolute; inset: 0; background: var(--hl); opacity: .22; }
+    .sq.target::before { content: ''; position: absolute; width: 30%; height: 30%; border-radius: 50%; background: var(--hl); opacity: .85; z-index: 3; box-shadow: 0 0 12px var(--hl); }
+    .pc { width: 78%; height: 78%; border-radius: 50%; position: relative; z-index: 2; transition: transform .26s cubic-bezier(.3,.9,.4,1);
+      box-shadow: inset 0 -4px 0 rgba(0,0,0,.28), 0 4px 8px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; }
+    .pc::after { content: ''; position: absolute; inset: 16%; border-radius: 50%; border: 2px solid rgba(0,0,0,.14); }
+    .pc.w { background: radial-gradient(circle at 35% 30%, var(--pc-w1), var(--pc-w2)); }
+    .pc.b { background: radial-gradient(circle at 35% 30%, var(--pc-b1), var(--pc-b2)); }
+    .pc.king::before { content: '♛'; font-size: clamp(14px, 4.4vw, 24px); color: var(--hl); text-shadow: 0 1px 2px rgba(0,0,0,.6); z-index: 1; }
+    .pc.can { box-shadow: inset 0 -4px 0 rgba(0,0,0,.28), 0 0 0 3px var(--hl); }
+    .pc.sel { transform: translateY(-4px) scale(1.08); box-shadow: inset 0 -4px 0 rgba(0,0,0,.28), 0 0 0 3px #fff, 0 8px 16px rgba(0,0,0,.45); }
+    /* [CLAUDE-HOOK] ficha comida y coronación */
+    .pc.comida { animation: avComida .35s ease-in forwards; }
+    @keyframes avComida { to { transform: scale(.1) rotate(90deg); opacity: 0; } }
+    .pc.corona { animation: avCorona .7s ease-out; }
+    @keyframes avCorona { 0% { transform: scale(1); } 40% { transform: scale(1.35); box-shadow: 0 0 26px var(--hl); } 100% { transform: scale(1); } }
+
+    .game-footer { width: min(94vw, 420px, 60dvh); display: flex; justify-content: space-between; gap: 8px; }
+
+    .overlay { position: fixed; inset: 0; background: rgba(2,6,23,0.9); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+    .overlay.show { display: flex; }
+    .modal-box { background: var(--bg-panel); padding: 24px; border-radius: 20px; width: 100%; max-width: 340px; text-align: center; display: flex; flex-direction: column; gap: 12px; border: 1px solid rgba(255,255,255,0.12); }
+    .btn-primary { background: var(--accent); color: #0f172a; border: none; padding: 13px; border-radius: 12px; font-weight: 800; font-size: 15px; cursor: pointer; }
+    /* V18 · Banner de turno (Pass & Play) y confeti de victoria */
+    #avTurnBanner {
+      position: fixed; left: 50%; top: 18%; z-index: 45; pointer-events: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 22px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92); border: 2px solid var(--banner-color);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 0 24px color-mix(in srgb, var(--banner-color) 40%, transparent);
+      font-family: 'Outfit', system-ui, sans-serif; font-size: 20px; font-weight: 800; color: #fff;
+      white-space: nowrap; opacity: 0; transform: translate(-50%, -14px) scale(0.92);
+    }
+    #avTurnBanner i { width: 14px; height: 14px; border-radius: 50%; background: var(--banner-color); box-shadow: 0 0 10px var(--banner-color); }
+    #avTurnBanner.show { animation: avBanner 1.5s cubic-bezier(.2, .9, .3, 1) forwards; }
+    @keyframes avBanner {
+      0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
+      14%, 72% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -8px) scale(0.98); }
+    }
+    .av-confeti { position: fixed; top: -14px; width: 8px; height: 13px; border-radius: 2px; z-index: 60; pointer-events: none; animation: avConfeti 1.4s ease-in forwards; }
+    @keyframes avConfeti { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .2; } }
+    @media (prefers-reduced-motion: reduce) { #avTurnBanner.show { animation-duration: 2s; } .av-confeti { display: none; } }
+
+    .av-chispa { position: fixed; width: 7px; height: 7px; border-radius: 50%; z-index: 58; pointer-events: none; transform: translate(-50%, -50%); animation: avChispa .6s ease-out forwards; }
+    @keyframes avChispa { to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.2); opacity: 0; } }
+    .av-cartel { position: fixed; left: 50%; top: 40%; z-index: 57; pointer-events: none; font-family: 'Outfit', system-ui, sans-serif; font-weight: 900; font-size: 46px; color: var(--cartel-color); text-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 28px var(--cartel-color); transform: translate(-50%, -50%) scale(.4); opacity: 0; animation: avCartel 1.2s cubic-bezier(.2,1.4,.4,1) forwards; white-space: nowrap; }
+    @keyframes avCartel { 20% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; } 70% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -62%) scale(.95); opacity: 0; } }
+    #avToast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; z-index: 70; background: #0b1222; color: #f8fafc; border: 1px solid rgba(255,255,255,.15); padding: 11px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; max-width: 92vw; text-align: center; transition: .25s; pointer-events: none; }
+    #avToast.show { opacity: 1; transform: translate(-50%, 0); }
+    #avWait { position: fixed; inset: 0; z-index: 65; background: rgba(2,6,23,.9); display: none; align-items: center; justify-content: center; padding: 20px; }
+    #avWait.show { display: flex; }
+    .av-wait-box { background: #1e293b; border: 1px solid rgba(255,255,255,.12); border-radius: 20px; padding: 24px; width: 100%; max-width: 320px; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; font-family: 'Outfit', system-ui, sans-serif; }
+    .av-wait-box b { font-size: 20px; }
+    .av-wait-box p { color: #94a3b8; font-size: 14px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    .av-wait-box button { margin-top: 4px; background: rgba(255,255,255,.08); color: #f8fafc; border: 0; padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .av-wait-spin { width: 38px; height: 38px; border-radius: 50%; border: 4px solid rgba(56,189,248,.2); border-top-color: #38bdf8; animation: avGira .8s linear infinite; }
+    @keyframes avGira { to { transform: rotate(360deg); } }
+    html.av-preview .top-bar { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { .av-chispa, .av-cartel { display: none; } }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <button class="btn-icon" id="btnBack">← Salir</button>
+    <span class="mode-badge" id="modeBadge">Damas</span>
+    <button class="btn-icon" id="btnSound">🔊</button>
+  </header>
+
+  <!-- MENÚ -->
+  <main class="screen active" id="menuScreen">
+    <div class="menu-card">
+      <h1 class="game-title">Damas</h1>
+      <p class="game-sub">Captura obligatoria, saltos en cadena y dama voladora</p>
+      <button class="mode-btn ranked" onclick="startGame('ranked')">
+        <div><strong>🏆 Online Ranked</strong><span>Duelo 1v1 con recompensas diarias</span></div><span>1v1 →</span>
+      </button>
+      <button class="mode-btn" onclick="startGame('local')">
+        <div><strong>📱 2 Jugadores (Mismo Celu)</strong><span>Blancas contra Negras sin internet</span></div><span>Local →</span>
+      </button>
+      <div class="solo-row">
+        <button class="mode-btn" onclick="startGame('solo_easy')"><div><strong>🤖 IA Fácil</strong><span>Para practicar</span></div></button>
+        <button class="mode-btn" onclick="startGame('solo_hard')"><div><strong>🧠 IA Difícil</strong><span>Piensa 6 jugadas</span></div></button>
+      </div>
+      <p class="game-sub" style="margin:0;font-size:11px">Los peones capturan para adelante y para atrás. Si podés comer, tenés que comer.</p>
+    </div>
+  </main>
+
+  <!-- PARTIDA -->
+  <section class="screen" id="gameScreen">
+    <div class="player-bar">
+      <div class="pl" id="plTop"><span class="pl-disc"></span><div style="min-width:0"><div class="pl-name"></div><div class="pl-count"></div></div></div>
+      <div class="pl" id="plBot"><span class="pl-disc"></span><div style="min-width:0"><div class="pl-name"></div><div class="pl-count"></div></div></div>
+    </div>
+    <div class="board" id="boardEl"></div>
+    <div class="status" id="statusText"></div>
+    <div class="game-footer">
+      <button class="btn-icon" id="btnRendirse">🏳️ Rendirse</button>
+      <button class="btn-icon" id="btnMenuPartida">Cambiar modo</button>
+    </div>
+  </section>
+
+  <!-- FIN DE PARTIDA -->
+  <div class="overlay" id="resultOverlay">
+    <div class="modal-box">
+      <h2 id="resultTitle" style="font-size:24px;">¡Ganaste!</h2>
+      <p id="resultDesc" style="color:var(--text-muted); font-size:14px;"></p>
+      <button class="btn-primary" id="btnRematch">Revancha</button>
+      <button class="btn-icon" id="btnMenu">Cambiar modo</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * ALTOVICIO UNIVERSAL GAME SDK
+     * =========================================================================
+     */
+    const AltoVicioSDK = {
+      gameId: 'damas',
+      soundEnabled: true,
+      themes: {
+        'classic':       { '--sq-light': '#f3d9b1', '--sq-dark': '#8b5a2b', '--frame': '#4a2c11', '--pc-w1': '#fefce8', '--pc-w2': '#d6d3d1', '--pc-b1': '#ef4444', '--pc-b2': '#7f1d1d', '--hl': '#facc15' },
+        'obsidian_gold': { '--sq-light': '#3f3f46', '--sq-dark': '#18181b', '--frame': '#a16207', '--pc-w1': '#fef3c7', '--pc-w2': '#f59e0b', '--pc-b1': '#52525b', '--pc-b2': '#09090b', '--hl': '#fbbf24' },
+        'cyber':         { '--sq-light': '#312e81', '--sq-dark': '#1e1b4b', '--frame': '#06b6d4', '--pc-w1': '#cffafe', '--pc-w2': '#06b6d4', '--pc-b1': '#f9a8d4', '--pc-b2': '#be185d', '--hl': '#22d3ee' }
+      },
+      init() {
+        const params = new URLSearchParams(window.location.search);
+        this.applyTheme(params.get('skin') || 'classic');
+        window.addEventListener('message', (e) => {
+          if (!e.data || typeof e.data !== 'object' || e.source !== window.parent) return;
+          if (e.data.type === 'AV_EQUIP_SKIN') this.applyTheme(e.data.skinId);
+        });
+      },
+      applyTheme(id) {
+        const t = this.themes[id] || this.themes.classic;
+        Object.entries(t).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+      },
+      reportMatchEnd({ mode, result }) {
+        if (IS_PREVIEW) return;
+        const payload = { gameId: this.gameId, mode, playersCount: 2, result, timestamp: Date.now() };
+        if (window.parent !== window) window.parent.postMessage({ type: 'AV_MATCH_END', payload }, '*');
+        if (typeof window.onAltoVicioMatchEnd === 'function') window.onAltoVicioMatchEnd(payload);
+      },
+      beep(freq = 440, duration = 0.07) { /* lo reemplaza AVKit (Web Audio) */ }
+    };
+
+    /**
+     * =========================================================================
+     * AVKIT (V19): bloque común de los juegos AltoVicio. Se copia igual en cada juego
+     * para que cada uno siga siendo un solo archivo. No toca las reglas del juego.
+     *  · AltoVicioSDK.sfx(nombre) / beep(): sintetizador Web Audio (respeta el mute)
+     *  · avBanner(texto, color): cartel de turno (Mismo Celu)
+     *  · avFinal('win'|'loss'|'draw'), avConfeti(), avBurst(el|{x,y}, colores), avToast(texto)
+     *  · AVRoom: Ranked por el portal (AV_FIND_MATCH → AV_ROOM_READY {seat, names, seed})
+     *  · esc(texto): todo texto de otro jugador pasa por acá antes de innerHTML
+     * =========================================================================
+     */
+    const URLQ = new URLSearchParams(location.search);
+    const IS_PREVIEW = URLQ.get('preview') === '1';
+    const EN_PORTAL = window.parent !== window;
+    const ES_DESAFIO = EN_PORTAL && !IS_PREVIEW && URLQ.get('desafio') === '1';
+    if (IS_PREVIEW) { AltoVicioSDK.soundEnabled = false; document.documentElement.classList.add('av-preview'); }
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+    const AVAudio = {
+      ctx: null, master: null, ruido: null,
+      init() {
+        if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return this.ctx; }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+        // Compresor suave: varios sonidos juntos no saturan el parlante del celular
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -18; comp.ratio.value = 4;
+        this.master = this.ctx.createGain(); this.master.gain.value = 0.55;
+        this.master.connect(comp); comp.connect(this.ctx.destination);
+        const n = this.ctx.sampleRate * 0.5;
+        this.ruido = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+        const d = this.ruido.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        return this.ctx;
+      },
+      // Nota con envolvente (ataque corto, caída exponencial) y deslizamiento opcional
+      tono({ f = 440, f2 = null, dur = 0.12, tipo = 'sine', vol = 0.2, t = 0, ataque = 0.005 }) {
+        const c = this.ctx, t0 = c.currentTime + t;
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = tipo; o.frequency.setValueAtTime(f, t0);
+        if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + ataque);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(this.master);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      },
+      // Golpe de ruido filtrado (madera, dados, impactos)
+      golpe({ dur = 0.06, frec = 1800, q = 1, vol = 0.25, t = 0, tipo = 'bandpass' }) {
+        const c = this.ctx, t0 = c.currentTime + t;
+        const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+        s.buffer = this.ruido; fl.type = tipo; fl.frequency.value = frec; fl.Q.value = q;
+        g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        s.connect(fl); fl.connect(g); g.connect(this.master);
+        s.start(t0, Math.random() * 0.3); s.stop(t0 + dur + 0.02);
+      },
+      play(nombre) {
+        if (!this.init()) return;
+        const T = (o) => this.tono(o), G = (o) => this.golpe(o);
+        switch (nombre) {
+          case 'drop':       // ficha que cae por la columna y golpea
+            T({ f: 900, f2: 260, dur: 0.16, tipo: 'triangle', vol: 0.12 });
+            G({ dur: 0.07, frec: 420, q: 2, vol: 0.35, t: 0.15, tipo: 'lowpass' });
+            T({ f: 140, f2: 80, dur: 0.12, vol: 0.25, t: 0.15 });
+            break;
+          case 'dice': {     // dado que rebota: golpes cada vez más seguidos y suaves
+            let t = 0, gap = 0.11, v = 0.32;
+            for (let i = 0; i < 5; i++) { G({ dur: 0.035, frec: 2200 + Math.random() * 1200, q: 3, vol: v, t }); t += gap; gap *= 0.68; v *= 0.72; }
+            break;
+          }
+          case 'step':       T({ f: 520 + Math.random() * 60, dur: 0.05, tipo: 'triangle', vol: 0.1 }); G({ dur: 0.02, frec: 3000, vol: 0.06 }); break;
+          case 'six':        T({ f: 880, dur: 0.09, tipo: 'triangle', vol: 0.14 }); T({ f: 1320, dur: 0.14, tipo: 'triangle', vol: 0.12, t: 0.08 }); break;
+          case 'capture':    // golpe + barrida hacia abajo
+            G({ dur: 0.12, frec: 600, q: 0.8, vol: 0.4, tipo: 'lowpass' });
+            T({ f: 520, f2: 110, dur: 0.32, tipo: 'square', vol: 0.08 });
+            T({ f: 260, f2: 60, dur: 0.3, tipo: 'sine', vol: 0.22, t: 0.02 });
+            break;
+          case 'home':       [660, 880, 1100].forEach((f, i) => T({ f, dur: 0.16, tipo: 'triangle', vol: 0.13, t: i * 0.07 })); break;
+          case 'select':     T({ f: 700, dur: 0.04, tipo: 'triangle', vol: 0.1 }); break;
+          case 'turn':       T({ f: 587, dur: 0.12, tipo: 'sine', vol: 0.14 }); T({ f: 880, dur: 0.2, tipo: 'sine', vol: 0.12, t: 0.1 }); break;
+          case 'score':      T({ f: 784, dur: 0.1, tipo: 'triangle', vol: 0.14 }); T({ f: 1175, dur: 0.18, tipo: 'triangle', vol: 0.12, t: 0.07 }); break;
+          case 'zero':       T({ f: 330, f2: 220, dur: 0.22, tipo: 'sine', vol: 0.14 }); break;
+          case 'big':        // jugada grande: fanfarria corta
+            [523, 659, 784, 1047].forEach((f, i) => T({ f, dur: 0.2, tipo: 'square', vol: 0.06, t: i * 0.06 }));
+            [523, 659, 784].forEach(f => T({ f: f * 2, dur: 0.5, tipo: 'triangle', vol: 0.07, t: 0.26 }));
+            break;
+          case 'win':        // acorde ascendente (Do mayor) que termina sostenido
+            [523, 659, 784, 1047].forEach((f, i) => T({ f, dur: 0.22, tipo: 'triangle', vol: 0.16, t: i * 0.11 }));
+            [523, 659, 784, 1047].forEach(f => T({ f, dur: 0.9, tipo: 'sine', vol: 0.09, t: 0.46, ataque: 0.03 }));
+            break;
+          case 'lose':       // derrota suave: dos notas menores que bajan, sin estridencia
+            T({ f: 440, f2: 415, dur: 0.35, tipo: 'sine', vol: 0.12 });
+            T({ f: 349, f2: 330, dur: 0.6, tipo: 'sine', vol: 0.11, t: 0.3, ataque: 0.03 });
+            break;
+          case 'draw':       T({ f: 523, dur: 0.25, tipo: 'sine', vol: 0.12 }); T({ f: 523, dur: 0.4, tipo: 'sine', vol: 0.1, t: 0.25 }); break;
+          case 'card':       // carta que se desliza y cae sobre la mesa
+            G({ dur: 0.09, frec: 3200, q: 0.7, vol: 0.18, tipo: 'highpass' });
+            G({ dur: 0.04, frec: 900, q: 1.5, vol: 0.22, t: 0.08 });
+            break;
+          case 'deal':       G({ dur: 0.05, frec: 2600, q: 0.8, vol: 0.14, tipo: 'highpass' }); break;
+          case 'shot':       // cañonazo
+            G({ dur: 0.25, frec: 300, q: 0.7, vol: 0.45, tipo: 'lowpass' });
+            T({ f: 160, f2: 50, dur: 0.3, vol: 0.25 });
+            break;
+          case 'splash':     G({ dur: 0.35, frec: 1400, q: 0.5, vol: 0.2, t: 0.05 }); T({ f: 900, f2: 300, dur: 0.18, vol: 0.05, t: 0.05 }); break;
+          case 'explosion':
+            G({ dur: 0.5, frec: 500, q: 0.4, vol: 0.5, tipo: 'lowpass' });
+            T({ f: 120, f2: 35, dur: 0.5, tipo: 'sawtooth', vol: 0.1 });
+            G({ dur: 0.2, frec: 2500, q: 0.6, vol: 0.15, t: 0.04 });
+            break;
+          case 'merge':      T({ f: 600, f2: 900, dur: 0.09, tipo: 'triangle', vol: 0.11 }); break;
+          case 'slide':      G({ dur: 0.05, frec: 1600, q: 0.6, vol: 0.08 }); break;
+          case 'tick':       T({ f: 1200, dur: 0.03, tipo: 'square', vol: 0.04 }); break;
+          case 'spin':       T({ f: 380 + Math.random() * 300, dur: 0.035, tipo: 'triangle', vol: 0.08 }); break;
+          case 'basta':      [784, 988, 1175].forEach((f, i) => T({ f, dur: 0.14, tipo: 'square', vol: 0.07, t: i * 0.05 })); G({ dur: 0.15, frec: 500, vol: 0.3, tipo: 'lowpass' }); break;
+          case 'error':      T({ f: 200, f2: 150, dur: 0.12, tipo: 'square', vol: 0.06 }); break;
+          default:           T({ f: 440, dur: 0.07, tipo: 'sine', vol: 0.1 });
+        }
+      }
+    };
+    // El navegador solo deja sonar después de un toque: se "despierta" el audio con el primero
+    ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { if (AltoVicioSDK.soundEnabled) AVAudio.init(); }, { once: true, passive: true }));
+    AltoVicioSDK.sfx = function (nombre) {
+      if (!this.soundEnabled) return;
+      try { AVAudio.play(nombre); } catch (_) {}
+    };
+    // Compatibilidad: beep(freq, dur) sigue existiendo, pero usa el mismo AudioContext
+    AltoVicioSDK.beep = function (freq = 440, duration = 0.07) {
+      if (!this.soundEnabled) return;
+      try { if (AVAudio.init()) AVAudio.tono({ f: freq, dur: duration, tipo: 'triangle', vol: 0.12 }); } catch (_) {}
+    };
+
+    // Banner de turno (Pass & Play): aparece arriba del tablero y se va solo
+    function avBanner(texto, color) {
+      if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
+      let b = document.getElementById('avTurnBanner');
+      if (!b) {
+        b = document.createElement('div');
+        b.id = 'avTurnBanner';
+        b.innerHTML = '<i></i><span></span>';
+        document.body.appendChild(b);
+      }
+      b.querySelector('span').textContent = texto;
+      b.style.setProperty('--banner-color', color || 'var(--accent, #38bdf8)');
+      b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+    }
+    // Confeti de victoria
+    function avConfeti(n = 60) {
+      if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
+      const colores = ['#facc15', '#38bdf8', '#f472b6', '#34d399', '#fb923c', '#ffffff'];
+      for (let i = 0; i < n; i++) {
+        const c = document.createElement('i');
+        c.className = 'av-confeti';
+        c.style.left = (Math.random() * 100) + 'vw';
+        c.style.background = colores[i % colores.length];
+        c.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+        c.style.setProperty('--rot', (Math.random() * 900 - 450) + 'deg');
+        c.style.animationDelay = (Math.random() * 0.35) + 's';
+        c.style.animationDuration = (1.1 + Math.random() * 0.8) + 's';
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 2600);
+      }
+    }
+    // Resultado: sonido + confeti + vibración según cómo terminó
+    function avFinal(resultado) {
+      if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
+      AltoVicioSDK.sfx(resultado === 'win' ? 'win' : resultado === 'draw' ? 'draw' : 'lose');
+      if (resultado === 'win') { avConfeti(); if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 90]); }
+    }
+
+
+    // Partículas en un punto (un elemento o {x, y} en pantalla)
+    function avBurst(ref, colores, n = 16) {
+      if (IS_PREVIEW || !ref) return;
+      let x, y;
+      if (ref.getBoundingClientRect) { const r = ref.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
+      else { x = ref.x; y = ref.y; }
+      colores = colores || ['#facc15', '#38bdf8', '#ffffff'];
+      for (let i = 0; i < n; i++) {
+        const p = document.createElement('i');
+        const ang = Math.random() * Math.PI * 2, dist = 30 + Math.random() * 60;
+        p.className = 'av-chispa';
+        p.style.left = x + 'px'; p.style.top = y + 'px';
+        p.style.background = colores[i % colores.length];
+        p.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+        p.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 700);
+      }
+    }
+    // Cartel grande que aparece y se va ("¡BASTA!", "¡2048!", "+4")
+    function avCartel(texto, color) {
+      if (IS_PREVIEW) return;
+      const c = document.createElement('div');
+      c.className = 'av-cartel'; c.textContent = texto;
+      c.style.setProperty('--cartel-color', color || '#facc15');
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 1300);
+    }
+    let _avToastT = null;
+    function avToast(texto) {
+      let t = document.getElementById('avToast');
+      if (!t) { t = document.createElement('div'); t.id = 'avToast'; document.body.appendChild(t); }
+      t.textContent = texto; t.classList.add('show');
+      clearTimeout(_avToastT); _avToastT = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    // Sala Ranked: el portal arma /rooms/{roomId} y reenvía las jugadas (AV_SEND_* → AV_REMOTE_*)
+    const AVRoom = {
+      seat: 0, n: 2, names: null, seed: 0, activo: false, onReady: null, handlers: {}, onPeer: null,
+      on(tipo, fn) { this.handlers[tipo] = fn; return this; },
+      send(tipo, datos) { if (EN_PORTAL && this.activo) window.parent.postMessage(Object.assign({ type: tipo }, datos), '*'); },
+      buscar(playersCount, onReady) {
+        if (!EN_PORTAL) { avToast('El Ranked se juega desde AltoVicio con internet. Probá Solo o Mismo Celu.'); return; }
+        this.onReady = onReady; this.activo = false;
+        this._espera(true, 'Buscando rival…');
+        window.parent.postMessage({ type: 'AV_FIND_MATCH', gameId: AltoVicioSDK.gameId, playersCount }, '*');
+      },
+      cancelar() {
+        this._espera(false); this.onReady = null; this.activo = false;
+        if (EN_PORTAL) window.parent.postMessage({ type: 'AV_CANCEL_MATCH' }, '*');
+      },
+      salir() { if (this.activo || this.onReady) this.cancelar(); },
+      nombre(seat) { return (this.names && this.names[seat]) || ('Rival ' + seat); },
+      _espera(mostrar, texto) {
+        let o = document.getElementById('avWait');
+        if (!o) {
+          o = document.createElement('div'); o.id = 'avWait';
+          o.innerHTML = '<div class="av-wait-box"><div class="av-wait-spin"></div><b>Online Ranked</b><p id="avWaitText"></p><button type="button" id="avWaitCancel">Cancelar</button></div>';
+          document.body.appendChild(o);
+          o.querySelector('#avWaitCancel').onclick = () => this.cancelar();
+        }
+        if (texto != null) o.querySelector('#avWaitText').textContent = texto;
+        o.classList.toggle('show', !!mostrar);
+      },
+      init() {
+        window.addEventListener('message', (e) => {
+          const d = e.data;
+          if (!d || typeof d !== 'object' || e.source !== window.parent || typeof d.type !== 'string') return;
+          if (d.type === 'AV_ROOM_READY' && this.onReady) {
+            this.seat = Number(d.seat) || 0; this.n = Number(d.playersCount) || 2; this.seed = Number(d.seed) >>> 0;
+            this.names = Array.isArray(d.names) ? d.names.map(x => String(x).slice(0, 24)) : null;
+            this.activo = true; this._espera(false);
+            const cb = this.onReady; this.onReady = null; cb();
+          } else if (d.type === 'AV_MATCH_ERROR') {
+            this._espera(false); this.onReady = null; this.activo = false;
+            avToast(String(d.message || 'No se pudo entrar al Ranked'));
+          } else if (d.type === 'AV_MATCH_STATUS') {
+            this._espera(true, String(d.text || ''));
+          } else if (d.type === 'AV_PEER_STATUS') {
+            if (this.activo && this.onPeer) this.onPeer(Number(d.seat) || 0, !!d.online, !!d.left);
+          } else if (d.type.startsWith('AV_REMOTE_') && this.activo && this.handlers[d.type]) {
+            this.handlers[d.type](d);
+          }
+        });
+      }
+    };
+    AVRoom.init();
+    // Generador con semilla (el mismo en todos los celulares de la sala)
+    function avRandom(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+    /**
+     * =========================================================================
+     * MOTOR DE DAMAS (8x8)
+     * Casillas oscuras: (r + c) impar. 'w' blancas (abajo, empiezan), 'b' negras; 'W'/'B' damas.
+     * Captura obligatoria (no hace falta elegir la que más come), saltos en cadena,
+     * peones que comen para adelante y para atrás, dama voladora.
+     * Las jugadas se arman como secuencias completas; la interfaz y el Ranked van salto por salto
+     * (AV_SEND_MOVE {move: {fr, fc, tr, tc}}), así un salto que no corresponde se descarta.
+     * =========================================================================
+     */
+    const N = 8;
+    const DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+    const NOMBRE_COLOR = { w: 'Blancas', b: 'Negras' };
+    const LIMITE_TABLAS = 50;    // jugadas seguidas solo con damas y sin comer → tablas
+
+    let board = [];
+    let turn = 'w';
+    let gameMode = 'local';
+    let gameOver = false;
+    let seqs = [];        // secuencias legales del turno
+    let hop = 0;          // saltos hechos en el turno
+    let sel = null;       // [r, c] ficha elegida
+    let lastMove = null;
+    let sinProgreso = 0;
+    let myColor = 'w';    // Ranked y Solo: el color de este celular
+    let names = { w: 'Blancas', b: 'Negras' };
+    let matchId = 0;
+    let animando = false;
+    const remotos = [];
+
+    const dentro = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
+    const colorDe = p => p && p !== 'x' ? p.toLowerCase() : null;
+    const esDama = p => p === 'W' || p === 'B';
+    const rival = col => col === 'w' ? 'b' : 'w';
+
+    function tableroInicial() {
+      const b = Array.from({ length: N }, () => Array(N).fill(''));
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+        if ((r + c) % 2 !== 1) continue;
+        if (r < 3) b[r][c] = 'b';
+        else if (r > 4) b[r][c] = 'w';
+      }
+      return b;
+    }
+
+    function capturas(b, r, c, p, path, caps, out) {
+      const col = colorDe(p);
+      let siguio = false;
+      for (const [dr, dc] of DIRS) {
+        if (esDama(p)) {
+          let k = 1;
+          while (dentro(r + dr * k, c + dc * k) && b[r + dr * k][c + dc * k] === '') k++;
+          const er = r + dr * k, ec = c + dc * k;
+          if (!dentro(er, ec) || colorDe(b[er][ec]) !== rival(col)) continue;
+          let k2 = k + 1;
+          while (dentro(r + dr * k2, c + dc * k2) && b[r + dr * k2][c + dc * k2] === '') {
+            const lr = r + dr * k2, lc = c + dc * k2;
+            const b2 = b.map(f => f.slice());
+            b2[r][c] = ''; b2[er][ec] = 'x'; b2[lr][lc] = p;
+            siguio = true;
+            capturas(b2, lr, lc, p, path.concat([[lr, lc]]), caps.concat([[er, ec]]), out);
+            k2++;
+          }
+        } else {
+          const er = r + dr, ec = c + dc, lr = r + 2 * dr, lc = c + 2 * dc;
+          if (!dentro(lr, lc) || colorDe(b[er][ec]) !== rival(col) || b[lr][lc] !== '') continue;
+          const b2 = b.map(f => f.slice());
+          b2[r][c] = ''; b2[er][ec] = 'x'; b2[lr][lc] = p;
+          siguio = true;
+          capturas(b2, lr, lc, p, path.concat([[lr, lc]]), caps.concat([[er, ec]]), out);
+        }
+      }
+      if (!siguio && caps.length) out.push({ path, caps });
+    }
+
+    function movimientos(b, col) {
+      const caps = [];
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (colorDe(b[r][c]) === col) capturas(b, r, c, b[r][c], [[r, c]], [], caps);
+      if (caps.length) return caps;
+      const simples = [];
+      const adelante = col === 'w' ? -1 : 1;
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+        const p = b[r][c];
+        if (colorDe(p) !== col) continue;
+        for (const [dr, dc] of DIRS) {
+          if (!esDama(p) && dr !== adelante) continue;
+          let k = 1;
+          while (dentro(r + dr * k, c + dc * k) && b[r + dr * k][c + dc * k] === '') {
+            simples.push({ path: [[r, c], [r + dr * k, c + dc * k]], caps: [] });
+            if (!esDama(p)) break;
+            k++;
+          }
+        }
+      }
+      return simples;
+    }
+
+    function aplicarSecuencia(b, s) {
+      const n = b.map(f => f.slice());
+      const [fr, fc] = s.path[0], [tr, tc] = s.path[s.path.length - 1];
+      let p = n[fr][fc];
+      n[fr][fc] = '';
+      s.caps.forEach(([r, c]) => { n[r][c] = ''; });
+      if (p === 'w' && tr === 0) p = 'W';
+      if (p === 'b' && tr === N - 1) p = 'B';
+      n[tr][tc] = p;
+      return n;
+    }
+
+    /* IA: minimax con poda alfa-beta */
+    function evaluar(b) {
+      let s = 0;
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+        const p = b[r][c];
+        if (!p) continue;
+        const centro = (c >= 2 && c <= 5) ? 3 : 0;
+        if (p === 'w') s += 100 + (N - 1 - r) * 5 + centro;
+        else if (p === 'b') s -= 100 + r * 5 + centro;
+        else if (p === 'W') s += 330;
+        else if (p === 'B') s -= 330;
+      }
+      return s;
+    }
+    function minimax(b, col, prof, alfa, beta) {
+      const ms = movimientos(b, col);
+      if (!ms.length) return col === 'w' ? -100000 - prof : 100000 + prof;
+      if (prof === 0) return evaluar(b);
+      if (col === 'w') {
+        let mejor = -Infinity;
+        for (const m of ms) { mejor = Math.max(mejor, minimax(aplicarSecuencia(b, m), 'b', prof - 1, alfa, beta)); alfa = Math.max(alfa, mejor); if (beta <= alfa) break; }
+        return mejor;
+      }
+      let mejor = Infinity;
+      for (const m of ms) { mejor = Math.min(mejor, minimax(aplicarSecuencia(b, m), 'w', prof - 1, alfa, beta)); beta = Math.min(beta, mejor); if (beta <= alfa) break; }
+      return mejor;
+    }
+    function jugadaIA(col, prof, errar) {
+      const ms = movimientos(board, col);
+      if (!ms.length) return null;
+      if (errar && Math.random() < errar) return ms[Math.floor(Math.random() * ms.length)];
+      let mejor = null, mejorV = col === 'w' ? -Infinity : Infinity;
+      for (const m of ms.sort(() => Math.random() - 0.5)) {
+        const v = minimax(aplicarSecuencia(board, m), rival(col), prof - 1, -Infinity, Infinity);
+        if (col === 'w' ? v > mejorV : v < mejorV) { mejorV = v; mejor = m; }
+      }
+      return mejor;
+    }
+
+    /* PARTIDA */
+    function startGame(mode) {
+      if (mode === 'ranked' && !IS_PREVIEW) {
+        AVRoom.buscar(2, () => {
+          myColor = AVRoom.seat === 0 ? 'w' : 'b';
+          names = { w: AVRoom.nombre(0), b: AVRoom.nombre(1) };
+          beginMatch('ranked');
+        });
+        return;
+      }
+      if (mode === 'local') names = { w: 'Blancas', b: 'Negras' };
+      else if (mode.startsWith('solo')) { myColor = 'w'; names = { w: 'Vos', b: mode === 'solo_hard' ? 'IA Difícil' : 'IA Fácil' }; }
+      else if (mode === 'preview') names = { w: 'IA Blanca', b: 'IA Negra' };
+      beginMatch(mode);
+    }
+
+    function beginMatch(mode) {
+      gameMode = mode;
+      matchId++;
+      board = tableroInicial();
+      turn = 'w'; gameOver = false; hop = 0; sel = null; lastMove = null; sinProgreso = 0; animando = false; remotos.length = 0;
+      document.getElementById('modeBadge').textContent = { ranked: 'Ranked', local: 'Mismo Celu', solo_easy: 'IA Fácil', solo_hard: 'IA Difícil', preview: 'Damas' }[mode] || 'Damas';
+      document.getElementById('resultOverlay').classList.remove('show');
+      document.getElementById('menuScreen').classList.remove('active');
+      document.getElementById('gameScreen').classList.add('active');
+      document.getElementById('btnRendirse').style.display = (mode === 'preview') ? 'none' : '';
+      empezarTurno();
+      if (mode === 'local') avBanner('Empiezan las Blancas', '#f8fafc');
+      else if (mode === 'ranked') avBanner(myColor === 'w' ? '¡Empezás vos con Blancas!' : 'Jugás con Negras', myColor === 'w' ? '#f8fafc' : '#ef4444');
+    }
+
+    const vista = () => gameMode === 'ranked' && myColor === 'b';      // las negras ven el tablero dado vuelta
+    const esHumano = col => gameMode === 'local' || ((gameMode === 'ranked' || gameMode.startsWith('solo')) && col === myColor);
+
+    function empezarTurno() {
+      seqs = movimientos(board, turn);
+      hop = 0; sel = null;
+      if (!seqs.length) { render(); return finDePartida(rival(turn), `${NOMBRE_COLOR[turn]} se quedaron sin jugadas`); }
+      if (sinProgreso >= LIMITE_TABLAS) { render(); return finDePartida('draw', 'Muchas jugadas sin comer: tablas'); }
+      // si solo una ficha puede mover, queda elegida
+      const origenes = new Set(seqs.map(s => s.path[0].join(',')));
+      if (esHumano(turn) && origenes.size === 1) sel = seqs[0].path[0];
+      render();
+      if (gameMode === 'ranked' && turn === myColor) AltoVicioSDK.sfx('turn');
+      const myMatch = matchId;
+      if (gameMode === 'preview' || (gameMode.startsWith('solo') && turn !== myColor)) {
+        setTimeout(() => {
+          if (myMatch !== matchId || gameOver) return;
+          const prof = gameMode === 'solo_hard' ? 6 : (gameMode === 'preview' ? 2 : 2);
+          const m = jugadaIA(turn, prof, gameMode === 'solo_easy' ? 0.3 : (gameMode === 'preview' ? 0.15 : 0));
+          if (m) jugarSecuenciaAnimada(m, myMatch);
+        }, gameMode === 'preview' ? 450 : 520);
+      }
+      if (gameMode === 'ranked') setTimeout(drenarRemotos, 0);
+    }
+
+    function jugarSecuenciaAnimada(s, myMatch) {
+      let i = 0;
+      const paso = () => {
+        if (myMatch !== matchId || gameOver) return;
+        const [fr, fc] = s.path[i], [tr, tc] = s.path[i + 1];
+        i++;
+        hacerSalto(fr, fc, tr, tc);
+        if (i < s.path.length - 1 && !gameOver) setTimeout(paso, 330);
+      };
+      paso();
+    }
+
+    // Opciones del próximo salto con lo hecho hasta ahora
+    function opciones() {
+      return seqs.filter(s => s.path.length > hop + 1);
+    }
+    function destinosDe(r, c) {
+      return opciones().filter(s => s.path[hop][0] === r && s.path[hop][1] === c).map(s => s.path[hop + 1]);
+    }
+
+    function hacerSalto(fr, fc, tr, tc, remoto) {
+      const validas = opciones().filter(s => s.path[hop][0] === fr && s.path[hop][1] === fc && s.path[hop + 1][0] === tr && s.path[hop + 1][1] === tc);
+      if (!validas.length) return false;
+      if (gameMode === 'ranked' && !remoto) AVRoom.send('AV_SEND_MOVE', { move: { fr, fc, tr, tc } });
+      const cap = validas[0].caps[hop];
+      const p = board[fr][fc];
+      board[fr][fc] = '';
+      board[tr][tc] = p;
+      let capturada = null;
+      if (cap) { capturada = cap; board[cap[0]][cap[1]] = ''; }
+      seqs = validas;
+      hop++;
+      lastMove = [[fr, fc], [tr, tc]];
+      sel = [tr, tc];
+      const termino = seqs.every(s => s.path.length === hop + 1);
+
+      // [CLAUDE-HOOK]: la ficha se desliza, la comida se achica con chispas, la coronada brilla
+      render({ desde: [fr, fc], hasta: [tr, tc], capturada, pieza: p });
+      if (capturada) { AltoVicioSDK.sfx('capture'); if (navigator.vibrate && !IS_PREVIEW) navigator.vibrate(30); }
+      else AltoVicioSDK.sfx('drop');
+
+      if (!termino) return true;
+
+      // Fin del turno: coronación y tablas
+      let corono = false;
+      if (p === 'w' && tr === 0) { board[tr][tc] = 'W'; corono = true; }
+      if (p === 'b' && tr === N - 1) { board[tr][tc] = 'B'; corono = true; }
+      sinProgreso = (!capturada && esDama(p)) ? sinProgreso + 1 : 0;
+      if (corono) {
+        setTimeout(() => {
+          const el = celdaEl(tr, tc); const pc = el && el.querySelector('.pc');
+          if (pc) { pc.classList.add('king', 'corona'); avBurst(pc, ['#facc15', '#fde68a', '#ffffff'], 18); }
+          AltoVicioSDK.sfx('home');
+          if (!IS_PREVIEW) avCartel('¡DAMA!', '#facc15');
+        }, 260);
+      }
+      turn = rival(turn);
+      sel = null;
+      const myMatch = matchId;
+      setTimeout(() => {
+        if (myMatch !== matchId || gameOver) return;
+        if (gameMode === 'local' && movimientos(board, turn).length) avBanner(`Turno de las ${NOMBRE_COLOR[turn]}`, turn === 'w' ? '#f8fafc' : '#ef4444');
+        empezarTurno();
+      }, corono ? 420 : 280);
+      return true;
+    }
+
+    function celdaEl(r, c) {
+      const [vr, vc] = vista() ? [N - 1 - r, N - 1 - c] : [r, c];
+      return document.getElementById('boardEl').children[vr * N + vc];
+    }
+
+    function render(anim) {
+      const el = document.getElementById('boardEl');
+      el.innerHTML = '';
+      const puedeTocar = !gameOver && esHumano(turn) && gameMode !== 'preview';
+      const origenes = puedeTocar ? new Set(opciones().map(s => s.path[hop].join(','))) : new Set();
+      const destinos = (puedeTocar && sel) ? destinosDe(sel[0], sel[1]).map(d => d.join(',')) : [];
+      for (let vr = 0; vr < N; vr++) for (let vc = 0; vc < N; vc++) {
+        const [r, c] = vista() ? [N - 1 - vr, N - 1 - vc] : [vr, vc];
+        const sq = document.createElement('div');
+        const oscura = (r + c) % 2 === 1;
+        sq.className = 'sq ' + (oscura ? 'd' : 'l');
+        if (lastMove && lastMove.some(([a, b]) => a === r && b === c)) sq.classList.add('last');
+        if (destinos.includes(r + ',' + c)) sq.classList.add('target');
+        const p = board[r][c];
+        if (p) {
+          const pc = document.createElement('div');
+          pc.className = 'pc ' + colorDe(p) + (esDama(p) ? ' king' : '');
+          if (origenes.has(r + ',' + c) && origenes.size > 0 && (!sel || hop === 0)) pc.classList.add('can');
+          if (sel && sel[0] === r && sel[1] === c) pc.classList.add('sel');
+          sq.appendChild(pc);
+        }
+        if (oscura) sq.onclick = () => tocar(r, c);
+        el.appendChild(sq);
+      }
+      // Animación del salto (FLIP): la ficha sale de la casilla anterior
+      if (anim) {
+        const a = celdaEl(anim.desde[0], anim.desde[1]), b = celdaEl(anim.hasta[0], anim.hasta[1]);
+        const pc = b && b.querySelector('.pc');
+        if (a && pc) {
+          const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+          pc.style.transition = 'none';
+          pc.style.transform = `translate(${ra.left - rb.left}px, ${ra.top - rb.top}px)`;
+          void pc.offsetWidth;
+          pc.style.transition = '';
+          pc.style.transform = '';
+        }
+        if (anim.capturada) {
+          const ce = celdaEl(anim.capturada[0], anim.capturada[1]);
+          if (ce) {
+            const fantasma = document.createElement('div');
+            fantasma.className = 'pc comida ' + rival(colorDe(anim.pieza));
+            ce.appendChild(fantasma);
+            avBurst(ce, colorDe(anim.pieza) === 'w' ? ['#ef4444', '#fca5a5', '#facc15'] : ['#ffffff', '#e7e5e4', '#facc15'], 14);
+          }
+        }
+      }
+      pintarJugadores();
+    }
+
+    function pintarJugadores() {
+      const abajo = vista() ? 'b' : 'w', arriba = rival(abajo);
+      const cuenta = col => { let n = 0; board.forEach(f => f.forEach(p => { if (colorDe(p) === col) n++; })); return n; };
+      [['plTop', arriba], ['plBot', abajo]].forEach(([id, col]) => {
+        const el = document.getElementById(id);
+        el.querySelector('.pl-disc').className = 'pl-disc ' + col;
+        el.querySelector('.pl-name').textContent = gameMode === 'local' ? NOMBRE_COLOR[col] : `${names[col]} · ${NOMBRE_COLOR[col]}`;
+        el.querySelector('.pl-count').textContent = `${cuenta(col)} fichas`;
+        el.classList.toggle('on', !gameOver && turn === col);
+      });
+      const st = document.getElementById('statusText');
+      const hayCaptura = seqs.length && seqs[0].caps.length > 0;
+      st.classList.toggle('warn', !!(hayCaptura && esHumano(turn) && !gameOver));
+      if (gameOver) st.textContent = '';
+      else if (gameMode === 'ranked' && turn !== myColor) st.textContent = `Juega ${names[turn]}…`;
+      else if (gameMode.startsWith('solo') && turn !== myColor) st.textContent = 'La IA está pensando…';
+      else if (hop > 0) st.textContent = '¡Seguí comiendo con la misma ficha!';
+      else if (hayCaptura && esHumano(turn)) st.textContent = '¡Tenés que comer!';
+      else st.textContent = gameMode === 'local' ? `Turno de las ${NOMBRE_COLOR[turn]}` : (gameMode === 'preview' ? '' : 'Tu turno');
+    }
+
+    function tocar(r, c) {
+      if (gameOver || animando || !esHumano(turn) || gameMode === 'preview') return;
+      if (sel && destinosDe(sel[0], sel[1]).some(([a, b]) => a === r && b === c)) {
+        hacerSalto(sel[0], sel[1], r, c);
+        return;
+      }
+      if (hop > 0) return;              // en medio de una cadena no se cambia de ficha
+      if (opciones().some(s => s.path[0][0] === r && s.path[0][1] === c)) {
+        sel = [r, c];
+        AltoVicioSDK.sfx('select');
+        render();
+      } else if (colorDe(board[r][c]) === turn && seqs.length && seqs[0].caps.length) {
+        avToast('Hay que comer: elegí una ficha que pueda comer');
+        AltoVicioSDK.sfx('error');
+      }
+    }
+
+    /* RANKED */
+    AVRoom.on('AV_REMOTE_MOVE', (d) => {
+      if (gameMode !== 'ranked' || !d.move) return;
+      remotos.push(d.move);
+      drenarRemotos();
+    });
+    function drenarRemotos() {
+      while (remotos.length && !gameOver && turn !== myColor) {
+        const m = remotos[0];
+        if (!opciones().length) break;
+        remotos.shift();
+        if (!hacerSalto(m.fr, m.fc, m.tr, m.tc, true)) console.warn('[Damas] salto remoto inválido', m);
+      }
+    }
+    AVRoom.onPeer = (seat, online, left) => {
+      if (gameMode !== 'ranked' || gameOver || !left) return;
+      avToast(`${names[rival(myColor)]} abandonó la partida`);
+      finDePartida(myColor, 'Tu rival abandonó');
+    };
+
+    function finDePartida(ganador, motivo) {
+      if (gameOver) return;
+      gameOver = true;
+      pintarJugadores();
+      if (gameMode === 'preview') { const m = matchId; setTimeout(() => { if (m === matchId) startGame('preview'); }, 2200); return; }
+      let result;
+      if (ganador === 'draw') result = 'draw';
+      else if (gameMode === 'local') result = 'win';
+      else result = ganador === myColor ? 'win' : 'loss';
+      const titulo = ganador === 'draw' ? '¡Tablas!' : (gameMode === 'local' ? `¡Ganan las ${NOMBRE_COLOR[ganador]}!` : (result === 'win' ? '¡Ganaste!' : `Ganó ${names[ganador]}`));
+      document.getElementById('resultTitle').textContent = titulo;
+      document.getElementById('resultDesc').textContent = motivo || '';
+      avFinal(result);
+      AltoVicioSDK.reportMatchEnd({ mode: gameMode, result });
+      setTimeout(() => document.getElementById('resultOverlay').classList.add('show'), 700);
+    }
+
+    document.getElementById('btnRendirse').onclick = () => {
+      if (gameOver || !confirm('¿Rendirte?')) return;
+      if (gameMode === 'local') finDePartida(rival(turn), `Se rindieron las ${NOMBRE_COLOR[turn]}`);
+      else { AVRoom.salir(); finDePartida(rival(myColor), 'Te rendiste'); }
+    };
+    function volverAlMenu() {
+      matchId++;
+      AVRoom.salir();
+      document.getElementById('resultOverlay').classList.remove('show');
+      document.getElementById('gameScreen').classList.remove('active');
+      document.getElementById('menuScreen').classList.add('active');
+    }
+    document.getElementById('btnMenuPartida').onclick = () => {
+      if (!gameOver && gameMode !== 'local' && !confirm('¿Abandonar la partida?')) return;
+      if (!gameOver && gameMode === 'ranked') finDePartida(rival(myColor), 'Abandonaste');
+      volverAlMenu();
+    };
+    document.getElementById('btnRematch').onclick = () => startGame(gameMode);
+    document.getElementById('btnMenu').onclick = volverAlMenu;
+    document.getElementById('btnBack').onclick = () => {
+      if (document.getElementById('gameScreen').classList.contains('active') && !gameOver) {
+        if (!confirm('¿Abandonar la partida actual?')) return;
+      }
+      if (window.parent !== window) window.parent.postMessage({ type: 'AV_EXIT_GAME' }, '*');
+      else volverAlMenu();
+    };
+    document.getElementById('btnSound').onclick = (e) => {
+      AltoVicioSDK.soundEnabled = !AltoVicioSDK.soundEnabled;
+      e.target.textContent = AltoVicioSDK.soundEnabled ? '🔊' : '🔇';
+    };
+
+    AltoVicioSDK.init();
+    if (IS_PREVIEW) startGame('preview');
+    else if (ES_DESAFIO) startGame('ranked');
+  </script>
+</body>
+</html>

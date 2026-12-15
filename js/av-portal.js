@@ -3,11 +3,14 @@
 // Lo carga pages/juego.html y solo se activa en juegos con `av: true` en games-data.js.
 //   · AV_MATCH_END   → Storage.premiarPartidaAV (economía según ALTOVICIO_CONFIG.ECONOMY_MODE)
 //   · AV_EXIT_GAME   → vuelve al portal. El botón "Atrás" del navegador / Android pide confirmación.
-//   · Tableros y dados: van por URL (?skin=&dice=) y en vivo (AV_EQUIP_SKIN / AV_EQUIP_DICE).
+//   · Tableros, dados y dorsos de cartas: van por URL (?skin=&dice=&card_back=) y en vivo
+//     (AV_EQUIP_SKIN / AV_EQUIP_DICE / AV_EQUIP_CARD_BACK).
 //     Se compran con VicioCoins (Storage.comprarItemJuego, igual que bg-buy) y se equipan acá.
 //   · Ranked online: AV_FIND_MATCH → sala en Realtime Database /rooms/{roomId}.
-//     AV_SEND_MOVE/ROLL/STATE se guardan en /rooms/{roomId}/ev y les llegan a los demás como
-//     AV_REMOTE_MOVE/ROLL/STATE. onDisconnect() marca al jugador desconectado y se reconecta solo.
+//     AV_SEND_MOVE/ROLL/STATE/FLEET/SHOT/ANSWERS/SCORE se guardan en /rooms/{roomId}/ev y les llegan
+//     a los demás como AV_REMOTE_*. onDisconnect() marca al jugador desconectado y se reconecta solo.
+//   · Ranking semanal (2048 Duelo, rankingSemanal: true): el mejor puntaje de la semana va a
+//     /semanal/{juegoId}/{semana}/{uid} y el visor muestra el podio de amigos.
 // Todo texto de otros jugadores se pinta con textContent (AGENTS.md §7).
 (function () {
   "use strict";
@@ -16,7 +19,8 @@
 
   const $ = id => document.getElementById(id);
   const toast = m => { try { toastJuego(m); } catch (e) { console.log(m); } };
-  const post = msg => { try { iframe && iframe.contentWindow && iframe.contentWindow.postMessage(msg, "*"); } catch (e) {} };
+  // El iframe se busca siempre: un juego puede no haber mandado nada todavía (vista previa del panel apenas abre)
+  const post = msg => { try { iframe = $("juego-iframe") || iframe; iframe && iframe.contentWindow && iframe.contentWindow.postMessage(msg, "*"); } catch (e) {} };
   const ID_OK = /^[\w-]{1,40}$/;
   // Desafío de un amigo (Social): pages/juego.html?id=…&avroom={roomId}. La sala privada ya existe.
   const SALA_DESAFIO = (() => { const r = new URLSearchParams(location.search).get("avroom"); return r && /^[\w-]{10,40}$/.test(r) ? r : null; })();
@@ -40,6 +44,7 @@
     const p = [];
     if (equipo.skin && ID_OK.test(equipo.skin)) p.push("skin=" + encodeURIComponent(equipo.skin));
     if (equipo.dice && ID_OK.test(equipo.dice)) p.push("dice=" + encodeURIComponent(equipo.dice));
+    if (equipo.card_back && ID_OK.test(equipo.card_back)) p.push("card_back=" + encodeURIComponent(equipo.card_back));
     if (SALA_DESAFIO) p.push("desafio=1");          // el juego arranca solo el Ranked de 2
     return p.length ? url + (url.includes("?") ? "&" : "?") + p.join("&") : url;
   };
@@ -56,7 +61,7 @@
       case "AV_EXIT_GAME": salir(); break;
       case "AV_FIND_MATCH": Rooms.buscar(Number(d.playersCount) || 2); break;
       case "AV_CANCEL_MATCH": Rooms.salir(); break;
-      case "AV_SEND_MOVE": case "AV_SEND_ROLL": case "AV_SEND_STATE": Rooms.enviar(d); break;
+      default: if (TIPOS[d.type]) Rooms.enviar(d);
     }
   });
 
@@ -66,6 +71,7 @@
     if (Date.now() - _ultimoFin < 1500) return;        // un solo premio por partida
     _ultimoFin = Date.now();
     if (p.mode === "ranked") Rooms.terminar();
+    if (juego.rankingSemanal) guardarSemanal(p.score);
     let r;
     try { r = await Storage.premiarPartidaAV(juego.id, { mode: p.mode, result: p.result }); }
     catch (err) { console.warn("[AV] premio:", err); return; }
@@ -119,11 +125,12 @@
     if (acciones) acciones.prepend(b);
   }
 
-  const TITULOS = { skin: "Tablero", dice: "Dados" };
+  const TITULOS = { skin: "Tablero", dice: "Dados", card_back: "Dorso de cartas" };
+  const EQUIPAR = { skin: ["AV_EQUIP_SKIN", "skinId"], dice: ["AV_EQUIP_DICE", "diceId"], card_back: ["AV_EQUIP_CARD_BACK", "cardBackId"] };
   // Ajedrez y Ahorcado también venden sus temas en su propia tienda (bg-buy, id sin prefijo)
   function tieneItem(tipo, it) { return it.precio === 0 || comprados.includes(tipo + "_" + it.id) || comprados.includes(it.id); }
   function equipado(tipo) { const l = juego.cosmeticos[tipo] || []; return equipo[tipo] || (l[0] && l[0].id); }
-  function aplicarEnVivo(tipo, id) { post(tipo === "skin" ? { type: "AV_EQUIP_SKIN", skinId: id } : { type: "AV_EQUIP_DICE", diceId: id }); }
+  function aplicarEnVivo(tipo, id) { const m = EQUIPAR[tipo]; if (m) post({ type: m[0], [m[1]]: id }); }
 
   function abrirPanel() {
     cerrarPanel();
@@ -192,7 +199,9 @@
   }
 
   // ── Salas online: /rooms/{roomId} ───────────────────────────────────────
-  const TIPOS = { AV_SEND_MOVE: "MOVE", AV_SEND_ROLL: "ROLL", AV_SEND_STATE: "STATE" };
+  const TIPOS = { AV_SEND_MOVE: "MOVE", AV_SEND_ROLL: "ROLL", AV_SEND_STATE: "STATE",
+    AV_SEND_FLEET: "FLEET", AV_SEND_SHOT: "SHOT", AV_SEND_ANSWERS: "ANSWERS", AV_SEND_SCORE: "SCORE" };
+  const CATS_TUTTI = ["nombre", "animal", "pais", "color", "comida"];
   const entero = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
   // Solo viaja lo que cada mensaje necesita, validado (vale para lo que se manda y lo que llega)
   function limpiar(t, d) {
@@ -209,6 +218,31 @@
       return null;
     }
     if (t === "ROLL") return entero(d.value, 1, 6) ? { value: d.value } : null;
+    if (t === "FLEET") {
+      // Batalla Naval: al empezar solo viaja el hash de la flota; al terminar, la flota (64 dígitos) y la sal
+      if (typeof d.hash === "string" && /^[0-9a-f]{64}$/.test(d.hash)) return { hash: d.hash };
+      if (typeof d.board === "string" && /^[0-5]{64}$/.test(d.board) && typeof d.salt === "string" && /^[0-9a-z]{8,32}$/.test(d.salt)) return { board: d.board, salt: d.salt };
+      return null;
+    }
+    if (t === "SHOT") {
+      // Disparo {r, c} o respuesta del que lo recibe {r, c, res: 0 agua | 1 tocado | 2 hundido, sunk: barco}
+      if (!entero(d.r, 0, 7) || !entero(d.c, 0, 7)) return null;
+      const o = { r: d.r, c: d.c };
+      if (d.res !== undefined) { if (!entero(d.res, 0, 2)) return null; o.res = d.res; if (entero(d.sunk, 1, 5)) o.sunk = d.sunk; }
+      return o;
+    }
+    if (t === "ANSWERS") {
+      // Tutti Frutti: las 5 respuestas de la ronda (texto corto, se muestran con esc() en el juego)
+      if (!entero(d.round, 1, 10) || !d.answers || typeof d.answers !== "object") return null;
+      const a = {};
+      for (const k of CATS_TUTTI) a[k] = String(d.answers[k] == null ? "" : d.answers[k]).slice(0, 40);
+      return { round: d.round, answers: a };
+    }
+    if (t === "SCORE") {
+      // 2048 Duelo: puntaje en vivo y el final (done)
+      if (!entero(d.score, 0, 10000000)) return null;
+      return { score: d.score, done: d.done === true };
+    }
     if (t === "STATE") {
       // Viaja como texto JSON: Realtime Database borra los null y las listas vacías y
       // deformaría la planilla (por ejemplo, las casillas de Generala sin anotar).
@@ -406,6 +440,34 @@
       this.ref = null;
     },
   };
+
+  // ── Ranking semanal (2048 Duelo) ────────────────────────────────────────
+  // Semana ISO "2026-W51": el lunes empieza una nueva.
+  AV.semana = function (fecha) {
+    const d = new Date(Date.UTC((fecha || new Date()).getFullYear(), (fecha || new Date()).getMonth(), (fecha || new Date()).getDate()));
+    const dia = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dia);
+    const ini = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    const n = Math.ceil(((d - ini) / 86400000 + 1) / 7);
+    return d.getUTCFullYear() + "-W" + String(n).padStart(2, "0");
+  };
+  async function guardarSemanal(score) {
+    score = Math.round(Number(score));
+    if (!Number.isFinite(score) || score <= 0 || score > 10000000) return;
+    try {
+      const user = typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser;
+      if (!user || user.isAnonymous || !firebase.database) return;       // solo cuentas de Google (los amigos)
+      const u = await Storage.getUsuario().catch(() => ({}));
+      const ref = firebase.database().ref("semanal/" + juego.id + "/" + AV.semana() + "/" + user.uid);
+      let mejoro = false;
+      await ref.transaction(cur => {
+        if (cur && Number(cur.score) >= score) { mejoro = false; return; }
+        mejoro = true;
+        return { score, name: String(u.nombre || "Jugador").slice(0, 24), t: firebase.database.ServerValue.TIMESTAMP };
+      });
+      if (mejoro) { toast(`🏅 Nuevo mejor puntaje de la semana: ${score.toLocaleString()}`); try { window.cargarPodioSemanal && cargarPodioSemanal(); } catch (e) {} }
+    } catch (err) { console.warn("[AV semanal]", err); }
+  }
 
   function semilla(txt) {
     let h = 2166136261;

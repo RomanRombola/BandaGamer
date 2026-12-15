@@ -631,7 +631,7 @@ const Storage = (() => {
 
   // Cosmético equipado de un juego (tablero/dados). Solo si ya es tuyo o es gratis (precio 0).
   async function equiparItemJuego(juegoId, tipo, itemId, gratis = false) {
-    if (!/^[\w-]{1,40}$/.test(String(juegoId)) || !/^[\w-]{1,40}$/.test(String(itemId)) || !["skin", "dice"].includes(tipo)) return { ok: false, error: "Ítem inválido" };
+    if (!/^[\w-]{1,40}$/.test(String(juegoId)) || !/^[\w-]{1,40}$/.test(String(itemId)) || !["skin", "dice", "card_back"].includes(tipo)) return { ok: false, error: "Ítem inválido" };
     let error = null;
     const usuario = await actualizarUsuario(u => {
       error = null;

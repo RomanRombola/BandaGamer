@@ -7,6 +7,8 @@
 //   nuevo: true      → renovado / nuevo (badge ✨)
 //   modos: [...]     → modos con ranking propio: { id, nombre, orden:'desc'|'asc', formato:'num'|'ms'|'seg'|'mov' }
 //   orden / formato  → valores por defecto para todos los modos del juego
+//   jugadores: [...] → etiquetas de jugadores en la tarjeta: "1P", "2P Local", "2-4P", "Online"
+//   rankingSemanal   → guarda el mejor puntaje de la semana (AV_MATCH_END con score) y muestra el podio de amigos
 
 const juegos = [
   // ── LOCALES (siempre funcionan) ──────────────────────────────────────────
@@ -19,7 +21,7 @@ const juegos = [
   { id:"game-017", nombre:"Tetris",         categoria:"puzzle",       tags:["bloques","tetris","lineas"],            thumbnail:"assets/thumbs/hd-game-017.svg?v=11", embed_url:"games/juego-local-7.html",  descripcion:"Tetris moderno: rotación SRS, guardar pieza, 5 siguientes, T-spins y combos. Modos Maratón, Sprint 40 y Ultra.", tipo:"local", movil:true, nuevo:true,
     modos:[{id:"default",nombre:"Maratón"},{id:"sprint",nombre:"Sprint 40",orden:"asc",formato:"ms"},{id:"ultra",nombre:"Ultra 2:00"}] },
   { id:"game-018", nombre:"Buscaminas",          categoria:"puzzle",       tags:["minas","logica","clasico"],             thumbnail:"assets/thumbs/hd-game-018.svg?v=11", embed_url:"games/juego-local-8.html",  descripcion:"Buscaminas propio. Fácil, Medio y Difícil. Flag con click derecho.",       tipo:"local" , nuevo:true, movil:true , modos:[{id:"medio",nombre:"Intermedio"},{id:"facil",nombre:"Principiante"},{id:"dificil",nombre:"Experto"}], orden:"asc", formato:"seg" },
-  { id:"game-019", nombre:"Wordle ES",           categoria:"puzzle",       tags:["palabras","adivinar","español"],        thumbnail:"assets/thumbs/hd-game-019.svg?v=11", embed_url:"games/juego-local-9.html",  descripcion:"Adiviná la palabra de 5 letras en 6 intentos. En español.",               tipo:"local" , nuevo:true, movil:true },
+  { id:"game-019", nombre:"Wordle ES",           categoria:"palabras",       tags:["palabras","adivinar","español"],        thumbnail:"assets/thumbs/hd-game-019.svg?v=11", embed_url:"games/juego-local-9.html",  descripcion:"Adiviná la palabra de 5 letras en 6 intentos. En español.",               tipo:"local" , nuevo:true, movil:true },
   { id:"game-020", nombre:"¡Adrián Come!",       categoria:"accion",       tags:["atrapar","comida","esquivar"],          thumbnail:"assets/thumbs/hd-game-020.svg?v=11", embed_url:"games/juego-local-10.html", descripcion:"Adrián tiene hambre: atrapá la comida, esquivá la basura y no dejes que se le vacíe la panza. Picante, imán, turbo y lluvia de pizza.",                   tipo:"local", nuevo:true, movil:true },
   { id:"game-022", nombre:"Impostor Online",     categoria:"multijugador", tags:["online","social","palabras","impostor"],thumbnail:"assets/thumbs/hd-game-022.svg?v=11", embed_url:"impostor/index.html",        descripcion:"Impostor entre amigos. Online en tiempo real. Hasta 10 jugadores.",       tipo:"local", multi:true , ranking:false },
   { id:"game-024", nombre:"Gartic Phone", categoria:"multijugador", tags:["online","dibujo","adivinar","cadena","telefono"], thumbnail:"assets/thumbs/hd-game-024.svg?v=11", embed_url:"gartic-phone/index.html", descripcion:"El teléfono descompuesto. Escribí una frase, dibujá lo que ves, adiviná el dibujo. Con cadenas paralelas.", tipo:"local", multi:true , ranking:false },
@@ -31,7 +33,7 @@ const juegos = [
   { id:"game-026", nombre:"Pong",          categoria:"accion",     tags:["pong","pelota","clasico","vs"],                  thumbnail:"assets/thumbs/hd-game-026.svg?v=11", embed_url:"games/juego-local-12.html",  descripcion:"El clásico Pong contra la CPU. Primero en llegar a 7 gana.",                               tipo:"local" , nuevo:true, movil:true },
   { id:"game-027", nombre:"Doodle Jump",        categoria:"accion",     tags:["doodle","plataformas","saltar","infinito"],      thumbnail:"assets/thumbs/hd-game-027.svg?v=11", embed_url:"games/juego-local-13.html",  descripcion:"Saltá de plataforma en plataforma lo más alto posible. Plataformas especiales incluidas.",  tipo:"local" , nuevo:true, movil:true },
   { id:"game-028", nombre:"Asteroids",     categoria:"accion",     tags:["asteroids","disparos","nave","espacio"],         thumbnail:"assets/thumbs/hd-game-028.svg?v=11", embed_url:"games/juego-local-14.html",  descripcion:"Destruí los asteroides antes de que te destruyan. Girá, impulsate y dispará.",             tipo:"local" , nuevo:true, movil:true },
-  { id:"game-029", nombre:"Cartas: Guerra y Mayor o Menor",        categoria:"casual",     tags:["cartas","war","turnos","suerte"],                thumbnail:"assets/thumbs/hd-game-029.svg?v=11", embed_url:"games/juego-local-15.html",  descripcion:"Guerra contra la CPU o Mayor o Menor: arriesgá y sumá puntos con cada acierto.",          tipo:"local" , nuevo:true, movil:true , modos:[{id:"mayormenor",nombre:"Mayor o Menor"},{id:"guerra",nombre:"Guerra (victorias)"}] },
+  { id:"game-029", nombre:"Cartas: Guerra y Mayor o Menor",        categoria:"cartas",     tags:["cartas","war","turnos","suerte"],                thumbnail:"assets/thumbs/hd-game-029.svg?v=11", embed_url:"games/juego-local-15.html",  descripcion:"Guerra contra la CPU o Mayor o Menor: arriesgá y sumá puntos con cada acierto.",          tipo:"local" , nuevo:true, movil:true , modos:[{id:"mayormenor",nombre:"Mayor o Menor"},{id:"guerra",nombre:"Guerra (victorias)"}] },
   { id:"game-030", nombre:"Tower Defense", categoria:"estrategia", tags:["torre","defensa","estrategia","oleadas"],        thumbnail:"assets/thumbs/hd-game-030.svg?v=11", embed_url:"games/juego-local-16.html",  descripcion:"Poné torres para defender tu base de las oleadas de enemigos. Elegí bien dónde construir.", tipo:"local" , nuevo:true, movil:true , modos:[{id:"m0",nombre:"Serpiente"},{id:"m1",nombre:"Espiral"},{id:"m2",nombre:"Zigzag"}] },
 
   // ── Batch V3 ─────────────────────────────────────────────────────────────
@@ -59,7 +61,7 @@ const juegos = [
   // ── Batch V3.2 ────────────────────────────────────────────────────────────
   { id:"game-049", nombre:"Sudoku",            categoria:"puzzle",     tags:["sudoku","logica","numeros","dificultad"],   thumbnail:"assets/thumbs/hd-game-049.svg?v=11", embed_url:"games/juego-local-35.html",  descripcion:"Sudoku completo con 3 dificultades, pistas, timer y records.",                              tipo:"local" , nuevo:true, movil:true , modos:[{id:"medio",nombre:"Medio"},{id:"facil",nombre:"Fácil"},{id:"dificil",nombre:"Difícil"},{id:"experto",nombre:"Experto"}], orden:"asc", formato:"seg" },
   { id:"game-050", nombre:"Infinite Runner",   categoria:"accion",     tags:["runner","carriles","obstaculos","velocidad"],thumbnail:"assets/thumbs/hd-game-050.svg?v=11", embed_url:"games/juego-local-36.html",  descripcion:"Esquivá obstáculos cambiando de carril. Perspectiva 3D. Cada vez más rápido.",               tipo:"local" , nuevo:true, movil:true },
-  { id:"game-051", nombre:"Ajedrez",           categoria:"estrategia", tags:["ajedrez","chess","ia","elo","multijugador","online","estrategia"],       thumbnail:"assets/thumbs/hd-game-051.svg?v=11", embed_url:"games/juego-local-37.html",  descripcion:"Ajedrez HD: 4 niveles de IA (ELO 800 a 2100), ELO personal, online 1v1 con código de sala y chat, reloj, pistas y piezas, tableros y fondos para personalizar con VicioCoins. Ranked y desafíos de amigos.",           tipo:"local", multi:true, av:true,
+  { id:"game-051", nombre:"Ajedrez",           categoria:"mesa", tags:["ajedrez","chess","ia","elo","multijugador","online","estrategia"],       thumbnail:"assets/thumbs/hd-game-051.svg?v=11", embed_url:"games/juego-local-37.html",  descripcion:"Ajedrez HD: 4 niveles de IA (ELO 800 a 2100), ELO personal, online 1v1 con código de sala y chat, reloj, pistas y piezas, tableros y fondos para personalizar con VicioCoins. Ranked y desafíos de amigos.",           jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, av:true,
     // skin = tablero. Mismos ids que la tienda propia del juego (bg-buy): lo comprado en un lado sirve en el otro
     cosmeticos:{ skin:[
       { id:"b_pizarra", nombre:"Pizarra Pro",    precio:0,   colores:["#e2e8f0","#334155"] },
@@ -73,7 +75,7 @@ const juegos = [
       { id:"b_arena",   nombre:"Dunas",          precio:160, colores:["#f6e3bf","#c98a4b"] } ] } },
   { id:"game-052", nombre:"Whack-a-Mole",      categoria:"accion",     tags:["topo","reflejos","golpear","rapido"],      thumbnail:"assets/thumbs/hd-game-052.svg?v=11", embed_url:"games/juego-local-38.html",  descripcion:"Golpeá los topos que salen de los agujeros. ¡Cuidado con las bombas!",                       tipo:"local" , nuevo:true, movil:true },
   { id:"game-053", nombre:"Piano Tiles",       categoria:"casual",     tags:["piano","musica","ritmo","reflejos"],       thumbnail:"assets/thumbs/hd-game-053.svg?v=11", embed_url:"games/juego-local-39.html",  descripcion:"Tocá las teclas moradas que caen antes de que lleguen al fondo. Con sonido real.",            tipo:"local" , nuevo:true, movil:true , modos:[{id:"arcade",nombre:"Arcade"},{id:"zen",nombre:"Zen"},{id:"classic",nombre:"Clásico",orden:"asc",formato:"ms"}] },
-  { id:"game-054", nombre:"Ahorcado",          categoria:"puzzle",     tags:["palabras","ahorcado","español","letras"],  thumbnail:"assets/thumbs/hd-game-054.svg?v=11", embed_url:"games/juego-local-40.html",  descripcion:"Ahorcado HD en español: 3 modos, pistas, personajes y escenarios ilustrados, y duelo online contra un amigo con las mismas palabras.",        tipo:"local" , nuevo:true, movil:true, multi:true, av:true,
+  { id:"game-054", nombre:"Ahorcado",          categoria:"palabras",     tags:["palabras","ahorcado","español","letras"],  thumbnail:"assets/thumbs/hd-game-054.svg?v=11", embed_url:"games/juego-local-40.html",  descripcion:"Ahorcado HD en español: 3 modos, pistas, personajes y escenarios ilustrados, y duelo online contra un amigo con las mismas palabras.",        jugadores:["1P","2P Local","Online"], tipo:"local" , nuevo:true, movil:true, multi:true, av:true,
     modos:[{ id:"classic", nombre:"Clásico" }, { id:"streak", nombre:"Racha" }, { id:"timed", nombre:"Contrarreloj" }],
     cosmeticosNombres:{ skin:"Escenario" },
     // skin = escenario. Mismos ids que la tienda propia del juego (bg-buy)
@@ -91,13 +93,13 @@ const juegos = [
   // ── V16: juegos de mesa con AltoVicio SDK (AV_MATCH_END, salas /rooms, tableros y dados) ──
   // av: true → el visor usa el puente AltoVicio SDK (js/av-portal.js) en lugar de bg-score.
   // cosmeticos: los ids tienen que coincidir con los temas del AltoVicioSDK de cada juego.
-  { id:"game-060", nombre:"Cuatro en Línea",  categoria:"estrategia", tags:["4 en linea","connect4","fichas","ia","online","2 jugadores"], thumbnail:"assets/thumbs/hd-game-060.svg?v=16", embed_url:"games/cuatro-en-linea.html", descripcion:"Conectá 4 fichas antes que tu rival. Ranked online 1v1, 2 jugadores en el mismo celular o contra la IA (fácil y difícil). Funciona sin internet.", tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+  { id:"game-060", nombre:"Cuatro en Línea",  categoria:"mesa", tags:["4 en linea","connect4","fichas","ia","online","2 jugadores"], thumbnail:"assets/thumbs/hd-game-060.svg?v=19", embed_url:"games/cuatro-en-linea.html", descripcion:"Conectá 4 fichas antes que tu rival. Ranked online 1v1, 2 jugadores en el mismo celular o contra la IA (fácil y difícil). Funciona sin internet.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
     cosmeticos:{ skin:[
       { id:"classic",  nombre:"Clásico",   precio:0,   colores:["#1d4ed8","#ef4444","#facc15"] },
       { id:"obsidian", nombre:"Obsidiana", precio:350, colores:["#18181b","#f59e0b","#e2e8f0"] },
       { id:"cyber",    nombre:"Cyber",     precio:500, colores:["#311042","#06b6d4","#ec4899"] } ] } },
-  { id:"game-061", nombre:"Ludo",             categoria:"multijugador", tags:["ludo","parchis","dados","fichas","online","2 a 4 jugadores"], thumbnail:"assets/thumbs/hd-game-061.svg?v=16", embed_url:"games/ludo.html", descripcion:"Llevá tus fichas al centro antes que el resto. De 2 a 4 jugadores: Ranked online, en el mismo celular o contra bots. Partida rápida (2 fichas) o clásica (4).", tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+  { id:"game-061", nombre:"Ludo",             categoria:"mesa", tags:["ludo","parchis","dados","fichas","online","2 a 4 jugadores"], thumbnail:"assets/thumbs/hd-game-061.svg?v=19", embed_url:"games/ludo.html", descripcion:"Llevá tus fichas al centro antes que el resto. De 2 a 4 jugadores: Ranked online, en el mismo celular o contra bots. Partida rápida (2 fichas) o clásica (4).", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
     cosmeticos:{ skin:[
       { id:"classic", nombre:"Clásico", precio:0,   colores:["#f8fafc","#ef4444","#22c55e","#eab308","#3b82f6"] },
@@ -105,7 +107,7 @@ const juegos = [
       dice:[
       { id:"default", nombre:"Dado blanco", precio:0,   colores:["#ffffff","#0f172a"] },
       { id:"gold",    nombre:"Dado dorado", precio:300, colores:["#fef08a","#713f12"] } ] } },
-  { id:"game-062", nombre:"Generala",         categoria:"estrategia", tags:["generala","dados","yahtzee","poker","full","online"], thumbnail:"assets/thumbs/hd-game-062.svg?v=16", embed_url:"games/generala.html", descripcion:"Armá escalera, full, póker y generala en 3 tiros. De 2 a 4 jugadores: Ranked online, en el mismo celular o contra el bot.", tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+  { id:"game-062", nombre:"Generala",         categoria:"mesa", tags:["generala","dados","yahtzee","poker","full","online"], thumbnail:"assets/thumbs/hd-game-062.svg?v=19", embed_url:"games/generala.html", descripcion:"Armá escalera, full, póker y generala en 3 tiros. De 2 a 4 jugadores: Ranked online, en el mismo celular o contra el bot.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
     cosmeticos:{ skin:[
       { id:"classic",    nombre:"Paño verde",  precio:0,   colores:["#064e3b","#047857"] },
@@ -114,6 +116,44 @@ const juegos = [
       dice:[
       { id:"default", nombre:"Dados blancos", precio:0,   colores:["#ffffff","#0f172a"] },
       { id:"gold",    nombre:"Dados dorados", precio:300, colores:["#fef08a","#713f12"] } ] } },
+  // ── V19: 5 juegos nuevos con AltoVicio SDK (Ranked por /rooms, Mismo Celu y Solo sin internet) ──
+  { id:"game-063", nombre:"Ocho Loco", categoria:"cartas", tags:["cartas","uno","ocho loco","comodin","online","2 a 4 jugadores"], thumbnail:"assets/thumbs/hd-game-063.svg?v=19", embed_url:"games/ocho-loco.html", descripcion:"Quedate sin cartas antes que el resto: saltos, reversa, +2, comodines y +4. De 2 a 4 jugadores: Ranked online, en el mismo celu o contra bots.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticosNombres:{ skin:"Tapete", card_back:"Dorso de cartas" },
+    cosmeticos:{ skin:[
+      { id:"classic", nombre:"Pizarra",   precio:0,   colores:["#1e293b","#334155"] },
+      { id:"emerald", nombre:"Esmeralda", precio:250, colores:["#064e3b","#059669"] },
+      { id:"crimson", nombre:"Carmesí",   precio:300, colores:["#450a0a","#b91c1c"] } ],
+      card_back:[
+      { id:"default",   nombre:"AltoVicio",  precio:0,   colores:["#0f172a","#38bdf8"] },
+      { id:"gold_vip",  nombre:"Oro VIP",    precio:400, colores:["#1c1917","#facc15"] },
+      { id:"neon_pink", nombre:"Neón rosa",  precio:300, colores:["#2e1065","#f472b6"] } ] } },
+  { id:"game-064", nombre:"Batalla Naval", categoria:"mesa", tags:["batalla naval","barcos","flota","estrategia","online"], thumbnail:"assets/thumbs/hd-game-064.svg?v=19", embed_url:"games/batalla-naval.html", descripcion:"Ubicá tu flota y hundí la del rival antes que él encuentre la tuya. Ranked 1v1, 2 jugadores en el mismo celu con turnos ocultos o contra la IA.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticosNombres:{ skin:"Radar" },
+    cosmeticos:{ skin:[
+      { id:"classic", nombre:"Océano",  precio:0,   colores:["#0c4a6e","#0369a1","#64748b"] },
+      { id:"stealth", nombre:"Sigilo",  precio:300, colores:["#052e16","#14532d","#4ade80"] },
+      { id:"arctic",  nombre:"Ártico",  precio:350, colores:["#1e293b","#334155","#38bdf8"] } ] } },
+  { id:"game-065", nombre:"Damas", categoria:"mesa", tags:["damas","checkers","fichas","ia","online","estrategia"], thumbnail:"assets/thumbs/hd-game-065.svg?v=19", embed_url:"games/damas.html", descripcion:"Damas con captura obligatoria, saltos en cadena y dama voladora. Ranked 1v1, 2 jugadores en el mismo celu o contra la IA (fácil y difícil).", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticos:{ skin:[
+      { id:"classic",       nombre:"Madera",         precio:0,   colores:["#f3d9b1","#8b5a2b","#ef4444"] },
+      { id:"obsidian_gold", nombre:"Obsidiana y Oro", precio:350, colores:["#3f3f46","#18181b","#f59e0b"] },
+      { id:"cyber",         nombre:"Cyber",          precio:400, colores:["#1e1b4b","#312e81","#06b6d4"] } ] } },
+  { id:"game-066", nombre:"Tutti Frutti", categoria:"palabras", tags:["tutti frutti","basta","stop","palabras","letras","online"], thumbnail:"assets/thumbs/hd-game-066.svg?v=19", embed_url:"games/tutti-frutti.html", descripcion:"Sale una letra y hay que completar Nombre, Animal, País, Color y Comida antes del ¡BASTA! 100 puntos si es única, 50 si se repite. De 2 a 4 jugadores.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticosNombres:{ skin:"Planilla" },
+    cosmeticos:{ skin:[
+      { id:"classic",  nombre:"Clásica",  precio:0,   colores:["#1e293b","#38bdf8","#6366f1"] },
+      { id:"notebook", nombre:"Cuaderno", precio:250, colores:["#1c1917","#facc15","#ef4444"] },
+      { id:"neon",     nombre:"Neón",     precio:300, colores:["#2e1065","#ec4899","#8b5cf6"] } ] } },
+  { id:"game-067", nombre:"2048 Duelo", categoria:"arcade", tags:["2048","numeros","duelo","contrarreloj","online"], thumbnail:"assets/thumbs/hd-game-067.svg?v=19", embed_url:"games/2048.html", descripcion:"El 2048 de siempre y un duelo: las mismas fichas para los dos y gana quien suma más en 2 minutos. Ranked 1v1, 2 jugadores en el mismo celu o clásico sin reloj, con ranking semanal entre amigos.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticos:{ skin:[
+      { id:"classic",      nombre:"Clásico",        precio:0,   colores:["#1e293b","#fb923c","#eab308"] },
+      { id:"cyber_neon",   nombre:"Cyber Neón",     precio:300, colores:["#2e1065","#06b6d4","#ec4899"] },
+      { id:"emerald_gold", nombre:"Esmeralda y Oro", precio:350, colores:["#064e3b","#34d399","#facc15"] } ] } },
 ];
 
 if (typeof module !== "undefined") module.exports = { juegos };

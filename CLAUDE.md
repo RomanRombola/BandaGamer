@@ -1,12 +1,43 @@
 @AGENTS.md
 
-# Arquitectura estándar de juegos AltoVicio (AltoVicio SDK, V17)
+# Arquitectura estándar de juegos AltoVicio (AltoVicio SDK, V19)
 
 Guía para futuras sesiones. Las reglas generales del repo están en `AGENTS.md` (importado arriba) y el reparto
 de tareas en `TAREAS.md`. Esta sección describe cómo se arma **un juego nuevo** de mesa o casual con el
 AltoVicio SDK. Ejemplos completos: `pages/games/cuatro-en-linea.html`, `ludo.html` y `generala.html`.
 Ahorcado (`juego-local-40.html`, BG Kit) y Ajedrez HD (`juego-local-37.html`) también usan el SDK desde V17:
 sirven de ejemplo para migrar un juego que ya existe (ver §9).
+
+## 0. Catálogo de juegos con AltoVicio SDK (V19: 10 juegos)
+Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar desde Social y abren sin conexión (`PRECARGA`).
+
+| id | Juego | Archivo | Categoría | Jugadores | Online (mensajes) | Cosméticos (`skin` / otros) |
+|---|---|---|---|---|---|---|
+| game-051 | Ajedrez HD | `juego-local-37.html` | mesa | 1P, 2P Local, Online | `MOVE` | 9 tableros + piezas (tienda propia) |
+| game-054 | Ahorcado | `juego-local-40.html` | palabras | 1P, 2P Local, Online | `STATE` (duelo) | escenarios (tienda propia) |
+| game-060 | Cuatro en Línea | `cuatro-en-linea.html` | mesa | 1P, 2P Local, Online | `MOVE` (`col`) | tableros |
+| game-061 | Ludo | `ludo.html` | mesa | 1P, 2-4P, Online | `ROLL` + `MOVE` (`tokenIdx`) | tableros, dados |
+| game-062 | Generala | `generala.html` | mesa | 1P, 2-4P, Online | `ROLL` + `STATE` | tableros, dados |
+| game-063 | Ocho Loco | `ocho-loco.html` | cartas | 1P, 2-4P, Online | `STATE` (estado completo con `seq`) | tapetes, `card_back` |
+| game-064 | Batalla Naval | `batalla-naval.html` | mesa | 1P, 2P Local, Online | `FLEET` + `SHOT` | radares |
+| game-065 | Damas | `damas.html` | mesa | 1P, 2P Local, Online | `MOVE` (un salto por mensaje) | tableros |
+| game-066 | Tutti Frutti | `tutti-frutti.html` | palabras | 1P, 2-4P, Online | `ANSWERS` | planillas |
+| game-067 | 2048 Duelo | `2048.html` | arcade | 1P, 2P Local, Online | `SCORE` | tableros; `rankingSemanal: true` |
+
+- `categoria` de los juegos de mesa y casuales: `mesa`, `cartas`, `palabras` o `arcade` (botones del lobby en `index.html`,
+  nombres en `ETIQUETAS_CATEGORIA` de `js/main.js`). `jugadores: ["1P", "2P Local" | "2-4P", "Online"]` se muestra en la tarjeta.
+- Detalles de cada juego online:
+  - **Ocho Loco**: el mazo sale de `avRandom(seed)`; quien juega manda el estado entero (`seq` creciente, cartas en código corto)
+    y la carta jugada (`jugada`) para animarla en los demás. Si un jugador abandona queda `out` y su turno se saltea.
+  - **Batalla Naval**: al confirmar, `FLEET {hash}` = SHA-256 de `'av-naval|' + tablero(64 dígitos) + '|' + sal`. Cada disparo:
+    `SHOT {r, c}` → el defensor contesta `SHOT {r, c, res(0 agua, 1 tocado, 2 hundido), sunk?}`. Al final cada uno manda
+    `FLEET {board, salt}` y el otro comprueba el hash y los resultados que recibió.
+  - **Damas**: el asiento 0 juega con blancas; el 1, con negras y el tablero dado vuelta. Cada salto viaja como `MOVE {move:{fr,fc,tr,tc}}`
+    y se valida contra las secuencias legales.
+  - **Tutti Frutti**: letras con `avRandom(seed)`; `ANSWERS {round, answers:{nombre, animal, pais, color, comida}}`. Al llegar las
+    respuestas de otro, al que falta le quedan 5 s. Se puntúa cuando están todas (o el que falta abandonó).
+  - **2048 Duelo**: misma semilla para las fichas, 2 minutos. `SCORE {score, done}` cada 1,5 s y al terminar; se decide cuando los dos
+    mandan `done`, si el rival abandona, o 20 s después del reloj con su último puntaje.
 
 > Los juegos viejos del BG Kit (`juego-local-N.html`) siguen con su protocolo `bg-hello` / `bg-score` / `bg-buy`
 > (ver AGENTS.md). Conviven con este: el portal elige el puente según `av: true` en `js/games-data.js`.
@@ -24,7 +55,14 @@ sirven de ejemplo para migrar un juego que ya existe (ver §9).
 - Los comentarios `// [CLAUDE-HOOK]` marcan dónde va el acabado visual (partículas, rebotes, carteles).
   Se completan sin tocar las reglas del juego ni el objeto `AltoVicioSDK`.
 - **Sonido y efectos comunes (V18)**: Cuatro en Línea, Ludo y Generala traen el mismo bloque `AVAudio` (Web Audio, sin archivos),
-  copiado en cada juego para que siga siendo un solo archivo. Usalo así:
+  copiado en cada juego para que siga siendo un solo archivo. Desde V19 los 5 juegos nuevos traen el bloque **AVKit**
+  (va después del objeto `AltoVicioSDK`), que suma a lo de abajo:
+  - sonidos `card`, `deal`, `shot`, `splash`, `explosion`, `merge`, `slide`, `tick`, `spin`, `basta`, `error`;
+  - `avBurst(elemento | {x, y}, colores, n)` (chispas), `avCartel(texto, color)` (cartel grande) y `avToast(texto)`;
+  - `esc()`, `IS_PREVIEW`, `EN_PORTAL`, `ES_DESAFIO` y `avRandom(seed)` (generador con semilla);
+  - `AVRoom`: `buscar(n, alListo)` pide la sala y muestra la espera, `send('AV_SEND_…', datos)`, `on('AV_REMOTE_…', fn)`,
+    `onPeer(seat, online, left)`, `seat`, `n`, `seed`, `nombre(seat)` y `salir()`.
+  Uso de lo común:
   - `AltoVicioSDK.sfx('drop' | 'dice' | 'step' | 'six' | 'capture' | 'home' | 'select' | 'turn' | 'score' | 'zero' | 'big' | 'win' | 'lose' | 'draw')`
     respeta el botón de sonido. `AltoVicioSDK.beep()` sigue existiendo, pero usa el mismo motor.
   - `avBanner(texto, color)`: cartel de turno. **En Mismo Celu, mostralo siempre al cambiar de jugador.**
@@ -41,6 +79,8 @@ sirven de ejemplo para migrar un juego que ya existe (ver §9).
 - `av: true` activa el puente `js/av-portal.js` en el visor (`pages/juego.html`).
 - Los `id` de `cosmeticos` tienen que coincidir con los temas del `AltoVicioSDK` del juego. El primero de cada
   lista (precio 0) es el que viene puesto.
+- Tercer tipo de cosmético (V19): `card_back` (dorsos de cartas), con la misma forma que `skin` y `dice`. Se compra como
+  `card_back_<id>` y se equipa con `Storage.equiparItemJuego(juegoId, "card_back", id)`.
 - `cosmeticosNombres: { skin: "Escenario" }` cambia el título de la sección en el panel (por defecto "Tablero" y "Dados").
 - Miniatura en `assets/thumbs/hd-game-0NN.svg` (400×225).
 
@@ -53,6 +93,7 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 | `AV_EXIT_GAME` | juego → portal | — | El jugador tocó "Salir": el portal cierra la sala y vuelve al lobby. |
 | `AV_EQUIP_SKIN` | portal → juego | `skinId` | Cambia el tablero en vivo (vista previa de la tienda). |
 | `AV_EQUIP_DICE` | portal → juego | `diceId` | Cambia los dados en vivo. |
+| `AV_EQUIP_CARD_BACK` | portal → juego | `cardBackId` | Cambia el dorso de las cartas en vivo (Ocho Loco). |
 | `AV_FIND_MATCH` | juego → portal | `gameId, playersCount` | Pide partida Ranked. |
 | `AV_CANCEL_MATCH` | juego → portal | — | Cancela la búsqueda. |
 | `AV_MATCH_STATUS` | portal → juego | `text` | "Buscando rivales… 1/4". |
@@ -61,9 +102,14 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 | `AV_PEER_STATUS` | portal → juego | `seat, online, left` | Un rival se desconectó, volvió o abandonó. |
 | `AV_SEND_MOVE` → `AV_REMOTE_MOVE` | juego → portal → rivales | `col` (0-6), `tokenIdx` (0-3) o `move: {fr, fc, tr, tc, promo?}` (0-7, `promo` `q\|r\|b\|n`) | Jugada (Cuatro en Línea, Ludo, Ajedrez). El ajedrez la vuelve a validar contra las jugadas legales. |
 | `AV_SEND_ROLL` → `AV_REMOTE_ROLL` | ídem | `value` (1-6) | Tirada de dado (la tira quien tiene el turno y la manda). |
-| `AV_SEND_STATE` → `AV_REMOTE_STATE` | ídem | `state` (objeto JSON, < 20 KB) | Estado completo (Generala) o progreso (duelo de Ahorcado: `{score, res, idx, done}`). |
+| `AV_SEND_STATE` → `AV_REMOTE_STATE` | ídem | `state` (objeto JSON, < 20 KB) | Estado completo (Generala, Ocho Loco) o progreso (duelo de Ahorcado: `{score, res, idx, done}`). |
+| `AV_SEND_FLEET` → `AV_REMOTE_FLEET` | ídem | `{hash}` (64 hex) o `{board, salt}` (64 dígitos 0-5, sal 8-32 `[0-9a-z]`) | Flota comprometida y revelada (Batalla Naval). |
+| `AV_SEND_SHOT` → `AV_REMOTE_SHOT` | ídem | `r, c` (0-7), `res?` (0-2), `sunk?` (1-5) | Disparo y su respuesta (Batalla Naval). |
+| `AV_SEND_ANSWERS` → `AV_REMOTE_ANSWERS` | ídem | `round` (1-10), `answers` (5 categorías, ≤ 40 letras) | Planilla de una ronda (Tutti Frutti). |
+| `AV_SEND_SCORE` → `AV_REMOTE_SCORE` | ídem | `score` (0-10.000.000), `done` | Puntaje en vivo (2048 Duelo). |
 
-- Cosméticos equipados también por URL: el visor abre el juego con `?skin=…&dice=…`.
+- Cosméticos equipados también por URL: el visor abre el juego con `?skin=…&dice=…&card_back=…`.
+- `AV_MATCH_END` puede traer `score` (2048): si el juego tiene `rankingSemanal: true`, el portal guarda el mejor puntaje de la semana (§6.2).
 - El portal valida cada `AV_SEND_*` (enteros en rango, tamaño del estado) antes de guardarlo y otra vez al recibirlo.
 - **Asientos absolutos:** todos ven el mismo tablero. El jugador del asiento N usa el color / la columna N;
   los demás son `isRemote`. Así las jugadas se aplican igual en todos los celulares.
@@ -93,6 +139,9 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 - Emparejamiento: transacción en `/avMatch/{juegoId}_{jugadores}` (`{room, by, t, libres}`). El primero crea la sala
   y espera; los siguientes toman un asiento cada uno.
 - `/rooms/{roomId}`: `{ gameId, n, host, status: waiting|playing|done, players/{uid}: {seat, name, online, left}, ev/{push}: {by, seat, t, d, at} }`.
+- Reglas (V19): la sala la leen solo sus jugadores, el anfitrión y el invitado de un desafío (y cualquiera mientras no existe,
+  para poder crearla); `status` lo lee cualquiera con sesión. Los eventos `ev` solo los escribe un jugador de la sala, una vez,
+  con `by` igual a su `uid`. **Hay que publicar `firebase/database.rules.json` a mano** (consola o `npx firebase-tools deploy --only database`).
 - Identidad: Google o anónima (`signInAnonymously`), igual que Impostor (AGENTS.md §7). Reglas en
   `firebase/database.rules.json` (`avMatch`, `rooms`): cada uno escribe solo su jugador y sus eventos.
 - `onDisconnect()` marca `online:false`; al reconectar (`.info/connected`, o al volver a abrir la app) vuelve a `true`
@@ -101,7 +150,7 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 
 ### 6.1 Desafíos desde Social (estilo Plato)
 - Botón **"Desafiar"** en la lista de amigos y en la cabecera del chat (`pages/social.html`). Se elige uno de los
-  5 juegos de `Social.JUEGOS_DESAFIO` (Ajedrez, Cuatro en Línea, Ludo, Generala, Ahorcado).
+  10 juegos de `Social.JUEGOS_DESAFIO` (los del catálogo de §0).
 - `Social.desafiar(amigoUid, juegoId, nombre)` (`js/social.js`):
   1. crea `/rooms/{push}` = `{ gameId, n: 2, host, status: "waiting", privada: true, invitado, created }`;
   2. manda al chat un mensaje `{ tipo: "desafio", juegoId, roomId, texto }`, que se dibuja como tarjeta con "Unirse";
@@ -111,6 +160,12 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
   solo se borra su lugar y la sala sigue esperando. Sala borrada o ya jugada → `AV_MATCH_ERROR` con un aviso claro.
 - La tarjeta solo usa datos validados: el juego sale del catálogo y el `roomId` tiene que tener formato de Firebase.
   El nombre del amigo va con `escHtml()`. No hacen falta reglas nuevas: `rooms` ya deja crear la sala al anfitrión.
+
+### 6.2 Ranking semanal de amigos (2048 Duelo)
+- `/semanal/{juegoId}/{semana ISO "YYYY-Www"}/{uid}` = `{score, name, t}`. Lo escribe `guardarSemanal()` en `js/av-portal.js`
+  con una transacción, solo para cuentas de Google y solo si el puntaje nuevo es mayor (las reglas tampoco dejan bajarlo).
+- `pages/juego.html` (`cargarPodioSemanal()`) lee el de cada amigo y el propio y arma el podio de 3 arriba de la pestaña Ranking.
+  Se reinicia solo cada lunes (cambia la clave de la semana). `AVPortal.semana()` da la clave actual.
 
 ## 7. App (Play Store)
 - `manifest.webmanifest` (standalone, íconos 192/512 y maskable) y `sw.js` (shell y `pages/games/` con
@@ -125,7 +180,7 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 ```bash
 python3 -m http.server 8765
 ```
-- Abrí `http://localhost:8765/pages/juego.html?id=game-060` (o 061, 062). Solo y Mismo Celular andan sin Firebase.
+- Abrí `http://localhost:8765/pages/juego.html?id=game-060` (o de 061 a 067). Solo y Mismo Celular andan sin Firebase.
 - Ranked: emuladores (AGENTS.md §6) y dos navegadores; los dos tocan "Online Ranked".
 - Sin conexión: cargá el lobby una vez, poné el navegador offline (DevTools → Network → Offline) y abrí un juego.
 - Desafíos: dos cuentas de Google de prueba en los emuladores, amigos entre sí; una toca "Desafiar" en Social y la

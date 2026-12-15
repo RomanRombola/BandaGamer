@@ -16,14 +16,29 @@
     "avMatch": { "$key": { ".read": "auth != null", ".write": "auth != null" } },
     "rooms": {
       "$room": {
-        ".read": "auth != null",
+        ".read": "auth != null && (!data.exists() || data.child('players').child(auth.uid).exists() || data.child('host').val() == auth.uid || data.child('invitado').val() == auth.uid)",
         ".write": "auth != null && (!data.exists() || data.child('host').val() == auth.uid)",
-        "status":  { ".write": "auth != null && data.parent().exists()" },
+        "status":  {
+          ".read": "auth != null",
+          ".write": "auth != null && data.parent().exists() && (data.parent().child('players').child(auth.uid).exists() || data.parent().child('host').val() == auth.uid)"
+        },
         "players": { "$uid": { ".write": "auth != null && auth.uid == $uid && data.parent().parent().exists()" } },
         "ev": { "$ev": {
-          ".write": "auth != null && !data.exists() && data.parent().parent().exists()",
-          ".validate": "newData.child('by').val() == auth.uid"
+          ".write": "auth != null && !data.exists() && data.parent().parent().child('players').child(auth.uid).exists()",
+          ".validate": "newData.child('by').val() == auth.uid && newData.child('t').isString() && newData.child('t').val().length <= 8"
         } }
+      }
+    },
+
+    "semanal": {
+      "$juego": {
+        "$semana": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && auth.provider != 'anonymous'",
+            ".validate": "newData.hasChildren(['score', 'name']) && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 10000000 && newData.child('name').isString() && newData.child('name').val().length <= 24 && (!data.exists() || newData.child('score').val() >= data.child('score').val())"
+          }
+        }
       }
     },
 

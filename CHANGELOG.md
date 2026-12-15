@@ -1,5 +1,33 @@
 # AltoVicio — Changelog
 
+## 🃏 V19 — 5 juegos nuevos con AltoVicio SDK: Ocho Loco, Batalla Naval, Damas, Tutti Frutti y 2048 Duelo
+
+- **5 juegos nuevos** en `pages/games/` (catálogo `game-063` a `game-067`), todos con Ranked online, Mismo Celu y Solo,
+  vista previa que se juega sola (`?preview=1`) y desafío desde Social (`?desafio=1`):
+  - **Ocho Loco** (`ocho-loco.html`): de 2 a 4 jugadores, mazo con semilla de la sala, saltos, reversa, +2, comodín y +4.
+    Si alguien abandona, la partida sigue sin él.
+  - **Batalla Naval** (`batalla-naval.html`): la flota se compromete con un hash SHA-256 al empezar y se revela al final,
+    así nadie puede mover sus barcos a mitad de partida; cada disparo lo contesta el que defiende.
+  - **Damas** (`damas.html`, escrito de cero): captura obligatoria, saltos en cadena (de a uno, animados) y dama voladora;
+    IA fácil y difícil (alfa-beta); tablas a las 50 jugadas de damas sin comer; botón para rendirse.
+  - **Tutti Frutti** (`tutti-frutti.html`): las mismas letras para todos; cuando alguien dice ¡BASTA! a los demás les quedan 5 s.
+    Las palabras de los otros se muestran escapadas.
+  - **2048 Duelo** (`2048.html`): las mismas fichas para los dos y 2 minutos; gana quien suma más. Clásico sin reloj para 1 jugador.
+- **Lo que se cambió de los juegos pegados:** el "online" de los originales era simulado (el 2048 inventaba el puntaje
+  del rival y pagaba igual). Ahora todo va por `/rooms` con los mensajes nuevos `AV_SEND_FLEET`, `SHOT`, `ANSWERS` y `SCORE`
+  (más `MOVE` y `STATE`), validados en `js/av-portal.js`.
+- **Animaciones (`[CLAUDE-HOOK]`):** chispas, carteles ("¡HUNDIDO!", "¡DAMA!", "¡BASTA!", "¡2048!"), cartas que vuelan al pozo,
+  fichas que se deslizan, explosión y salpicadura en el radar, destello al frenar la ruleta y al fusionar fichas.
+  Bloque común AVKit copiado en cada juego: sonido Web Audio, carteles, confeti, sala Ranked (`AVRoom`).
+- **Ranking semanal de amigos (2048):** el mejor puntaje de la semana se guarda en `/semanal/{juego}/{semana}/{uid}`
+  (solo cuentas de Google, nunca más bajo que el anterior) y la ficha del juego muestra un podio de amigos.
+- **Catálogo por categorías:** Mesa, Cartas y Palabras (además de las que había), con etiquetas de jugadores
+  (`1P`, `2P Local`, `2-4P`, `Online`) en las tarjetas. Wordle y Ahorcado pasan a Palabras; Cartas, a Cartas.
+- **Tienda:** dorsos de cartas (`card_back`, nuevo tipo; `?card_back=` y `AV_EQUIP_CARD_BACK`) y tableros nuevos para los 5 juegos.
+- **Desafíos:** "Desafiar" ofrece los 10 juegos.
+- **Reglas de Firebase (hay que publicarlas):** solo los jugadores de una sala la leen y escriben sus eventos; `/semanal` nuevo.
+- Caché `altovicio-v19` y `?v=19`; los 10 juegos se guardan al instalar y abren sin conexión.
+
 ## 🔊 V18 — Pulido general: sonido nuevo, carteles de turno, duelo de Ahorcado en el mismo celu y modos del Ajedrez
 
 - **Sonido sintetizado (Web Audio, sin archivos)** en Cuatro en Línea, Ludo, Generala y Ajedrez, en lugar de los beeps:

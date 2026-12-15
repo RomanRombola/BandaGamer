@@ -13,8 +13,8 @@
 // · Versionado: al activarse una versión nueva se borran todas las cachés "altovicio-*" viejas.
 //
 // Al publicar cambios de JS/CSS: subir CACHE y el ?v=N de PRECARGA junto con el de los HTML.
-const CACHE = 'altovicio-v18';
-const V = '?v=18';
+const CACHE = 'altovicio-v19';
+const V = '?v=19';
 const BASE = new URL('./', self.location).href;
 const PRECARGA = [
   'index.html', 'pages/juego.html', 'manifest.webmanifest',
@@ -24,8 +24,12 @@ const PRECARGA = [
   // Juegos de mesa con AltoVicio SDK: se guardan al instalar para jugar sin conexión
   'pages/games/cuatro-en-linea.html', 'pages/games/ludo.html', 'pages/games/generala.html',
   'pages/games/juego-local-37.html', 'pages/games/juego-local-40.html',
+  'pages/games/ocho-loco.html', 'pages/games/batalla-naval.html', 'pages/games/damas.html',
+  'pages/games/tutti-frutti.html', 'pages/games/2048.html',
   'assets/logo/logo.svg', 'assets/logo/icon-192.png', 'assets/logo/icon-512.png',
   'assets/thumbs/hd-game-060.svg' + V, 'assets/thumbs/hd-game-061.svg' + V, 'assets/thumbs/hd-game-062.svg' + V,
+  'assets/thumbs/hd-game-063.svg' + V, 'assets/thumbs/hd-game-064.svg' + V, 'assets/thumbs/hd-game-065.svg' + V,
+  'assets/thumbs/hd-game-066.svg' + V, 'assets/thumbs/hd-game-067.svg' + V,
 ].map(p => BASE + p);
 
 self.addEventListener('install', e => {

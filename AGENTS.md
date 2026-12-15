@@ -54,9 +54,10 @@ Si necesitás tocar un archivo del área de otro agente, hacé el cambio mínimo
 - Los ítems con `legacy: true` no se venden más, pero quien los tiene los sigue viendo. Los ids no se reutilizan nunca, porque ya están guardados en las cuentas.
 - **Cómo pedir arte nuevo:** una lámina con un ítem por casilla y fondo liso (mejor PNG con transparencia), cada ítem de al menos 256 px.
 
-### Juegos con AltoVicio SDK (V16 y V17)
+### Juegos con AltoVicio SDK (V16 a V19)
 - Cuatro en Línea, Ludo y Generala (`pages/games/cuatro-en-linea.html`, `ludo.html`, `generala.html`) usan el protocolo `AV_*` y el puente `js/av-portal.js` (se activa con `av: true` en `games-data.js`).
 - Desde V17 también Ahorcado (`juego-local-40.html`) y Ajedrez HD (`juego-local-37.html`). Siguen mandando `bg-score` para el récord, pero el premio sale solo de `AV_MATCH_END`.
+- Desde V19 también Ocho Loco, Batalla Naval, Damas, Tutti Frutti y 2048 Duelo (`ocho-loco.html`, `batalla-naval.html`, `damas.html`, `tutti-frutti.html`, `2048.html`). La tabla de los 10 juegos está en `CLAUDE.md` §0.
 - **Desafíos** desde Social (botón "Desafiar"): sala privada en `/rooms` y tarjeta "Unirse" en el chat. Ver `CLAUDE.md` §6.1.
 - Economía con `ECONOMY_MODE`, salas en `/rooms`, tableros y dados: todo está documentado en **`CLAUDE.md`**. Seguí ese formato para juegos nuevos de mesa o casuales.
 
