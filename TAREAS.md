@@ -17,6 +17,7 @@ Estado: ✅ hecho · 🔄 en curso · ⬜ pendiente
 - ✅ V16: Cuatro en Línea, Ludo y Generala con AltoVicio SDK, visor unificado, `ECONOMY_MODE`, salas `/rooms` y tienda de tableros y dados (ver `CLAUDE.md`).
 - ✅ V18: sonido Web Audio y carteles de turno en los juegos de mesa, duelo de Ahorcado en el mismo celu, modos y 3 temas nuevos del Ajedrez.
 - ✅ V19: Ocho Loco, Batalla Naval, Damas, Tutti Frutti y 2048 Duelo con AltoVicio SDK; categorías Mesa / Cartas / Palabras; ranking semanal de amigos; dorsos de cartas.
+- ✅ V21: capa social en el visor de los 18 juegos: emotes (💬) sincronizados por `/rooms/{id}/emotes`, barra de jugadores con avatar y marco, bot a los 6 s si nadie entra al Ranked, salas privadas con código de 4 caracteres, sección "Perfil & Social" (4 marcos, 3 banners, 3 títulos) y auditoría táctil (botones ≥ 48 px).
 - ✅ V20: 8 juegos arcade (game-068 a 075) con AVKit V20: controles táctiles (`AltoVicioGamepad`), Duelo Ranked por puntaje, Chip-Tune Battle 1v1 online, skins compradas desde el juego, categoría Acción & RPG.
 - ✅ V17: Ahorcado y Ajedrez HD migrados al AltoVicio SDK (duelo online de Ahorcado, Ranked de ajedrez, 3 temas nuevos), desafíos desde Social y auditoría de `sw.js` (ver `CLAUDE.md` §6.1 y §9).
 - ➡️ Las tareas pendientes de Claude pasaron a **Antigravity** (A9 a A13), porque Román necesita sus tokens en otro proyecto.

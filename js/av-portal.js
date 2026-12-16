@@ -11,6 +11,10 @@
 //     a los demás como AV_REMOTE_*. onDisconnect() marca al jugador desconectado y se reconecta solo.
 //   · Ranking semanal (2048 Duelo, rankingSemanal: true): el mejor puntaje de la semana va a
 //     /semanal/{juegoId}/{semana}/{uid} y el visor muestra el podio de amigos.
+//   · V21 · Capa social: barra de jugadores con avatar y marco (HUD), emotes rápidos (💬, sincronizados en
+//     /rooms/{roomId}/emotes), bot a los 6 s si nadie entra al Ranked (AV_MATCH_BOT: el juego arranca su
+//     modo 1P, se paga como "solo"), salas privadas por código de 4 letras (/avCodigos) y la sección
+//     "Perfil & Social" del panel Personalizar (marcos, banners y títulos del perfil).
 // Todo texto de otros jugadores se pinta con textContent (AGENTS.md §7).
 (function () {
   "use strict";
@@ -37,6 +41,7 @@
     } catch (e) { equipo = {}; comprados = []; }
     armarBotonPersonalizar();
     armarAtras();
+    armarSocial();
   };
 
   // Agrega ?skin=&dice= con lo que el jugador tiene equipado
@@ -62,6 +67,8 @@
       case "AV_FIND_MATCH": Rooms.buscar(Number(d.playersCount) || 2); break;
       case "AV_CANCEL_MATCH": Rooms.salir(); break;
       case "AV_EQUIP_ITEM": equiparDesdeJuego(d); break;
+      case "AV_GAME_EVENT": eventoDelJuego(d); break;
+      case "AV_SEND_EMOTE": AV.emote(Number(d.e)); break;
       default: if (TIPOS[d.type]) Rooms.enviar(d);
     }
   });
@@ -72,6 +79,7 @@
     if (Date.now() - _ultimoFin < 1500) return;        // un solo premio por partida
     _ultimoFin = Date.now();
     if (p.mode === "ranked") Rooms.terminar();
+    Bot.alTerminar(p);
     if (juego.rankingSemanal) guardarSemanal(p.score);
     let r;
     try { r = await Storage.premiarPartidaAV(juego.id, { mode: p.mode, result: p.result }); }
@@ -164,6 +172,7 @@
     const p = $("av-panel");
     if (!p) return;
     p.remove();
+    if (HUD.prueba) { HUD.prueba = null; HUD.pintar(); }
     // Lo que se estaba probando vuelve a lo equipado
     for (const tipo of Object.keys(juego.cosmeticos || {})) aplicarEnVivo(tipo, equipado(tipo));
   }
@@ -189,6 +198,7 @@
       }
       cuerpo.append(h, grid);
     }
+    pintarPerfilSocial(cuerpo, probando);
   }
   let _ocupado = false;
   async function elegir(tipo, it, card) {
@@ -210,6 +220,346 @@
     const r = await Storage.equiparItemJuego(juego.id, tipo, it.id, it.precio === 0).catch(() => ({ ok: false }));
     _ocupado = false;
     if (r.ok) equipo = r.equipo;
+    pintarPanel();
+  }
+
+  // ── V21 · Capa social ───────────────────────────────────────────────────
+  const EMOTES = AV.EMOTES = ["¡Buena jugada!", "GG", "😱", "🔥", "😂", "⚡"];
+  const BOT_ESPERA = 6000;
+  const ALFA_COD = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";          // sin I, L, O, 0 ni 1 (se confunden)
+  const CODIGO_OK = /^[A-HJKMNP-Z2-9]{4}$/;
+  let _miUsuario = {};
+
+  // Look compacto que viaja en /rooms/{id}/players/{uid}/look (lo ven los rivales en la barra de jugadores)
+  function miLook() {
+    const a = _miUsuario.accesorios || {};
+    const l = {};
+    for (const [k, slot] of [["e", "emoji"], ["m", "marco"], ["t", "titulo"], ["s", "sombrero"], ["l", "lentes"]]) {
+      if (typeof a[slot] === "string" && ID_OK.test(a[slot])) l[k] = a[slot];
+    }
+    if (HUD.prueba) l[HUD.prueba.k] = HUD.prueba.id;
+    return l;
+  }
+  // Look de otro jugador → accesorios para renderAvatar (solo ids con formato válido; el catálogo ignora el resto)
+  function accDeLook(look) {
+    const l = look && typeof look === "object" ? look : {};
+    const ok = v => (typeof v === "string" && ID_OK.test(v)) ? v : undefined;
+    const acc = { emoji: ok(l.e) || "e_smile", marco: ok(l.m) || "m_none", titulo: ok(l.t) || "t_none" };
+    if (ok(l.s)) acc.sombrero = l.s;
+    if (ok(l.l)) acc.lentes = l.l;
+    return acc;
+  }
+  AV.refrescarLook = async function () {
+    try { _miUsuario = await Storage.getUsuario(); } catch (e) {}
+    if (Rooms.ref && Rooms.uid) Rooms.ref.child("players/" + Rooms.uid + "/look").set(miLook()).catch(() => {});
+    HUD.pintar();
+  };
+
+  // Barra de jugadores (arriba, en la barra del visor): avatar con su marco, nombre y la burbuja del emote
+  const HUD = AV.hud = {
+    el: null, lista: [], modo: "menu", prueba: null,
+    armar() {
+      const top = document.querySelector(".jp-top");
+      if (!top || $("av-hud")) return;
+      this.el = document.createElement("div");
+      this.el.id = "av-hud"; this.el.className = "av-hud"; this.el.setAttribute("aria-label", "Jugadores de la partida");
+      const acciones = top.querySelector(".jp-acciones");
+      top.insertBefore(this.el, acciones);
+      this.set([]);
+    },
+    set(lista) { this.lista = lista.slice(0, 4); this.pintar(); },
+    pintar() {
+      if (!this.el) return;
+      const hay = this.lista.length >= 2;
+      document.body.classList.toggle("av-hud-on", hay);
+      this.el.replaceChildren();
+      for (const j of this.lista) {
+        const chip = document.createElement("div");
+        chip.className = "av-hud-j" + (j.yo ? " yo" : "") + (j.bot ? " bot" : "");
+        chip.dataset.seat = j.seat;
+        const av = document.createElement("span"); av.className = "av-hud-av";
+        const acc = j.yo ? accDeLook(miLook()) : accDeLook(j.look);
+        av.innerHTML = window.renderAvatar ? window.renderAvatar(acc.emoji, acc, 30, j.yo ? _miUsuario.fotoPerfil : "") : "🙂";
+        const nom = document.createElement("span"); nom.className = "av-hud-n";
+        nom.textContent = j.nombre + (j.bot ? " 🤖" : "");
+        chip.append(av, nom);
+        this.el.appendChild(chip);
+      }
+    },
+    chipDe(seat) { return this.el && this.el.querySelector(`.av-hud-j[data-seat="${seat | 0}"]`); },
+    burbuja(seat, i) {
+      if (!EMOTES[i]) return;
+      const ancla = (document.body.classList.contains("av-hud-on") && this.chipDe(seat)) || $("btn-av-emote");
+      if (!ancla) return;
+      ancla.querySelectorAll(".av-burbuja").forEach(b => b.remove());
+      const b = document.createElement("span");
+      b.className = "av-burbuja" + (EMOTES[i].length <= 2 ? " emoji" : "");
+      b.textContent = EMOTES[i];
+      ancla.appendChild(b);
+      setTimeout(() => b.remove(), 2500);
+      try { window.UISfx && UISfx.click && UISfx.click(); } catch (e) {}
+    },
+    pillCodigo(cod) {
+      let p = $("av-pill-codigo");
+      if (!cod) { if (p) p.remove(); return; }
+      if (!p) {
+        p = document.createElement("button");
+        p.id = "av-pill-codigo"; p.className = "av-pill-codigo"; p.title = "Código de la sala (tocá para compartir)";
+        p.addEventListener("click", () => compartirCodigo(p.dataset.cod));
+        const acc = document.querySelector(".jp-acciones");
+        if (acc) acc.prepend(p);
+      }
+      p.dataset.cod = cod; p.textContent = "🔑 " + cod;
+    }
+  };
+
+  // Bot: perfil simulado (nombre, avatar y marco al azar) y reacciones con emotes en Solo
+  const BOT_NOMBRES = ["Nico", "Luli", "Rama", "Sofi", "Tincho", "Cami", "Juli", "Pato", "Fede", "Mica", "Lauti", "Vale", "Santi", "Agus"];
+  const BOT_LOOKS = {
+    e: ["e_smile", "e_cool", "e_fire", "e_robot", "e_ninja", "e_skull", "e_dragon"],
+    m: ["neon_ring", "pixel_frame", "fire_aura", "gold_crown", "m_none"],
+    t: ["t_none", "t_estratega", "t_rey_ludo", "t_leyenda_retro", "t_tryhard"]
+  };
+  const azar = l => l[Math.floor(Math.random() * l.length)];
+  const Bot = AV.bot = {
+    perfil: null, enPartida: false, ultima: 0,
+    nuevo() {
+      this.perfil = { nombre: azar(BOT_NOMBRES) + "_" + (10 + Math.floor(Math.random() * 89)), look: { e: azar(BOT_LOOKS.e), m: azar(BOT_LOOKS.m), t: azar(BOT_LOOKS.t) } };
+      return this.perfil;
+    },
+    activo() { return HUD.modo === "solo" && HUD.lista.some(j => j.bot); },
+    decir(i, demora) {
+      if (!this.activo()) return;
+      const seat = (HUD.lista.find(j => j.bot) || {}).seat;
+      setTimeout(() => { if (this.activo()) { this.ultima = Date.now(); HUD.burbuja(seat, i); } }, demora || (700 + Math.random() * 900));
+    },
+    // El jugador mandó un emote: el bot contesta casi siempre con algo acorde
+    responder(i) {
+      if (Math.random() < 0.25) return;
+      const r = { 0: [1, 3], 1: [1], 2: [4, 5], 3: [2, 5], 4: [4, 2], 5: [3, 2] }[i] || [1];
+      this.decir(azar(r));
+    },
+    // Momentos de la partida (carteles del juego): reacciona de vez en cuando, sin llenar la pantalla
+    reaccionar(texto) {
+      if (!this.activo() || Date.now() - this.ultima < 7000 || Math.random() > 0.4) return;
+      const t = String(texto || "").toLowerCase();
+      const bueno = /ganaste|vos|tu turno|tuyo|bien|récord|record|combo|perfect|generala|nivel|línea|linea|hundido|captura|comiste/.test(t);
+      const malo = /perdiste|perdés|bot|ia|rival|cpu|te comi|te gan|game over|chocaste/.test(t);
+      this.decir(bueno && !malo ? azar([0, 2, 3]) : malo ? azar([4, 5, 3]) : azar([3, 5, 2]));
+    },
+    alTerminar(p) {
+      if (!this.activo()) { this.enPartida = false; return; }
+      const r = p && p.result;
+      this.decir(r === "win" ? azar([1, 0]) : r === "loss" ? azar([4, 5, 1]) : 2, 900);
+      this.enPartida = false;
+    }
+  };
+
+  // Emote propio (botón 💬 del visor o AV_SEND_EMOTE desde el juego)
+  let _ultEmote = 0;
+  AV.emote = function (i) {
+    if (!Number.isInteger(i) || i < 0 || i >= EMOTES.length) return;
+    if (Date.now() - _ultEmote < 2000) return;             // sin spam: 1 cada 2 s
+    _ultEmote = Date.now();
+    const yo = HUD.lista.find(j => j.yo);
+    HUD.burbuja(yo ? yo.seat : 0, i);
+    if (Rooms.ref && (Rooms.estado === "jugando" || Rooms.estado === "esperando")) {
+      Rooms.ref.child("emotes").push({ by: Rooms.uid, seat: Rooms.seat | 0, e: i, at: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
+    } else Bot.responder(i);
+  };
+
+  // Eventos del juego: arranque de partida (modo) y carteles (para que el bot reaccione)
+  function eventoDelJuego(d) {
+    const kind = String(d.kind || "");
+    if (kind === "start") {
+      const modo = String(d.mode || "");
+      if (modo === "ranked") return;                     // la barra la arma la sala (o el bot del Ranked)
+      if (modo.startsWith("solo")) {
+        const bot = Bot.enPartida && Bot.perfil ? Bot.perfil : (Bot.perfil || Bot.nuevo());
+        HUD.modo = "solo";
+        HUD.set([{ seat: 0, nombre: "Vos", yo: true }, { seat: 1, nombre: bot.nombre, look: bot.look, bot: true }]);
+      } else { HUD.modo = modo === "local" ? "local" : "menu"; HUD.set([]); }
+    } else if (kind === "banner" || kind === "cartel") {
+      Bot.reaccionar(String(d.text || "").slice(0, 60));
+    }
+  }
+
+  // Botones del visor: 💬 emotes y 🔑 sala privada por código
+  function armarSocial() {
+    Storage.getUsuario().then(u => { _miUsuario = u || {}; HUD.pintar(); }).catch(() => {});
+    HUD.armar();
+    const acciones = document.querySelector(".jp-acciones");
+    if (!acciones || $("btn-av-emote")) return;
+    const be = document.createElement("button");
+    be.id = "btn-av-emote"; be.className = "jp-btn av-btn-emote"; be.title = "Reacciones rápidas"; be.textContent = "💬";
+    be.addEventListener("click", ev => { ev.stopPropagation(); menuEmotes(); });
+    const bs = document.createElement("button");
+    bs.id = "btn-av-sala"; bs.className = "jp-btn jp-btn-txt"; bs.title = "Sala privada con código";
+    bs.innerHTML = "🔑 <span>Sala</span>";
+    bs.addEventListener("click", abrirSalaCodigo);
+    acciones.prepend(be);
+    acciones.insertBefore(bs, $("btn-av-personalizar") ? $("btn-av-personalizar").nextSibling : be);
+  }
+  function menuEmotes() {
+    const viejo = $("av-emotes");
+    if (viejo) { viejo.remove(); return; }
+    const m = document.createElement("div");
+    m.id = "av-emotes"; m.className = "av-emotes"; m.setAttribute("role", "menu");
+    EMOTES.forEach((t, i) => {
+      const b = document.createElement("button");
+      b.className = "av-emote-op" + (t.length <= 2 ? " emoji" : ""); b.textContent = t; b.setAttribute("role", "menuitem");
+      b.addEventListener("click", ev => { ev.stopPropagation(); m.remove(); AV.emote(i); });
+      m.appendChild(b);
+    });
+    document.body.appendChild(m);
+    const r = $("btn-av-emote").getBoundingClientRect();
+    m.style.top = Math.round(r.bottom + 8) + "px";
+    m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + "px";
+    setTimeout(() => document.addEventListener("click", function fuera(ev) {
+      if (!m.contains(ev.target)) { m.remove(); document.removeEventListener("click", fuera); }
+    }), 0);
+  }
+
+  // ── Sala privada por código (4 caracteres, sirve desde cualquier celu) ──
+  // /avCodigos/{COD} = {room, gameId, host, t}; la sala es /rooms/{room} con privada:true y codigo.
+  // Se entra con pages/juego.html?id=…&avroom={room}, el mismo camino que los desafíos de Social.
+  function abrirSalaCodigo() {
+    const viejo = $("av-sala"); if (viejo) viejo.remove();
+    const f = document.createElement("div");
+    f.id = "av-sala"; f.className = "av-panel-fondo";
+    f.innerHTML = `<div class="av-panel av-sala" role="dialog" aria-label="Sala privada">
+      <div class="av-panel-head"><b>Sala privada</b><button class="jp-btn" data-cerrar title="Cerrar">✕</button></div>
+      <div class="av-panel-sub">Jugá con alguien en particular desde cualquier celu: uno crea la sala y el otro pone el código.</div>
+      <button class="av-sala-crear" id="av-sala-crear">➕ Crear sala con código</button>
+      <div class="av-sala-cod" id="av-sala-cod" hidden></div>
+      <div class="av-panel-tit">Unirme con un código</div>
+      <form class="av-sala-form" id="av-sala-form">
+        <input id="av-sala-input" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" inputmode="text" aria-label="Código de 4 caracteres">
+        <button type="submit">Unirme</button>
+      </form>
+      <div class="av-sala-msg" id="av-sala-msg"></div></div>`;
+    f.querySelector("b").textContent = "Sala privada · " + juego.nombre;
+    f.addEventListener("click", ev => { if (ev.target === f || ev.target.closest("[data-cerrar]")) f.remove(); });
+    document.body.appendChild(f);
+    const inp = $("av-sala-input"), msg = t => { $("av-sala-msg").textContent = t; };
+    inp.addEventListener("input", () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4); });
+    $("av-sala-form").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const cod = inp.value.trim().toUpperCase();
+      if (!CODIGO_OK.test(cod)) return msg("El código tiene 4 letras o números (sin I, L, O, 0 ni 1).");
+      msg("Buscando la sala…");
+      const r = await AV.unirseConCodigo(cod).catch(e => ({ error: "No se pudo conectar. Revisá tu conexión." }));
+      if (r && r.error) msg(r.error);
+    });
+    $("av-sala-crear").addEventListener("click", async () => {
+      const b = $("av-sala-crear"); b.disabled = true; msg("Creando la sala…");
+      const r = await AV.crearSalaCodigo().catch(() => ({ error: "No se pudo crear la sala. Revisá tu conexión." }));
+      if (r.error) { b.disabled = false; return msg(r.error); }
+      msg("");
+      const box = $("av-sala-cod"); box.hidden = false; b.hidden = true;
+      box.innerHTML = `<div class="av-sala-big"></div><div class="av-panel-sub">Pasale este código a tu rival. Vale por 3 horas.</div>
+        <div class="av-sala-acc"><button data-compartir>📤 Compartir</button><button data-entrar class="pri">Entrar y esperar</button></div>`;
+      box.querySelector(".av-sala-big").textContent = r.codigo;
+      box.querySelector("[data-compartir]").addEventListener("click", () => compartirCodigo(r.codigo));
+      box.querySelector("[data-entrar]").addEventListener("click", () => irASala(juego.id, r.room));
+    });
+  }
+  function irASala(gameId, room) {
+    _saliendo = true; Rooms.salir();
+    location.href = "juego.html?id=" + encodeURIComponent(gameId) + "&avroom=" + encodeURIComponent(room);
+  }
+  function compartirCodigo(cod) {
+    const txt = `¡Jugá ${juego.nombre} conmigo en AltoVicio! Entrá al juego, tocá 🔑 Sala y poné el código ${cod}`;
+    if (navigator.share) navigator.share({ title: "AltoVicio", text: txt }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast("Código copiado: " + cod)).catch(() => toast("Código: " + cod));
+    else toast("Código: " + cod);
+  }
+  AV.crearSalaCodigo = async function () {
+    if (!navigator.onLine) return { error: "Sin conexión: la sala privada necesita internet." };
+    const uid = await Rooms.identidad(), db = firebase.database();
+    const room = db.ref("rooms").push().key;
+    let codigo = null;
+    for (let intento = 0; intento < 6 && !codigo; intento++) {
+      let c = "";
+      const r = new Uint32Array(4); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(r) : r.forEach((_, i) => r[i] = Math.random() * 1e9);
+      for (const x of r) c += ALFA_COD[x % ALFA_COD.length];
+      const ahora = Date.now();
+      const tx = await db.ref("avCodigos/" + c).transaction(cur => {
+        if (cur && cur.room && ahora - (cur.t || 0) < 3 * 3600000) return;     // ocupado: otro código
+        return { room, gameId: juego.id, host: uid, t: ahora };
+      });
+      if (tx.committed) codigo = c;
+    }
+    if (!codigo) return { error: "No se pudo generar un código. Probá de nuevo." };
+    await db.ref("rooms/" + room).set({ gameId: juego.id, n: 2, host: uid, status: "waiting", privada: true, codigo, created: firebase.database.ServerValue.TIMESTAMP });
+    return { codigo, room };
+  };
+  AV.unirseConCodigo = async function (cod) {
+    if (!CODIGO_OK.test(cod)) return { error: "Código inválido." };
+    if (!navigator.onLine) return { error: "Sin conexión: la sala privada necesita internet." };
+    await Rooms.identidad();
+    const v = (await firebase.database().ref("avCodigos/" + cod).get()).val();
+    if (!v || typeof v.room !== "string" || !/^[\w-]{10,40}$/.test(v.room) || Date.now() - (v.t || 0) > 3 * 3600000) return { error: "No hay ninguna sala con ese código (o ya venció)." };
+    const destino = (typeof juegos !== "undefined" ? juegos : []).find(j => j.id === v.gameId && j.av);
+    if (!destino) return { error: "Esa sala es de un juego que no está en esta versión." };
+    irASala(destino.id, v.room);
+    return {};
+  };
+
+  // Sección "Perfil & Social" del panel Personalizar: marcos, banners y títulos (social: true en avatar.js).
+  // Primer toque: lo prueba en tu avatar de la barra. Segundo: lo compra (Storage.comprarAccesorio) y lo equipa.
+  const SOCIAL_SLOTS = [["marcos", "marco", "m", "Marcos de avatar"], ["fondos", "fondo", null, "Banners de perfil"], ["titulos", "titulo", "t", "Títulos e insignias"]];
+  function pintarPerfilSocial(cuerpo, probando) {
+    const A = window.ACCESORIOS;
+    if (!A) return;
+    const h = document.createElement("div"); h.className = "av-panel-tit av-panel-tit-social"; h.textContent = "✨ Perfil & Social";
+    const sub = document.createElement("div"); sub.className = "av-panel-sub";
+    sub.textContent = "Se ven en tu perfil, en el chat de Social y en la barra de jugadores de cada partida.";
+    cuerpo.append(h, sub);
+    const comp = _miUsuario.accesorios_comprados || [], acc = _miUsuario.accesorios || {};
+    for (const [lista, slot, k, titulo] of SOCIAL_SLOTS) {
+      const items = (A[lista] || []).filter(it => it.social);
+      if (!items.length) continue;
+      const t = document.createElement("div"); t.className = "av-panel-sub av-sub-slot"; t.textContent = titulo;
+      const grid = document.createElement("div"); grid.className = "av-panel-grid";
+      for (const it of items) {
+        const tiene = it.precio === 0 || comp.includes(it.id), esEq = acc[slot] === it.id;
+        const card = document.createElement("button");
+        card.className = "av-cos" + (esEq ? " eq" : "") + (probando && probando.perfil === it.id ? " prob" : "");
+        const mues = document.createElement("div"); mues.className = "av-cos-muestra av-cos-perfil";
+        if (slot === "marco" && window.renderAvatar) mues.innerHTML = window.renderAvatar(acc.emoji || "e_smile", { emoji: acc.emoji || "e_smile", marco: it.id }, 40, _miUsuario.fotoPerfil);
+        else if (slot === "fondo") { mues.style.backgroundImage = `url("${window.urlItemTienda(it)}")`; mues.classList.add("banner"); }
+        else if (window.renderTituloBadge) mues.innerHTML = window.renderTituloBadge({ titulo: it.id });
+        const nom = document.createElement("div"); nom.className = "av-cos-nom"; nom.textContent = it.nombre;
+        const est = document.createElement("div"); est.className = "av-cos-est";
+        est.textContent = esEq ? "Equipado" : (tiene ? "Equipar" : ((_miUsuario.nivel || 1) < it.reqNivel ? `Nivel ${it.reqNivel}` : `🪙 ${it.precio}`));
+        card.append(mues, nom, est);
+        card.addEventListener("click", () => elegirPerfil(it, slot, k, card));
+        grid.appendChild(card);
+      }
+      cuerpo.append(t, grid);
+    }
+  }
+  async function elegirPerfil(it, slot, k, card) {
+    if (_ocupado) return;
+    const comp = _miUsuario.accesorios_comprados || [];
+    const tiene = it.precio === 0 || comp.includes(it.id);
+    if ((_miUsuario.accesorios || {})[slot] === it.id) return;
+    if (!tiene && !card.classList.contains("prob")) {
+      if (k) { HUD.prueba = { k, id: it.id }; HUD.pintar(); }
+      pintarPanel({ perfil: it.id });
+      toast(`Probando ${it.nombre}. Tocalo de nuevo para comprarlo por ${it.precio} 🪙`);
+      return;
+    }
+    _ocupado = true;
+    const r = await (tiene ? Storage.equiparAccesorio(it.id) : Storage.comprarAccesorio(it.id, true)).catch(() => ({ ok: false, error: "No se pudo completar" }));
+    _ocupado = false;
+    HUD.prueba = null;
+    if (!r.ok) { toast(r.error || "No se pudo completar"); pintarPanel(); return; }
+    if (r.usuario) _miUsuario = r.usuario;
+    if (!tiene) { toast(`¡Compraste ${it.nombre}!`); try { $("perfil-monedas").textContent = (r.monedas || 0).toLocaleString(); } catch (e) {} }
+    try { Storage.publicarPerfil && Storage.publicarPerfil(); actualizarPerfil(); } catch (e) {}
+    AV.refrescarLook();
     pintarPanel();
   }
 
@@ -273,7 +623,7 @@
 
   const Rooms = AV.rooms = {
     db: null, uid: null, ref: null, seat: null, n: 0, key: null, estado: "libre", latido: null, conRef: null, ultimos: {},
-    privada: false, desafioJugado: false,
+    privada: false, desafioJugado: false, codigo: null, botTimer: null,
 
     async identidad() {
       if (typeof firebase === "undefined" || !firebase.auth || !firebase.database) throw new Error("sin-firebase");
@@ -291,7 +641,7 @@
       n = Math.min(4, Math.max(2, n | 0));
       if (!navigator.onLine) return this.error("Sin conexión: el Ranked necesita internet. Probá Solo o Mismo Celular.");
       if (SALA_DESAFIO && !this.desafioJugado) return this.unirsePrivada(SALA_DESAFIO);
-      this.estado = "buscando"; this.n = n; this.privada = false;
+      this.estado = "buscando"; this.n = n; this.privada = false; this.codigo = null;
       try {
         this.uid = await this.identidad();
         this.db = firebase.database();
@@ -323,6 +673,9 @@
           m.onDisconnect().remove();
           this.latido = setInterval(() => m.transaction(c => (c && c.room === mia) ? Object.assign({}, c, { t: Date.now() }) : c), 30000);
           this.entrar(mia, 0, nombre);
+          // V21: si en 6 s nadie entra, partida contra un bot (ver probarBot)
+          this.botAt = Date.now() + BOT_ESPERA;
+          this.botTimer = setTimeout(() => this.probarBot(mia), BOT_ESPERA);
         }
       } catch (err) {
         console.warn("[AV rooms]", err);
@@ -340,8 +693,10 @@
         const nombre = String(u.nombre || "Jugador").slice(0, 24);
         const r = (await this.db.ref("rooms/" + roomId).get()).val();
         if (this.estado !== "buscando") return;
-        if (!r || r.gameId !== juego.id || !r.privada) return this.error("Este desafío ya no existe. Pedile a tu amigo que te mande otro.");
-        if (r.status === "done") return this.error("Este desafío ya se jugó. Mandá uno nuevo desde Social.");
+        this.codigo = r && typeof r.codigo === "string" && CODIGO_OK.test(r.codigo) ? r.codigo : null;
+        if (!r || r.gameId !== juego.id || !r.privada) return this.error(this.codigo || !r ? "Esta sala ya no existe. Pedí un código nuevo." : "Este desafío ya no existe. Pedile a tu amigo que te mande otro.");
+        if (r.status === "done") return this.error(this.codigo ? "Esa sala ya se jugó. Creá una nueva con 🔑 Sala." : "Este desafío ya se jugó. Mandá uno nuevo desde Social.");
+        HUD.pillCodigo(this.codigo);
         const n = Math.min(4, Math.max(2, r.n | 0));
         const ps = r.players || {};
         let seat = -1;
@@ -351,7 +706,7 @@
           const ocupados = new Set(Object.values(ps).map(p => p.seat | 0));
           for (let s = 1; s < n; s++) if (!ocupados.has(s)) { seat = s; break; }
         }
-        if (seat < 0) return this.error("La sala del desafío ya está llena.");
+        if (seat < 0) return this.error(this.codigo ? "La sala " + this.codigo + " ya está llena." : "La sala del desafío ya está llena.");
         this.n = n;
         this.entrar(roomId, seat, nombre);
       } catch (err) {
@@ -364,7 +719,7 @@
       this.ref = this.db.ref("rooms/" + roomId);
       this.seat = seat; this.estado = "esperando"; this.ultimos = {}; this.terminada = false;
       const yo = this.ref.child("players/" + this.uid);
-      yo.set({ seat, name: nombre, online: true });
+      yo.set({ seat, name: nombre, online: true, look: miLook() });
       // Presencia: se marca desconectado si se cae la conexión o se cierra la app,
       // y vuelve a "online" solo cuando Firebase se reconecta (por ej. al volver a abrir el celu).
       this.conRef = this.db.ref(".info/connected");
@@ -381,11 +736,20 @@
         const d = limpiar(ev.t, ev.d);
         if (d) { delete d.stateJson; post(Object.assign({ type: "AV_REMOTE_" + ev.t, seat: ev.seat }, d)); }
       });
+      // V21: emotes de la sala (los viejos, de antes de entrar, no se muestran)
+      const desde = Date.now() - 15000;
+      this.ref.child("emotes").on("child_added", s => {
+        const em = s.val();
+        if (!em || em.by === this.uid || !Number.isInteger(em.e) || em.e < 0 || em.e >= EMOTES.length) return;
+        if (typeof em.at === "number" && em.at < desde) return;
+        HUD.burbuja(em.seat | 0, em.e);
+        post({ type: "AV_EMOTE", seat: em.seat | 0, e: em.e, text: EMOTES[em.e] });
+      });
       post({ type: "AV_MATCH_STATUS", text: this.textoEspera(1) });
     },
 
     alCambiarJugadores(ps) {
-      const lista = Object.entries(ps).map(([uid, p]) => ({ uid, seat: p.seat | 0, name: String(p.name || "Jugador").slice(0, 24), online: p.online !== false, left: !!p.left }))
+      const lista = Object.entries(ps).map(([uid, p]) => ({ uid, seat: p.seat | 0, name: String(p.name || "Jugador").slice(0, 24), online: p.online !== false, left: !!p.left, look: p.look }))
         .sort((a, b) => a.seat - b.seat);
       if (this.estado === "esperando") {
         post({ type: "AV_MATCH_STATUS", text: this.textoEspera(lista.length) });
@@ -397,7 +761,10 @@
           // seed: el mismo número para todos (Ahorcado lo usa para sortear las mismas palabras)
           // Estado inicial de cada rival: sin esto se perdía el primer "se desconectó" / "abandonó"
           for (const p of lista) this.ultimos[p.uid] = p.left ? "fuera" : (p.online ? "on" : "off");
+          clearTimeout(this.botTimer); this.botTimer = null;
           post({ type: "AV_ROOM_READY", seat: this.seat, playersCount: this.n, names: lista.map(p => p.uid === this.uid ? "Vos" : p.name), seed: semilla(this.ref.key), privada: this.privada });
+          HUD.modo = "online";
+          HUD.set(lista.map(p => ({ seat: p.seat, nombre: p.uid === this.uid ? "Vos" : p.name, look: p.uid === this.uid ? miLook() : p.look, yo: p.uid === this.uid })));
         }
         return;
       }
@@ -417,7 +784,35 @@
     },
 
     textoEspera(k) {
-      return this.privada ? (k < this.n ? "Esperando a tu amigo… Ya le llegó el desafío al chat." : "¡Listo!") : `Buscando rivales… ${k}/${this.n}`;
+      if (this.codigo) return k < this.n ? `Sala ${this.codigo} · Pasale el código a tu rival. Esperando…` : "¡Listo!";
+      if (this.privada) return k < this.n ? "Esperando a tu amigo… Ya le llegó el desafío al chat." : "¡Listo!";
+      return k <= 1 ? `Buscando rivales… ${k}/${this.n} · si nadie entra, en unos segundos jugás contra un bot` : `Buscando rivales… ${k}/${this.n}`;
+    },
+
+    // V21: 6 s solo en la sala → se suelta el lugar de /avMatch (solo si nadie lo tomó) y se juega contra un bot
+    async probarBot(mia) {
+      this.botTimer = null;
+      if (this.estado !== "esperando" || !this.ref || this.ref.key !== mia || this.privada) return;
+      let saque = false;
+      try {
+        const n = this.n;
+        await this.db.ref("avMatch/" + this.key).transaction(c => {
+          saque = false;
+          if (c && c.room === mia && c.libres === n - 1) { saque = true; return null; }
+          return c;
+        });
+      } catch (e) { saque = false; }
+      if (!saque || this.estado !== "esperando" || !this.ref || this.ref.key !== mia) return;   // alguien entró: sigue la sala real
+      const ps = (await this.ref.child("players").get().catch(() => null));
+      if (ps && ps.numChildren() > 1) return;
+      const n = this.n;
+      this.salir();                                   // borra la sala vacía (anfitrión esperando)
+      const bot = Bot.nuevo();
+      Bot.enPartida = true;
+      HUD.modo = "solo";
+      HUD.set([{ seat: 0, nombre: "Vos", look: miLook(), yo: true }, { seat: 1, nombre: bot.nombre, look: bot.look, bot: true }]);
+      post({ type: "AV_MATCH_BOT", playersCount: n, bot: { name: bot.nombre }, names: ["Vos", bot.nombre] });
+      toast(`Nadie libre ahora: jugás contra ${bot.nombre} 🤖 (cuenta como partida Solo)`);
     },
 
     enviar(d) {
@@ -432,16 +827,21 @@
     terminar() {
       // La sala sigue abierta: la jugada ganadora puede llegar justo después de AV_MATCH_END
       if (this.ref && this.estado === "jugando") { this.ref.child("status").set("done").catch(() => {}); this.terminada = true; }
+      if (this.ref && this.codigo && this.seat === 0) {
+        const key = this.ref.key;
+        this.db.ref("avCodigos/" + this.codigo).transaction(c => (c && c.room === key) ? null : c).catch(() => {});
+      }
       if (this.privada) this.desafioJugado = true;     // la revancha ya es por Ranked normal
     },
 
     salir() {
       clearInterval(this.latido); this.latido = null;
+      clearTimeout(this.botTimer); this.botTimer = null;
       const ref = this.ref, estado = this.estado;
       this.estado = "libre";
       if (this.conRef) { this.conRef.off(); this.conRef = null; }
       if (!ref) return;
-      ref.child("players").off(); ref.child("ev").off();
+      ref.child("players").off(); ref.child("ev").off(); ref.child("emotes").off();
       // Si no, onDisconnect volvería a crear players/{uid} = {online:false} en una sala vacía
       try { ref.child("players/" + this.uid + "/online").onDisconnect().cancel(); } catch (e) {}
       if (estado === "esperando" && this.privada) {

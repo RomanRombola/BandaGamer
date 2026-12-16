@@ -1,6 +1,6 @@
 @AGENTS.md
 
-# Arquitectura estándar de juegos AltoVicio (AltoVicio SDK, V20)
+# Arquitectura estándar de juegos AltoVicio (AltoVicio SDK, V21)
 
 Guía para futuras sesiones. Las reglas generales del repo están en `AGENTS.md` (importado arriba) y el reparto
 de tareas en `TAREAS.md`. Esta sección describe cómo se arma **un juego nuevo** de mesa o casual con el
@@ -8,7 +8,7 @@ AltoVicio SDK. Ejemplos completos: `pages/games/cuatro-en-linea.html`, `ludo.htm
 Ahorcado (`juego-local-40.html`, BG Kit) y Ajedrez HD (`juego-local-37.html`) también usan el SDK desde V17:
 sirven de ejemplo para migrar un juego que ya existe (ver §9).
 
-## 0. Catálogo de juegos con AltoVicio SDK (V20: 18 juegos)
+## 0. Catálogo de juegos con AltoVicio SDK (V21: 18 juegos)
 Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar desde Social y abren sin conexión (`PRECARGA`).
 
 | id | Juego | Archivo | Categoría | Jugadores | Online (mensajes) | Cosméticos (`skin` / otros) |
@@ -116,6 +116,10 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 | `AV_SEND_SHOT` → `AV_REMOTE_SHOT` | ídem | `r, c` (0-7), `res?` (0-2), `sunk?` (1-5) | Disparo y su respuesta (Batalla Naval). |
 | `AV_SEND_ANSWERS` → `AV_REMOTE_ANSWERS` | ídem | `round` (1-10), `answers` (5 categorías, ≤ 40 letras) | Planilla de una ronda (Tutti Frutti). |
 | `AV_SEND_SCORE` → `AV_REMOTE_SCORE` | ídem | `score` (0-10.000.000), `done` | Puntaje en vivo (2048 Duelo). |
+| `AV_MATCH_BOT` | portal → juego | `playersCount, bot: {name}, names[]` | V21: nadie entró al Ranked en 6 s. El juego cierra la espera y llama `avContraBot(d)`. Lo que reporte va como `solo`. |
+| `AV_GAME_EVENT` | juego → portal | `kind: 'start' \| 'banner' \| 'cartel'`, `mode` o `text` | V21: `avEvento()`. `start` arma la barra de jugadores (Solo = vos + bot, Local = nada); los carteles hacen reaccionar al bot. |
+| `AV_SEND_EMOTE` | juego → portal | `e` (0-5) | V21: `avEmote(i)`, igual que tocar 💬 en el visor. |
+| `AV_EMOTE` | portal → juego | `seat, e, text` | V21: llegó el emote de un rival (el juego puede ignorarlo; el visor ya lo muestra). |
 
 - Cosméticos equipados también por URL: el visor abre el juego con `?skin=…&dice=…&card_back=…`.
 - `AV_MATCH_END` puede traer `score` (2048): si el juego tiene `rankingSemanal: true`, el portal guarda el mejor puntaje de la semana (§6.2).
@@ -240,5 +244,34 @@ Los 8 juegos de V20 (game-068 a 075, adaptados de 90s-games, licencia MIT: cada 
   `nitro`, `brake`, `count`, `go`, `miss`, `kick`, `hat`, `bass` (frecuencia), `note` (frecuencia). `avVibrar(patrón)` respeta el botón de sonido.
 - Chip-Tune Battle online: elecciones simultáneas ocultas, `AV_SEND_MOVE {accion: 0 atacar | 1 defender | 2 especial, ronda}`.
   Las dos partes resuelven la ronda con el mismo `avRandom(seed)` (4 números por ronda). 20 s por ronda (si no elegís, defiende solo).
+- Auditoría táctil (V21): ningún `.avgp-btn` baja de 48 px (`min-width/min-height`, y `.chico` con `max(48px, …)`).
+  Medido con Playwright en 360, 390, 412 y 430 px de ancho y en pantallas de 640 px de alto.
 - Probar los controles táctiles en un celu: ver §8 (mismo Wi-Fi: `python3 -m http.server 8765 --bind 0.0.0.0` y abrir
   `http://IP-de-la-compu:8765/pages/games/retro-racer.html`; sin el portal no hay Ranked ni compras, pero sí 1P y las skins de prueba).
+
+## 11. Capa social y competitiva (V21, `js/av-portal.js`)
+Todo vive en el visor, así funciona igual en los 18 juegos sin tocar sus reglas.
+- **Barra de jugadores** (`#av-hud` dentro de `.jp-top`): avatar con `renderAvatar` (incluye el **marco**), nombre (con `textContent`) y 🤖 para el bot.
+  En el celu reemplaza al título mientras dura la partida. Cada jugador escribe `players/{uid}/look = {e, m, t, s, l}` (avatar, marco,
+  título, sombrero, lentes); al leerlo se validan los ids (`ID_OK`) y el catálogo ignora los que no existen.
+- **Emotes**: `AV.EMOTES = ["¡Buena jugada!", "GG", "😱", "🔥", "😂", "⚡"]`. Botón 💬 → menú de 6 (botones de 48 px), 1 cada 2 s.
+  En sala: `/rooms/{roomId}/emotes/{push} = {by, seat, e, at}` (reglas: solo jugadores, `by` = su uid, `e` 0-5). Burbuja de 2,5 s.
+  En Solo: `Bot.responder(i)` contesta (75%), `Bot.reaccionar(texto)` con los `AV_GAME_EVENT` (como mucho cada 7 s) y `Bot.alTerminar`.
+- **Bot a los 6 s** (`Rooms.probarBot`, `BOT_ESPERA = 6000`): solo para el anfitrión que sigue solo en una sala pública.
+  Saca su lugar de `/avMatch` con una transacción **solo si nadie lo tomó** (`room` igual y `libres === n-1`); si alguien entró, sigue la sala real.
+  Si no, borra la sala y manda `AV_MATCH_BOT`. Cada juego define `avContraBot(d)`:
+  - mesa / cartas / palabras: `startGame('solo' | 'solo_hard')` (Batalla Naval `initMatch('solo')`, Ajedrez IA Club, Ahorcado `Duelo.contraBot`);
+  - AVKit V20: duelo con `AVRoom.bot = true` y `_botDuelo()` (rival simulado con tu ritmo ±18%); Chip-Tune usa `modoBot: 'ia'`.
+  - Todo lo que reportan va como `solo` (el kit y Ahorcado cambian `ranked` por `solo` si `bot`). Desafíos y salas con código nunca caen en un bot.
+- **Salas con código** (botón 🔑): `AV.crearSalaCodigo()` reserva `/avCodigos/{COD}` (4 caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789`,
+  transacción, vence a las 3 h) y crea `/rooms/{id}` con `privada: true, codigo`. `AV.unirseConCodigo(cod)` lee el código y abre
+  `pages/juego.html?id={juego de la sala}&avroom={id}`: desde ahí es el camino de los desafíos (§6.1). Al terminar, el anfitrión borra el código.
+  Reglas: `avCodigos` lo escribe quien lo crea (o cualquiera si venció) y las salas con `codigo` las puede leer cualquiera con sesión.
+- **Perfil & Social**: ítems con `social: true` en `js/avatar.js` (marcos `neon_ring`, `gold_crown`, `fire_aura`, `pixel_frame` en
+  `assets/tienda/marcos/*.svg`; banners `bn_*` en `assets/tienda/fondos/`; títulos `t_estratega`, `t_rey_ludo`, `t_leyenda_retro`).
+  Se venden en la pestaña "✨ Perfil & Social" del lobby, en "Personalizar" del visor (primer toque prueba en la barra, segundo compra)
+  y con `bg-buy {item: "perfil_<id>"}` desde un juego. Todo pasa por `Storage.comprarAccesorio(id, equipar)` / `equiparAccesorio(id)`,
+  con precio y nivel del catálogo. `bg-hello-ack` trae `perfil: ["perfil_<id>", …]` con lo que ya tiene.
+- Probar (§8, con emuladores y dos navegadores): tocá "Online Ranked" en uno solo → a los 6 s aparece el bot; en los dos a la vez →
+  partida real con la barra de jugadores; 💬 en uno → burbuja en el otro; 🔑 Sala en uno y el código en el otro.
+

@@ -1,5 +1,26 @@
 # AltoVicio — Changelog
 
+## 💬 V21 — Capa social y competitiva: emotes, Perfil & Social, bot a los 6 s y salas con código
+
+- **Emotes en partida** (los 18 juegos): botón 💬 en la barra del visor con 6 reacciones (`¡Buena jugada!`, `GG`, `😱`, `🔥`, `😂`, `⚡`).
+  En Ranked / sala privada viajan por `/rooms/{roomId}/emotes` y aparecen 2,5 s como burbuja sobre el avatar del que lo mandó.
+  En Solo, el bot contesta a tus emotes y reacciona de vez en cuando a los carteles de la partida y al final.
+- **Barra de jugadores** en el visor (reemplaza el título mientras hay partida): avatar con su **marco**, nombre y 🤖 para el bot.
+  Cada jugador publica un `look` chico (`players/{uid}/look`) para que los rivales lo vean.
+- **Perfil & Social**: 4 marcos nuevos (`neon_ring`, `gold_crown`, `fire_aura`, `pixel_frame`), 3 banners de perfil y 3 títulos
+  (Estratega, Rey del Ludo, Leyenda Retro). Pestaña nueva en la tienda del lobby, sección nueva en "Personalizar" de cada juego,
+  y `bg-buy` acepta `perfil_<id>` (cobra precio y nivel del catálogo). Funciones nuevas `Storage.comprarAccesorio` / `equiparAccesorio`.
+- **Bot a los 6 s**: si nadie entra a tu sala de Ranked, el portal suelta el lugar de `/avMatch` y manda `AV_MATCH_BOT` con un perfil
+  simulado. Juegos de mesa y cartas: arranca su modo contra la IA. Arcade: duelo contra un puntaje simulado que sigue tu ritmo.
+  Ahorcado: el bot resuelve las mismas palabras a su ritmo. **Se paga como Solo** (sin ×1,5 ni victorias Ranked).
+- **Sala Privada (Código)**: botón 🔑 en el visor. Crea un código de 4 caracteres (`/avCodigos/{COD}`, vale 3 h) que sirve desde
+  cualquier celu y cualquier juego (te lleva al juego de la sala). Usa el mismo camino que los desafíos de Social (`?avroom=`).
+- **Auditoría táctil** (8-Bit Quest, Bullet Hell, Apex Predator, Rhythm Master, de 360 a 430 px de ancho): ningún botón baja de 48 px
+  (el "arma" de 8-Bit Quest medía 45 px en 360), los controles no tapan el HUD ni el lienzo y no hay scroll horizontal.
+- **Reglas de Firebase** (`firebase/database.rules.json`): `rooms/$room/emotes`, `players/$uid/look`, lectura de salas con código y
+  `/avCodigos`. **Hay que publicarlas a mano** en la consola.
+- Caché `altovicio-v21` y `?v=21`.
+
 ## 🕹 V20 — 8 juegos arcade con controles táctiles, Duelo Ranked y skins
 
 - **8 juegos nuevos** en `pages/games/` (catálogo `game-068` a `game-075`), adaptados de 90s-games (licencia MIT, aviso conservado

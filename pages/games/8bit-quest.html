@@ -125,7 +125,9 @@
     .avgp-btn small { font: 800 9px 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: .5px; text-transform: uppercase; opacity: .85; margin-top: 1px; }
     .avgp-btn.grande { width: min(88px, 19vw); height: min(88px, 19vw); }
     .avgp-btn.ancho { width: min(96px, 22vw); border-radius: 22px; }
-    .avgp-btn.chico { width: min(58px, 12.5vw); height: min(58px, 12.5vw); font-size: 18px; }
+    .avgp-btn.chico { width: max(48px, min(58px, 12.5vw)); height: max(48px, min(58px, 12.5vw)); font-size: 18px; }
+    /* V21 (auditoría táctil): ningún botón baja de 48 px, ni en 360 px de ancho ni en pantallas bajas */
+    .avgp-btn { min-width: 48px; min-height: 48px; }
     .avgp-btn.a { background: rgba(56,189,248,.2); border-color: rgba(56,189,248,.6); }
     .avgp-btn.b { background: rgba(244,114,182,.2); border-color: rgba(244,114,182,.6); }
     .avgp-btn.c { background: rgba(250,204,21,.18); border-color: rgba(250,204,21,.55); }
@@ -331,8 +333,22 @@
       try { if (AVAudio.init()) AVAudio.tono({ f: freq, dur: duration, tipo: 'triangle', vol: 0.12 }); } catch (_) {}
     };
 
+    // V21: el juego le cuenta al portal los momentos de la partida (arranque y carteles): con eso arma la
+    // barra de jugadores y el bot de Solo reacciona con emotes. avEmote(i) manda una de las 6 reacciones del visor.
+    function avEvento(kind, datos) {
+      try { if (IS_PREVIEW || window.parent === window) return; window.parent.postMessage(Object.assign({ type: 'AV_GAME_EVENT', kind }, datos || {}), '*'); } catch (e) {}
+    }
+    function avEmote(i) { if (window.parent !== window) window.parent.postMessage({ type: 'AV_SEND_EMOTE', e: i | 0 }, '*'); }
+    // Ranked sin rival a los 6 s: duelo contra un puntaje simulado (o el modo vs IA si el juego tiene su propio Ranked)
+    function avContraBot(d) {
+      const nombre = String((d && d.bot && d.bot.name) || 'Bot').slice(0, 24);
+      if (AVJuego.cfg && AVJuego.cfg.empezarRanked) return AVJuego.empezar(AVJuego.cfg.modoBot || 'solo');
+      AVRoom.seat = 0; AVRoom.n = 2; AVRoom.names = ['Vos', nombre];
+      AVJuego._cuentaRegresiva(() => AVJuego._arrancar('ranked', avRandom((Math.random() * 4294967296) >>> 0)));
+    }
     // Banner de turno (Pass & Play): aparece arriba del tablero y se va solo
     function avBanner(texto, color) {
+      avEvento('banner', { text: String(texto).slice(0, 60) });
       if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
       let b = document.getElementById('avTurnBanner');
       if (!b) {
@@ -391,6 +407,7 @@
     }
     // Cartel grande que aparece y se va ("¡BASTA!", "¡2048!", "+4")
     function avCartel(texto, color) {
+      avEvento('cartel', { text: String(texto).slice(0, 60) });
       if (IS_PREVIEW) return;
       const c = document.createElement('div');
       c.className = 'av-cartel'; c.textContent = texto;
@@ -441,8 +458,12 @@
           if (d.type === 'AV_ROOM_READY' && this.onReady) {
             this.seat = Number(d.seat) || 0; this.n = Number(d.playersCount) || 2; this.seed = Number(d.seed) >>> 0;
             this.names = Array.isArray(d.names) ? d.names.map(x => String(x).slice(0, 24)) : null;
-            this.activo = true; this._espera(false);
+            this.activo = true; this.bot = false; this._espera(false);
             const cb = this.onReady; this.onReady = null; cb();
+          } else if (d.type === 'AV_MATCH_BOT' && this.onReady) {
+            // V21: nadie entró al Ranked en 6 s → partida contra la IA del juego (el portal la paga como Solo)
+            this._espera(false); this.onReady = null; this.activo = false; this.bot = true;
+            avContraBot(d);
           } else if (d.type === 'AV_MATCH_ERROR') {
             this._espera(false); this.onReady = null; this.activo = false;
             avToast(String(d.message || 'No se pudo entrar al Ranked'));
@@ -746,7 +767,9 @@
         if (modo === 'ranked') {
           this.duelo = { rival: 0, rivalDone: false, yoDone: false, rivalSeFue: false, t0: performance.now(), envio: 0, envioT: null, esperaT: null, cerrado: false };
           this._relojDuelo();
+          if (AVRoom.bot) this._botDuelo();
         } else this.duelo = null;
+        avEvento('start', { mode: modo === 'ia' ? 'solo' : modo });
         this.cfg.empezar(modo, rnd);
       },
 
@@ -777,7 +800,24 @@
         const d = this.duelo;
         if (!d) return;
         d.cerrado = true;
-        clearInterval(d.reloj); clearTimeout(d.envioT); clearTimeout(d.esperaT);
+        clearInterval(d.reloj); clearInterval(d.botT); clearTimeout(d.envioT); clearTimeout(d.esperaT);
+      },
+      // V21: rival simulado (bot del Ranked). Toma tu ritmo de puntos y le suma o resta hasta un 18%:
+      // a veces gana, a veces pierde. Si terminás antes, completa su tiempo de golpe (como haría un rival real).
+      _botDuelo() {
+        const d = this.duelo, total = this.cfg.duelo.segundos, f = 0.82 + Math.random() * 0.36;
+        let ritmo = 0, fin = 0;
+        d.botT = setInterval(() => {
+          if (d.cerrado) return clearInterval(d.botT);
+          const t = (performance.now() - d.t0) / 1000;
+          if (!d.yoDone && t > 2) ritmo = ritmo ? ritmo * 0.7 + (this._puntos / t) * 0.3 : this._puntos / t;
+          const proy = Math.round(Math.max(ritmo, 0.5) * f * Math.min(t, total) * (0.96 + Math.random() * 0.08));
+          if (d.yoDone && !fin) fin = performance.now() + 1500 + Math.random() * 1500;
+          const listo = t >= total || (fin && performance.now() >= fin);
+          const score = listo && d.yoDone ? Math.round(Math.max(ritmo, 0.5) * f * total) : proy;
+          this._scoreRival({ seat: AVRoom.seat === 0 ? 1 : 0, score, done: !!listo });
+          if (listo) clearInterval(d.botT);
+        }, 1000);
       },
 
       _chip(html) { document.getElementById('avChip').innerHTML = html; },
@@ -881,7 +921,8 @@
           result
         });
         avFinal(result);
-        AltoVicioSDK.reportMatchEnd({ mode: 'ranked', playersCount: 2, result, score: yo });
+        // Contra el bot del Ranked se paga como Solo (sin el ×1,5 ni victorias Ranked)
+        AltoVicioSDK.reportMatchEnd({ mode: AVRoom.bot ? 'solo' : 'ranked', playersCount: 2, result, score: yo });
       },
 
       // Fin de partida de un juego con su propio Ranked (Chip-Tune Battle)

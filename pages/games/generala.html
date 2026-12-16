@@ -676,8 +676,16 @@
       try { if (AVAudio.init()) AVAudio.tono({ f: freq, dur: duration, tipo: 'triangle', vol: 0.12 }); } catch (_) {}
     };
 
+    // V21: el juego le cuenta al portal los momentos de la partida (arranque y carteles): con eso arma la
+    // barra de jugadores y el bot de Solo reacciona con emotes. avEmote(i) manda una de las 6 reacciones del visor.
+    function avEvento(kind, datos) {
+      try { if (IS_PREVIEW || window.parent === window) return; window.parent.postMessage(Object.assign({ type: 'AV_GAME_EVENT', kind }, datos || {}), '*'); } catch (e) {}
+    }
+    function avEmote(i) { if (window.parent !== window) window.parent.postMessage({ type: 'AV_SEND_EMOTE', e: i | 0 }, '*'); }
+    function avContraBot(d) { startGame('solo'); }
     // Banner de turno (Pass & Play): aparece arriba del tablero y se va solo
     function avBanner(texto, color) {
+      avEvento('banner', { text: String(texto).slice(0, 60) });
       if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
       let b = document.getElementById('avTurnBanner');
       if (!b) {
@@ -745,6 +753,10 @@
             this.names = Array.isArray(d.names) ? d.names.map(n => String(n).slice(0, 24)) : null;
             document.getElementById('waitOverlay').classList.remove('show');
             const cb = this.onReady; this.onReady = null; cb();
+          } else if (d.type === 'AV_MATCH_BOT' && this.onReady) {
+            // V21: nadie entró al Ranked en 6 s → partida contra la IA del juego (el portal la paga como Solo)
+            document.getElementById('waitOverlay').classList.remove('show');
+            this.onReady = null; avContraBot(d);
           } else if (d.type === 'AV_MATCH_ERROR') {
             document.getElementById('waitOverlay').classList.remove('show');
             this.onReady = null;
@@ -823,6 +835,7 @@
     }
 
     function startGame(mode) {
+      avEvento('start', { mode });
       if (mode === 'ranked') {
         AVRoom.buscar(selectedPlayers, () => beginMatch('ranked'));
         return;

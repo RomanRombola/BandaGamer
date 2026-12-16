@@ -477,6 +477,7 @@ window.addEventListener('message', e => {
   const d = e.data; if (!d || typeof d !== 'object' || typeof d.type !== 'string') return;
   if (d.type === 'AV_EQUIP_SKIN') { if (typeof d.skinId === 'string') AltoVicioSDK.applySkin(d.skinId); }
   else if (d.type === 'AV_ROOM_READY') entrarRankedAV(d);
+  else if (d.type === 'AV_MATCH_BOT') rankedContraBot(d);
   else if (d.type === 'AV_MATCH_STATUS') { if (AVNet.buscando) estadoSala(String(d.text || '')); }
   else if (d.type === 'AV_MATCH_ERROR') { AVNet.buscando = false; mostrarBuscando(false); estadoSala(String(d.message || 'No se pudo entrar al Ranked')); abrirMenu(); }
   else if (d.type === 'AV_REMOTE_MOVE') {
@@ -1337,8 +1338,13 @@ function cerrarGameOverYReiniciar() {
   reiniciarPartida();
 }
 
+// V21: avisa al portal cuándo arranca cada partida (barra de jugadores y bot de Solo con emotes)
+function avEvento(kind, datos) {
+  try { if (window.parent === window || new URLSearchParams(location.search).get('preview') === '1') return; window.parent.postMessage(Object.assign({ type: 'AV_GAME_EVENT', kind }, datos || {}), '*'); } catch (e) {}
+}
 function iniciarDesdeMenu() {
   document.getElementById('modal-menu').classList.remove('on');
+  avEvento('start', { mode: cfg.modo === 'ai' ? 'solo' : cfg.modo });
   Net.salir();
   if (cfg.modo === 'ai' && cfg.myColor === 'random') {
     cfg.myColor = Math.random() < 0.5 ? 'w' : 'b';
@@ -1534,6 +1540,15 @@ function cancelarRanked() {
   Net.salir();
   estadoSala('');
 }
+// V21: nadie entró al Ranked en 6 s → partida contra la IA (nivel Club), que el portal paga como Solo
+function rankedContraBot(d) {
+  if (!AVNet.buscando) return;
+  AVNet.buscando = false; mostrarBuscando(false); estadoSala('');
+  cfg.modo = 'ai'; cfg.aiLevel = 2; cfg.myColor = 'random';
+  iniciarDesdeMenu();
+  const nom = String((d && d.bot && d.bot.name) || '').slice(0, 24);
+  if (nom) document.getElementById('name-top').textContent = nom + ' 🤖 (1350)';
+}
 function entrarRankedAV(d) {
   if (!AVNet.buscando) return;
   AVNet.buscando = false; mostrarBuscando(false);
@@ -1541,6 +1556,7 @@ function entrarRankedAV(d) {
   const nombres = Array.isArray(d.names) ? d.names.map(n => String(n).slice(0, 24)) : [];
   Object.assign(Net, { ref: null, code: '', miColor: seat === 0 ? 'w' : 'b', listo: true, rivalConectado: true, rivalNombre: nombres[1 - seat] || 'Rival', via: 'av' });
   cfg.modo = 'online';
+  avEvento('start', { mode: 'ranked' });
   flipped = seat === 1;
   if (clockTimer) clearInterval(clockTimer);
   ['modal-menu', 'modal-gameover'].forEach(id => document.getElementById(id).classList.remove('on'));

@@ -163,7 +163,11 @@ window.ACCESORIOS = {
     { id: "t_impostor", texto: "Impostor Pro",     color: "#ff2a5f", precio: 200, reqNivel: 3, rareza: "epico" },
     { id: "t_campeon",  texto: "Campeón Mundial",  color: "#38bdf8", precio: 300, reqNivel: 3, rareza: "legendario" },
     { id: "t_millo",    texto: "Magnate VicioCoin",color: "#ffb800", precio: 500, reqNivel: 5, rareza: "legendario" },
-    { id: "t_dios",     texto: "Rey de AltoVicio", color: "#ff6600", precio: 900, reqNivel: 8, rareza: "mitico" }
+    { id: "t_dios",     texto: "Rey de AltoVicio", color: "#ff6600", precio: 900, reqNivel: 8, rareza: "mitico" },
+    // V21 · Títulos / insignias de Perfil & Social
+    { id: "t_estratega",     nombre: "Estratega",     texto: "♟️ Estratega",     color: "#a78bfa", precio: 150, reqNivel: 1, rareza: "raro",       social: true },
+    { id: "t_rey_ludo",      nombre: "Rey del Ludo",  texto: "🎲 Rey del Ludo",  color: "#facc15", precio: 220, reqNivel: 2, rareza: "epico",      social: true },
+    { id: "t_leyenda_retro", nombre: "Leyenda Retro", texto: "👾 Leyenda Retro", color: "#22d3ee", precio: 320, reqNivel: 3, rareza: "legendario", social: true }
   ],
   burbujas: [
     { id: "chat_default", nombre: "Clásica",        precio: 0,   reqNivel: 1, rareza: "comun",      css: "background:rgba(255,102,0,0.2);border:1px solid rgba(255,102,0,0.35);color:#fff;" },
@@ -298,7 +302,12 @@ window.TIENDA_ILUSTRADA = {
     {"id":"mk_nebulosa","nombre":"Nebulosa","precio":920,"reqNivel":8,"rareza":"mitico","img":"marcos/mk_nebulosa.webp"},
     {"id":"mk_planeta","nombre":"Planeta","precio":900,"reqNivel":8,"rareza":"mitico","img":"marcos/mk_planeta.webp"},
     {"id":"mk_runas","nombre":"Runas","precio":910,"reqNivel":8,"rareza":"mitico","img":"marcos/mk_runas.webp"},
-    {"id":"mk_fuego","nombre":"Anillo de Fuego","precio":920,"reqNivel":8,"rareza":"mitico","img":"marcos/mk_fuego.webp"}
+    {"id":"mk_fuego","nombre":"Anillo de Fuego","precio":920,"reqNivel":8,"rareza":"mitico","img":"marcos/mk_fuego.webp"},
+    // V21 · Perfil & Social (también se venden desde el visor de cada juego)
+    {"id":"neon_ring","nombre":"Aro Neón","precio":180,"reqNivel":1,"rareza":"raro","img":"marcos/neon_ring.svg","social":true},
+    {"id":"pixel_frame","nombre":"Marco Pixel","precio":260,"reqNivel":2,"rareza":"epico","img":"marcos/pixel_frame.svg","social":true},
+    {"id":"fire_aura","nombre":"Aura de Fuego","precio":420,"reqNivel":3,"rareza":"legendario","img":"marcos/fire_aura.svg","social":true},
+    {"id":"gold_crown","nombre":"Corona de Oro","precio":650,"reqNivel":5,"rareza":"mitico","img":"marcos/gold_crown.svg","social":true}
   ],
   fondos: [
     {"id":"fd_none","nombre":"Sin fondo","precio":0,"reqNivel":1,"rareza":"comun"},
@@ -314,7 +323,11 @@ window.TIENDA_ILUSTRADA = {
     {"id":"fd_steampunk","nombre":"Steampunk","precio":600,"reqNivel":6,"rareza":"legendario","img":"fondos/fd_steampunk.webp"},
     {"id":"fd_magia","nombre":"Academia de Magia","precio":610,"reqNivel":6,"rareza":"legendario","img":"fondos/fd_magia.webp"},
     {"id":"fd_electrico","nombre":"Ciudad Eléctrica","precio":620,"reqNivel":6,"rareza":"legendario","img":"fondos/fd_electrico.webp"},
-    {"id":"fd_galaxia","nombre":"Galaxia","precio":940,"reqNivel":8,"rareza":"mitico","img":"fondos/fd_galaxia.webp"}
+    {"id":"fd_galaxia","nombre":"Galaxia","precio":940,"reqNivel":8,"rareza":"mitico","img":"fondos/fd_galaxia.webp"},
+    // V21 · Banners de perfil (Perfil & Social)
+    {"id":"bn_neon_grid","nombre":"Grilla Neón","precio":160,"reqNivel":1,"rareza":"raro","img":"fondos/bn_neon_grid.svg","social":true},
+    {"id":"bn_tablero","nombre":"Tablero Estratega","precio":200,"reqNivel":2,"rareza":"raro","img":"fondos/bn_tablero.svg","social":true},
+    {"id":"bn_arcade_sunset","nombre":"Atardecer Arcade","precio":320,"reqNivel":3,"rareza":"epico","img":"fondos/bn_arcade_sunset.svg","social":true}
   ]
 };
 

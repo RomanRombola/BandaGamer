@@ -2,34 +2,70 @@
   "rules": {
     ".read": false,
     ".write": false,
-
     "presence": {
       "$uid": {
         ".read": "auth != null",
         ".write": "auth != null && auth.uid == $uid"
       }
     },
-
-    "gameRooms":  { "$room": { ".read": "auth != null", ".write": "auth != null" } },
-    "chessRooms": { "$room": { ".read": "auth != null", ".write": "auth != null" } },
-
-    "avMatch": { "$key": { ".read": "auth != null", ".write": "auth != null" } },
+    "gameRooms": {
+      "$room": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "chessRooms": {
+      "$room": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "avMatch": {
+      "$key": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "avCodigos": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('host').val() == auth.uid || data.child('t').val() < now - 10800000)",
+        ".validate": "$code.matches(/^[A-HJKMNP-Z2-9]{4}$/) && newData.child('host').val() == auth.uid && newData.child('room').isString() && newData.child('room').val().length <= 40 && newData.child('gameId').isString() && newData.child('gameId').val().length <= 40 && newData.child('t').isNumber()"
+      }
+    },
     "rooms": {
       "$room": {
-        ".read": "auth != null && (!data.exists() || data.child('players').child(auth.uid).exists() || data.child('host').val() == auth.uid || data.child('invitado').val() == auth.uid)",
+        ".read": "auth != null && (!data.exists() || data.child('players').child(auth.uid).exists() || data.child('host').val() == auth.uid || data.child('invitado').val() == auth.uid || data.child('codigo').exists())",
         ".write": "auth != null && (!data.exists() || data.child('host').val() == auth.uid)",
-        "status":  {
+        "status": {
           ".read": "auth != null",
           ".write": "auth != null && data.parent().exists() && (data.parent().child('players').child(auth.uid).exists() || data.parent().child('host').val() == auth.uid)"
         },
-        "players": { "$uid": { ".write": "auth != null && auth.uid == $uid && data.parent().parent().exists()" } },
-        "ev": { "$ev": {
-          ".write": "auth != null && !data.exists() && data.parent().parent().child('players').child(auth.uid).exists()",
-          ".validate": "newData.child('by').val() == auth.uid && newData.child('t').isString() && newData.child('t').val().length <= 8"
-        } }
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && data.parent().parent().exists()",
+            "look": {
+              ".validate": "newData.hasChildren() || !newData.exists()",
+              "$k": {
+                ".validate": "newData.isString() && newData.val().length <= 40"
+              }
+            }
+          }
+        },
+        "ev": {
+          "$ev": {
+            ".write": "auth != null && !data.exists() && data.parent().parent().child('players').child(auth.uid).exists()",
+            ".validate": "newData.child('by').val() == auth.uid && newData.child('t').isString() && newData.child('t').val().length <= 8"
+          }
+        },
+        "emotes": {
+          "$em": {
+            ".write": "auth != null && !data.exists() && data.parent().parent().child('players').child(auth.uid).exists()",
+            ".validate": "newData.child('by').val() == auth.uid && newData.child('e').isNumber() && newData.child('e').val() >= 0 && newData.child('e').val() <= 5 && newData.child('seat').isNumber()"
+          }
+        }
       }
     },
-
     "semanal": {
       "$juego": {
         "$semana": {
@@ -41,7 +77,6 @@
         }
       }
     },
-
     "impost": {
       "$room": {
         ".read": "auth != null && !$room.endsWith('__sec')",
@@ -51,7 +86,17 @@
         }
       }
     },
-    "gor2phone": { "$room": { ".read": "auth != null", ".write": "auth != null" } },
-    "gartic":    { "$room": { ".read": "auth != null", ".write": "auth != null" } }
+    "gor2phone": {
+      "$room": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "gartic": {
+      "$room": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    }
   }
 }

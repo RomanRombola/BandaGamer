@@ -424,7 +424,12 @@ function sincronizarHUD() {
   BG.hud.set('best', BG.getBest(modo) || 0);
 }
 
+// V21: avisa al portal cuándo arranca cada partida (barra de jugadores y bot de Solo con emotes)
+function avEvento(kind, datos) {
+  try { if (window.parent === window || new URLSearchParams(location.search).get('preview') === '1') return; window.parent.postMessage(Object.assign({ type: 'AV_GAME_EVENT', kind }, datos || {}), '*'); } catch (e) {}
+}
 function iniciarPartida(m) {
+  avEvento('start', { mode: 'solo' });
   if (duelo) { Duelo.cancelar(); duelo = null; }
   dueloLocal = null;
   modo = m || modo;
@@ -604,6 +609,7 @@ const DueloLocal = {
   empezar() {
     if (duelo) { Duelo.cancelar(); duelo = null; }
     estado = 'menu'; BG.stop(); BG.music.stop();
+    avEvento('start', { mode: 'local' });
     dueloLocal = { ronda: 1, escribe: 0, nombres: ['Jugador 1', 'Jugador 2'], resultados: [null, null], palabra: '', pista: '' };
     this.pedirPalabra();
   },
@@ -750,6 +756,26 @@ const Duelo = {
     BG.start();
     if (!BG.music.playing) BG.music.play(SONG);
     BG.ui.toast(`¡Duelo contra ${duelo.rival}!`, '#00b4ff');
+    avEvento('start', { mode: 'ranked' });
+  },
+  // V21: nadie entró en 6 s → duelo contra un bot: mismas reglas, el bot resuelve palabras a su ritmo.
+  // El portal lo paga como Solo.
+  contraBot(d) {
+    if (!this.esperando) return;
+    const nombre = String((d && d.bot && d.bot.name) || 'Bot').slice(0, 24);
+    this.listo({ seat: 0, names: ['Vos', nombre], seed: (Math.random() * 4294967296) >>> 0 });
+    if (!duelo) return;
+    const yo = duelo; yo.bot = true;
+    let idx = 0, score = 0, res = 0;
+    const paso = () => {
+      if (duelo !== yo || yo.cerrado) return;
+      idx++;
+      if (Math.random() < 0.78) { res++; score += 220 + Math.floor(Math.random() * 200); }
+      else score += 40 + Math.floor(Math.random() * 100);
+      this.remoto({ score, res, idx, done: idx >= DUELO_PALABRAS });
+      if (idx < DUELO_PALABRAS) setTimeout(paso, 9000 + Math.random() * 10000);
+    };
+    setTimeout(paso, 10000 + Math.random() * 8000);
   },
   enviar() {
     if (!duelo || duelo.cerrado) return;
@@ -794,7 +820,7 @@ const Duelo = {
     }
     duelo.cerrado = true;
     const result = puntaje > duelo.rivalScore ? 'win' : (puntaje < duelo.rivalScore ? 'loss' : 'draw');
-    AltoVicioSDK.reportMatchEnd({ mode: 'ranked', result });
+    AltoVicioSDK.reportMatchEnd({ mode: duelo.bot ? 'solo' : 'ranked', result });
     SFX.play(result === 'loss' ? 'lose' : 'win');
     BG.ui.gameOver({
       win: result !== 'loss',
@@ -818,6 +844,7 @@ window.addEventListener('message', e => {
   if (!d || typeof d !== 'object' || typeof d.type !== 'string') return;
   if (d.type === 'AV_EQUIP_SKIN') { if (typeof d.skinId === 'string') AltoVicioSDK.applySkin(d.skinId); }
   else if (d.type === 'AV_ROOM_READY') Duelo.listo(d);
+  else if (d.type === 'AV_MATCH_BOT') Duelo.contraBot(d);
   else if (d.type === 'AV_MATCH_STATUS') { if (Duelo.esperando && Duelo.subEl) Duelo.subEl.textContent = String(d.text || ''); }
   else if (d.type === 'AV_MATCH_ERROR') { if (Duelo.esperando) { Duelo.esperando = false; mostrarMenu(); BG.ui.toast(String(d.message || 'No se pudo entrar al duelo'), '#ff2a5f'); } }
   else if (d.type === 'AV_REMOTE_STATE') Duelo.remoto(d.state);

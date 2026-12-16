@@ -607,3 +607,57 @@ nav#nav-menu {
 .podio-col.p2 .podio-base { height: 46px; background: rgba(203,213,225,.18); }
 .podio-col.p3 .podio-base { height: 34px; background: rgba(251,146,60,.18); }
 .podio-col.yo .podio-nom { color: #38bdf8; }
+
+/* === V21: capa social del visor (barra de jugadores, emotes, sala por código, Perfil & Social) === */
+.av-hud { display: none; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; justify-content: center; }
+body.av-hud-on .av-hud { display: flex; }
+.av-hud-j { position: relative; display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 99px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); min-width: 0; }
+.av-hud-j.yo { border-color: rgba(56,189,248,0.45); }
+.av-hud-j.bot { border-style: dashed; }
+.av-hud-av { width: 30px; height: 30px; display: inline-flex; flex-shrink: 0; }
+.av-hud-n { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 12px; color: #e2e8f0; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av-burbuja { position: absolute; top: calc(100% + 8px); left: 50%; z-index: 9500; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
+  font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 14px; color: #0d111a; background: #fff; padding: 7px 12px; border-radius: 14px;
+  box-shadow: 0 8px 22px rgba(0,0,0,0.45); animation: avBurbuja 2.5s ease forwards; }
+.av-burbuja.emoji { font-size: 26px; padding: 4px 10px; line-height: 1.15; }
+.av-burbuja::before { content: ""; position: absolute; top: -6px; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top: 0; border-bottom-color: #fff; }
+@keyframes avBurbuja { 0% { opacity: 0; transform: translate(-50%, -8px) scale(.6); } 10% { opacity: 1; transform: translate(-50%, 0) scale(1.08); }
+  18% { transform: translate(-50%, 0) scale(1); } 82% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+#btn-av-emote { position: relative; overflow: visible; font-size: 17px; padding: 0 10px; }
+.av-emotes { position: fixed; z-index: 9600; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; border-radius: 18px;
+  background: var(--color-surface, #141a26); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 18px 40px rgba(0,0,0,0.55); animation: avSubir .16s ease-out; }
+.av-emote-op { min-width: 58px; min-height: 48px; padding: 0 10px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05);
+  color: #fff; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 13px; cursor: pointer; }
+.av-emote-op.emoji { font-size: 24px; }
+.av-emote-op:active { transform: scale(.94); }
+.av-pill-codigo { height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(250,204,21,0.5); background: rgba(250,204,21,0.12); color: #facc15;
+  font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 1px; white-space: nowrap; }
+.av-sala-crear { width: 100%; min-height: 50px; border-radius: 14px; border: none; background: var(--color-primary, #ff6600); color: #fff; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 15px; margin-top: 6px; }
+.av-sala-crear:disabled { opacity: .6; }
+.av-sala-big { font-family: 'Outfit', sans-serif; font-weight: 900; font-size: 46px; letter-spacing: 12px; text-align: center; color: #facc15; padding: 8px 0 0 12px; }
+.av-sala-acc { display: flex; gap: 8px; }
+.av-sala-acc button, .av-sala-form button { flex: 1; min-height: 48px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: #fff; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 14px; }
+.av-sala-acc button.pri, .av-sala-form button { background: #34d399; color: #062e22; border: none; }
+.av-sala-form { display: flex; gap: 8px; }
+.av-sala-form input { flex: 1.3; min-width: 0; min-height: 48px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.15); background: #0d111a; color: #fff; text-align: center;
+  font-family: 'Outfit', sans-serif; font-weight: 900; font-size: 24px; letter-spacing: 8px; text-transform: uppercase; }
+.av-sala-msg { min-height: 18px; margin-top: 10px; font-size: 13px; color: #fca5a5; }
+.av-panel-tit-social { color: #facc15; margin-top: 20px; }
+.av-sub-slot { font-weight: 700; color: #cbd5e1; margin: 10px 0 8px; }
+.av-cos-perfil { background: rgba(255,255,255,0.04); }
+.av-cos-perfil.banner { background-size: cover; background-position: center; }
+@media (max-width: 768px) {
+  body.av-juego.av-hud-on .jp-titulo-wrap { display: none; }
+  body.av-juego.av-hud-on #btn-fav-juego { display: none; }
+  body.av-juego .jp-acciones { gap: 6px; }
+  body.av-juego .jp-btn-txt span { display: none; }
+  body.av-juego .jp-btn { padding: 0 10px; }
+  .av-hud { justify-content: flex-start; gap: 4px; }
+  .av-hud-j { padding: 2px 8px 2px 3px; }
+  .av-hud-n { max-width: 64px; font-size: 11px; }
+}
+@media (max-width: 420px) {
+  .av-hud-n { display: none; }
+  .av-hud-j { padding: 3px; }
+  .av-pill-codigo { padding: 0 8px; font-size: 12px; letter-spacing: 0; }
+}

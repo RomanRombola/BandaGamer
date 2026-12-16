@@ -664,6 +664,53 @@ const Storage = (() => {
     return { ok: !error, error, yaLoTenia: ya, monedas: usuario.monedas || 0, items: (usuario.items_juegos || {})[juegoId] || [] };
   }
 
+  // V21: accesorios del perfil (marcos, banners, títulos…) comprados desde el visor de un juego
+  // o con bg-buy "perfil_<id>". Mismas reglas que la tienda del lobby: precio y nivel salen del
+  // catálogo (ACCESORIOS en js/avatar.js), nunca del que pide la compra.
+  const SLOT_DE_LISTA = { sombreros: "sombrero", lentes: "lentes", bigotes: "bigote", marcos: "marco", efectos: "efecto",
+    mascotas: "mascota", titulos: "titulo", burbujas: "burbuja", emojis: "emoji", caras: "cara", cuellos: "cuello",
+    espaldas: "espalda", pins: "pin", fondos: "fondo" };
+  function accesorioDelCatalogo(id) {
+    const A = (typeof window !== "undefined" && window.ACCESORIOS) || {};
+    for (const [lista, items] of Object.entries(A)) {
+      if (!SLOT_DE_LISTA[lista] || !Array.isArray(items)) continue;
+      const it = items.find(a => a.id === id);
+      if (it) return { it, slot: SLOT_DE_LISTA[lista] };
+    }
+    return null;
+  }
+  async function comprarAccesorio(id, equipar = true) {
+    const r = accesorioDelCatalogo(String(id || ""));
+    if (!r) return { ok: false, error: "Accesorio inválido" };
+    const { it, slot } = r;
+    if (it.legacy) return { ok: false, error: "Ese ítem ya no está a la venta" };
+    let error = null, ya = false;
+    const usuario = await actualizarUsuario(u => {
+      error = null; ya = false;
+      u.accesorios_comprados = Array.isArray(u.accesorios_comprados) ? u.accesorios_comprados : [];
+      if (it.precio === 0 || u.accesorios_comprados.includes(it.id)) ya = true;
+      else {
+        if ((u.nivel || 1) < (it.reqNivel || 1)) { error = `Requiere nivel ${it.reqNivel}`; return; }
+        if ((u.monedas || 0) < it.precio) { error = "No tenés suficientes VicioCoins"; return; }
+        u.monedas = (u.monedas || 0) - it.precio;
+        u.accesorios_comprados.push(it.id);
+      }
+      if (equipar) u.accesorios = Object.assign({}, window.ACCESORIOS_DEFAULT || {}, u.accesorios || {}, { [slot]: it.id });
+    });
+    return { ok: !error, error, yaLoTenia: ya, slot, item: it, monedas: usuario.monedas || 0, usuario };
+  }
+  async function equiparAccesorio(id) {
+    const r = accesorioDelCatalogo(String(id || ""));
+    if (!r) return { ok: false, error: "Accesorio inválido" };
+    let error = null;
+    const usuario = await actualizarUsuario(u => {
+      error = null;
+      if (r.it.precio !== 0 && !(u.accesorios_comprados || []).includes(r.it.id)) { error = "Todavía no lo compraste"; return; }
+      u.accesorios = Object.assign({}, window.ACCESORIOS_DEFAULT || {}, u.accesorios || {}, { [r.slot]: r.it.id });
+    });
+    return { ok: !error, error, slot: r.slot, usuario };
+  }
+
   async function sumarMonedas(cantidad) {
     cantidad = Number(cantidad);
     if (!Number.isFinite(cantidad) || cantidad === 0) return await getUsuario();
@@ -879,6 +926,9 @@ const Storage = (() => {
     premiarPartidaAV,
     comprarItemJuego,
     equiparItemJuego,
+    comprarAccesorio,
+    equiparAccesorio,
+    accesorioDelCatalogo,
     CONFIG: ALTOVICIO_CONFIG,
     MISIONES,
     LIMITES_DIARIOS,

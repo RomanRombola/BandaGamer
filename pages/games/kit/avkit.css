@@ -112,7 +112,9 @@
     .avgp-btn small { font: 800 9px 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: .5px; text-transform: uppercase; opacity: .85; margin-top: 1px; }
     .avgp-btn.grande { width: min(88px, 19vw); height: min(88px, 19vw); }
     .avgp-btn.ancho { width: min(96px, 22vw); border-radius: 22px; }
-    .avgp-btn.chico { width: min(58px, 12.5vw); height: min(58px, 12.5vw); font-size: 18px; }
+    .avgp-btn.chico { width: max(48px, min(58px, 12.5vw)); height: max(48px, min(58px, 12.5vw)); font-size: 18px; }
+    /* V21 (auditoría táctil): ningún botón baja de 48 px, ni en 360 px de ancho ni en pantallas bajas */
+    .avgp-btn { min-width: 48px; min-height: 48px; }
     .avgp-btn.a { background: rgba(56,189,248,.2); border-color: rgba(56,189,248,.6); }
     .avgp-btn.b { background: rgba(244,114,182,.2); border-color: rgba(244,114,182,.6); }
     .avgp-btn.c { background: rgba(250,204,21,.18); border-color: rgba(250,204,21,.55); }

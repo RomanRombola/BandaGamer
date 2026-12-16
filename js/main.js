@@ -680,6 +680,7 @@ let _previewOverride = null;
 
 const CATEGORIAS_TIENDA = [
   { key: "todos",    plural: "todos",     label: "Todo el Catálogo" },
+  { key: "social",   plural: "social",    label: "✨ Perfil & Social" },
   { key: "marco",    plural: "marcos",    label: "Marcos" },
   { key: "fondo",    plural: "fondos",    label: "Fondos de perfil" },
   { key: "sombrero", plural: "sombreros", label: "Cabeza" },
@@ -694,6 +695,12 @@ const CATEGORIAS_TIENDA = [
   { key: "titulo",   plural: "titulos",   label: "Títulos" },
   { key: "burbuja",  plural: "burbujas",  label: "Burbujas de Chat" },
   { key: "emoji",    plural: "emojis",    label: "Avatares Base" }
+];
+
+const SUBCATS_SOCIAL = [
+  { key: "marco",  plural: "marcos",  label: "Marcos de avatar (se ven en el chat y en las partidas)", soloSocial: true },
+  { key: "fondo",  plural: "fondos",  label: "Banners de perfil", soloSocial: true },
+  { key: "titulo", plural: "titulos", label: "Títulos e insignias", soloSocial: true }
 ];
 
 async function renderizarTienda() {
@@ -716,13 +723,15 @@ async function renderizarTienda() {
     `<button class="plato-tab-btn ${_catTiendaActiva === c.key ? 'activo' : ''}" onclick="cambiarCatTienda('${c.key}')">${c.label}</button>`
   ).join("");
 
+  // V21: "Perfil & Social" junta los marcos, banners y títulos nuevos (social: true en avatar.js)
   const catsAMostrar = _catTiendaActiva === "todos"
-    ? CATEGORIAS_TIENDA.filter(c => c.key !== "todos")
+    ? CATEGORIAS_TIENDA.filter(c => c.key !== "todos" && c.key !== "social")
+    : _catTiendaActiva === "social" ? SUBCATS_SOCIAL
     : CATEGORIAS_TIENDA.filter(c => c.key === _catTiendaActiva);
 
   const seccionesHtml = catsAMostrar.map(cat => {
     // Los ítems viejos que ya no se venden solo aparecen si los tenés
-    const items = (ACCESORIOS[cat.plural] || []).filter(it => !it.legacy || comprados.includes(it.id));
+    const items = (ACCESORIOS[cat.plural] || []).filter(it => (!it.legacy || comprados.includes(it.id)) && (!cat.soloSocial || it.social));
     const equipadoId = baseEquip[cat.key] || (items[0] && items[0].id);
     const cards = items.map(item => {
       const poseido  = item.precio === 0 || comprados.includes(item.id);
