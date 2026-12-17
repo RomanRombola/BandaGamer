@@ -468,6 +468,7 @@ async function createRoom(){
   try{
     myName=name; myId=idJugador(); isHost=true;
     roomCode=genCode();
+    for(let i=0;i<5;i++){const s=await rref(`impost/${roomCode}`).once("value").catch(()=>null);if(s&&!s.exists())break;roomCode=genCode();}  // V22: no pisar una sala ajena
     await rref(`impost/${roomCode}`).set({
       host:myId, status:"lobby",
       config:{hintEnabled:false,cats:["mix"]},
@@ -500,7 +501,9 @@ async function joinRoom(){
   if(code.length!==4){toast("El código tiene 4 caracteres","⚠️");return;}
   if(!db){toast("Error de conexión con Firebase","❌");return;}
   await asegurarIdentidad();
-  const snap=await rref(`impost/${code}`).once("value");
+  // V22: una partida empezada solo la leen sus jugadores
+  const snap=await rref(`impost/${code}`).once("value").catch(()=>null);
+  if(!snap){toast("La partida ya comenzó","⚠️");return;}
   if(!snap.exists()){toast("Sala no encontrada","❌");return;}
   const room=snap.val();
   if(room.status!=="lobby"){toast("La partida ya comenzó","⚠️");return;}
@@ -937,13 +940,13 @@ async function leaveRoom(){
     const rem = Object.keys(pls);
     if(rem.length > 0){
       const nextHost = rem[0];
-      await rref(`impost/${roomCode}/players/${myId}`).remove();
-      await rref(`impost/${roomCode}/players/${nextHost}/isHost`).set(true);
-      await rref(`impost/${roomCode}/host`).set(nextHost);
+      // V22: todo junto. Por separado, al sacarse de la lista ya no podía nombrar al nuevo anfitrión
+      await rref(`impost/${roomCode}`).update({[`players/${myId}`]:null,[`players/${nextHost}/isHost`]:true,host:nextHost});
     } else {
-      await rref(`impost/${roomCode}`).remove();
+      // V22: primero la carta y el chat (necesitan que la sala exista y que yo esté adentro), después la sala
       await rref(secPath()).remove().catch(()=>{});
       await rref(`impost/${roomCode}__chat`).remove().catch(()=>{});
+      await rref(`impost/${roomCode}`).remove();
     }
   } else {
     await rref(`impost/${roomCode}/players/${myId}`).remove();

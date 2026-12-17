@@ -473,7 +473,7 @@ async function unirseSalaRPS(rawCode) {
       await ref.update({ guest: uid, guestNombre: nom });
     }
     conectarSalaRPS(ref, code, uid, role);
-  } catch (e) { if (st) st.textContent = 'Error al unirse.'; }
+  } catch (e) { if (st) st.textContent = 'La sala está llena o ya no existe.'; }   // V22: una sala llena solo la leen sus dos jugadores
 }
 
 function conectarSalaRPS(ref, code, uid, role) {

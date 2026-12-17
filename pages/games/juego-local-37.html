@@ -1478,7 +1478,7 @@ async function unirseSalaOnline(codeParam) {
     if (d.guest && d.guest !== uid) { estadoSala('La sala ya está llena'); abrirMenu(); return; }
     if (!d.guest) await ref.update({ guest: uid, guestNombre: miNombre(), status: 'playing' });
     entrarSala(ref, code, uid, 'b');
-  } catch (e) { console.warn(e); estadoSala('No se pudo entrar a la sala.'); abrirMenu(); }
+  } catch (e) { console.warn(e); estadoSala('La sala está llena o ya no existe.'); abrirMenu(); }   // V22: una sala llena solo la leen sus dos jugadores
 }
 
 function entrarSala(ref, code, uid, color) {
