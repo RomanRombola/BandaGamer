@@ -1,5 +1,122 @@
 # AltoVicio — Changelog
 
+## 💬 V21 — Capa social y competitiva: emotes, Perfil & Social, bot a los 6 s y salas con código
+
+- **Emotes en partida** (los 18 juegos): botón 💬 en la barra del visor con 6 reacciones (`¡Buena jugada!`, `GG`, `😱`, `🔥`, `😂`, `⚡`).
+  En Ranked / sala privada viajan por `/rooms/{roomId}/emotes` y aparecen 2,5 s como burbuja sobre el avatar del que lo mandó.
+  En Solo, el bot contesta a tus emotes y reacciona de vez en cuando a los carteles de la partida y al final.
+- **Barra de jugadores** en el visor (reemplaza el título mientras hay partida): avatar con su **marco**, nombre y 🤖 para el bot.
+  Cada jugador publica un `look` chico (`players/{uid}/look`) para que los rivales lo vean.
+- **Perfil & Social**: 4 marcos nuevos (`neon_ring`, `gold_crown`, `fire_aura`, `pixel_frame`), 3 banners de perfil y 3 títulos
+  (Estratega, Rey del Ludo, Leyenda Retro). Pestaña nueva en la tienda del lobby, sección nueva en "Personalizar" de cada juego,
+  y `bg-buy` acepta `perfil_<id>` (cobra precio y nivel del catálogo). Funciones nuevas `Storage.comprarAccesorio` / `equiparAccesorio`.
+- **Bot a los 6 s**: si nadie entra a tu sala de Ranked, el portal suelta el lugar de `/avMatch` y manda `AV_MATCH_BOT` con un perfil
+  simulado. Juegos de mesa y cartas: arranca su modo contra la IA. Arcade: duelo contra un puntaje simulado que sigue tu ritmo.
+  Ahorcado: el bot resuelve las mismas palabras a su ritmo. **Se paga como Solo** (sin ×1,5 ni victorias Ranked).
+- **Sala Privada (Código)**: botón 🔑 en el visor. Crea un código de 4 caracteres (`/avCodigos/{COD}`, vale 3 h) que sirve desde
+  cualquier celu y cualquier juego (te lleva al juego de la sala). Usa el mismo camino que los desafíos de Social (`?avroom=`).
+- **Auditoría táctil** (8-Bit Quest, Bullet Hell, Apex Predator, Rhythm Master, de 360 a 430 px de ancho): ningún botón baja de 48 px
+  (el "arma" de 8-Bit Quest medía 45 px en 360), los controles no tapan el HUD ni el lienzo y no hay scroll horizontal.
+- **Reglas de Firebase** (`firebase/database.rules.json`): `rooms/$room/emotes`, `players/$uid/look`, lectura de salas con código y
+  `/avCodigos`. **Hay que publicarlas a mano** en la consola.
+- Caché `altovicio-v21` y `?v=21`.
+
+## 🕹 V20 — 8 juegos arcade con controles táctiles, Duelo Ranked y skins
+
+- **8 juegos nuevos** en `pages/games/` (catálogo `game-068` a `game-075`), adaptados de 90s-games (licencia MIT, aviso conservado
+  en cada archivo) y rehechos para celular vertical, sin dependencias (`../lib/` no se usa) y 100% offline:
+  - **8-Bit Quest** (Acción & RPG): run & gun con cruceta, SALTAR, DISPARAR y selector de armas (Blaster, Triple, Láser, Ráfaga); niveles generados.
+  - **Chip-Tune Battle** (Acción & RPG): duelo RPG 1v1 con Atacar / Defender-Contraatacar / Especial; 1P vs IA (aprende tus costumbres),
+    2P Mismo Celu (elegís a escondidas y pasás el celu) y Online Ranked con `AV_SEND_MOVE {accion, ronda}`.
+  - **Titan Clash** (Estrategia): Tower Defense tocando el mapa; 3 torres con mejoras y venta, titanes cada 5 oleadas.
+  - **Retro Racer** (Arcade): acelera solo, ◀ ▶, TURBO y FRENO, combos por pasar finito, aceite y nitro.
+  - **Bullet Hell** (Arcade): la nave sigue al dedo en forma relativa (no se tapa), disparo automático, roce, bombas y jefes.
+  - **Apex Predator** (Acción & RPG): arrastre como palanca invisible, embestida con un toque, hambre y evolución.
+  - **Rhythm Master** (Arcade): 4 carriles táctiles grandes, 3 canciones chiptune sintetizadas, ventanas en milisegundos.
+  - **Cyber Breach** (Estrategia): puzzle de hackeo con firewalls, virus ICE, EMP y medidor de rastreo.
+- **AVKit V20** (`pages/games/kit/avkit.js` + `avkit.css`, copiado en cada juego con `inyectar-avkit.py`): `AltoVicioGamepad`
+  (botonera multitouch, arrastre relativo y toques sobre el lienzo), `avLienzo` (escala a cualquier pantalla), bucle fijo a 60 pasos,
+  menú, Duelo Ranked por puntaje (misma semilla y mismo tiempo, `AV_SEND_SCORE` en vivo), sonidos y vibración.
+- **Ranking semanal de amigos** en los 8 (`rankingSemanal: true`, el puntaje va en `AV_MATCH_END`).
+- **Skins** (4 por juego, 3 pagas) compradas desde adentro del juego con `bg-buy`; el visor cobra siempre el precio del catálogo
+  y el juego las equipa con el mensaje nuevo `AV_EQUIP_ITEM`. También se ven y compran en "Personalizar".
+- **Portal:** categoría "Acción & RPG"; "Desafiar" ofrece 18 juegos; `MOVE` acepta `{accion 0-2, ronda}`.
+- **Reglas de Firebase:** sin cambios (los mensajes nuevos entran en `/rooms/ev` y `/semanal` como antes).
+- Caché `altovicio-v20` y `?v=20`; los 8 juegos y sus portadas se guardan al instalar.
+
+## 🃏 V19 — 5 juegos nuevos con AltoVicio SDK: Ocho Loco, Batalla Naval, Damas, Tutti Frutti y 2048 Duelo
+
+- **5 juegos nuevos** en `pages/games/` (catálogo `game-063` a `game-067`), todos con Ranked online, Mismo Celu y Solo,
+  vista previa que se juega sola (`?preview=1`) y desafío desde Social (`?desafio=1`):
+  - **Ocho Loco** (`ocho-loco.html`): de 2 a 4 jugadores, mazo con semilla de la sala, saltos, reversa, +2, comodín y +4.
+    Si alguien abandona, la partida sigue sin él.
+  - **Batalla Naval** (`batalla-naval.html`): la flota se compromete con un hash SHA-256 al empezar y se revela al final,
+    así nadie puede mover sus barcos a mitad de partida; cada disparo lo contesta el que defiende.
+  - **Damas** (`damas.html`, escrito de cero): captura obligatoria, saltos en cadena (de a uno, animados) y dama voladora;
+    IA fácil y difícil (alfa-beta); tablas a las 50 jugadas de damas sin comer; botón para rendirse.
+  - **Tutti Frutti** (`tutti-frutti.html`): las mismas letras para todos; cuando alguien dice ¡BASTA! a los demás les quedan 5 s.
+    Las palabras de los otros se muestran escapadas.
+  - **2048 Duelo** (`2048.html`): las mismas fichas para los dos y 2 minutos; gana quien suma más. Clásico sin reloj para 1 jugador.
+- **Lo que se cambió de los juegos pegados:** el "online" de los originales era simulado (el 2048 inventaba el puntaje
+  del rival y pagaba igual). Ahora todo va por `/rooms` con los mensajes nuevos `AV_SEND_FLEET`, `SHOT`, `ANSWERS` y `SCORE`
+  (más `MOVE` y `STATE`), validados en `js/av-portal.js`.
+- **Animaciones (`[CLAUDE-HOOK]`):** chispas, carteles ("¡HUNDIDO!", "¡DAMA!", "¡BASTA!", "¡2048!"), cartas que vuelan al pozo,
+  fichas que se deslizan, explosión y salpicadura en el radar, destello al frenar la ruleta y al fusionar fichas.
+  Bloque común AVKit copiado en cada juego: sonido Web Audio, carteles, confeti, sala Ranked (`AVRoom`).
+- **Ranking semanal de amigos (2048):** el mejor puntaje de la semana se guarda en `/semanal/{juego}/{semana}/{uid}`
+  (solo cuentas de Google, nunca más bajo que el anterior) y la ficha del juego muestra un podio de amigos.
+- **Catálogo por categorías:** Mesa, Cartas y Palabras (además de las que había), con etiquetas de jugadores
+  (`1P`, `2P Local`, `2-4P`, `Online`) en las tarjetas. Wordle y Ahorcado pasan a Palabras; Cartas, a Cartas.
+- **Tienda:** dorsos de cartas (`card_back`, nuevo tipo; `?card_back=` y `AV_EQUIP_CARD_BACK`) y tableros nuevos para los 5 juegos.
+- **Desafíos:** "Desafiar" ofrece los 10 juegos.
+- **Reglas de Firebase (hay que publicarlas):** solo los jugadores de una sala la leen y escriben sus eventos; `/semanal` nuevo.
+- Caché `altovicio-v19` y `?v=19`; los 10 juegos se guardan al instalar y abren sin conexión.
+
+## 🔊 V18 — Pulido general: sonido nuevo, carteles de turno, duelo de Ahorcado en el mismo celu y modos del Ajedrez
+
+- **Sonido sintetizado (Web Audio, sin archivos)** en Cuatro en Línea, Ludo, Generala y Ajedrez, en lugar de los beeps:
+  - ficha que cae, dado que rebota en el cubilete, paso, seis, captura, ficha que llega a casa y jugada anotada;
+  - victoria con acorde ascendente y derrota suave (más confeti y vibración al ganar);
+  - el botón de sonido de cada juego sigue funcionando (el Ajedrez ahora tiene el suyo, 🔊).
+- **Cartel de turno en Mismo Celu:** "Turno del Jugador 2", "Turno de Azul", "Turno de las Negras"… en el color de quien juega,
+  así nadie duda de a quién le toca después de pasar el celu.
+- **Ahorcado:** modo nuevo **"Duelo 2 jugadores"** en el mismo celu.
+  - Cada uno escribe una palabra secreta (oculta, con una pista opcional) y el otro la adivina.
+  - Gana quien la adivina con menos errores; paga como `local`.
+  - El modo de 1 jugador por categorías sigue igual.
+- **Ajedrez:**
+  - modos con nombres claros: **1P vs IA**, **2P Mismo Celu** y **Online Ranked** (la sala con código para jugar con un amigo queda abajo);
+  - 3 temas nuevos que se compran con VicioCoins (`bg-buy`), con tablero y piezas: **Obsidiana**, **Sakura** y **Dunas**.
+    Los tableros también están en el panel "Personalizar" del visor.
+- Caché `altovicio-v18` y `?v=18`.
+
+## ⚔️ V17 — Ahorcado y Ajedrez con AltoVicio SDK, desafíos desde Social y service worker revisado
+
+- **Ahorcado y Ajedrez HD con AltoVicio SDK:**
+  - el premio sale de `AV_MATCH_END` según `ECONOMY_MODE`;
+  - `bg-score` solo guarda el récord y el ranking, así no se cobra dos veces;
+  - botón "Salir" que vuelve al lobby;
+  - tablero / escenario por `?skin=` y en vivo desde el panel "Personalizar" del visor, con variables CSS;
+  - lo comprado en la tienda del juego (`bg-buy`) y en el panel del portal vale en los dos lados.
+- **Ajedrez:**
+  - Ranked con rival al azar por `/rooms`; la sala con código sigue igual;
+  - 2 tableros nuevos (Mármol Real y Arrecife Coral) y piezas Rubí y Plata;
+  - Contra la IA paga como Solo (Novato = fácil, Gran Maestro = difícil).
+- **Ahorcado:** Duelo online. Los dos adivinan las mismas 5 palabras y gana quien suma más puntos.
+- **Desafíos estilo Plato:**
+  - botón "Desafiar" en la lista de amigos y en el chat;
+  - se elige uno de los 5 juegos (Ajedrez, Cuatro en Línea, Ludo, Generala, Ahorcado);
+  - se crea una sala privada en `/rooms` y le llega al amigo una tarjeta con "Unirse";
+  - los dos entran directo a la misma partida.
+- **Arreglos en las salas:**
+  - el primer "se desconectó" / "abandonó" de un rival se perdía;
+  - después de una partida Ranked no se podía buscar otra sin recargar.
+- **`sw.js` (caché `altovicio-v17`):**
+  - Firebase (Realtime Database, Auth, Firestore) y las rutas `/__/` nunca se interceptan ni se guardan;
+  - las páginas se guardan sin query (antes cada desafío dejaba una copia);
+  - las cachés viejas se borran al activarse.
+- No hay reglas nuevas de Firebase: `rooms` ya cubre los desafíos (si todavía no publicaste las de V16, hacelo).
+
 ## 🎲 V16 — Juegos de mesa con AltoVicio SDK: Cuatro en Línea, Ludo y Generala
 
 - **3 juegos nuevos** en `pages/games/`: `cuatro-en-linea.html`, `ludo.html` y `generala.html` (catálogo `game-060` a `game-062`). Cada uno tiene Ranked online, Mismo Celular (2 a 4 jugadores, sin internet) y Solo contra bots.

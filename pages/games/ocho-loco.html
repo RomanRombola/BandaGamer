@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ocho Loco - AltoVicio</title>
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-panel: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+
+      /* Skin de Mesa y Dorso de Cartas (Tienda AltoVicio) */
+      --table-bg: #1e293b;
+      --table-border: #334155;
+      --card-back-bg: #0f172a;
+      --card-back-accent: #38bdf8;
+
+      /* Colores de Cartas */
+      --c-red: #ef4444;
+      --c-yellow: #eab308;
+      --c-green: #22c55e;
+      --c-blue: #3b82f6;
+      --c-wild: linear-gradient(135deg, #ef4444 0%, #eab308 35%, #22c55e 70%, #3b82f6 100%);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    h1, h2, h3, .game-title, .mode-badge, .btn-primary, .card { font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif; }
+    button { font-family: inherit; }
+
+    .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--bg-panel); border-bottom: 1px solid rgba(255,255,255,0.08); flex-shrink: 0; }
+    .btn-icon { background: rgba(255,255,255,0.08); border: none; color: var(--text-main); padding: 8px 12px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer; }
+    .mode-badge { font-size: 11px; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: rgba(56, 189, 248, 0.15); color: var(--accent); }
+
+    .screen { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px; gap: 10px; overflow: hidden; }
+    .screen.active { display: flex; }
+    #menuScreen { justify-content: center; }
+
+    /* MENÚ */
+    .menu-card { width: 100%; max-width: 390px; background: var(--bg-panel); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px; border: 1px solid rgba(255,255,255,0.08); }
+    .game-title { text-align: center; font-size: 26px; font-weight: 800; }
+    .game-sub { text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 4px; }
+    .selector-label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; display: block; }
+    .pill-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .opt-pill { padding: 10px 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: var(--text-main); font-weight: 700; font-size: 13px; cursor: pointer; }
+    .opt-pill.selected { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: var(--accent); }
+    .mode-btn { width: 100%; padding: 13px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); color: var(--text-main); text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .mode-btn.ranked { background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(99,102,241,0.2)); border-color: var(--accent); }
+    .mode-btn strong { display: block; font-size: 14px; }
+    .mode-btn span { font-size: 11px; color: var(--text-muted); }
+
+    /* RIVALES ARRIBA */
+    .opponents-bar { width: 100%; max-width: 460px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .opp-pill { background: var(--bg-panel); border: 2px solid transparent; border-radius: 12px; padding: 6px 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; opacity: 0.65; transition: .2s; }
+    .opp-pill.active { opacity: 1; border-color: var(--accent); box-shadow: 0 0 16px rgba(56,189,248,.25); }
+    .opp-pill.out { opacity: .35; text-decoration: line-through; }
+    .opp-cards-badge { background: rgba(255,255,255,0.12); padding: 2px 7px; border-radius: 999px; font-size: 12px; }
+    .opp-cards-badge.uno { background: #ef4444; color: #fff; animation: pulseUno 0.6s infinite alternate; }
+    @keyframes pulseUno { from { transform: scale(1); } to { transform: scale(1.15); } }
+
+    /* MESA CENTRAL: MAZO Y DESCARTE */
+    .table-arena { width: 100%; max-width: 440px; flex: 1; max-height: 250px; background: var(--table-bg); border: 2px solid var(--table-border); border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 14px; box-shadow: inset 0 0 30px rgba(0,0,0,0.35); transition: background .3s; }
+    .piles-row { display: flex; align-items: center; justify-content: center; gap: 24px; }
+
+    .card { width: 74px; height: 108px; border-radius: 12px; border: 3px solid #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; font-size: 28px; color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.45); box-shadow: 0 6px 14px rgba(0,0,0,0.4); position: relative; flex-shrink: 0; transition: transform 0.15s ease, opacity 0.15s ease; }
+    .card.red { background: var(--c-red); }
+    .card.yellow { background: var(--c-yellow); color: #0f172a; text-shadow: none; }
+    .card.green { background: var(--c-green); }
+    .card.blue { background: var(--c-blue); }
+    .card.wild { background: var(--c-wild); }
+    .card::before { content: ''; position: absolute; inset: 14% 10%; border-radius: 50%; background: rgba(255,255,255,.16); transform: rotate(-24deg); }
+    .card > span { position: relative; }
+    .card-corner { position: absolute !important; top: 5px; left: 7px; font-size: 12px; }
+    .card-back { background: var(--card-back-bg); border-color: var(--card-back-accent); cursor: pointer; }
+    .card-back::before { display: none; }
+    .card-back::after { content: 'AV'; font-size: 18px; font-weight: 900; color: var(--card-back-accent); border: 2px solid var(--card-back-accent); padding: 6px 8px; border-radius: 999px; transform: rotate(-18deg); }
+    .card-back.can-draw { animation: avLatido 1s ease-in-out infinite; }
+    @keyframes avLatido { 50% { box-shadow: 0 0 0 4px var(--card-back-accent), 0 6px 14px rgba(0,0,0,.4); } }
+
+    .status-pill { font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 999px; background: rgba(15, 23, 42, 0.7); display: flex; align-items: center; gap: 8px; }
+    .active-color-dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #fff; }
+    .dir-ind { font-size: 15px; opacity: .8; }
+
+    /* MANO DEL JUGADOR */
+    .hand-dock { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 8px; }
+    .hand-header { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; font-size: 13px; font-weight: 700; }
+    .hand-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 14px 6px 6px 6px; min-height: 130px; align-items: center; }
+    .hand-scroll .card { width: 68px; height: 100px; font-size: 24px; cursor: pointer; }
+    .hand-scroll .card.playable { transform: translateY(-10px); outline: 3px solid #ffffff; }
+    .hand-scroll .card.disabled { opacity: 0.52; cursor: not-allowed; }
+    .hand-scroll .card.nueva { animation: avRoba .35s ease-out; }
+    @keyframes avRoba { from { transform: translateY(-60px) scale(.7); opacity: 0; } }
+
+    /* [CLAUDE-HOOK] carta volando al centro */
+    .card.volando { position: fixed; z-index: 40; margin: 0; pointer-events: none; transition: transform .38s cubic-bezier(.3,.8,.3,1), opacity .38s; }
+    #discardSlot .card.cae { animation: avCae .3s ease-out; }
+    @keyframes avCae { 0% { transform: scale(1.18) rotate(-8deg); } 100% { transform: scale(1) rotate(0); } }
+
+    /* OVERLAYS (SELECTOR DE COLOR / CORTINA PASS & PLAY / FIN) */
+    .overlay { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.9); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+    .overlay.show { display: flex; }
+    #passOverlay { background: #020617; }
+    .modal-box { background: var(--bg-panel); padding: 24px; border-radius: 20px; width: 100%; max-width: 340px; text-align: center; display: flex; flex-direction: column; gap: 14px; border: 1px solid rgba(255,255,255,0.12); }
+    .color-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .color-choice { padding: 18px; border-radius: 14px; border: 2px solid #fff; font-weight: 900; font-size: 15px; cursor: pointer; color: #fff; }
+    .btn-primary { background: var(--accent); color: #0f172a; border: none; padding: 13px; border-radius: 12px; font-weight: 800; font-size: 15px; cursor: pointer; }
+    /* V18 · Banner de turno (Pass & Play) y confeti de victoria */
+    #avTurnBanner {
+      position: fixed; left: 50%; top: 18%; z-index: 45; pointer-events: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 22px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92); border: 2px solid var(--banner-color);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 0 24px color-mix(in srgb, var(--banner-color) 40%, transparent);
+      font-family: 'Outfit', system-ui, sans-serif; font-size: 20px; font-weight: 800; color: #fff;
+      white-space: nowrap; opacity: 0; transform: translate(-50%, -14px) scale(0.92);
+    }
+    #avTurnBanner i { width: 14px; height: 14px; border-radius: 50%; background: var(--banner-color); box-shadow: 0 0 10px var(--banner-color); }
+    #avTurnBanner.show { animation: avBanner 1.5s cubic-bezier(.2, .9, .3, 1) forwards; }
+    @keyframes avBanner {
+      0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
+      14%, 72% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -8px) scale(0.98); }
+    }
+    .av-confeti { position: fixed; top: -14px; width: 8px; height: 13px; border-radius: 2px; z-index: 60; pointer-events: none; animation: avConfeti 1.4s ease-in forwards; }
+    @keyframes avConfeti { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .2; } }
+    @media (prefers-reduced-motion: reduce) { #avTurnBanner.show { animation-duration: 2s; } .av-confeti { display: none; } }
+
+    .av-chispa { position: fixed; width: 7px; height: 7px; border-radius: 50%; z-index: 58; pointer-events: none; transform: translate(-50%, -50%); animation: avChispa .6s ease-out forwards; }
+    @keyframes avChispa { to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.2); opacity: 0; } }
+    .av-cartel { position: fixed; left: 50%; top: 40%; z-index: 57; pointer-events: none; font-family: 'Outfit', system-ui, sans-serif; font-weight: 900; font-size: 46px; color: var(--cartel-color); text-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 28px var(--cartel-color); transform: translate(-50%, -50%) scale(.4); opacity: 0; animation: avCartel 1.2s cubic-bezier(.2,1.4,.4,1) forwards; white-space: nowrap; }
+    @keyframes avCartel { 20% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; } 70% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -62%) scale(.95); opacity: 0; } }
+    #avToast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; z-index: 70; background: #0b1222; color: #f8fafc; border: 1px solid rgba(255,255,255,.15); padding: 11px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; max-width: 92vw; text-align: center; transition: .25s; pointer-events: none; }
+    #avToast.show { opacity: 1; transform: translate(-50%, 0); }
+    #avWait { position: fixed; inset: 0; z-index: 65; background: rgba(2,6,23,.9); display: none; align-items: center; justify-content: center; padding: 20px; }
+    #avWait.show { display: flex; }
+    .av-wait-box { background: #1e293b; border: 1px solid rgba(255,255,255,.12); border-radius: 20px; padding: 24px; width: 100%; max-width: 320px; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; font-family: 'Outfit', system-ui, sans-serif; }
+    .av-wait-box b { font-size: 20px; }
+    .av-wait-box p { color: #94a3b8; font-size: 14px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    .av-wait-box button { margin-top: 4px; background: rgba(255,255,255,.08); color: #f8fafc; border: 0; padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .av-wait-spin { width: 38px; height: 38px; border-radius: 50%; border: 4px solid rgba(56,189,248,.2); border-top-color: #38bdf8; animation: avGira .8s linear infinite; }
+    @keyframes avGira { to { transform: rotate(360deg); } }
+    html.av-preview .top-bar { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { .av-chispa, .av-cartel { display: none; } }
+  </style>
+</head>
+<body>
+
+  <header class="top-bar">
+    <button class="btn-icon" id="btnBack">← Salir</button>
+    <span class="mode-badge" id="modeBadge">Ocho Loco</span>
+    <button class="btn-icon" id="btnSound">🔊</button>
+  </header>
+
+  <!-- PANTALLA 1: MENÚ -->
+  <main class="screen active" id="menuScreen">
+    <div class="menu-card">
+      <h1 class="game-title">Ocho Loco</h1>
+      <p class="game-sub">Quedate sin cartas antes que tus rivales</p>
+
+      <div>
+        <span class="selector-label">Cantidad de Jugadores</span>
+        <div class="pill-row" id="playerCountRow">
+          <button class="opt-pill selected" data-val="2">2 Jug.</button>
+          <button class="opt-pill" data-val="3">3 Jug.</button>
+          <button class="opt-pill" data-val="4">4 Jug.</button>
+        </div>
+      </div>
+
+      <button class="mode-btn ranked" onclick="startGame('ranked')">
+        <div><strong>🏆 Online Ranked</strong><span>Cuenta para recompensas diarias</span></div>
+        <span>Jugar →</span>
+      </button>
+
+      <button class="mode-btn" onclick="startGame('local')">
+        <div><strong>📱 Mismo Celular (Pass & Play)</strong><span>Con pantalla privada entre turnos</span></div>
+        <span>Local →</span>
+      </button>
+
+      <button class="mode-btn" onclick="startGame('solo')">
+        <div><strong>🤖 1 Jugador vs Bots</strong><span>Partida rápida sin internet</span></div>
+        <span>Solo →</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- PANTALLA 2: MESA DE CARTAS -->
+  <section class="screen" id="gameScreen">
+    <div class="opponents-bar" id="opponentsBar"></div>
+
+    <div class="table-arena">
+      <div class="piles-row">
+        <div class="card card-back" id="drawPileBtn" title="Robar carta"></div>
+        <div id="discardSlot"></div>
+      </div>
+      <div class="status-pill">
+        <span class="active-color-dot" id="activeColorDot"></span>
+        <span id="statusText">Tu turno</span>
+        <span class="dir-ind" id="dirInd">↻</span>
+      </div>
+    </div>
+
+    <div class="hand-dock">
+      <div class="hand-header">
+        <span id="handOwnerLabel">Tus cartas (7)</span>
+        <button class="btn-icon" id="passTurnBtn" style="display:none; padding:5px 10px;">Pasar turno →</button>
+      </div>
+      <div class="hand-scroll" id="handScroll"></div>
+    </div>
+  </section>
+
+  <!-- MODAL ELEGIR COLOR (COMODÍN) -->
+  <div class="overlay" id="colorOverlay">
+    <div class="modal-box">
+      <h3>Elegí el nuevo color</h3>
+      <div class="color-grid">
+        <button class="color-choice" style="background:var(--c-red)" onclick="resolveWildColor('red')">Rojo</button>
+        <button class="color-choice" style="background:var(--c-yellow); color:#0f172a" onclick="resolveWildColor('yellow')">Amarillo</button>
+        <button class="color-choice" style="background:var(--c-green)" onclick="resolveWildColor('green')">Verde</button>
+        <button class="color-choice" style="background:var(--c-blue)" onclick="resolveWildColor('blue')">Azul</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CORTINA PASS & PLAY (PARA MODO LOCAL EN EL MISMO CELU) -->
+  <div class="overlay" id="passOverlay">
+    <div class="modal-box">
+      <h2 id="passTitle" style="font-size:22px;">Turno de Jug. 2</h2>
+      <p style="color:var(--text-muted); font-size:14px;">Pasale el teléfono sin mirar sus cartas.</p>
+      <button class="btn-primary" id="revealHandBtn">Ver mis cartas</button>
+    </div>
+  </div>
+
+  <!-- MODAL FIN DE PARTIDA -->
+  <div class="overlay" id="resultOverlay">
+    <div class="modal-box">
+      <h2 id="resultTitle" style="font-size:24px;">¡Ganaste!</h2>
+      <p id="resultDesc" style="color:var(--text-muted); font-size:14px;"></p>
+      <button class="btn-primary" id="btnRematch">Jugar de nuevo</button>
+      <button class="btn-icon" id="btnMenu">Cambiar modo</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * ALTOVICIO UNIVERSAL GAME SDK
+     * =========================================================================
+     */
+    const AltoVicioSDK = {
+      gameId: 'ocho_loco',
+      soundEnabled: true,
+      tableThemes: {
+        'classic': { '--table-bg': '#1e293b', '--table-border': '#334155' },
+        'emerald': { '--table-bg': '#064e3b', '--table-border': '#059669' },
+        'crimson': { '--table-bg': '#450a0a', '--table-border': '#b91c1c' }
+      },
+      cardBackSkins: {
+        'default': { '--card-back-bg': '#0f172a', '--card-back-accent': '#38bdf8' },
+        'gold_vip': { '--card-back-bg': '#1c1917', '--card-back-accent': '#facc15' },
+        'neon_pink': { '--card-back-bg': '#2e1065', '--card-back-accent': '#f472b6' }
+      },
+
+      init() {
+        const params = new URLSearchParams(window.location.search);
+        this.applyTheme(params.get('skin') || 'classic');
+        this.applyCardBack(params.get('card_back') || 'default');
+
+        window.addEventListener('message', (e) => {
+          if (!e.data || typeof e.data !== 'object' || e.source !== window.parent) return;
+          if (e.data.type === 'AV_EQUIP_SKIN') this.applyTheme(e.data.skinId);
+          if (e.data.type === 'AV_EQUIP_CARD_BACK') this.applyCardBack(e.data.cardBackId);
+        });
+      },
+
+      applyTheme(id) {
+        const t = this.tableThemes[id] || this.tableThemes.classic;
+        Object.entries(t).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+      },
+
+      applyCardBack(id) {
+        const b = this.cardBackSkins[id] || this.cardBackSkins.default;
+        Object.entries(b).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+      },
+
+      reportMatchEnd({ mode, playersCount, result }) {
+        if (IS_PREVIEW) return;
+        const payload = { gameId: this.gameId, mode, playersCount, result, timestamp: Date.now() };
+        if (window.parent !== window) window.parent.postMessage({ type: 'AV_MATCH_END', payload }, '*');
+        if (typeof window.onAltoVicioMatchEnd === 'function') window.onAltoVicioMatchEnd(payload);
+      },
+
+      beep(freq = 440, duration = 0.07) { /* lo reemplaza AVKit (Web Audio) */ }
+    };
+
+    /**
+     * =========================================================================
+     * AVKIT (V19): bloque común de los juegos AltoVicio. Se copia igual en cada juego
+     * para que cada uno siga siendo un solo archivo. No toca las reglas del juego.
+     *  · AltoVicioSDK.sfx(nombre) / beep(): sintetizador Web Audio (respeta el mute)
+     *  · avBanner(texto, color): cartel de turno (Mismo Celu)
+     *  · avFinal('win'|'loss'|'draw'), avConfeti(), avBurst(el|{x,y}, colores), avToast(texto)
+     *  · AVRoom: Ranked por el portal (AV_FIND_MATCH → AV_ROOM_READY {seat, names, seed})
+     *  · esc(texto): todo texto de otro jugador pasa por acá antes de innerHTML
+     * =========================================================================
+     */
+    const URLQ = new URLSearchParams(location.search);
+    const IS_PREVIEW = URLQ.get('preview') === '1';
+    const EN_PORTAL = window.parent !== window;
+    const ES_DESAFIO = EN_PORTAL && !IS_PREVIEW && URLQ.get('desafio') === '1';
+    if (IS_PREVIEW) { AltoVicioSDK.soundEnabled = false; document.documentElement.classList.add('av-preview'); }
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+    const AVAudio = {
+      ctx: null, master: null, ruido: null,
+      init() {
+        if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return this.ctx; }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+        // Compresor suave: varios sonidos juntos no saturan el parlante del celular
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -18; comp.ratio.value = 4;
+        this.master = this.ctx.createGain(); this.master.gain.value = 0.55;
+        this.master.connect(comp); comp.connect(this.ctx.destination);
+        const n = this.ctx.sampleRate * 0.5;
+        this.ruido = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+        const d = this.ruido.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        return this.ctx;
+      },
+      // Nota con envolvente (ataque corto, caída exponencial) y deslizamiento opcional
+      tono({ f = 440, f2 = null, dur = 0.12, tipo = 'sine', vol = 0.2, t = 0, ataque = 0.005 }) {
+        const c = this.ctx, t0 = c.currentTime + t;
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = tipo; o.frequency.setValueAtTime(f, t0);
+        if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + ataque);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(this.master);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      },
+      // Golpe de ruido filtrado (madera, dados, impactos)
+      golpe({ dur = 0.06, frec = 1800, q = 1, vol = 0.25, t = 0, tipo = 'bandpass' }) {
+        const c = this.ctx, t0 = c.currentTime + t;
+        const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+        s.buffer = this.ruido; fl.type = tipo; fl.frequency.value = frec; fl.Q.value = q;
+        g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        s.connect(fl); fl.connect(g); g.connect(this.master);
+        s.start(t0, Math.random() * 0.3); s.stop(t0 + dur + 0.02);
+      },
+      play(nombre) {
+        if (!this.init()) return;
+        const T = (o) => this.tono(o), G = (o) => this.golpe(o);
+        switch (nombre) {
+          case 'drop':       // ficha que cae por la columna y golpea
+            T({ f: 900, f2: 260, dur: 0.16, tipo: 'triangle', vol: 0.12 });
+            G({ dur: 0.07, frec: 420, q: 2, vol: 0.35, t: 0.15, tipo: 'lowpass' });
+            T({ f: 140, f2: 80, dur: 0.12, vol: 0.25, t: 0.15 });
+            break;
+          case 'dice': {     // dado que rebota: golpes cada vez más seguidos y suaves
+            let t = 0, gap = 0.11, v = 0.32;
+            for (let i = 0; i < 5; i++) { G({ dur: 0.035, frec: 2200 + Math.random() * 1200, q: 3, vol: v, t }); t += gap; gap *= 0.68; v *= 0.72; }
+            break;
+          }
+          case 'step':       T({ f: 520 + Math.random() * 60, dur: 0.05, tipo: 'triangle', vol: 0.1 }); G({ dur: 0.02, frec: 3000, vol: 0.06 }); break;
+          case 'six':        T({ f: 880, dur: 0.09, tipo: 'triangle', vol: 0.14 }); T({ f: 1320, dur: 0.14, tipo: 'triangle', vol: 0.12, t: 0.08 }); break;
+          case 'capture':    // golpe + barrida hacia abajo
+            G({ dur: 0.12, frec: 600, q: 0.8, vol: 0.4, tipo: 'lowpass' });
+            T({ f: 520, f2: 110, dur: 0.32, tipo: 'square', vol: 0.08 });
+            T({ f: 260, f2: 60, dur: 0.3, tipo: 'sine', vol: 0.22, t: 0.02 });
+            break;
+          case 'home':       [660, 880, 1100].forEach((f, i) => T({ f, dur: 0.16, tipo: 'triangle', vol: 0.13, t: i * 0.07 })); break;
+          case 'select':     T({ f: 700, dur: 0.04, tipo: 'triangle', vol: 0.1 }); break;
+          case 'turn':       T({ f: 587, dur: 0.12, tipo: 'sine', vol: 0.14 }); T({ f: 880, dur: 0.2, tipo: 'sine', vol: 0.12, t: 0.1 }); break;
+          case 'score':      T({ f: 784, dur: 0.1, tipo: 'triangle', vol: 0.14 }); T({ f: 1175, dur: 0.18, tipo: 'triangle', vol: 0.12, t: 0.07 }); break;
+          case 'zero':       T({ f: 330, f2: 220, dur: 0.22, tipo: 'sine', vol: 0.14 }); break;
+          case 'big':        // jugada grande: fanfarria corta
+            [523, 659, 784, 1047].forEach((f, i) => T({ f, dur: 0.2, tipo: 'square', vol: 0.06, t: i * 0.06 }));
+            [523, 659, 784].forEach(f => T({ f: f * 2, dur: 0.5, tipo: 'triangle', vol: 0.07, t: 0.26 }));
+            break;
+          case 'win':        // acorde ascendente (Do mayor) que termina sostenido
+            [523, 659, 784, 1047].forEach((f, i) => T({ f, dur: 0.22, tipo: 'triangle', vol: 0.16, t: i * 0.11 }));
+            [523, 659, 784, 1047].forEach(f => T({ f, dur: 0.9, tipo: 'sine', vol: 0.09, t: 0.46, ataque: 0.03 }));
+            break;
+          case 'lose':       // derrota suave: dos notas menores que bajan, sin estridencia
+            T({ f: 440, f2: 415, dur: 0.35, tipo: 'sine', vol: 0.12 });
+            T({ f: 349, f2: 330, dur: 0.6, tipo: 'sine', vol: 0.11, t: 0.3, ataque: 0.03 });
+            break;
+          case 'draw':       T({ f: 523, dur: 0.25, tipo: 'sine', vol: 0.12 }); T({ f: 523, dur: 0.4, tipo: 'sine', vol: 0.1, t: 0.25 }); break;
+          case 'card':       // carta que se desliza y cae sobre la mesa
+            G({ dur: 0.09, frec: 3200, q: 0.7, vol: 0.18, tipo: 'highpass' });
+            G({ dur: 0.04, frec: 900, q: 1.5, vol: 0.22, t: 0.08 });
+            break;
+          case 'deal':       G({ dur: 0.05, frec: 2600, q: 0.8, vol: 0.14, tipo: 'highpass' }); break;
+          case 'shot':       // cañonazo
+            G({ dur: 0.25, frec: 300, q: 0.7, vol: 0.45, tipo: 'lowpass' });
+            T({ f: 160, f2: 50, dur: 0.3, vol: 0.25 });
+            break;
+          case 'splash':     G({ dur: 0.35, frec: 1400, q: 0.5, vol: 0.2, t: 0.05 }); T({ f: 900, f2: 300, dur: 0.18, vol: 0.05, t: 0.05 }); break;
+          case 'explosion':
+            G({ dur: 0.5, frec: 500, q: 0.4, vol: 0.5, tipo: 'lowpass' });
+            T({ f: 120, f2: 35, dur: 0.5, tipo: 'sawtooth', vol: 0.1 });
+            G({ dur: 0.2, frec: 2500, q: 0.6, vol: 0.15, t: 0.04 });
+            break;
+          case 'merge':      T({ f: 600, f2: 900, dur: 0.09, tipo: 'triangle', vol: 0.11 }); break;
+          case 'slide':      G({ dur: 0.05, frec: 1600, q: 0.6, vol: 0.08 }); break;
+          case 'tick':       T({ f: 1200, dur: 0.03, tipo: 'square', vol: 0.04 }); break;
+          case 'spin':       T({ f: 380 + Math.random() * 300, dur: 0.035, tipo: 'triangle', vol: 0.08 }); break;
+          case 'basta':      [784, 988, 1175].forEach((f, i) => T({ f, dur: 0.14, tipo: 'square', vol: 0.07, t: i * 0.05 })); G({ dur: 0.15, frec: 500, vol: 0.3, tipo: 'lowpass' }); break;
+          case 'error':      T({ f: 200, f2: 150, dur: 0.12, tipo: 'square', vol: 0.06 }); break;
+          default:           T({ f: 440, dur: 0.07, tipo: 'sine', vol: 0.1 });
+        }
+      }
+    };
+    // El navegador solo deja sonar después de un toque: se "despierta" el audio con el primero
+    ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { if (AltoVicioSDK.soundEnabled) AVAudio.init(); }, { once: true, passive: true }));
+    AltoVicioSDK.sfx = function (nombre) {
+      if (!this.soundEnabled) return;
+      try { AVAudio.play(nombre); } catch (_) {}
+    };
+    // Compatibilidad: beep(freq, dur) sigue existiendo, pero usa el mismo AudioContext
+    AltoVicioSDK.beep = function (freq = 440, duration = 0.07) {
+      if (!this.soundEnabled) return;
+      try { if (AVAudio.init()) AVAudio.tono({ f: freq, dur: duration, tipo: 'triangle', vol: 0.12 }); } catch (_) {}
+    };
+
+    // V21: el juego le cuenta al portal los momentos de la partida (arranque y carteles): con eso arma la
+    // barra de jugadores y el bot de Solo reacciona con emotes. avEmote(i) manda una de las 6 reacciones del visor.
+    function avEvento(kind, datos) {
+      try { if (IS_PREVIEW || window.parent === window) return; window.parent.postMessage(Object.assign({ type: 'AV_GAME_EVENT', kind }, datos || {}), '*'); } catch (e) {}
+    }
+    function avEmote(i) { if (window.parent !== window) window.parent.postMessage({ type: 'AV_SEND_EMOTE', e: i | 0 }, '*'); }
+    function avContraBot(d) { startGame('solo'); }
+    // Banner de turno (Pass & Play): aparece arriba del tablero y se va solo
+    function avBanner(texto, color) {
+      avEvento('banner', { text: String(texto).slice(0, 60) });
+      if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
+      let b = document.getElementById('avTurnBanner');
+      if (!b) {
+        b = document.createElement('div');
+        b.id = 'avTurnBanner';
+        b.innerHTML = '<i></i><span></span>';
+        document.body.appendChild(b);
+      }
+      b.querySelector('span').textContent = texto;
+      b.style.setProperty('--banner-color', color || 'var(--accent, #38bdf8)');
+      b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+    }
+    // Confeti de victoria
+    function avConfeti(n = 60) {
+      if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
+      const colores = ['#facc15', '#38bdf8', '#f472b6', '#34d399', '#fb923c', '#ffffff'];
+      for (let i = 0; i < n; i++) {
+        const c = document.createElement('i');
+        c.className = 'av-confeti';
+        c.style.left = (Math.random() * 100) + 'vw';
+        c.style.background = colores[i % colores.length];
+        c.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+        c.style.setProperty('--rot', (Math.random() * 900 - 450) + 'deg');
+        c.style.animationDelay = (Math.random() * 0.35) + 's';
+        c.style.animationDuration = (1.1 + Math.random() * 0.8) + 's';
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 2600);
+      }
+    }
+    // Resultado: sonido + confeti + vibración según cómo terminó
+    function avFinal(resultado) {
+      if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
+      AltoVicioSDK.sfx(resultado === 'win' ? 'win' : resultado === 'draw' ? 'draw' : 'lose');
+      if (resultado === 'win') { avConfeti(); if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 90]); }
+    }
+
+
+    // Partículas en un punto (un elemento o {x, y} en pantalla)
+    function avBurst(ref, colores, n = 16) {
+      if (IS_PREVIEW || !ref) return;
+      let x, y;
+      if (ref.getBoundingClientRect) { const r = ref.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
+      else { x = ref.x; y = ref.y; }
+      colores = colores || ['#facc15', '#38bdf8', '#ffffff'];
+      for (let i = 0; i < n; i++) {
+        const p = document.createElement('i');
+        const ang = Math.random() * Math.PI * 2, dist = 30 + Math.random() * 60;
+        p.className = 'av-chispa';
+        p.style.left = x + 'px'; p.style.top = y + 'px';
+        p.style.background = colores[i % colores.length];
+        p.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+        p.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 700);
+      }
+    }
+    // Cartel grande que aparece y se va ("¡BASTA!", "¡2048!", "+4")
+    function avCartel(texto, color) {
+      avEvento('cartel', { text: String(texto).slice(0, 60) });
+      if (IS_PREVIEW) return;
+      const c = document.createElement('div');
+      c.className = 'av-cartel'; c.textContent = texto;
+      c.style.setProperty('--cartel-color', color || '#facc15');
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 1300);
+    }
+    let _avToastT = null;
+    function avToast(texto) {
+      let t = document.getElementById('avToast');
+      if (!t) { t = document.createElement('div'); t.id = 'avToast'; document.body.appendChild(t); }
+      t.textContent = texto; t.classList.add('show');
+      clearTimeout(_avToastT); _avToastT = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    // Sala Ranked: el portal arma /rooms/{roomId} y reenvía las jugadas (AV_SEND_* → AV_REMOTE_*)
+    const AVRoom = {
+      seat: 0, n: 2, names: null, seed: 0, activo: false, onReady: null, handlers: {}, onPeer: null,
+      on(tipo, fn) { this.handlers[tipo] = fn; return this; },
+      send(tipo, datos) { if (EN_PORTAL && this.activo) window.parent.postMessage(Object.assign({ type: tipo }, datos), '*'); },
+      buscar(playersCount, onReady) {
+        if (!EN_PORTAL) { avToast('El Ranked se juega desde AltoVicio con internet. Probá Solo o Mismo Celu.'); return; }
+        this.onReady = onReady; this.activo = false;
+        this._espera(true, 'Buscando rival…');
+        window.parent.postMessage({ type: 'AV_FIND_MATCH', gameId: AltoVicioSDK.gameId, playersCount }, '*');
+      },
+      cancelar() {
+        this._espera(false); this.onReady = null; this.activo = false;
+        if (EN_PORTAL) window.parent.postMessage({ type: 'AV_CANCEL_MATCH' }, '*');
+      },
+      salir() { if (this.activo || this.onReady) this.cancelar(); },
+      nombre(seat) { return (this.names && this.names[seat]) || ('Rival ' + seat); },
+      _espera(mostrar, texto) {
+        let o = document.getElementById('avWait');
+        if (!o) {
+          o = document.createElement('div'); o.id = 'avWait';
+          o.innerHTML = '<div class="av-wait-box"><div class="av-wait-spin"></div><b>Online Ranked</b><p id="avWaitText"></p><button type="button" id="avWaitCancel">Cancelar</button></div>';
+          document.body.appendChild(o);
+          o.querySelector('#avWaitCancel').onclick = () => this.cancelar();
+        }
+        if (texto != null) o.querySelector('#avWaitText').textContent = texto;
+        o.classList.toggle('show', !!mostrar);
+      },
+      init() {
+        window.addEventListener('message', (e) => {
+          const d = e.data;
+          if (!d || typeof d !== 'object' || e.source !== window.parent || typeof d.type !== 'string') return;
+          if (d.type === 'AV_ROOM_READY' && this.onReady) {
+            this.seat = Number(d.seat) || 0; this.n = Number(d.playersCount) || 2; this.seed = Number(d.seed) >>> 0;
+            this.names = Array.isArray(d.names) ? d.names.map(x => String(x).slice(0, 24)) : null;
+            this.activo = true; this._espera(false);
+            const cb = this.onReady; this.onReady = null; cb();
+          } else if (d.type === 'AV_MATCH_BOT' && this.onReady) {
+            // V21: nadie entró al Ranked en 6 s → partida contra la IA del juego (el portal la paga como Solo)
+            this._espera(false); this.onReady = null; this.activo = false; this.bot = true;
+            avContraBot(d);
+          } else if (d.type === 'AV_MATCH_ERROR') {
+            this._espera(false); this.onReady = null; this.activo = false;
+            avToast(String(d.message || 'No se pudo entrar al Ranked'));
+          } else if (d.type === 'AV_MATCH_STATUS') {
+            this._espera(true, String(d.text || ''));
+          } else if (d.type === 'AV_PEER_STATUS') {
+            if (this.activo && this.onPeer) this.onPeer(Number(d.seat) || 0, !!d.online, !!d.left);
+          } else if (d.type.startsWith('AV_REMOTE_') && this.activo && this.handlers[d.type]) {
+            this.handlers[d.type](d);
+          }
+        });
+      }
+    };
+    AVRoom.init();
+    // Generador con semilla (el mismo en todos los celulares de la sala)
+    function avRandom(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+    /**
+     * =========================================================================
+     * MOTOR DE OCHO LOCO
+     * Ranked: asientos absolutos (players[seat]). Todos reparten el mismo mazo con la semilla
+     * de la sala y, después de cada acción, el que jugó manda el estado completo
+     * (AV_SEND_STATE {state: {seq, ...}}). Los demás lo aplican si es más nuevo.
+     * =========================================================================
+     */
+    const COLORS = ['red', 'yellow', 'green', 'blue'];
+    const COLOR_NAMES = { red: 'Rojo', yellow: 'Amarillo', green: 'Verde', blue: 'Azul' };
+    const COLOR_HEX = { red: '#ef4444', yellow: '#eab308', green: '#22c55e', blue: '#3b82f6' };
+    const VALUE_LABELS = { skip: '🚫', reverse: '⇄', draw2: '+2', wild: '🌈', wild4: '+4' };
+
+    let selectedPlayers = 2;
+    let gameMode = 'solo';
+    let deck = [];
+    let discard = [];
+    let players = [];
+    let currentIdx = 0;
+    let direction = 1;
+    let currentColor = 'red';
+    let hasDrawnThisTurn = false;
+    let pendingWildCard = null;
+    let isLocked = false;
+    let rnd = Math.random;
+    let mySeat = 0;
+    let seq = 0;
+    let gameOver = false;
+    let matchId = 0;
+    let ultimaJugada = null;    // viaja en el estado para que los demás vean la carta volar
+
+    document.querySelectorAll('#playerCountRow .opt-pill').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#playerCountRow .opt-pill').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedPlayers = Number(btn.dataset.val);
+        AltoVicioSDK.sfx('select');
+      };
+    });
+
+    function buildDeck() {
+      const cards = [];
+      COLORS.forEach(color => {
+        cards.push({ color, value: '0' });
+        for (let n = 1; n <= 9; n++) {
+          cards.push({ color, value: String(n) }, { color, value: String(n) });
+        }
+        ['skip', 'reverse', 'draw2'].forEach(special => {
+          cards.push({ color, value: special }, { color, value: special });
+        });
+      });
+      for (let i = 0; i < 4; i++) {
+        cards.push({ color: 'wild', value: 'wild' });
+        cards.push({ color: 'wild', value: 'wild4' });
+      }
+      return shuffle(cards);
+    }
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function drawFromDeck() {
+      if (deck.length === 0) {
+        if (discard.length <= 1) return null;
+        const top = discard.pop();
+        deck = shuffle(discard.map(c => ({
+          color: (c.value === 'wild' || c.value === 'wild4') ? 'wild' : c.color,
+          value: c.value
+        })));
+        discard = [top];
+      }
+      return deck.pop();
+    }
+
+    function startGame(mode) {
+      avEvento('start', { mode });
+      if (mode === 'ranked' && !IS_PREVIEW) {
+        const n = ES_DESAFIO ? 2 : selectedPlayers;
+        AVRoom.buscar(n, () => beginMatch('ranked', AVRoom.n));
+        return;
+      }
+      beginMatch(mode, IS_PREVIEW ? 4 : selectedPlayers);
+    }
+
+    function beginMatch(mode, count) {
+      gameMode = mode;
+      matchId++;
+      // Ranked: el mismo mazo en todos los celulares (semilla de la sala)
+      rnd = mode === 'ranked' ? avRandom(AVRoom.seed || 1) : Math.random;
+      mySeat = mode === 'ranked' ? AVRoom.seat : 0;
+      seq = 0;
+      gameOver = false;
+      deck = buildDeck();
+      discard = [];
+      direction = 1;
+      currentIdx = 0;
+      hasDrawnThisTurn = false;
+      isLocked = false;
+      pendingWildCard = null;
+
+      players = Array.from({ length: count }, (_, idx) => {
+        const hand = [];
+        for (let c = 0; c < 7; c++) hand.push(drawFromDeck());
+        let name;
+        if (mode === 'solo') name = idx === 0 ? 'Vos' : `Bot ${idx}`;
+        else if (mode === 'preview') name = `Bot ${idx + 1}`;
+        else if (mode === 'ranked') name = idx === mySeat ? 'Vos' : AVRoom.nombre(idx);
+        else name = `Jug. ${idx + 1}`;
+        return {
+          name,
+          isBot: (mode === 'solo' && idx > 0) || mode === 'preview',
+          isRemote: mode === 'ranked' && idx !== mySeat,
+          out: false,
+          hand
+        };
+      });
+
+      // Carta inicial numérica
+      let first = drawFromDeck();
+      while (first.color === 'wild' || isNaN(Number(first.value))) {
+        deck.unshift(first);
+        first = drawFromDeck();
+      }
+      discard.push(first);
+      currentColor = first.color;
+
+      document.getElementById('modeBadge').textContent = { ranked: 'Ranked', local: 'Mismo Celu', solo: 'Solo', preview: 'Ocho Loco' }[mode] || mode;
+      document.getElementById('menuScreen').classList.remove('active');
+      document.getElementById('gameScreen').classList.add('active');
+      document.getElementById('resultOverlay').classList.remove('show');
+
+      renderAll();
+      AltoVicioSDK.sfx('deal');
+      if (mode === 'local') avBanner(`Empieza ${players[0].name}`, COLOR_HEX[currentColor]);
+      else if (mode === 'ranked') avBanner(currentIdx === mySeat ? '¡Empezás vos!' : `Empieza ${players[currentIdx].name}`, COLOR_HEX[currentColor]);
+      if (players[currentIdx].isBot) { isLocked = true; setTimeout(() => runBotTurn(), 700); }
+    }
+
+    function canPlay(card) {
+      const top = discard[discard.length - 1];
+      if (card.color === 'wild') return true;
+      return card.color === currentColor || card.value === top.value;
+    }
+
+    function handlePlayCard(handIdx) {
+      const p = players[currentIdx];
+      if (isLocked || p.isBot || p.isRemote || gameOver) return;
+      const card = p.hand[handIdx];
+      if (!card || !canPlay(card)) return;
+
+      if (card.color === 'wild') {
+        pendingWildCard = { playerIdx: currentIdx, handIdx };
+        document.getElementById('colorOverlay').classList.add('show');
+        return;
+      }
+
+      executePlay(currentIdx, handIdx, card.color);
+    }
+
+    function resolveWildColor(chosenColor) {
+      document.getElementById('colorOverlay').classList.remove('show');
+      if (!pendingWildCard) return;
+      const { playerIdx, handIdx } = pendingWildCard;
+      pendingWildCard = null;
+      executePlay(playerIdx, handIdx, chosenColor);
+    }
+
+    function executePlay(playerIdx, handIdx, chosenColor) {
+      isLocked = true;
+      const p = players[playerIdx];
+      const origen = origenCarta(playerIdx, handIdx);
+      const [card] = p.hand.splice(handIdx, 1);
+      discard.push(card);
+      currentColor = chosenColor;
+      hasDrawnThisTurn = false;
+
+      AltoVicioSDK.sfx('card');
+      if (navigator.vibrate && !IS_PREVIEW && !p.isBot && !p.isRemote) navigator.vibrate(14);
+
+      // [CLAUDE-HOOK]: Animación de carta volando al centro y partículas en +2 / +4
+      efectoJugada(card, origen, chosenColor);
+      ultimaJugada = { by: playerIdx, card: cod(card) };
+
+      if (p.hand.length === 1) {
+        setTimeout(() => AltoVicioSDK.sfx('six'), 200); // Aviso última carta
+        if (!IS_PREVIEW) avToast(`¡${p.name === 'Vos' ? 'Te queda' : p.name + ': le queda'} una sola carta!`);
+      }
+
+      if (p.hand.length === 0) {
+        syncOnlineState();
+        finishMatch(p);
+        return;
+      }
+
+      let skipNext = false;
+      if (card.value === 'reverse') {
+        if (activos() === 2) skipNext = true;
+        else direction *= -1;
+      } else if (card.value === 'skip') {
+        skipNext = true;
+      } else if (card.value === 'draw2') {
+        const target = getNextIndex(1);
+        for (let i = 0; i < 2; i++) {
+          const drawn = drawFromDeck();
+          if (drawn) players[target].hand.push(drawn);
+        }
+        skipNext = true;
+      } else if (card.value === 'wild4') {
+        const target = getNextIndex(1);
+        for (let i = 0; i < 4; i++) {
+          const drawn = drawFromDeck();
+          if (drawn) players[target].hand.push(drawn);
+        }
+        skipNext = true;
+      }
+
+      advanceTurn(skipNext);
+    }
+
+    document.getElementById('drawPileBtn').onclick = () => {
+      const p = players[currentIdx];
+      if (isLocked || p.isBot || p.isRemote || hasDrawnThisTurn || gameOver) return;
+
+      const drawn = drawFromDeck();
+      if (!drawn) {
+        advanceTurn(false);
+        return;
+      }
+
+      p.hand.push(drawn);
+      hasDrawnThisTurn = true;
+      AltoVicioSDK.sfx('deal');
+      renderAll(false, true);
+
+      if (!canPlay(drawn)) {
+        isLocked = true;
+        document.getElementById('statusText').textContent = 'No sirve, pasa el turno...';
+        const m = matchId;
+        setTimeout(() => { if (m === matchId) advanceTurn(false); }, 650);
+      } else {
+        syncOnlineState();
+        document.getElementById('statusText').textContent = 'Podés jugar la carta robada o pasar';
+      }
+    };
+
+    document.getElementById('passTurnBtn').onclick = () => {
+      const p = players[currentIdx];
+      if (isLocked || p.isBot || p.isRemote || !hasDrawnThisTurn || gameOver) return;
+      advanceTurn(false);
+    };
+
+    // Jugadores que siguen en la mesa (en Ranked, el que abandona queda afuera)
+    function activos() { return players.filter(p => !p.out).length; }
+
+    function getNextIndex(steps = 1) {
+      const len = players.length;
+      let i = currentIdx, n = 0;
+      while (n < steps) {
+        i = (i + direction + len) % len;
+        if (!players[i].out) n++;
+        if (i === currentIdx && players[i].out) break;
+      }
+      return i;
+    }
+
+    function advanceTurn(skipNext) {
+      if (gameOver) return;
+      currentIdx = getNextIndex(skipNext ? 2 : 1);
+      hasDrawnThisTurn = false;
+      isLocked = false;
+      syncOnlineState();
+      siguienteTurno();
+    }
+
+    function siguienteTurno() {
+      const nextP = players[currentIdx];
+      if (gameMode === 'local') {
+        renderAll(true); // Ocultar cartas hasta tocar "Ver mis cartas"
+        document.getElementById('passTitle').textContent = `Turno de ${nextP.name}`;
+        document.getElementById('passOverlay').classList.add('show');
+        return;
+      }
+
+      renderAll();
+      if (gameMode === 'ranked' && currentIdx === mySeat) { AltoVicioSDK.sfx('turn'); avBanner('¡Tu turno!', COLOR_HEX[currentColor]); }
+      if (nextP.isBot) {
+        isLocked = true;
+        const m = matchId;
+        setTimeout(() => { if (m === matchId) runBotTurn(); }, IS_PREVIEW ? 650 : 800);
+      }
+    }
+
+    document.getElementById('revealHandBtn').onclick = () => {
+      document.getElementById('passOverlay').classList.remove('show');
+      AltoVicioSDK.sfx('select');
+      renderAll(false);
+      avBanner(`Turno de ${players[currentIdx].name}`, COLOR_HEX[currentColor]);
+    };
+
+    function runBotTurn() {
+      if (gameOver) return;
+      const bot = players[currentIdx];
+      let playableIdx = bot.hand.findIndex(c => canPlay(c) && c.color !== 'wild');
+      if (playableIdx === -1) playableIdx = bot.hand.findIndex(c => canPlay(c));
+
+      if (playableIdx === -1) {
+        const drawn = drawFromDeck();
+        if (drawn) {
+          bot.hand.push(drawn);
+          AltoVicioSDK.sfx('deal');
+          if (canPlay(drawn)) playableIdx = bot.hand.length - 1;
+        }
+      }
+
+      if (playableIdx !== -1) {
+        const card = bot.hand[playableIdx];
+        let chosenColor = card.color;
+        if (chosenColor === 'wild') {
+          const counts = { red: 0, yellow: 0, green: 0, blue: 0 };
+          bot.hand.forEach(c => { if (counts[c.color] !== undefined) counts[c.color]++; });
+          chosenColor = COLORS.reduce((a, b) => counts[a] >= counts[b] ? a : b);
+        }
+        executePlay(currentIdx, playableIdx, chosenColor);
+      } else {
+        advanceTurn(false);
+      }
+    }
+
+    function renderCardHTML(card, extraClass = '') {
+      const label = VALUE_LABELS[card.value] || card.value;
+      return `
+        <div class="card ${card.color} ${extraClass}">
+          <span class="card-corner">${label}</span>
+          <span>${label}</span>
+        </div>
+      `;
+    }
+
+    function verQuien() { return gameMode === 'local' ? currentIdx : mySeat; }
+
+    function renderAll(hideHand = false, nuevaUltima = false) {
+      // Rivales / Marcador superior (los nombres de otros jugadores van escapados)
+      const oppBar = document.getElementById('opponentsBar');
+      oppBar.innerHTML = players.map((p, idx) => `
+        <div class="opp-pill ${idx === currentIdx && !gameOver ? 'active' : ''} ${p.out ? 'out' : ''}" data-idx="${idx}">
+          <span>${esc(p.name)}</span>
+          <span class="opp-cards-badge ${p.hand.length === 1 ? 'uno' : ''}">${p.hand.length}</span>
+        </div>
+      `).join('');
+
+      // Descarte y color activo
+      const top = discard[discard.length - 1];
+      document.getElementById('discardSlot').innerHTML = renderCardHTML(top);
+      document.getElementById('activeColorDot').style.background = `var(--c-${currentColor})`;
+      document.getElementById('dirInd').textContent = direction === 1 ? '↻' : '↺';
+
+      const activeP = players[currentIdx];
+      document.getElementById('statusText').textContent = `${activeP.name} • Color: ${COLOR_NAMES[currentColor]}`;
+
+      // Mano visible (en Solo/Ranked siempre es la del celular; en Local, la del jugador activo)
+      const viewerIdx = verQuien();
+      const viewer = players[viewerIdx];
+      const isMyTurn = currentIdx === viewerIdx && !activeP.isBot && !activeP.isRemote && !gameOver;
+
+      document.getElementById('handOwnerLabel').textContent = `${viewer.name === 'Vos' ? 'Tus cartas' : viewer.name} (${viewer.hand.length} cartas)`;
+      document.getElementById('passTurnBtn').style.display = (isMyTurn && hasDrawnThisTurn) ? 'inline-block' : 'none';
+      document.getElementById('drawPileBtn').classList.toggle('can-draw', isMyTurn && !hasDrawnThisTurn && !viewer.hand.some(canPlay) && !hideHand);
+
+      const handScroll = document.getElementById('handScroll');
+      if (hideHand) {
+        handScroll.innerHTML = '';
+        return;
+      }
+
+      handScroll.innerHTML = '';
+      viewer.hand.forEach((card, idx) => {
+        const playable = isMyTurn && canPlay(card);
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = renderCardHTML(card, (playable ? 'playable' : (isMyTurn ? 'disabled' : '')) + (nuevaUltima && idx === viewer.hand.length - 1 ? ' nueva' : ''));
+        const cardEl = wrapper.firstElementChild;
+        if (playable) cardEl.onclick = () => handlePlayCard(idx);
+        handScroll.appendChild(cardEl);
+      });
+    }
+
+    // [CLAUDE-HOOK] De dónde sale la carta (la mano propia o el cartel del rival)
+    function origenCarta(playerIdx, handIdx) {
+      if (playerIdx === verQuien() && gameMode !== 'preview') {
+        const el = document.getElementById('handScroll').children[handIdx];
+        if (el) return el.getBoundingClientRect();
+      }
+      const pill = document.querySelector(`#opponentsBar [data-idx="${playerIdx}"]`);
+      return pill ? pill.getBoundingClientRect() : null;
+    }
+    function efectoJugada(card, origen, color) {
+      const slot = document.getElementById('discardSlot');
+      const destino = slot.getBoundingClientRect();
+      if (origen && !IS_PREVIEW) {
+        const w = document.createElement('div');
+        w.innerHTML = renderCardHTML(card, 'volando');
+        const v = w.firstElementChild;
+        v.style.left = destino.left + 'px'; v.style.top = destino.top + 'px';
+        const dx = origen.left + origen.width / 2 - (destino.left + 37), dy = origen.top + origen.height / 2 - (destino.top + 54);
+        v.style.transform = `translate(${dx}px, ${dy}px) scale(.7) rotate(-12deg)`;
+        document.body.appendChild(v);
+        void v.offsetWidth;
+        v.style.transform = 'translate(0, 0) scale(1) rotate(0)';
+        setTimeout(() => v.remove(), 400);
+      }
+      setTimeout(() => {
+        const c = slot.querySelector('.card');
+        if (c) c.classList.add('cae');
+        if (card.value === 'draw2' || card.value === 'wild4') {
+          avBurst(slot, card.value === 'wild4' ? ['#ef4444', '#eab308', '#22c55e', '#3b82f6'] : [COLOR_HEX[color], '#ffffff'], card.value === 'wild4' ? 30 : 18);
+          avCartel(card.value === 'wild4' ? '+4' : '+2', card.value === 'wild4' ? '#f472b6' : COLOR_HEX[color]);
+          AltoVicioSDK.sfx('capture');
+        } else if (card.value === 'skip') { avCartel('¡SALTEADO!', COLOR_HEX[color]); }
+        else if (card.value === 'reverse' && activos() > 2) { avCartel('¡REVERSA!', COLOR_HEX[color]); AltoVicioSDK.sfx('slide'); }
+        else if (card.color === 'wild') { avBurst(slot, [COLOR_HEX[color], '#ffffff'], 16); AltoVicioSDK.sfx('select'); }
+      }, 380);
+    }
+
+    /* RANKED: estado completo después de cada acción */
+    const COD = { skip: 'S', reverse: 'R', draw2: 'D', wild: 'W', wild4: 'F' };
+    const DEC = { S: 'skip', R: 'reverse', D: 'draw2', W: 'wild', F: 'wild4' };
+    const COL = { red: 'r', yellow: 'y', green: 'g', blue: 'b', wild: 'w' };
+    const UNCOL = { r: 'red', y: 'yellow', g: 'green', b: 'blue', w: 'wild' };
+    const cod = c => COL[c.color] + (COD[c.value] || c.value);
+    const dec = s => ({ color: UNCOL[s[0]] || 'wild', value: DEC[s[1]] || s[1] });
+
+    function syncOnlineState() {
+      if (gameMode !== 'ranked') return;
+      seq++;
+      AVRoom.send('AV_SEND_STATE', {
+        state: {
+          seq, deck: deck.map(cod), discard: discard.map(cod), hands: players.map(p => p.hand.map(cod)),
+          out: players.map(p => p.out ? 1 : 0), currentIdx, direction, currentColor, drawn: hasDrawnThisTurn ? 1 : 0,
+          jugada: ultimaJugada
+        }
+      });
+      ultimaJugada = null;
+    }
+
+    AVRoom.on('AV_REMOTE_STATE', (d) => applyRemoteState(d.state));
+
+    function applyRemoteState(state) {
+      if (!state || gameMode !== 'ranked' || gameOver || !Array.isArray(state.hands) || state.hands.length !== players.length) return;
+      if (!(Number(state.seq) > seq)) return;
+      seq = Number(state.seq);
+      deck = (state.deck || []).map(dec);
+      discard = (state.discard || []).map(dec);
+      state.hands.forEach((h, i) => { players[i].hand = (h || []).map(dec); players[i].out = players[i].out || !!(state.out && state.out[i]); });
+      currentIdx = Math.min(players.length - 1, Math.max(0, Number(state.currentIdx) || 0));
+      direction = state.direction === -1 ? -1 : 1;
+      currentColor = COLORS.includes(state.currentColor) ? state.currentColor : currentColor;
+      hasDrawnThisTurn = !!state.drawn;
+      isLocked = false;
+      const j = state.jugada;
+      if (j && typeof j.card === 'string' && players[j.by]) {
+        AltoVicioSDK.sfx('card');
+        efectoJugada(dec(j.card), origenCarta(j.by, 0), currentColor);
+      }
+      const ganador = players.find(p => p.hand.length === 0);
+      if (ganador) { renderAll(); finishMatch(ganador); return; }
+      siguienteTurno();
+      revisarAusentes();
+    }
+
+    // Si le toca a alguien que abandonó, el primer jugador que sigue en la mesa pasa por él
+    function revisarAusentes() {
+      if (gameMode !== 'ranked' || gameOver) return;
+      if (activos() <= 1) {
+        avToast('Tus rivales abandonaron la partida');
+        finishMatch(players[mySeat], 'abandono');
+        return;
+      }
+      if (players[currentIdx].out) {
+        const primero = players.findIndex(p => !p.out);
+        if (primero === mySeat) advanceTurn(false);
+      }
+    }
+    AVRoom.onPeer = (seat, online, left) => {
+      if (gameMode !== 'ranked' || gameOver || !left || !players[seat]) return;
+      players[seat].out = true;
+      avToast(`${players[seat].name} abandonó la partida`);
+      renderAll();
+      revisarAusentes();
+    };
+
+    function finishMatch(winner, motivo) {
+      if (gameOver) return;
+      gameOver = true;
+      isLocked = true;
+      const winIdx = players.indexOf(winner);
+      renderAll();
+      if (gameMode === 'preview') { const m = matchId; setTimeout(() => { if (m === matchId) startGame('preview'); }, 2500); return; }
+      const userWon = winIdx === verQuien() && gameMode !== 'local';
+      const result = gameMode === 'local' ? 'win' : (userWon ? 'win' : 'loss');
+      document.getElementById('resultTitle').textContent = gameMode === 'local'
+        ? `¡Ganó ${winner.name}!`
+        : (userWon ? '¡Ganaste!' : `Ganó ${winner.name}`);
+
+      document.getElementById('resultDesc').textContent = motivo === 'abandono'
+        ? 'Tus rivales abandonaron: la victoria es tuya.'
+        : (gameMode === 'local' ? `${winner.name} se quedó sin cartas primero.` : (userWon ? 'Te quedaste sin cartas primero.' : '¡Revancha cuando quieras!'));
+
+      avFinal(result);
+      AltoVicioSDK.reportMatchEnd({ mode: gameMode, playersCount: players.length, result });
+
+      setTimeout(() => document.getElementById('resultOverlay').classList.add('show'), 900);
+    }
+
+    document.getElementById('btnRematch').onclick = () => startGame(gameMode);
+    document.getElementById('btnMenu').onclick = () => {
+      matchId++;
+      AVRoom.salir();
+      document.getElementById('resultOverlay').classList.remove('show');
+      document.getElementById('passOverlay').classList.remove('show');
+      document.getElementById('gameScreen').classList.remove('active');
+      document.getElementById('menuScreen').classList.add('active');
+    };
+    document.getElementById('btnBack').onclick = () => {
+      if (document.getElementById('gameScreen').classList.contains('active') && !gameOver) {
+        if (!confirm('¿Abandonar la partida actual?')) return;
+      }
+      if (window.parent !== window) window.parent.postMessage({ type: 'AV_EXIT_GAME' }, '*');
+      else document.getElementById('btnMenu').click();
+    };
+    document.getElementById('btnSound').onclick = (e) => {
+      AltoVicioSDK.soundEnabled = !AltoVicioSDK.soundEnabled;
+      e.target.textContent = AltoVicioSDK.soundEnabled ? '🔊' : '🔇';
+    };
+
+    AltoVicioSDK.init();
+    if (IS_PREVIEW) startGame('preview');
+    else if (ES_DESAFIO) startGame('ranked');
+  </script>
+</body>
+</html>

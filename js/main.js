@@ -214,7 +214,8 @@ function crearCardHTML(juego, indice, esFav, visitas) {
       <div class="card-info">
         <span class="card-nombre">${nombre}</span>
         <div class="card-meta">
-          <span class="card-categoria">${esc(juego.categoria)}</span>
+          <span class="card-categoria">${esc(ETIQUETAS_CATEGORIA[juego.categoria] || juego.categoria)}</span>
+          ${(juego.jugadores || []).map(t => `<span class="card-jug${t === "Online" ? " on" : ""}">${esc(t)}</span>`).join("")}
           ${visitas > 0 ? `<span class="card-visitas">${visitas} jugadas</span>` : ""}
         </div>
       </div>
@@ -361,7 +362,7 @@ function buscar(termino) {
 }
 
 const ETIQUETAS_CATEGORIA = {
-  todos: "Todos los juegos", accion: "Acción", puzzle: "Puzzle y Lógica", arcade: "Arcade",
+  todos: "Todos los juegos", mesa: "Mesa", cartas: "Cartas", palabras: "Palabras", accion: "Acción & RPG", puzzle: "Puzzle y Lógica", arcade: "Arcade",
   multijugador: "Multijugador Online", carreras: "Carreras", estrategia: "Estrategia",
   casual: "Casual", aventura: "Aventura", deportes: "Deportes", retro: "Clásicos"
 };
@@ -679,6 +680,7 @@ let _previewOverride = null;
 
 const CATEGORIAS_TIENDA = [
   { key: "todos",    plural: "todos",     label: "Todo el Catálogo" },
+  { key: "social",   plural: "social",    label: "✨ Perfil & Social" },
   { key: "marco",    plural: "marcos",    label: "Marcos" },
   { key: "fondo",    plural: "fondos",    label: "Fondos de perfil" },
   { key: "sombrero", plural: "sombreros", label: "Cabeza" },
@@ -693,6 +695,12 @@ const CATEGORIAS_TIENDA = [
   { key: "titulo",   plural: "titulos",   label: "Títulos" },
   { key: "burbuja",  plural: "burbujas",  label: "Burbujas de Chat" },
   { key: "emoji",    plural: "emojis",    label: "Avatares Base" }
+];
+
+const SUBCATS_SOCIAL = [
+  { key: "marco",  plural: "marcos",  label: "Marcos de avatar (se ven en el chat y en las partidas)", soloSocial: true },
+  { key: "fondo",  plural: "fondos",  label: "Banners de perfil", soloSocial: true },
+  { key: "titulo", plural: "titulos", label: "Títulos e insignias", soloSocial: true }
 ];
 
 async function renderizarTienda() {
@@ -715,13 +723,15 @@ async function renderizarTienda() {
     `<button class="plato-tab-btn ${_catTiendaActiva === c.key ? 'activo' : ''}" onclick="cambiarCatTienda('${c.key}')">${c.label}</button>`
   ).join("");
 
+  // V21: "Perfil & Social" junta los marcos, banners y títulos nuevos (social: true en avatar.js)
   const catsAMostrar = _catTiendaActiva === "todos"
-    ? CATEGORIAS_TIENDA.filter(c => c.key !== "todos")
+    ? CATEGORIAS_TIENDA.filter(c => c.key !== "todos" && c.key !== "social")
+    : _catTiendaActiva === "social" ? SUBCATS_SOCIAL
     : CATEGORIAS_TIENDA.filter(c => c.key === _catTiendaActiva);
 
   const seccionesHtml = catsAMostrar.map(cat => {
     // Los ítems viejos que ya no se venden solo aparecen si los tenés
-    const items = (ACCESORIOS[cat.plural] || []).filter(it => !it.legacy || comprados.includes(it.id));
+    const items = (ACCESORIOS[cat.plural] || []).filter(it => (!it.legacy || comprados.includes(it.id)) && (!cat.soloSocial || it.social));
     const equipadoId = baseEquip[cat.key] || (items[0] && items[0].id);
     const cards = items.map(item => {
       const poseido  = item.precio === 0 || comprados.includes(item.id);
@@ -1073,7 +1083,7 @@ function widgetEconomia(e) {
   const boost = e.modo === "LAUNCH_BOOST";
   const tit = boost ? "Bono de lanzamiento" : "Victorias Ranked del día";
   const desc = boost
-    ? `Cada partida de Cuatro en Línea, Ludo o Generala da VicioCoins (en cualquier modo; Ranked da ×1,5). Hoy: ${e.actual}/${e.meta} partidas con premio.`
+    ? `Cada partida de los 18 juegos AltoVicio (Ludo, Damas, 2048, Retro Racer, Chip-Tune Battle…) da VicioCoins (en cualquier modo; Ranked da ×1,5). Hoy: ${e.actual}/${e.meta} partidas con premio.`
     : `Ganá partidas Ranked: cada victoria da +${e.premio} VicioCoins, hasta ${e.meta} por día. Solo y Mismo Celular suman XP.`;
   return `<a class="av-eco" href="pages/juego.html?id=game-060" style="text-decoration:none">
       <div class="av-eco-ico">${boost ? "🚀" : "🏆"}</div>

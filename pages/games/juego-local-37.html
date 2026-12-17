@@ -21,6 +21,11 @@
   --bad: #ff2a5f;
   --text: #f8fafc;
   --muted: #94a3b8;
+  /* Tablero (AltoVicioSDK.applySkin los cambia: ?skin=… o AV_EQUIP_SKIN) */
+  --board-light: #e2e8f0;
+  --board-dark: #334155;
+  --board-border: #1e293b;
+  --board-hl: rgba(255, 184, 0, 0.42);
 }
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
 html, body { height: 100%; overflow: hidden; }
@@ -57,6 +62,26 @@ body.bg-cyber  { --bg-main: radial-gradient(circle at 50% 0%, #0d324d 0%, #1a0b2
 }
 .btn-top:hover { border-color: var(--primary); background: rgba(255, 102, 0, 0.14); }
 .btn-top.accent { background: linear-gradient(135deg, #ff6600, #ff9900); border: none; color: #fff; }
+#btn-salir { display: none; }
+#av-turn-banner {
+  position: fixed; left: 50%; top: 42%; z-index: 60; pointer-events: none; opacity: 0;
+  transform: translate(-50%, -50%) scale(.9); padding: 12px 26px; border-radius: 999px;
+  font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: .3px; white-space: nowrap;
+  background: #0f172a; color: #f8fafc; border: 2px solid rgba(255,255,255,.25); box-shadow: 0 12px 34px rgba(0,0,0,.45);
+}
+#av-turn-banner.claro { background: #f8fafc; color: #0f172a; border-color: rgba(15,23,42,.25); }
+#av-turn-banner.on { animation: avTurno 1.3s ease forwards; }
+@keyframes avTurno { 0% { opacity: 0; transform: translate(-50%,-50%) scale(.85); } 15%,75% { opacity: 1; transform: translate(-50%,-50%) scale(1); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { #av-turn-banner.on { animation-duration: .01s; } }
+body.en-portal #btn-salir { display: inline-flex; }
+@media (max-width: 520px) {
+  /* En el celular el visor ya dice "Ajedrez": queda el ELO y los botones en una línea */
+  body.en-portal .brand > span:first-child { display: none; }
+  body.en-portal .top-bar { padding: 8px 10px; }
+  body.en-portal .btn-top { padding: 7px 9px; white-space: nowrap; }
+}
+.ranked-row { display: flex; gap: 8px; margin-top: 8px; }
+#btn-cancel-ranked { display: none; }
 
 /* Escenario principal */
 .stage {
@@ -96,7 +121,7 @@ body.bg-cyber  { --bg-main: radial-gradient(circle at 50% 0%, #0d324d 0%, #1a0b2
 .eval-fill-white { background: linear-gradient(180deg, #f8fafc, #cbd5e1); width: 100%; flex: 1; }
 canvas#chess-canvas {
   display: block; border-radius: 16px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7), 0 0 0 2px rgba(255, 255, 255, 0.1);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7), 0 0 0 3px var(--board-border);
   cursor: pointer; touch-action: none;
 }
 
@@ -210,6 +235,8 @@ body.thumb-mode .top-bar, body.thumb-mode .side-panel, body.thumb-mode .player-b
   <div class="top-actions">
     <button class="btn-top accent" onclick="abrirModalCosmeticos()">Personalizar</button>
     <button class="btn-top" onclick="abrirMenu()">Modo / Sala</button>
+    <button class="btn-top" id="btn-sonido" onclick="alternarSonido()" title="Sonido" aria-label="Sonido">🔊</button>
+    <button class="btn-top" id="btn-salir" onclick="salirDelJuego()" title="Volver a AltoVicio">Salir</button>
   </div>
 </div>
 
@@ -273,9 +300,9 @@ body.thumb-mode .top-bar, body.thumb-mode .side-panel, body.thumb-mode .player-b
 
     <div class="sec-lbl">Modo de Juego</div>
     <div class="opt-grid" id="grid-modo">
-      <button class="opt-btn sel" data-val="ai" onclick="selOpt('modo','ai',this)">Contra IA<small>4 niveles ELO</small></button>
-      <button class="opt-btn" data-val="local" onclick="selOpt('modo','local',this)">2 Jugadores<small>Mismo dispositivo</small></button>
-      <button class="opt-btn" data-val="online" onclick="selOpt('modo','online',this)">Online 1v1<small>Con amigos</small></button>
+      <button class="opt-btn sel" data-val="ai" onclick="selOpt('modo','ai',this)">1P vs IA<small>4 niveles ELO</small></button>
+      <button class="opt-btn" data-val="local" onclick="selOpt('modo','local',this)">2P Mismo Celu<small>Pasan el celu por turno</small></button>
+      <button class="opt-btn" data-val="online" onclick="selOpt('modo','online',this)">Online Ranked<small>Rival online o amigo</small></button>
     </div>
 
     <div id="box-ai-opts">
@@ -295,9 +322,14 @@ body.thumb-mode .top-bar, body.thumb-mode .side-panel, body.thumb-mode .player-b
     </div>
 
     <div id="box-online-opts" style="display:none">
-      <div class="sec-lbl">Sala Multijugador en Tiempo Real</div>
+      <div class="sec-lbl">Online Ranked</div>
+      <div class="ranked-row">
+        <button class="opt-btn sel" style="flex:1;border-color:var(--accent);color:var(--accent)" id="btn-ranked" onclick="buscarRanked()">Buscar rival<small>Partida Ranked · premio x1,5</small></button>
+        <button class="opt-btn" style="flex:0 0 auto" id="btn-cancel-ranked" onclick="cancelarRanked()">Cancelar</button>
+      </div>
+      <div class="sec-lbl">O jugá con un amigo por código</div>
       <div style="display:flex;gap:8px;margin-bottom:8px">
-        <button class="opt-btn sel" style="flex:1" onclick="crearSalaOnline()">Crear Sala Nueva</button>
+        <button class="opt-btn" style="flex:1" onclick="crearSalaOnline()">Crear Sala Nueva</button>
       </div>
       <div style="display:flex;gap:8px">
         <input type="text" id="inp-room-code" placeholder="Código (ej: AB12)" maxlength="6" style="flex:1;background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:10px;padding:10px;color:#fff;font-family:'Outfit',sans-serif;font-weight:800;text-transform:uppercase;text-align:center;outline:none;user-select:text">
@@ -379,12 +411,21 @@ const CATALOGO_AJEDREZ = {
     { id: 'p_clasico',  nombre: 'Torneo HD',      precio: 0,   desc: 'Marfil y Obsidiana' },
     { id: 'p_neon',     nombre: 'Cyber Neón',     precio: 120, desc: 'Láser Cian y Naranja' },
     { id: 'p_esmeralda',nombre: 'Jade Imperial',  precio: 180, desc: 'Esmeralda y Ónix' },
-    { id: 'p_imperial', nombre: 'Realeza Oro',    precio: 250, desc: 'Oro Puro y Platino' }
+    { id: 'p_imperial', nombre: 'Realeza Oro',    precio: 250, desc: 'Oro Puro y Platino' },
+    { id: 'p_rubi',     nombre: 'Rubí y Plata',   precio: 220, desc: 'Plata pulida y Rubí' },
+    { id: 'p_obsidiana',nombre: 'Obsidiana',      precio: 240, desc: 'Oro viejo y Violeta noche' },
+    { id: 'p_sakura',   nombre: 'Sakura',         precio: 200, desc: 'Porcelana y Cerezo' },
+    { id: 'p_arena',    nombre: 'Dunas',          precio: 160, desc: 'Arenisca y Terracota' }
   ],
   tableros: [
     { id: 'b_pizarra',  nombre: 'Pizarra Pro',    precio: 0,   light: '#e2e8f0', dark: '#334155', border: '#1e293b', hl: 'rgba(255, 184, 0, 0.42)' },
     { id: 'b_madera',   nombre: 'Madera Noble',   precio: 80,  light: '#f3d9b1', dark: '#8b5a2b', border: '#4a2c11', hl: 'rgba(255, 160, 0, 0.45)' },
     { id: 'b_cristal',  nombre: 'Cristal Ártico', precio: 140, light: '#e0f2fe', dark: '#0284c7', border: '#0c4a6e', hl: 'rgba(56, 189, 248, 0.5)' },
+    { id: 'b_marmol',   nombre: 'Mármol Real',    precio: 160, light: '#f1ece4', dark: '#7c6f64', border: '#3f3a35', hl: 'rgba(212, 175, 55, 0.5)' },
+    { id: 'b_coral',    nombre: 'Arrecife Coral', precio: 220, light: '#ffe8dc', dark: '#e0624f', border: '#7a2318', hl: 'rgba(0, 180, 255, 0.42)' },
+    { id: 'b_obsidiana',nombre: 'Obsidiana',      precio: 240, light: '#a99ac4', dark: '#3b2a5c', border: '#c9a227', hl: 'rgba(201, 162, 39, 0.5)' },
+    { id: 'b_sakura',   nombre: 'Sakura',         precio: 200, light: '#fff1f5', dark: '#e88aa8', border: '#8f3355', hl: 'rgba(16, 185, 129, 0.42)' },
+    { id: 'b_arena',    nombre: 'Dunas',          precio: 160, light: '#f6e3bf', dark: '#c98a4b', border: '#6b3f1d', hl: 'rgba(0, 150, 200, 0.4)' },
     { id: 'b_neon',     nombre: 'Cyber Grid',     precio: 200, light: '#1e293b', dark: '#0f172a', border: '#00b4ff', hl: 'rgba(0, 180, 255, 0.38)', neonGrid: true }
   ],
   fondos: [
@@ -403,11 +444,15 @@ const Portal = {
   enviar(msg) { try { if (this.enPortal) window.parent.postMessage(msg, '*'); } catch (e) {} }
 };
 function itemCatalogo(catKey, id) { return CATALOGO_AJEDREZ[catKey].find(i => i.id === id); }
-function loTengo(catKey, id) { const it = itemCatalogo(catKey, id); return !!it && (it.precio === 0 || Portal.items.includes(id)); }
+function loTengo(catKey, id) {
+  const it = itemCatalogo(catKey, id);
+  // Los tableros también se compran en el panel "Personalizar" del portal (se guardan como skin_<id>)
+  return !!it && (it.precio === 0 || Portal.items.includes(id) || (catKey === 'tableros' && Portal.items.includes('skin_' + id)));
+}
 function validarEquipados() {
   // Si algo equipado no está comprado en esta cuenta, vuelve al gratis
   for (const k of Object.keys(DEF_COSM)) if (!loTengo(k, cosmEquipados[k])) cosmEquipados[k] = DEF_COSM[k];
-  aplicarFondoEquipado(); dibujarTablero();
+  aplicarFondoEquipado(); AltoVicioSDK.applySkin(cosmEquipados.tableros, true); dibujarTablero();
 }
 window.addEventListener('message', e => {
   if (!Portal.enPortal || e.source !== window.parent) return;
@@ -427,11 +472,76 @@ window.addEventListener('message', e => {
   }
 });
 Portal.enviar({ type: 'bg-hello' });
+window.addEventListener('message', e => {
+  if (!Portal.enPortal || e.source !== window.parent) return;
+  const d = e.data; if (!d || typeof d !== 'object' || typeof d.type !== 'string') return;
+  if (d.type === 'AV_EQUIP_SKIN') { if (typeof d.skinId === 'string') AltoVicioSDK.applySkin(d.skinId); }
+  else if (d.type === 'AV_ROOM_READY') entrarRankedAV(d);
+  else if (d.type === 'AV_MATCH_BOT') rankedContraBot(d);
+  else if (d.type === 'AV_MATCH_STATUS') { if (AVNet.buscando) estadoSala(String(d.text || '')); }
+  else if (d.type === 'AV_MATCH_ERROR') { AVNet.buscando = false; mostrarBuscando(false); estadoSala(String(d.message || 'No se pudo entrar al Ranked')); abrirMenu(); }
+  else if (d.type === 'AV_REMOTE_MOVE') {
+    if (Net.via !== 'av' || gameOver) return;
+    const ok = jugadaLegal(d.move);
+    if (ok) ejecutarMovimiento(ok, true);
+  } else if (d.type === 'AV_PEER_STATUS') {
+    if (Net.via !== 'av' || gameOver) return;
+    Net.rivalConectado = !!d.online && !d.left;
+    if (d.left) finalizarPartida(Net.miColor, 'Tu rival abandonó la partida');
+    else actualizarUI();
+  }
+});
 function miNombre() { return String((Portal.usuario && Portal.usuario.nombre) || 'Jugador').slice(0, 24); }
 
 function aplicarFondoEquipado() {
   document.body.className = cosmEquipados.fondos || 'bg-cosmos';
   if (urlParams.has('thumb')) document.body.classList.add('thumb-mode');
+  if (Portal.enPortal && !ES_PREVIEW) document.body.classList.add('en-portal');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  AltoVicioSDK (ver CLAUDE.md): fin de partida, salir, tableros por URL y Ranked en /rooms
+// ═══════════════════════════════════════════════════════════════════════════
+const AltoVicioSDK = {
+  gameId: 'game-051',
+  skin: null,                        // tablero que se está viendo (puede ser una vista previa del portal)
+  // Pasa el tema a variables CSS (--board-*): el canvas las lee al dibujar
+  applySkin(id, soloSiNoHayOtro) {
+    if (soloSiNoHayOtro && this.skinUrl) id = this.skinUrl;
+    const t = CATALOGO_AJEDREZ.tableros.find(x => x.id === id) || CATALOGO_AJEDREZ.tableros.find(x => x.id === cosmEquipados.tableros) || CATALOGO_AJEDREZ.tableros[0];
+    this.skin = t.id;
+    const st = document.documentElement.style;
+    st.setProperty('--board-light', t.light);
+    st.setProperty('--board-dark', t.dark);
+    st.setProperty('--board-border', t.border);
+    st.setProperty('--board-hl', t.hl);
+    _temaCache = null;
+    if (typeof board !== 'undefined' && board.length) dibujarTablero();
+  },
+  reportMatchEnd({ mode, result }) {
+    if (ES_PREVIEW || !Portal.enPortal) return;
+    Portal.enviar({ type: 'AV_MATCH_END', payload: { gameId: this.gameId, mode, playersCount: 2, result, timestamp: Date.now() } });
+  }
+};
+let _temaCache = null;
+function temaTablero() {
+  if (_temaCache) return _temaCache;
+  const cs = getComputedStyle(document.documentElement);
+  const v = k => cs.getPropertyValue(k).trim();
+  const t = CATALOGO_AJEDREZ.tableros.find(x => x.id === AltoVicioSDK.skin) || {};
+  _temaCache = { light: v('--board-light'), dark: v('--board-dark'), border: v('--board-border'), hl: v('--board-hl'), neonGrid: !!t.neonGrid };
+  return _temaCache;
+}
+// ?skin=… lo manda el visor con el tablero equipado en el portal
+(function () {
+  const s = urlParams.get('skin');
+  if (s && CATALOGO_AJEDREZ.tableros.some(t => t.id === s)) AltoVicioSDK.skinUrl = s;
+})();
+
+function salirDelJuego() {
+  if (!gameOver && history.length && cfg.modo !== 'ai' && !confirm('¿Abandonar la partida?')) return;
+  Net.salir();
+  Portal.enviar({ type: 'AV_EXIT_GAME' });
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -442,7 +552,11 @@ const ESTILOS_COLORES = {
   p_clasico:  { w1: '#ffffff', w2: '#cbd5e1', ws: '#1e293b', wa: '#3b82f6', b1: '#334155', b2: '#0f172a', bs: '#e2e8f0', ba: '#ff6600' },
   p_neon:     { w1: '#e0f2fe', w2: '#00b4ff', ws: '#00e5ff', wa: '#ffffff', b1: '#2e1035', b2: '#0f0718', bs: '#ff2a5f', ba: '#ff6600' },
   p_imperial: { w1: '#fef08a', w2: '#d97706', ws: '#78350f', wa: '#ffffff', b1: '#e2e8f0', b2: '#475569', bs: '#0f172a', ba: '#38bdf8' },
-  p_esmeralda:{ w1: '#a7f3d0', w2: '#059669', ws: '#064e3b', wa: '#ffffff', b1: '#27272a', b2: '#09090b', bs: '#10b981', ba: '#fde047' }
+  p_esmeralda:{ w1: '#a7f3d0', w2: '#059669', ws: '#064e3b', wa: '#ffffff', b1: '#27272a', b2: '#09090b', bs: '#10b981', ba: '#fde047' },
+  p_rubi:     { w1: '#ffffff', w2: '#94a3b8', ws: '#334155', wa: '#e11d48', b1: '#fb7185', b2: '#881337', bs: '#fecdd3', ba: '#f8fafc' },
+  p_obsidiana:{ w1: '#fde68a', w2: '#b8860b', ws: '#3b2a10', wa: '#ffffff', b1: '#4c3575', b2: '#1a1030', bs: '#c9a227', ba: '#e9d5ff' },
+  p_sakura:   { w1: '#ffffff', w2: '#fbcfe8', ws: '#831843', wa: '#10b981', b1: '#db2777', b2: '#500724', bs: '#fce7f3', ba: '#fde047' },
+  p_arena:    { w1: '#fef3c7', w2: '#d6a35c', ws: '#5c3a12', wa: '#0ea5e9', b1: '#b45309', b2: '#451a03', bs: '#fde68a', ba: '#ffffff' }
 };
 
 function crearSvgPieza(tipo, esBlanca, estiloId) {
@@ -808,7 +922,7 @@ function coordAVista(r, c)   { return flipped ? [7 - r, 7 - c] : [r, c]; }
 function dibujarTablero() {
   if (!board.length) return;
   const side = CS * 8;
-  const temaTab = CATALOGO_AJEDREZ.tableros.find(t => t.id === cosmEquipados.tableros) || CATALOGO_AJEDREZ.tableros[0];
+  const temaTab = temaTablero();
   preCargarSprites(cosmEquipados.piezas);
   const sprites = PIECE_SVGS[cosmEquipados.piezas] || PIECE_SVGS.p_clasico;
 
@@ -902,24 +1016,62 @@ function dibujarSpritePieza(img, x, y, size) {
 // ═══════════════════════════════════════════════════════════════════════════
 //  5. INTERACCIÓN, SONIDOS Y RELOJ
 // ═══════════════════════════════════════════════════════════════════════════
-let audioCtx = null;
+// Sintetizador Web Audio (sin archivos): madera para mover, golpe seco para capturar,
+// dos notas para el jaque, arpegio para ganar y caída suave para perder.
+let audioCtx = null, audioOut = null, sonidoOn = lsGet('av_chess_sonido', true);
+{ const b = document.getElementById('btn-sonido'); if (b && !sonidoOn) b.textContent = '🔇'; }
+function alternarSonido() {
+  sonidoOn = !sonidoOn; lsSet('av_chess_sonido', sonidoOn);
+  const b = document.getElementById('btn-sonido'); if (b) b.textContent = sonidoOn ? '🔊' : '🔇';
+}
+function audio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!audioCtx) {
+    audioCtx = new AC();
+    const comp = audioCtx.createDynamicsCompressor();
+    audioOut = audioCtx.createGain(); audioOut.gain.value = 0.6;
+    audioOut.connect(comp); comp.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function tono(ac, { f, f2, dur = 0.12, tipo = 'sine', vol = 0.15, t = 0 }) {
+  const t0 = ac.currentTime + t, o = ac.createOscillator(), g = ac.createGain();
+  o.type = tipo; o.frequency.setValueAtTime(f, t0);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(audioOut); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function golpe(ac, { dur = 0.06, frec = 1800, q = 3, vol = 0.3, t = 0 }) {
+  const t0 = ac.currentTime + t, n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  const src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buf; fl.type = 'bandpass'; fl.frequency.value = frec; fl.Q.value = q; g.gain.value = vol;
+  src.connect(fl); fl.connect(g); g.connect(audioOut); src.start(t0);
+}
 function sfx(type) {
-  if (ES_PREVIEW) return;
+  if (ES_PREVIEW || !sonidoOn) return;
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!audioCtx) audioCtx = new AC();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-    const t = audioCtx.currentTime;
-    const f = type === 'capture' ? 260 : (type === 'check' ? 580 : (type === 'win' ? 880 : 380));
-    osc.type = type === 'check' ? 'triangle' : 'sine';
-    osc.frequency.setValueAtTime(f, t);
-    g.gain.setValueAtTime(0.12, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
-    osc.connect(g); g.connect(audioCtx.destination);
-    osc.start(t); osc.stop(t + 0.12);
-  } catch(e) {}
+    const ac = audio(); if (!ac) return;
+    if (type === 'move') { golpe(ac, { frec: 2200, vol: 0.35 }); tono(ac, { f: 420, f2: 300, dur: 0.07, tipo: 'triangle', vol: 0.08 }); }
+    else if (type === 'capture') { golpe(ac, { frec: 900, q: 1.5, vol: 0.5, dur: 0.09 }); tono(ac, { f: 180, f2: 90, dur: 0.16, vol: 0.18 }); golpe(ac, { frec: 2600, vol: 0.2, t: 0.05 }); }
+    else if (type === 'check') { golpe(ac, { frec: 2200, vol: 0.3 }); tono(ac, { f: 660, dur: 0.12, tipo: 'triangle', vol: 0.12, t: 0.02 }); tono(ac, { f: 880, dur: 0.18, tipo: 'triangle', vol: 0.12, t: 0.12 }); }
+    else if (type === 'win') { [523, 659, 784, 1047].forEach((f, i) => tono(ac, { f, dur: 0.22, tipo: 'triangle', vol: 0.13, t: i * 0.09 })); [523, 659, 784].forEach(f => tono(ac, { f, dur: 0.9, vol: 0.06, t: 0.4 })); }
+    else if (type === 'lose') { [440, 392, 349].forEach((f, i) => tono(ac, { f, f2: f * 0.97, dur: 0.32, vol: 0.09, t: i * 0.16 })); }
+    else if (type === 'draw') { tono(ac, { f: 523, dur: 0.25, tipo: 'triangle', vol: 0.1 }); tono(ac, { f: 659, dur: 0.35, tipo: 'triangle', vol: 0.1, t: 0.14 }); }
+  } catch (e) {}
+}
+
+// Cartel de turno en "2P Mismo Celu": deja claro a quién le toca después de pasar el celu
+function bannerTurno(texto, claro) {
+  if (ES_PREVIEW) return;
+  let el = document.getElementById('av-turn-banner');
+  if (!el) { el = document.createElement('div'); el.id = 'av-turn-banner'; document.body.appendChild(el); }
+  el.textContent = texto;
+  el.classList.toggle('claro', !!claro);
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
 }
 
 function puedoMover() {
@@ -1029,8 +1181,13 @@ function ejecutarMovimiento(m, fromOnline = false) {
   sfx(inCheck ? 'check' : (captured ? 'capture' : 'move'));
   actualizarUI();
   dibujarTablero();
+  if (cfg.modo === 'local' && legalsNext.length) bannerTurno(turn === 'w' ? 'Turno de las Blancas' : 'Turno de las Negras', turn === 'w');
 
-  if (cfg.modo === 'online' && !fromOnline && Net.ref) {
+  if (cfg.modo === 'online' && !fromOnline && Net.via === 'av') {
+    const mv = { fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc };
+    if (m.promo) mv.promo = m.promo;
+    Portal.enviar({ type: 'AV_SEND_MOVE', move: mv });
+  } else if (cfg.modo === 'online' && !fromOnline && Net.ref) {
     Net.ref.child('moves/' + ply).set({ fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc, promo: m.promo || null, by: Net.uid, ts: Date.now() }).catch(() => {});
   }
 
@@ -1082,11 +1239,18 @@ function actualizarUI() {
 function finalizarPartida(ganador, motivo) {
   gameOver = true;
   if (clockTimer) clearInterval(clockTimer);
-  sfx('win');
   if (ES_PREVIEW) return;
 
   const miColor = cfg.modo === 'online' ? Net.miColor : cfg.myColor;
   const ganoJugador = cfg.modo !== 'local' && ganador === miColor;
+  // Premio (lo da el portal según ECONOMY_MODE): Ranked/desafío = 'ranked', sala con código o mismo
+  // dispositivo = 'local', contra la IA = 'solo' (fácil / difícil según el nivel)
+  const modoAV = cfg.modo === 'online' ? (Net.via === 'av' ? 'ranked' : 'local')
+    : (cfg.modo === 'local' ? 'local' : (cfg.aiLevel <= 1 ? 'solo_easy' : (cfg.aiLevel >= 4 ? 'solo_hard' : 'solo')));
+  const resAV = ganador === 'draw' ? 'draw' : (cfg.modo === 'local' || ganoJugador ? 'win' : 'loss');
+  sfx(resAV === 'draw' ? 'draw' : (resAV === 'win' ? 'win' : 'lose'));
+  if (resAV === 'win' && navigator.vibrate) try { navigator.vibrate([40, 60, 40]); } catch (e) {}
+  AltoVicioSDK.reportMatchEnd({ mode: modoAV, result: resAV });
   let delta = 0;
   if (cfg.modo === 'ai') {
     const aiElo = [0, 800, 1350, 1750, 2100][cfg.aiLevel] || 1350;
@@ -1174,8 +1338,13 @@ function cerrarGameOverYReiniciar() {
   reiniciarPartida();
 }
 
+// V21: avisa al portal cuándo arranca cada partida (barra de jugadores y bot de Solo con emotes)
+function avEvento(kind, datos) {
+  try { if (window.parent === window || new URLSearchParams(location.search).get('preview') === '1') return; window.parent.postMessage(Object.assign({ type: 'AV_GAME_EVENT', kind }, datos || {}), '*'); } catch (e) {}
+}
 function iniciarDesdeMenu() {
   document.getElementById('modal-menu').classList.remove('on');
+  avEvento('start', { mode: cfg.modo === 'ai' ? 'solo' : cfg.modo });
   Net.salir();
   if (cfg.modo === 'ai' && cfg.myColor === 'random') {
     cfg.myColor = Math.random() < 0.5 ? 'w' : 'b';
@@ -1228,6 +1397,7 @@ function equipar(catKey, itemId) {
   cosmEquipados[catKey] = itemId;
   lsSet('av_chess_cosm', cosmEquipados);
   aplicarFondoEquipado();
+  if (catKey === 'tableros') { AltoVicioSDK.skinUrl = null; AltoVicioSDK.applySkin(itemId); }
   dibujarTablero();
 }
 
@@ -1267,12 +1437,14 @@ async function asegurarIdentidad() {
 }
 
 const Net = {
-  ref: null, code: '', uid: null, miColor: 'w', listo: false, rivalConectado: false, rivalNombre: '', offs: [],
+  ref: null, code: '', uid: null, miColor: 'w', listo: false, rivalConectado: false, rivalNombre: '', offs: [], via: null,
   sub(r, ev, fn) { r.on(ev, fn); this.offs.push(() => r.off(ev, fn)); },
   salir() {
     this.offs.forEach(f => { try { f(); } catch (e) {} }); this.offs = [];
     if (this.ref) Portal.enviar({ type: 'bg-room', code: null });
-    this.ref = null; this.code = ''; this.listo = false; this.rivalConectado = false; this.rivalNombre = '';
+    if (this.via === 'av' || AVNet.buscando) Portal.enviar({ type: 'AV_CANCEL_MATCH' });
+    AVNet.buscando = false; mostrarBuscando(false);
+    this.ref = null; this.code = ''; this.listo = false; this.rivalConectado = false; this.rivalNombre = ''; this.via = null;
     document.getElementById('online-chat').classList.remove('on');
   }
 };
@@ -1310,7 +1482,7 @@ async function unirseSalaOnline(codeParam) {
 }
 
 function entrarSala(ref, code, uid, color) {
-  Object.assign(Net, { ref, code, uid, miColor: color, listo: false, rivalConectado: false, rivalNombre: '' });
+  Object.assign(Net, { ref, code, uid, miColor: color, listo: false, rivalConectado: false, rivalNombre: '', via: 'code' });
   cfg.modo = 'online';
   flipped = color === 'b';
   if (clockTimer) clearInterval(clockTimer);
@@ -1350,6 +1522,49 @@ function entrarSala(ref, code, uid, color) {
   actualizarUI();
 }
 
+// ── Ranked y desafíos de amigos: sala en /rooms/{roomId} armada por el portal (js/av-portal.js) ──
+// Asiento 0 = Blancas. Las jugadas viajan como AV_SEND_MOVE {move:{fr,fc,tr,tc,promo}}.
+const AVNet = { buscando: false };
+function mostrarBuscando(si) {
+  document.getElementById('btn-cancel-ranked').style.display = si ? 'block' : 'none';
+  document.getElementById('btn-ranked').disabled = !!si;
+}
+function buscarRanked() {
+  if (!Portal.enPortal) { estadoSala('El Ranked se juega desde AltoVicio con internet.'); return; }
+  Net.salir();
+  AVNet.buscando = true; mostrarBuscando(true);
+  estadoSala(urlParams.get('desafio') ? 'Entrando al desafío…' : 'Buscando rival…');
+  Portal.enviar({ type: 'AV_FIND_MATCH', gameId: AltoVicioSDK.gameId, playersCount: 2 });
+}
+function cancelarRanked() {
+  Net.salir();
+  estadoSala('');
+}
+// V21: nadie entró al Ranked en 6 s → partida contra la IA (nivel Club), que el portal paga como Solo
+function rankedContraBot(d) {
+  if (!AVNet.buscando) return;
+  AVNet.buscando = false; mostrarBuscando(false); estadoSala('');
+  cfg.modo = 'ai'; cfg.aiLevel = 2; cfg.myColor = 'random';
+  iniciarDesdeMenu();
+  const nom = String((d && d.bot && d.bot.name) || '').slice(0, 24);
+  if (nom) document.getElementById('name-top').textContent = nom + ' 🤖 (1350)';
+}
+function entrarRankedAV(d) {
+  if (!AVNet.buscando) return;
+  AVNet.buscando = false; mostrarBuscando(false);
+  const seat = Number(d.seat) === 1 ? 1 : 0;
+  const nombres = Array.isArray(d.names) ? d.names.map(n => String(n).slice(0, 24)) : [];
+  Object.assign(Net, { ref: null, code: '', miColor: seat === 0 ? 'w' : 'b', listo: true, rivalConectado: true, rivalNombre: nombres[1 - seat] || 'Rival', via: 'av' });
+  cfg.modo = 'online';
+  avEvento('start', { mode: 'ranked' });
+  flipped = seat === 1;
+  if (clockTimer) clearInterval(clockTimer);
+  ['modal-menu', 'modal-gameover'].forEach(id => document.getElementById(id).classList.remove('on'));
+  document.getElementById('online-chat').classList.remove('on');
+  estadoSala('');
+  initBoard(); iniciarReloj(); actualizarBarrasJugadores(); actualizarUI(); dibujarTablero();
+}
+
 let _ultimoChat = 0;
 function enviarChatOnline() {
   const inp = document.getElementById('chat-inp');
@@ -1364,13 +1579,19 @@ function enviarChatOnline() {
 //  8. ARRANQUE (y vista previa automática IA contra IA en el catálogo)
 // ═══════════════════════════════════════════════════════════════════════════
 aplicarFondoEquipado();
+AltoVicioSDK.applySkin(AltoVicioSDK.skinUrl || cosmEquipados.tableros);
 initBoard();
 iniciarReloj();
 setTimeout(ajustarTamanoCanvas, 40);
 
 let salaInicial = urlParams.get('room');
 if (!salaInicial && location.hash) salaInicial = new URLSearchParams(location.hash.slice(1)).get('room');
-if (salaInicial) {
+if (urlParams.get('desafio') === '1' && Portal.enPortal && !ES_PREVIEW) {
+  // Desafío de un amigo desde Social: el portal ya sabe la sala privada
+  abrirMenu();
+  selOpt('modo', 'online', document.querySelector('#grid-modo [data-val="online"]'));
+  buscarRanked();
+} else if (salaInicial) {
   unirseSalaOnline(salaInicial);
 } else if (ES_PREVIEW) {
   setInterval(() => {

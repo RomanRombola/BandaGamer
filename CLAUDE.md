@@ -1,10 +1,51 @@
 @AGENTS.md
 
-# Arquitectura estándar de juegos AltoVicio (AltoVicio SDK, V16)
+# Arquitectura estándar de juegos AltoVicio (AltoVicio SDK, V21)
 
 Guía para futuras sesiones. Las reglas generales del repo están en `AGENTS.md` (importado arriba) y el reparto
 de tareas en `TAREAS.md`. Esta sección describe cómo se arma **un juego nuevo** de mesa o casual con el
 AltoVicio SDK. Ejemplos completos: `pages/games/cuatro-en-linea.html`, `ludo.html` y `generala.html`.
+Ahorcado (`juego-local-40.html`, BG Kit) y Ajedrez HD (`juego-local-37.html`) también usan el SDK desde V17:
+sirven de ejemplo para migrar un juego que ya existe (ver §9).
+
+## 0. Catálogo de juegos con AltoVicio SDK (V21: 18 juegos)
+Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar desde Social y abren sin conexión (`PRECARGA`).
+
+| id | Juego | Archivo | Categoría | Jugadores | Online (mensajes) | Cosméticos (`skin` / otros) |
+|---|---|---|---|---|---|---|
+| game-051 | Ajedrez HD | `juego-local-37.html` | mesa | 1P, 2P Local, Online | `MOVE` | 9 tableros + piezas (tienda propia) |
+| game-054 | Ahorcado | `juego-local-40.html` | palabras | 1P, 2P Local, Online | `STATE` (duelo) | escenarios (tienda propia) |
+| game-060 | Cuatro en Línea | `cuatro-en-linea.html` | mesa | 1P, 2P Local, Online | `MOVE` (`col`) | tableros |
+| game-061 | Ludo | `ludo.html` | mesa | 1P, 2-4P, Online | `ROLL` + `MOVE` (`tokenIdx`) | tableros, dados |
+| game-062 | Generala | `generala.html` | mesa | 1P, 2-4P, Online | `ROLL` + `STATE` | tableros, dados |
+| game-063 | Ocho Loco | `ocho-loco.html` | cartas | 1P, 2-4P, Online | `STATE` (estado completo con `seq`) | tapetes, `card_back` |
+| game-064 | Batalla Naval | `batalla-naval.html` | mesa | 1P, 2P Local, Online | `FLEET` + `SHOT` | radares |
+| game-065 | Damas | `damas.html` | mesa | 1P, 2P Local, Online | `MOVE` (un salto por mensaje) | tableros |
+| game-066 | Tutti Frutti | `tutti-frutti.html` | palabras | 1P, 2-4P, Online | `ANSWERS` | planillas |
+| game-067 | 2048 Duelo | `2048.html` | arcade | 1P, 2P Local, Online | `SCORE` | tableros; `rankingSemanal: true` |
+| game-068 | 8-Bit Quest | `8bit-quest.html` | accion | 1P, Online | `SCORE` | trajes; `rankingSemanal` |
+| game-069 | Chip-Tune Battle | `chip-tune-battle.html` | accion | 1P vs IA, 2P Local, Online | `MOVE` (`accion`, `ronda`) | trajes; `rankingSemanal` |
+| game-070 | Titan Clash | `titan-clash.html` | estrategia | 1P, Online | `SCORE` | estilos de torres; `rankingSemanal` |
+| game-071 | Retro Racer | `retro-racer.html` | arcade | 1P, Online | `SCORE` | autos; `rankingSemanal` |
+| game-072 | Bullet Hell | `bullet-hell.html` | arcade | 1P, Online | `SCORE` | naves y estelas; `rankingSemanal` |
+| game-073 | Apex Predator | `apex-predator.html` | accion | 1P, Online | `SCORE` | pieles; `rankingSemanal` |
+| game-074 | Rhythm Master | `rhythm-master.html` | arcade | 1P (3 canciones), Online | `SCORE` | temas neón; `rankingSemanal` |
+| game-075 | Cyber Breach | `cyber-breach.html` | estrategia | 1P, Online | `SCORE` | temas neón; `rankingSemanal` |
+
+- `categoria` de los juegos de mesa y casuales: `mesa`, `cartas`, `palabras`, `arcade`, `accion` ("Acción & RPG") o `estrategia` (botones del lobby en `index.html`,
+  nombres en `ETIQUETAS_CATEGORIA` de `js/main.js`). `jugadores: ["1P", "2P Local" | "2-4P", "Online"]` se muestra en la tarjeta.
+- Detalles de cada juego online:
+  - **Ocho Loco**: el mazo sale de `avRandom(seed)`; quien juega manda el estado entero (`seq` creciente, cartas en código corto)
+    y la carta jugada (`jugada`) para animarla en los demás. Si un jugador abandona queda `out` y su turno se saltea.
+  - **Batalla Naval**: al confirmar, `FLEET {hash}` = SHA-256 de `'av-naval|' + tablero(64 dígitos) + '|' + sal`. Cada disparo:
+    `SHOT {r, c}` → el defensor contesta `SHOT {r, c, res(0 agua, 1 tocado, 2 hundido), sunk?}`. Al final cada uno manda
+    `FLEET {board, salt}` y el otro comprueba el hash y los resultados que recibió.
+  - **Damas**: el asiento 0 juega con blancas; el 1, con negras y el tablero dado vuelta. Cada salto viaja como `MOVE {move:{fr,fc,tr,tc}}`
+    y se valida contra las secuencias legales.
+  - **Tutti Frutti**: letras con `avRandom(seed)`; `ANSWERS {round, answers:{nombre, animal, pais, color, comida}}`. Al llegar las
+    respuestas de otro, al que falta le quedan 5 s. Se puntúa cuando están todas (o el que falta abandonó).
+  - **2048 Duelo**: misma semilla para las fichas, 2 minutos. `SCORE {score, done}` cada 1,5 s y al terminar; se decide cuando los dos
+    mandan `done`, si el rival abandona, o 20 s después del reloj con su último puntaje.
 
 > Los juegos viejos del BG Kit (`juego-local-N.html`) siguen con su protocolo `bg-hello` / `bg-score` / `bg-buy`
 > (ver AGENTS.md). Conviven con este: el portal elige el puente según `av: true` en `js/games-data.js`.
@@ -16,9 +57,25 @@ AltoVicio SDK. Ejemplos completos: `pages/games/cuatro-en-linea.html`, `ludo.htm
 - **100% offline:** Solo y Mismo Celular (2 a 4 jugadores) no usan la red. Sumá el archivo a `PRECARGA` en `sw.js`.
 - Fuentes `Outfit` / `Plus Jakarta Sans` (con `system-ui` de respaldo), sin Orbitron, sin scanlines.
   Gráficos dibujados con CSS/SVG/canvas (los dados llevan puntos de verdad, no el emoji 🎲).
+- `?desafio=1`: lo agrega el visor cuando se entra desde un desafío de Social (§6.1). El juego arranca solo el
+  Ranked de 2 jugadores (`startGame('ranked')`), sin pasar por el menú.
 - `?preview=1`: el juego se juega solo (bots contra bots), sin sonido y sin barra superior. Lo usa el catálogo.
 - Los comentarios `// [CLAUDE-HOOK]` marcan dónde va el acabado visual (partículas, rebotes, carteles).
   Se completan sin tocar las reglas del juego ni el objeto `AltoVicioSDK`.
+- **Sonido y efectos comunes (V18)**: Cuatro en Línea, Ludo y Generala traen el mismo bloque `AVAudio` (Web Audio, sin archivos),
+  copiado en cada juego para que siga siendo un solo archivo. Desde V19 los 5 juegos nuevos traen el bloque **AVKit**
+  (va después del objeto `AltoVicioSDK`), que suma a lo de abajo:
+  - sonidos `card`, `deal`, `shot`, `splash`, `explosion`, `merge`, `slide`, `tick`, `spin`, `basta`, `error`;
+  - `avBurst(elemento | {x, y}, colores, n)` (chispas), `avCartel(texto, color)` (cartel grande) y `avToast(texto)`;
+  - `esc()`, `IS_PREVIEW`, `EN_PORTAL`, `ES_DESAFIO` y `avRandom(seed)` (generador con semilla);
+  - `AVRoom`: `buscar(n, alListo)` pide la sala y muestra la espera, `send('AV_SEND_…', datos)`, `on('AV_REMOTE_…', fn)`,
+    `onPeer(seat, online, left)`, `seat`, `n`, `seed`, `nombre(seat)` y `salir()`.
+  Uso de lo común:
+  - `AltoVicioSDK.sfx('drop' | 'dice' | 'step' | 'six' | 'capture' | 'home' | 'select' | 'turn' | 'score' | 'zero' | 'big' | 'win' | 'lose' | 'draw')`
+    respeta el botón de sonido. `AltoVicioSDK.beep()` sigue existiendo, pero usa el mismo motor.
+  - `avBanner(texto, color)`: cartel de turno. **En Mismo Celu, mostralo siempre al cambiar de jugador.**
+  - `avFinal('win' | 'loss' | 'draw')`: sonido de fin, más confeti y vibración si gana. Va justo antes de `reportMatchEnd`.
+  - En `?preview=1` no suena ni se muestra nada de esto.
 
 ## 2. Alta en el catálogo (`js/games-data.js`)
 ```js
@@ -30,6 +87,9 @@ AltoVicio SDK. Ejemplos completos: `pages/games/cuatro-en-linea.html`, `ludo.htm
 - `av: true` activa el puente `js/av-portal.js` en el visor (`pages/juego.html`).
 - Los `id` de `cosmeticos` tienen que coincidir con los temas del `AltoVicioSDK` del juego. El primero de cada
   lista (precio 0) es el que viene puesto.
+- Tercer tipo de cosmético (V19): `card_back` (dorsos de cartas), con la misma forma que `skin` y `dice`. Se compra como
+  `card_back_<id>` y se equipa con `Storage.equiparItemJuego(juegoId, "card_back", id)`.
+- `cosmeticosNombres: { skin: "Escenario" }` cambia el título de la sección en el panel (por defecto "Tablero" y "Dados").
 - Miniatura en `assets/thumbs/hd-game-0NN.svg` (400×225).
 
 ## 3. Protocolo `postMessage` (juego ↔ portal)
@@ -41,21 +101,34 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 | `AV_EXIT_GAME` | juego → portal | — | El jugador tocó "Salir": el portal cierra la sala y vuelve al lobby. |
 | `AV_EQUIP_SKIN` | portal → juego | `skinId` | Cambia el tablero en vivo (vista previa de la tienda). |
 | `AV_EQUIP_DICE` | portal → juego | `diceId` | Cambia los dados en vivo. |
+| `AV_EQUIP_CARD_BACK` | portal → juego | `cardBackId` | Cambia el dorso de las cartas en vivo (Ocho Loco). |
+| `AV_EQUIP_ITEM` | juego → portal | `tipo` (`skin`), `id` | El jugador equipó una skin desde la tienda del juego (V20). El portal la guarda solo si la tiene. |
 | `AV_FIND_MATCH` | juego → portal | `gameId, playersCount` | Pide partida Ranked. |
 | `AV_CANCEL_MATCH` | juego → portal | — | Cancela la búsqueda. |
 | `AV_MATCH_STATUS` | portal → juego | `text` | "Buscando rivales… 1/4". |
-| `AV_ROOM_READY` | portal → juego | `seat, playersCount, names[]` | Sala completa. `seat` es el asiento absoluto (0 empieza); `names[seat]` es `"Vos"`. |
+| `AV_ROOM_READY` | portal → juego | `seat, playersCount, names[], seed, privada` | Sala completa. `seat` es el asiento absoluto (0 empieza); `names[seat]` es `"Vos"`. `seed` es un entero igual para todos (Ahorcado sortea con él las mismas palabras); `privada` es `true` en un desafío. |
 | `AV_MATCH_ERROR` | portal → juego | `message` | Sin conexión, sin Firebase, etc. |
 | `AV_PEER_STATUS` | portal → juego | `seat, online, left` | Un rival se desconectó, volvió o abandonó. |
-| `AV_SEND_MOVE` → `AV_REMOTE_MOVE` | juego → portal → rivales | `col` (0-6) o `tokenIdx` (0-3) | Jugada. |
+| `AV_SEND_MOVE` → `AV_REMOTE_MOVE` | juego → portal → rivales | `col` (0-6), `tokenIdx` (0-3) o `move: {fr, fc, tr, tc, promo?}` (0-7, `promo` `q\|r\|b\|n`) | Jugada (Cuatro en Línea, Ludo, Ajedrez). Chip-Tune Battle: `{accion: 0-2, ronda: 1-500}`. El ajedrez la vuelve a validar contra las jugadas legales. |
 | `AV_SEND_ROLL` → `AV_REMOTE_ROLL` | ídem | `value` (1-6) | Tirada de dado (la tira quien tiene el turno y la manda). |
-| `AV_SEND_STATE` → `AV_REMOTE_STATE` | ídem | `state` (objeto JSON, < 20 KB) | Estado completo (Generala). |
+| `AV_SEND_STATE` → `AV_REMOTE_STATE` | ídem | `state` (objeto JSON, < 20 KB) | Estado completo (Generala, Ocho Loco) o progreso (duelo de Ahorcado: `{score, res, idx, done}`). |
+| `AV_SEND_FLEET` → `AV_REMOTE_FLEET` | ídem | `{hash}` (64 hex) o `{board, salt}` (64 dígitos 0-5, sal 8-32 `[0-9a-z]`) | Flota comprometida y revelada (Batalla Naval). |
+| `AV_SEND_SHOT` → `AV_REMOTE_SHOT` | ídem | `r, c` (0-7), `res?` (0-2), `sunk?` (1-5) | Disparo y su respuesta (Batalla Naval). |
+| `AV_SEND_ANSWERS` → `AV_REMOTE_ANSWERS` | ídem | `round` (1-10), `answers` (5 categorías, ≤ 40 letras) | Planilla de una ronda (Tutti Frutti). |
+| `AV_SEND_SCORE` → `AV_REMOTE_SCORE` | ídem | `score` (0-10.000.000), `done` | Puntaje en vivo (2048 Duelo). |
+| `AV_MATCH_BOT` | portal → juego | `playersCount, bot: {name}, names[]` | V21: nadie entró al Ranked en 6 s. El juego cierra la espera y llama `avContraBot(d)`. Lo que reporte va como `solo`. |
+| `AV_GAME_EVENT` | juego → portal | `kind: 'start' \| 'banner' \| 'cartel'`, `mode` o `text` | V21: `avEvento()`. `start` arma la barra de jugadores (Solo = vos + bot, Local = nada); los carteles hacen reaccionar al bot. |
+| `AV_SEND_EMOTE` | juego → portal | `e` (0-5) | V21: `avEmote(i)`, igual que tocar 💬 en el visor. |
+| `AV_EMOTE` | portal → juego | `seat, e, text` | V21: llegó el emote de un rival (el juego puede ignorarlo; el visor ya lo muestra). |
 
-- Cosméticos equipados también por URL: el visor abre el juego con `?skin=…&dice=…`.
+- Cosméticos equipados también por URL: el visor abre el juego con `?skin=…&dice=…&card_back=…`.
+- `AV_MATCH_END` puede traer `score` (2048): si el juego tiene `rankingSemanal: true`, el portal guarda el mejor puntaje de la semana (§6.2).
 - El portal valida cada `AV_SEND_*` (enteros en rango, tamaño del estado) antes de guardarlo y otra vez al recibirlo.
 - **Asientos absolutos:** todos ven el mismo tablero. El jugador del asiento N usa el color / la columna N;
   los demás son `isRemote`. Así las jugadas se aplican igual en todos los celulares.
 - Las jugadas que llegan mientras el juego está animando se encolan (ver `drainRemote()` en Ludo).
+- `AV_PEER_STATUS` con `left: true` después de empezar: el que queda gana (Ajedrez y Ahorcado lo hacen; si el rival
+  ya había terminado su duelo, no cuenta como abandono).
 
 ## 4. Economía (`js/storage.js` → `ALTOVICIO_CONFIG`)
 - `ECONOMY_MODE: "LAUNCH_BOOST"` (activo): VicioCoins por cada partida en cualquier modo
@@ -70,25 +143,135 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 - Botón "Personalizar" del visor (`js/av-portal.js`): primer toque = vista previa en la partida, segundo = compra.
 - Compra: `Storage.comprarItemJuego(juegoId, "skin_<id>" | "dice_<id>", precio)` → `usuario.items_juegos[juegoId]`
   (lo mismo que `bg-buy`). Equipar: `Storage.equiparItemJuego(juegoId, "skin" | "dice", id)` → `usuario.equipo_juegos[juegoId]`.
+- **Juegos con tienda propia** (Ajedrez, Ahorcado): los `id` de `cosmeticos.skin` son los mismos que vende el juego con
+  `bg-buy`. Lo comprado en un lado vale en el otro: el portal acepta `skin_<id>` o `<id>` en `items_juegos`, y el juego
+  también (`loTengo()`). Lo que no está en el panel del portal (piezas y fondos del ajedrez, personajes del ahorcado)
+  se compra solo adentro del juego.
 
 ## 6. Salas online (`/rooms/{roomId}` en Realtime Database)
 - Emparejamiento: transacción en `/avMatch/{juegoId}_{jugadores}` (`{room, by, t, libres}`). El primero crea la sala
   y espera; los siguientes toman un asiento cada uno.
 - `/rooms/{roomId}`: `{ gameId, n, host, status: waiting|playing|done, players/{uid}: {seat, name, online, left}, ev/{push}: {by, seat, t, d, at} }`.
+- Reglas (V19): la sala la leen solo sus jugadores, el anfitrión y el invitado de un desafío (y cualquiera mientras no existe,
+  para poder crearla); `status` lo lee cualquiera con sesión. Los eventos `ev` solo los escribe un jugador de la sala, una vez,
+  con `by` igual a su `uid`. **Hay que publicar `firebase/database.rules.json` a mano** (consola o `npx firebase-tools deploy --only database`).
 - Identidad: Google o anónima (`signInAnonymously`), igual que Impostor (AGENTS.md §7). Reglas en
   `firebase/database.rules.json` (`avMatch`, `rooms`): cada uno escribe solo su jugador y sus eventos.
 - `onDisconnect()` marca `online:false`; al reconectar (`.info/connected`, o al volver a abrir la app) vuelve a `true`
   y los eventos pendientes llegan solos.
+- Revancha: después de `AV_MATCH_END` la sala queda `done`; el próximo `AV_FIND_MATCH` la suelta y busca otra.
+
+### 6.1 Desafíos desde Social (estilo Plato)
+- Botón **"Desafiar"** en la lista de amigos y en la cabecera del chat (`pages/social.html`). Se elige uno de los
+  10 juegos de `Social.JUEGOS_DESAFIO` (los del catálogo de §0).
+- `Social.desafiar(amigoUid, juegoId, nombre)` (`js/social.js`):
+  1. crea `/rooms/{push}` = `{ gameId, n: 2, host, status: "waiting", privada: true, invitado, created }`;
+  2. manda al chat un mensaje `{ tipo: "desafio", juegoId, roomId, texto }`, que se dibuja como tarjeta con "Unirse";
+  3. quien desafía entra directo a `pages/juego.html?id={juegoId}&avroom={roomId}`.
+- `js/av-portal.js` ve `?avroom=`: le agrega `?desafio=1` al juego y, cuando el juego pide `AV_FIND_MATCH`, entra a esa
+  sala en vez de emparejar (`Rooms.unirsePrivada`). El anfitrión es el asiento 0. Si sale antes de que llegue el amigo,
+  solo se borra su lugar y la sala sigue esperando. Sala borrada o ya jugada → `AV_MATCH_ERROR` con un aviso claro.
+- La tarjeta solo usa datos validados: el juego sale del catálogo y el `roomId` tiene que tener formato de Firebase.
+  El nombre del amigo va con `escHtml()`. No hacen falta reglas nuevas: `rooms` ya deja crear la sala al anfitrión.
+
+### 6.2 Ranking semanal de amigos (2048 Duelo)
+- `/semanal/{juegoId}/{semana ISO "YYYY-Www"}/{uid}` = `{score, name, t}`. Lo escribe `guardarSemanal()` en `js/av-portal.js`
+  con una transacción, solo para cuentas de Google y solo si el puntaje nuevo es mayor (las reglas tampoco dejan bajarlo).
+- `pages/juego.html` (`cargarPodioSemanal()`) lee el de cada amigo y el propio y arma el podio de 3 arriba de la pestaña Ranking.
+  Se reinicia solo cada lunes (cambia la clave de la semana). `AVPortal.semana()` da la clave actual.
 
 ## 7. App (Play Store)
 - `manifest.webmanifest` (standalone, íconos 192/512 y maskable) y `sw.js` (shell y `pages/games/` con
   "primero la caché" y actualización en segundo plano). Para TWA / Capacitor ver `TAREAS.md` (A11).
+- `sw.js` (V17):
+  - `CACHE = 'altovicio-vN'`; al activarse borra todas las `altovicio-*` viejas.
+  - Solo toca pedidos GET del propio sitio. Firebase (Realtime Database, Auth, Firestore), las APIs de Google y las
+    rutas `/__/` de Firebase Hosting no se interceptan ni se guardan nunca (`NUNCA`).
+  - Los `.html` se guardan una sola vez, sin query (`?id=`, `?avroom=`, `?skin=`).
 
 ## 8. Cómo probar en local
 ```bash
 python3 -m http.server 8765
 ```
-- Abrí `http://localhost:8765/pages/juego.html?id=game-060` (o 061, 062). Solo y Mismo Celular andan sin Firebase.
+- Abrí `http://localhost:8765/pages/juego.html?id=game-060` (o de 061 a 075). Solo y Mismo Celular andan sin Firebase.
 - Ranked: emuladores (AGENTS.md §6) y dos navegadores; los dos tocan "Online Ranked".
 - Sin conexión: cargá el lobby una vez, poné el navegador offline (DevTools → Network → Offline) y abrí un juego.
+- Desafíos: dos cuentas de Google de prueba en los emuladores, amigos entre sí; una toca "Desafiar" en Social y la
+  otra "Unirse" en la tarjeta del chat.
 - El sitio se publica con GitHub Pages desde `main`. Las reglas de Firebase se publican a mano en la consola.
+
+## 9. Migrar un juego que ya existe (Ahorcado y Ajedrez, V17 y V18)
+- Agregá un objeto `AltoVicioSDK` con `gameId`, `applySkin(id)` (pasa el tema a variables CSS; si el juego dibuja en
+  canvas, que lea esas variables, ver `temaTablero()` / `temaEscenario()`) y `reportMatchEnd({mode, result})`.
+- Escuchá `AV_EQUIP_SKIN` y leé `?skin=` al cargar. Botón "Salir" → `AV_EXIT_GAME`.
+- `bg-score` se puede seguir mandando para el récord y el ranking por modo: con `av: true` el visor **no** da el
+  premio viejo de `bg-score` (solo el de `AV_MATCH_END`), así no se cobra dos veces.
+- Online: `AV_FIND_MATCH` y las jugadas con `AV_SEND_*`. Ajedrez conserva además su sala con código (`chessRooms`),
+  que paga como `local`.
+- V18:
+  - Ahorcado: "Duelo 2 jugadores" en el mismo celu (`DueloLocal`). La palabra secreta se escribe en un `<input type="password">`,
+    se normaliza (sin tildes, con Ñ, de 3 a 14 letras) y se dibuja en el canvas, nunca con `innerHTML`.
+  - Ajedrez: modos "1P vs IA", "2P Mismo Celu" y "Online Ranked". Cada tema nuevo es un tablero (`CATALOGO_AJEDREZ.tableros`,
+    y también en `cosmeticos.skin` del catálogo) más unas piezas (`piezas` + `ESTILOS_COLORES`) con el mismo nombre.
+
+## 10. Juegos arcade con AVKit V20 (`pages/games/kit/avkit.js` + `avkit.css`)
+Los 8 juegos de V20 (game-068 a 075, adaptados de 90s-games, licencia MIT: cada archivo conserva el aviso
+"Copyright (c) 2026 Prateek") comparten un kit más completo que el de V19. Sigue siendo **un solo archivo por juego**:
+- La fuente del kit está en `pages/games/kit/avkit.js` y `avkit.css`. Cada juego tiene los marcadores
+  `/*AVKIT:CSS*/ … /*AVKIT:CSS:FIN*/` y `/*AVKIT:JS*/ … /*AVKIT:JS:FIN*/`, que llena
+  `python3 pages/games/kit/inyectar-avkit.py`. **Si cambiás el kit, corré el script** (copia el kit en todos los juegos que tengan los marcadores).
+- Antes del bloque JS el juego declara `const AV_CONFIG = { gameId, temas: { id: { '--var': color } }, skins: [{ id, nombre, precio, colores }] }`.
+  Los `id` y `precio` de `skins` tienen que ser los mismos que `cosmeticos.skin` en `js/games-data.js`.
+- `AVJuego.iniciar({ titulo, icono, subtitulo, metaTexto, ayuda, duelo: { segundos }, modos?, empezar(modo, rnd), detener(), empezarRanked? })`
+  arma la barra de arriba, el menú (`1P Clásico` y `Duelo Ranked`), la pantalla final y la tienda de skins.
+  - `empezar(modo, rnd)`: `rnd` es `avRandom(seed de la sala)` en el Ranked (el mismo mundo para los dos) y al azar en Solo.
+  - `AVJuego.bucle(actualizar, dibujar)`: 60 pasos por segundo fijos (igual en pantallas de 60 y 120 Hz).
+  - `AVJuego.puntos(n)` durante la partida (manda `AV_SEND_SCORE` cada 1,5 s en el Ranked) y `AVJuego.termino({ score, gano, detalle })` al final.
+    En Solo, `gano` = llegó a la meta (`metaTexto`) → `result: 'win'`; si no, `'loss'`. Siempre manda `score` para el ranking semanal.
+  - Duelo por puntaje: mismo tiempo para los dos; se decide cuando los dos terminan, si el rival abandona (gana el que queda)
+    o 20 s después del reloj con el último puntaje del rival.
+  - Un juego con Ranked propio (Chip-Tune Battle) pasa `empezarRanked` y `modos`, y cierra con `AVJuego._mostrarFin` + `reportMatchEnd`.
+- `avLienzo(canvas, W, H)`: canvas de tamaño lógico fijo, escalado a la pantalla y nítido en retina; `L.punto(clientX, clientY)` da coordenadas del juego.
+- `AltoVicioGamepad` (controles táctiles, multitouch, `touch-action: none`, abajo del juego sin taparlo):
+  - `botonera(el, [{ lado: 'izq'|'der'|'centro', botones: [{ id, txt, sub, clase: 'grande'|'ancho'|'chico'|'a'|'b'|'c' }] }])`; se puede deslizar el dedo entre botones.
+    Se lee con `presionado(id)` y `pulso(id)` (una vez por toque). `teclado({ tecla: id })` para la compu.
+  - `arrastre(el, L, { pos, mover, sens, alTocar, soltar })`: movimiento relativo al dedo (Bullet Hell, Apex Predator); un toque corto llama `alTocar`.
+  - `toques(el, L, { abajo, mover, arriba })`: toques directos sobre el lienzo (Titan Clash, Cyber Breach, carriles de Rhythm Master).
+- Skins dentro del juego (botón 🎨): primer toque prueba, segundo compra con `bg-buy {item: 'skin_<id>', price}`.
+  `pages/juego.html` cobra siempre el precio del catálogo (nunca menos que ese). Al equipar, el juego manda
+  `AV_EQUIP_ITEM {tipo: 'skin', id}` y `js/av-portal.js` lo guarda con `Storage.equiparItemJuego` (solo si ya la tiene).
+- Sonidos extra (`AltoVicioSDK.sfx`): `jump`, `laser`, `hit`, `hurt`, `coin`, `power`, `dash`, `hack`, `alarm`, `shield`, `special`,
+  `nitro`, `brake`, `count`, `go`, `miss`, `kick`, `hat`, `bass` (frecuencia), `note` (frecuencia). `avVibrar(patrón)` respeta el botón de sonido.
+- Chip-Tune Battle online: elecciones simultáneas ocultas, `AV_SEND_MOVE {accion: 0 atacar | 1 defender | 2 especial, ronda}`.
+  Las dos partes resuelven la ronda con el mismo `avRandom(seed)` (4 números por ronda). 20 s por ronda (si no elegís, defiende solo).
+- Auditoría táctil (V21): ningún `.avgp-btn` baja de 48 px (`min-width/min-height`, y `.chico` con `max(48px, …)`).
+  Medido con Playwright en 360, 390, 412 y 430 px de ancho y en pantallas de 640 px de alto.
+- Probar los controles táctiles en un celu: ver §8 (mismo Wi-Fi: `python3 -m http.server 8765 --bind 0.0.0.0` y abrir
+  `http://IP-de-la-compu:8765/pages/games/retro-racer.html`; sin el portal no hay Ranked ni compras, pero sí 1P y las skins de prueba).
+
+## 11. Capa social y competitiva (V21, `js/av-portal.js`)
+Todo vive en el visor, así funciona igual en los 18 juegos sin tocar sus reglas.
+- **Barra de jugadores** (`#av-hud` dentro de `.jp-top`): avatar con `renderAvatar` (incluye el **marco**), nombre (con `textContent`) y 🤖 para el bot.
+  En el celu reemplaza al título mientras dura la partida. Cada jugador escribe `players/{uid}/look = {e, m, t, s, l}` (avatar, marco,
+  título, sombrero, lentes); al leerlo se validan los ids (`ID_OK`) y el catálogo ignora los que no existen.
+- **Emotes**: `AV.EMOTES = ["¡Buena jugada!", "GG", "😱", "🔥", "😂", "⚡"]`. Botón 💬 → menú de 6 (botones de 48 px), 1 cada 2 s.
+  En sala: `/rooms/{roomId}/emotes/{push} = {by, seat, e, at}` (reglas: solo jugadores, `by` = su uid, `e` 0-5). Burbuja de 2,5 s.
+  En Solo: `Bot.responder(i)` contesta (75%), `Bot.reaccionar(texto)` con los `AV_GAME_EVENT` (como mucho cada 7 s) y `Bot.alTerminar`.
+- **Bot a los 6 s** (`Rooms.probarBot`, `BOT_ESPERA = 6000`): solo para el anfitrión que sigue solo en una sala pública.
+  Saca su lugar de `/avMatch` con una transacción **solo si nadie lo tomó** (`room` igual y `libres === n-1`); si alguien entró, sigue la sala real.
+  Si no, borra la sala y manda `AV_MATCH_BOT`. Cada juego define `avContraBot(d)`:
+  - mesa / cartas / palabras: `startGame('solo' | 'solo_hard')` (Batalla Naval `initMatch('solo')`, Ajedrez IA Club, Ahorcado `Duelo.contraBot`);
+  - AVKit V20: duelo con `AVRoom.bot = true` y `_botDuelo()` (rival simulado con tu ritmo ±18%); Chip-Tune usa `modoBot: 'ia'`.
+  - Todo lo que reportan va como `solo` (el kit y Ahorcado cambian `ranked` por `solo` si `bot`). Desafíos y salas con código nunca caen en un bot.
+- **Salas con código** (botón 🔑): `AV.crearSalaCodigo()` reserva `/avCodigos/{COD}` (4 caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789`,
+  transacción, vence a las 3 h) y crea `/rooms/{id}` con `privada: true, codigo`. `AV.unirseConCodigo(cod)` lee el código y abre
+  `pages/juego.html?id={juego de la sala}&avroom={id}`: desde ahí es el camino de los desafíos (§6.1). Al terminar, el anfitrión borra el código.
+  Reglas: `avCodigos` lo escribe quien lo crea (o cualquiera si venció) y las salas con `codigo` las puede leer cualquiera con sesión.
+- **Perfil & Social**: ítems con `social: true` en `js/avatar.js` (marcos `neon_ring`, `gold_crown`, `fire_aura`, `pixel_frame` en
+  `assets/tienda/marcos/*.svg`; banners `bn_*` en `assets/tienda/fondos/`; títulos `t_estratega`, `t_rey_ludo`, `t_leyenda_retro`).
+  Se venden en la pestaña "✨ Perfil & Social" del lobby, en "Personalizar" del visor (primer toque prueba en la barra, segundo compra)
+  y con `bg-buy {item: "perfil_<id>"}` desde un juego. Todo pasa por `Storage.comprarAccesorio(id, equipar)` / `equiparAccesorio(id)`,
+  con precio y nivel del catálogo. `bg-hello-ack` trae `perfil: ["perfil_<id>", …]` con lo que ya tiene.
+- Probar (§8, con emuladores y dos navegadores): tocá "Online Ranked" en uno solo → a los 6 s aparece el bot; en los dos a la vez →
+  partida real con la barra de jugadores; 💬 en uno → burbuja en el otro; 🔑 Sala en uno y el código en el otro.
+

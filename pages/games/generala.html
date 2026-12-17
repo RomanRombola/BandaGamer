@@ -391,6 +391,26 @@
     @keyframes girar { to { transform: rotate(360deg); } }
     .toast { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 30px); opacity: 0; background: #0b1222; border: 1px solid rgba(255,255,255,.14); padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; z-index: 60; transition: all .25s ease; max-width: 90vw; text-align: center; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
+      /* V18 · Banner de turno (Pass & Play) y confeti de victoria */
+    #avTurnBanner {
+      position: fixed; left: 50%; top: 18%; z-index: 45; pointer-events: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 22px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92); border: 2px solid var(--banner-color);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 0 24px color-mix(in srgb, var(--banner-color) 40%, transparent);
+      font-family: 'Outfit', system-ui, sans-serif; font-size: 20px; font-weight: 800; color: #fff;
+      white-space: nowrap; opacity: 0; transform: translate(-50%, -14px) scale(0.92);
+    }
+    #avTurnBanner i { width: 14px; height: 14px; border-radius: 50%; background: var(--banner-color); box-shadow: 0 0 10px var(--banner-color); }
+    #avTurnBanner.show { animation: avBanner 1.5s cubic-bezier(.2, .9, .3, 1) forwards; }
+    @keyframes avBanner {
+      0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
+      14%, 72% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -8px) scale(0.98); }
+    }
+    .av-confeti { position: fixed; top: -14px; width: 8px; height: 13px; border-radius: 2px; z-index: 60; pointer-events: none; animation: avConfeti 1.4s ease-in forwards; }
+    @keyframes avConfeti { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .2; } }
+    @media (prefers-reduced-motion: reduce) { #avTurnBanner.show { animation-duration: 2s; } .av-confeti { display: none; } }
   </style>
 </head>
 <body>
@@ -556,6 +576,154 @@
 
     /**
      * =========================================================================
+     * AUDIO Y FEEDBACK (V18): sintetizador Web Audio, banner de turno y confeti
+     * Un solo AudioContext para todo el juego (antes se creaba uno por beep).
+     * AltoVicioSDK.sfx('drop'|'dice'|'step'|'six'|'capture'|'home'|'select'|'turn'|'score'|'zero'|'big'|'win'|'lose'|'draw')
+     * respeta el botón de mute (AltoVicioSDK.soundEnabled).
+     * =========================================================================
+     */
+    const AVAudio = {
+      ctx: null, master: null, ruido: null,
+      init() {
+        if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return this.ctx; }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+        // Compresor suave: varios sonidos juntos no saturan el parlante del celular
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -18; comp.ratio.value = 4;
+        this.master = this.ctx.createGain(); this.master.gain.value = 0.55;
+        this.master.connect(comp); comp.connect(this.ctx.destination);
+        const n = this.ctx.sampleRate * 0.5;
+        this.ruido = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+        const d = this.ruido.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        return this.ctx;
+      },
+      // Nota con envolvente (ataque corto, caída exponencial) y deslizamiento opcional
+      tono({ f = 440, f2 = null, dur = 0.12, tipo = 'sine', vol = 0.2, t = 0, ataque = 0.005 }) {
+        const c = this.ctx, t0 = c.currentTime + t;
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = tipo; o.frequency.setValueAtTime(f, t0);
+        if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + ataque);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(this.master);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      },
+      // Golpe de ruido filtrado (madera, dados, impactos)
+      golpe({ dur = 0.06, frec = 1800, q = 1, vol = 0.25, t = 0, tipo = 'bandpass' }) {
+        const c = this.ctx, t0 = c.currentTime + t;
+        const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+        s.buffer = this.ruido; fl.type = tipo; fl.frequency.value = frec; fl.Q.value = q;
+        g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        s.connect(fl); fl.connect(g); g.connect(this.master);
+        s.start(t0, Math.random() * 0.3); s.stop(t0 + dur + 0.02);
+      },
+      play(nombre) {
+        if (!this.init()) return;
+        const T = (o) => this.tono(o), G = (o) => this.golpe(o);
+        switch (nombre) {
+          case 'drop':       // ficha que cae por la columna y golpea
+            T({ f: 900, f2: 260, dur: 0.16, tipo: 'triangle', vol: 0.12 });
+            G({ dur: 0.07, frec: 420, q: 2, vol: 0.35, t: 0.15, tipo: 'lowpass' });
+            T({ f: 140, f2: 80, dur: 0.12, vol: 0.25, t: 0.15 });
+            break;
+          case 'dice': {     // dado que rebota: golpes cada vez más seguidos y suaves
+            let t = 0, gap = 0.11, v = 0.32;
+            for (let i = 0; i < 5; i++) { G({ dur: 0.035, frec: 2200 + Math.random() * 1200, q: 3, vol: v, t }); t += gap; gap *= 0.68; v *= 0.72; }
+            break;
+          }
+          case 'step':       T({ f: 520 + Math.random() * 60, dur: 0.05, tipo: 'triangle', vol: 0.1 }); G({ dur: 0.02, frec: 3000, vol: 0.06 }); break;
+          case 'six':        T({ f: 880, dur: 0.09, tipo: 'triangle', vol: 0.14 }); T({ f: 1320, dur: 0.14, tipo: 'triangle', vol: 0.12, t: 0.08 }); break;
+          case 'capture':    // golpe + barrida hacia abajo
+            G({ dur: 0.12, frec: 600, q: 0.8, vol: 0.4, tipo: 'lowpass' });
+            T({ f: 520, f2: 110, dur: 0.32, tipo: 'square', vol: 0.08 });
+            T({ f: 260, f2: 60, dur: 0.3, tipo: 'sine', vol: 0.22, t: 0.02 });
+            break;
+          case 'home':       [660, 880, 1100].forEach((f, i) => T({ f, dur: 0.16, tipo: 'triangle', vol: 0.13, t: i * 0.07 })); break;
+          case 'select':     T({ f: 700, dur: 0.04, tipo: 'triangle', vol: 0.1 }); break;
+          case 'turn':       T({ f: 587, dur: 0.12, tipo: 'sine', vol: 0.14 }); T({ f: 880, dur: 0.2, tipo: 'sine', vol: 0.12, t: 0.1 }); break;
+          case 'score':      T({ f: 784, dur: 0.1, tipo: 'triangle', vol: 0.14 }); T({ f: 1175, dur: 0.18, tipo: 'triangle', vol: 0.12, t: 0.07 }); break;
+          case 'zero':       T({ f: 330, f2: 220, dur: 0.22, tipo: 'sine', vol: 0.14 }); break;
+          case 'big':        // jugada grande: fanfarria corta
+            [523, 659, 784, 1047].forEach((f, i) => T({ f, dur: 0.2, tipo: 'square', vol: 0.06, t: i * 0.06 }));
+            [523, 659, 784].forEach(f => T({ f: f * 2, dur: 0.5, tipo: 'triangle', vol: 0.07, t: 0.26 }));
+            break;
+          case 'win':        // acorde ascendente (Do mayor) que termina sostenido
+            [523, 659, 784, 1047].forEach((f, i) => T({ f, dur: 0.22, tipo: 'triangle', vol: 0.16, t: i * 0.11 }));
+            [523, 659, 784, 1047].forEach(f => T({ f, dur: 0.9, tipo: 'sine', vol: 0.09, t: 0.46, ataque: 0.03 }));
+            break;
+          case 'lose':       // derrota suave: dos notas menores que bajan, sin estridencia
+            T({ f: 440, f2: 415, dur: 0.35, tipo: 'sine', vol: 0.12 });
+            T({ f: 349, f2: 330, dur: 0.6, tipo: 'sine', vol: 0.11, t: 0.3, ataque: 0.03 });
+            break;
+          case 'draw':       T({ f: 523, dur: 0.25, tipo: 'sine', vol: 0.12 }); T({ f: 523, dur: 0.4, tipo: 'sine', vol: 0.1, t: 0.25 }); break;
+          default:           T({ f: 440, dur: 0.07, tipo: 'sine', vol: 0.1 });
+        }
+      }
+    };
+    // El navegador solo deja sonar después de un toque: se "despierta" el audio con el primero
+    ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { if (AltoVicioSDK.soundEnabled) AVAudio.init(); }, { once: true, passive: true }));
+    AltoVicioSDK.sfx = function (nombre) {
+      if (!this.soundEnabled) return;
+      try { AVAudio.play(nombre); } catch (_) {}
+    };
+    // Compatibilidad: beep(freq, dur) sigue existiendo, pero usa el mismo AudioContext
+    AltoVicioSDK.beep = function (freq = 440, duration = 0.07) {
+      if (!this.soundEnabled) return;
+      try { if (AVAudio.init()) AVAudio.tono({ f: freq, dur: duration, tipo: 'triangle', vol: 0.12 }); } catch (_) {}
+    };
+
+    // V21: el juego le cuenta al portal los momentos de la partida (arranque y carteles): con eso arma la
+    // barra de jugadores y el bot de Solo reacciona con emotes. avEmote(i) manda una de las 6 reacciones del visor.
+    function avEvento(kind, datos) {
+      try { if (IS_PREVIEW || window.parent === window) return; window.parent.postMessage(Object.assign({ type: 'AV_GAME_EVENT', kind }, datos || {}), '*'); } catch (e) {}
+    }
+    function avEmote(i) { if (window.parent !== window) window.parent.postMessage({ type: 'AV_SEND_EMOTE', e: i | 0 }, '*'); }
+    function avContraBot(d) { startGame('solo'); }
+    // Banner de turno (Pass & Play): aparece arriba del tablero y se va solo
+    function avBanner(texto, color) {
+      avEvento('banner', { text: String(texto).slice(0, 60) });
+      if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
+      let b = document.getElementById('avTurnBanner');
+      if (!b) {
+        b = document.createElement('div');
+        b.id = 'avTurnBanner';
+        b.innerHTML = '<i></i><span></span>';
+        document.body.appendChild(b);
+      }
+      b.querySelector('span').textContent = texto;
+      b.style.setProperty('--banner-color', color || 'var(--accent, #38bdf8)');
+      b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+    }
+    // Confeti de victoria
+    function avConfeti(n = 60) {
+      if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
+      const colores = ['#facc15', '#38bdf8', '#f472b6', '#34d399', '#fb923c', '#ffffff'];
+      for (let i = 0; i < n; i++) {
+        const c = document.createElement('i');
+        c.className = 'av-confeti';
+        c.style.left = (Math.random() * 100) + 'vw';
+        c.style.background = colores[i % colores.length];
+        c.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+        c.style.setProperty('--rot', (Math.random() * 900 - 450) + 'deg');
+        c.style.animationDelay = (Math.random() * 0.35) + 's';
+        c.style.animationDuration = (1.1 + Math.random() * 0.8) + 's';
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 2600);
+      }
+    }
+    // Resultado: sonido + confeti + vibración según cómo terminó
+    function avFinal(resultado) {
+      if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
+      AltoVicioSDK.sfx(resultado === 'win' ? 'win' : resultado === 'draw' ? 'draw' : 'lose');
+      if (resultado === 'win') { avConfeti(); if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 90]); }
+    }
+
+    /**
+     * =========================================================================
      * SALA RANKED (portal AltoVicio ↔ Firebase /rooms) y utilidades de pantalla
      * AV_FIND_MATCH → el portal arma la sala → AV_ROOM_READY {seat, names}.
      * Los asientos son absolutos (columna N de la planilla = asiento N). Empieza el 0.
@@ -585,6 +753,10 @@
             this.names = Array.isArray(d.names) ? d.names.map(n => String(n).slice(0, 24)) : null;
             document.getElementById('waitOverlay').classList.remove('show');
             const cb = this.onReady; this.onReady = null; cb();
+          } else if (d.type === 'AV_MATCH_BOT' && this.onReady) {
+            // V21: nadie entró al Ranked en 6 s → partida contra la IA del juego (el portal la paga como Solo)
+            document.getElementById('waitOverlay').classList.remove('show');
+            this.onReady = null; avContraBot(d);
           } else if (d.type === 'AV_MATCH_ERROR') {
             document.getElementById('waitOverlay').classList.remove('show');
             this.onReady = null;
@@ -663,6 +835,7 @@
     }
 
     function startGame(mode) {
+      avEvento('start', { mode });
       if (mode === 'ranked') {
         AVRoom.buscar(selectedPlayers, () => beginMatch('ranked'));
         return;
@@ -707,6 +880,8 @@
       renderAll();
 
       const p = players[currentIdx];
+      // Pass & Play: cartel de a quién le toca tirar
+      if (gameMode === 'local') avBanner(`Turno de ${p.name}`);
       if (p.isBot) {
         const id = matchId;
         setTimeout(() => { if (id === matchId) runBotTurn(); }, 450);
@@ -722,7 +897,7 @@
     function rollDice(callback = null) {
       isBusy = true;
       rollCount++;
-      AltoVicioSDK.beep(340, 0.08);
+      AltoVicioSDK.sfx('dice');
       renderAll();
       renderDice(true);
       const id = matchId;
@@ -745,7 +920,7 @@
       const p = players[currentIdx];
       if (isBusy || p.isBot || p.isRemote || rollCount === 0 || rollCount >= 3) return;
       held[i] = !held[i];
-      AltoVicioSDK.beep(520, 0.04);
+      AltoVicioSDK.sfx('select');
       if (navigator.vibrate) navigator.vibrate(8);
       syncOnlineState();
       renderDice(false);
@@ -798,7 +973,7 @@
       const pts = calculateScore(catId, dice, rollCount);
       p.scores[catId] = pts;
       lastScored = { pIdx: currentIdx, catId };
-      AltoVicioSDK.beep(pts > 0 ? 660 : 240, 0.1);
+      AltoVicioSDK.sfx(pts > 0 ? 'score' : 'zero');
       if (navigator.vibrate && !IS_PREVIEW) navigator.vibrate(15);
 
       // [CLAUDE-HOOK]: Destello / toast cuando el jugador anota Full, Poker o Generala
@@ -826,7 +1001,7 @@
       s.textContent = `+${pts}${servida ? ' · servida' : ''}`;
       f.appendChild(s);
       f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
-      AltoVicioSDK.beep(880, 0.12);
+      AltoVicioSDK.sfx('big');
       if (catId === 'generala' || catId === 'doble') {
         const colores = ['#facc15', '#38bdf8', '#f472b6', '#34d399', '#ffffff'];
         for (let i = 0; i < 36; i++) {
@@ -1050,10 +1225,10 @@
       currentIdx = idx;
       isBusy = false;
       const tiro = idx === prevIdx && rc > prevCount;
-      if (tiro) AltoVicioSDK.beep(340, 0.06);
+      if (tiro) AltoVicioSDK.sfx('dice');
       renderAll(tiro);
       if (isMatchFinished()) finishMatch();
-      else if (idx === mySeat && prevIdx !== mySeat) { AltoVicioSDK.beep(600, 0.08); if (navigator.vibrate) navigator.vibrate(20); }
+      else if (idx === mySeat && prevIdx !== mySeat) { AltoVicioSDK.sfx('turn'); if (navigator.vibrate) navigator.vibrate(20); }
     }
 
     let finished = false;
@@ -1080,6 +1255,7 @@
       const resultado = gameMode === 'local'
         ? (empate ? 'draw' : 'win')
         : (userWon ? 'win' : (empate && getPlayerTotal(me) === getPlayerTotal(winner) ? 'draw' : 'loss'));
+      avFinal(resultado);
       AltoVicioSDK.reportMatchEnd({
         mode: gameMode,
         playersCount: players.length,
@@ -1112,6 +1288,12 @@
     [5, 6, 1].forEach(v => document.getElementById('menuDados').appendChild(makeDie(v)));
     AltoVicioSDK.init();
     AVRoom.init();
+
+    // Desafío de un amigo desde Social (?desafio=1): el portal ya tiene la sala privada de 2
+    if (!IS_PREVIEW && window.parent !== window && new URLSearchParams(location.search).get('desafio') === '1') {
+      selectedPlayers = 2;
+      startGame('ranked');
+    }
 
     // Vista previa del catálogo (?preview=1): dos bots juegan solos, sin sonido
     if (IS_PREVIEW) {
