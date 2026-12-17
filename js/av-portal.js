@@ -491,7 +491,7 @@
       if (tx.committed) codigo = c;
     }
     if (!codigo) return { error: "No se pudo generar un código. Probá de nuevo." };
-    await db.ref("rooms/" + room).set({ gameId: juego.id, n: 2, host: uid, status: "waiting", privada: true, codigo, created: firebase.database.ServerValue.TIMESTAMP });
+    await db.ref("rooms/" + room).set({ gameId: juego.id, n: 2, host: uid, status: "waiting", privada: true, codigo, seats: { 0: uid }, created: firebase.database.ServerValue.TIMESTAMP });
     return { codigo, room };
   };
   AV.unirseConCodigo = async function (cod) {
@@ -650,7 +650,7 @@
         this.key = juego.id + "_" + n;
         // Mi sala, por si me toca ser anfitrión
         const mia = this.db.ref("rooms").push().key;
-        await this.db.ref("rooms/" + mia).set({ gameId: juego.id, n, host: this.uid, status: "waiting", created: firebase.database.ServerValue.TIMESTAMP });
+        await this.db.ref("rooms/" + mia).set({ gameId: juego.id, n, host: this.uid, status: "waiting", seats: { 0: this.uid }, created: firebase.database.ServerValue.TIMESTAMP });
         let tomada = null, asiento = 0;
         const uid = this.uid, ahora = Date.now();
         const tx = await this.db.ref("avMatch/" + this.key).transaction(cur => {
@@ -666,7 +666,9 @@
         if (tomada) {
           await this.db.ref("rooms/" + mia).remove();
           const ok = await this.db.ref("rooms/" + tomada + "/status").get().then(s => s.val() === "waiting").catch(() => false);
-          if (!ok) { this.estado = "libre"; return intento < 3 ? this.buscar(n, intento + 1) : this.error("No se encontró sala. Probá de nuevo."); }
+          // V22: el asiento se reserva en rooms/{id}/seats/{n}; si ya estaba tomado, se busca otra sala
+          const sentado = ok && await this.db.ref("rooms/" + tomada + "/seats/" + asiento).set(uid).then(() => true, () => false);
+          if (!sentado) { this.estado = "libre"; return intento < 3 ? this.buscar(n, intento + 1) : this.error("No se encontró sala. Probá de nuevo."); }
           this.entrar(tomada, asiento, nombre);
         } else {
           const m = this.db.ref("avMatch/" + this.key);
@@ -703,8 +705,13 @@
         if (ps[this.uid]) seat = ps[this.uid].seat | 0;
         else if (r.host === this.uid) seat = 0;
         else {
-          const ocupados = new Set(Object.values(ps).map(p => p.seat | 0));
-          for (let s = 1; s < n; s++) if (!ocupados.has(s)) { seat = s; break; }
+          // V22: reservar el asiento es atómico (las reglas no dejan pisar uno tomado): si dos entran a la vez, cada uno queda en uno distinto
+          const sillas = r.seats || {};
+          for (let s = 1; s < n && seat < 0; s++) {
+            if (sillas[s] && sillas[s] !== this.uid) continue;
+            if (await this.db.ref("rooms/" + roomId + "/seats/" + s).set(this.uid).then(() => true, () => false)) seat = s;
+          }
+          if (this.estado !== "buscando") return;
         }
         if (seat < 0) return this.error(this.codigo ? "La sala " + this.codigo + " ya está llena." : "La sala del desafío ya está llena.");
         this.n = n;
@@ -730,17 +737,19 @@
       });
       try { window.Social && Social.setJugando(juego.nombre, juego.id, null); } catch (e) {}
       this.ref.child("players").on("value", s => this.alCambiarJugadores(s.val() || {}));
+      this.asientos = {}; this.enEspera = [];
       this.ref.child("ev").on("child_added", s => {
         const ev = s.val();
         if (!ev || ev.by === this.uid || !TIPOS["AV_SEND_" + ev.t]) return;
-        const d = limpiar(ev.t, ev.d);
-        if (d) { delete d.stateJson; post(Object.assign({ type: "AV_REMOTE_" + ev.t, seat: ev.seat }, d)); }
+        // V22: si todavía no se leyó a ese jugador, la jugada espera a la lista de jugadores
+        if (!(ev.by in this.asientos)) { if (this.enEspera.length < 200) this.enEspera.push(ev); return; }
+        this.aplicarEv(ev);
       });
       // V21: emotes de la sala (los viejos, de antes de entrar, no se muestran)
       const desde = Date.now() - 15000;
       this.ref.child("emotes").on("child_added", s => {
         const em = s.val();
-        if (!em || em.by === this.uid || !Number.isInteger(em.e) || em.e < 0 || em.e >= EMOTES.length) return;
+        if (!em || em.by === this.uid || !Number.isInteger(em.e) || em.e < 0 || em.e >= EMOTES.length || this.asientos[em.by] !== em.seat) return;
         if (typeof em.at === "number" && em.at < desde) return;
         HUD.burbuja(em.seat | 0, em.e);
         post({ type: "AV_EMOTE", seat: em.seat | 0, e: em.e, text: EMOTES[em.e] });
@@ -748,9 +757,21 @@
       post({ type: "AV_MATCH_STATUS", text: this.textoEspera(1) });
     },
 
+    // V22: solo pasa la jugada si el asiento es el de quien la mandó (las reglas también lo exigen)
+    aplicarEv(ev) {
+      if (this.asientos[ev.by] !== ev.seat) { console.warn("[AV rooms] jugada con asiento ajeno: se ignora"); return; }
+      const d = limpiar(ev.t, ev.d);
+      if (d) { delete d.stateJson; post(Object.assign({ type: "AV_REMOTE_" + ev.t, seat: ev.seat }, d)); }
+    },
+
     alCambiarJugadores(ps) {
       const lista = Object.entries(ps).map(([uid, p]) => ({ uid, seat: p.seat | 0, name: String(p.name || "Jugador").slice(0, 24), online: p.online !== false, left: !!p.left, look: p.look }))
         .sort((a, b) => a.seat - b.seat);
+      for (const p of lista) if (!(p.uid in this.asientos)) this.asientos[p.uid] = p.seat;
+      if (this.enEspera.length) {
+        const pend = this.enEspera; this.enEspera = [];
+        for (const ev of pend) (ev.by in this.asientos) ? this.aplicarEv(ev) : this.enEspera.push(ev);
+      }
       if (this.estado === "esperando") {
         post({ type: "AV_MATCH_STATUS", text: this.textoEspera(lista.length) });
         if (lista.length >= this.n) {
@@ -847,6 +868,7 @@
       if (estado === "esperando" && this.privada) {
         // El desafío sigue abierto para cuando vuelva: solo saco mi lugar
         ref.child("players/" + this.uid).remove().catch(() => {});
+        if (this.seat > 0) ref.child("seats/" + this.seat).remove().catch(() => {});
       } else if (estado === "esperando" && this.seat === 0) {
         const key = ref.key;
         this.db.ref("avMatch/" + this.key).transaction(c => (c && c.room === key) ? null : c).catch(() => {});

@@ -13,8 +13,9 @@
 // · Versionado: al activarse una versión nueva se borran todas las cachés "altovicio-*" viejas.
 //
 // Al publicar cambios de JS/CSS: subir CACHE y el ?v=N de PRECARGA junto con el de los HTML.
-const CACHE = 'altovicio-v21';
-const V = '?v=21';
+const CACHE = 'altovicio-v22';
+const V = '?v=22';
+const VT = '?v=20';   // portadas: el mismo ?v que usa js/games-data.js (si no, nunca coinciden con la caché)
 const BASE = new URL('./', self.location).href;
 const PRECARGA = [
   'index.html', 'pages/juego.html', 'manifest.webmanifest',
@@ -33,10 +34,10 @@ const PRECARGA = [
   'pages/games/retro-racer.html', 'pages/games/bullet-hell.html', 'pages/games/apex-predator.html',
   'pages/games/rhythm-master.html', 'pages/games/cyber-breach.html',
   'assets/logo/logo.svg', 'assets/logo/icon-192.png', 'assets/logo/icon-512.png',
-  'assets/thumbs/hd-game-060.svg' + V, 'assets/thumbs/hd-game-061.svg' + V, 'assets/thumbs/hd-game-062.svg' + V,
-  'assets/thumbs/hd-game-063.svg' + V, 'assets/thumbs/hd-game-064.svg' + V, 'assets/thumbs/hd-game-065.svg' + V,
-  'assets/thumbs/hd-game-066.svg' + V, 'assets/thumbs/hd-game-067.svg' + V,
-  ...[68, 69, 70, 71, 72, 73, 74, 75].map(n => 'assets/thumbs/hd-game-0' + n + '.svg' + V),
+  'assets/thumbs/hd-game-060.svg' + VT, 'assets/thumbs/hd-game-061.svg' + VT, 'assets/thumbs/hd-game-062.svg' + VT,
+  'assets/thumbs/hd-game-063.svg' + VT, 'assets/thumbs/hd-game-064.svg' + VT, 'assets/thumbs/hd-game-065.svg' + VT,
+  'assets/thumbs/hd-game-066.svg' + VT, 'assets/thumbs/hd-game-067.svg' + VT,
+  ...[68, 69, 70, 71, 72, 73, 74, 75].map(n => 'assets/thumbs/hd-game-0' + n + '.svg' + VT),
 ].map(p => BASE + p);
 
 self.addEventListener('install', e => {

@@ -338,6 +338,7 @@ async function createRoom(){
   try{
     await asegurarIdentidad();
     myName=name;myId=idJugador();isHost=true;code=genCode();
+    for(let i=0;i<5;i++){const s=await rref(`gor2phone/${code}`).once("value").catch(()=>null);if(s&&!s.exists())break;code=genCode();}  // V22: no pisar una sala ajena
     await rref(`gor2phone/${code}`).set({
       host:myId,status:"lobby",config:{time:90},
       players:{[myId]:{name:myName,id:myId,isHost:true,joinedAt:Date.now()}},
@@ -355,7 +356,9 @@ async function joinRoom(){
   if(!name||name.length<2){toast("Ingresá tu nombre","⚠️");return;}
   if(c.length!==4){toast("Código de 4 letras","⚠️");return;}
   await asegurarIdentidad();
-  const snap=await rref(`gor2phone/${c}`).once("value");
+  // V22: una partida empezada solo la leen sus jugadores
+  const snap=await rref(`gor2phone/${c}`).once("value").catch(()=>null);
+  if(!snap){toast("La partida ya comenzó","⚠️");return;}
   if(!snap.exists()){toast("Sala no encontrada","❌");return;}
   const room=snap.val();
   if(room.status!=="lobby"){toast("La partida ya comenzó","⚠️");return;}

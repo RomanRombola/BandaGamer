@@ -151,8 +151,13 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 ## 6. Salas online (`/rooms/{roomId}` en Realtime Database)
 - Emparejamiento: transacción en `/avMatch/{juegoId}_{jugadores}` (`{room, by, t, libres}`). El primero crea la sala
   y espera; los siguientes toman un asiento cada uno.
-- `/rooms/{roomId}`: `{ gameId, n, host, status: waiting|playing|done, players/{uid}: {seat, name, online, left}, ev/{push}: {by, seat, t, d, at} }`.
-- Reglas (V19): la sala la leen solo sus jugadores, el anfitrión y el invitado de un desafío (y cualquiera mientras no existe,
+- `/rooms/{roomId}`: `{ gameId, n, host, status: waiting|playing|done, seats/{0..n-1}: uid, players/{uid}: {seat, name, online, left}, ev/{push}: {by, seat, t, d, at} }`.
+- **Asientos (V22):** quien crea la sala la arma con `seats: {0: suUid}` (Ranked, desafío de `Social.desafiar` y sala con código).
+  Para entrar, cada uno reserva `seats/{n}` con su `uid` **antes** de escribir `players/{uid}`: las reglas no dejan pisar un asiento
+  tomado, ni tomar uno si la sala no está `waiting`, si es de otro desafío o si `n` es menor. `players/{uid}/seat` tiene que ser
+  su asiento y no cambia nunca; cada `ev` y cada emote tienen que llevar ese mismo `seat` (las reglas y `aplicarEv()` en el visor).
+  El anfitrión solo crea y borra la sala: no puede reescribir jugadores ni jugadas.
+- Reglas (V19, V22): la sala la leen solo sus jugadores, el anfitrión y el invitado de un desafío (y cualquiera mientras no existe,
   para poder crearla); `status` lo lee cualquiera con sesión. Los eventos `ev` solo los escribe un jugador de la sala, una vez,
   con `by` igual a su `uid`. **Hay que publicar `firebase/database.rules.json` a mano** (consola o `npx firebase-tools deploy --only database`).
 - Identidad: Google o anónima (`signInAnonymously`), igual que Impostor (AGENTS.md §7). Reglas en

@@ -61,6 +61,9 @@ Si necesitás tocar un archivo del área de otro agente, hacé el cambio mínimo
 - Desde V20, 8 juegos arcade con el kit AVKit V20 (`pages/games/kit/avkit.js`, se copia en cada juego con `inyectar-avkit.py`): 8-Bit Quest, Chip-Tune Battle, Titan Clash, Retro Racer, Bullet Hell, Apex Predator, Rhythm Master y Cyber Breach. Ver `CLAUDE.md` §10.
 - **Desafíos** desde Social (botón "Desafiar"): sala privada en `/rooms` y tarjeta "Unirse" en el chat. Ver `CLAUDE.md` §6.1.
 - Desde V21, capa social en el visor (`js/av-portal.js`): emotes, barra de jugadores con marcos, bot a los 6 s en el Ranked, salas con código y "Perfil & Social". Ver `CLAUDE.md` §11.
+- Desde V22, salas blindadas: asientos reservados en `/rooms/{id}/seats` (ver `CLAUDE.md` §6). Las salas viejas (`chessRooms`, `gameRooms`,
+  `gartic`, `gor2phone`, `impost`) solo las leen y escriben sus jugadores; antes de empezar, cualquiera puede leer el lobby para unirse.
+  Si un juego viejo crea salas nuevas, tiene que seguir ese mismo formato (`host` + `guest`/`joiner`, o `host` + `players/{uid}` + `status: "lobby"`).
 - Economía con `ECONOMY_MODE`, salas en `/rooms`, tableros y dados: todo está documentado en **`CLAUDE.md`**. Seguí ese formato para juegos nuevos de mesa o casuales.
 
 ### Comunicación juego ↔ portal (postMessage)

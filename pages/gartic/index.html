@@ -330,7 +330,7 @@ async function createRoom(){
   if(!name||name.length<2){toast("Ingresá tu nombre","⚠️");return;}
   await asegurarIdentidad();
   myName=name;myId=idJugador();isHost=true;
-  let c;do{c=genCode();const s=await db.ref(`gartic/${c}`).once("value");if(!s.exists())break;}while(true);
+  let c;do{c=genCode();const s=await db.ref(`gartic/${c}`).once("value").catch(()=>null);if(s&&!s.exists())break;}while(true);  // V22: una sala ajena en juego no se puede leer (= ocupada)
   code=c;roomRef=`gartic/${code}`;
   await db.ref(roomRef).set({host:myId,status:"lobby",config:{rounds:5,time:90},players:{[myId]:{name:myName,id:myId,isHost:true,score:0,joinedAt:Date.now()}},round:0,drawerIdx:0,drawerOrder:null,currentDrawer:null,currentWord:null,strokes:[],chat:null,guessed:{}});
   document.getElementById("d-code").textContent=code;
@@ -347,7 +347,9 @@ async function joinRoom(){
   if(!name||name.length<2){toast("Ingresá tu nombre","⚠️");return;}
   if(c.length!==4){toast("Código de 4 letras","⚠️");return;}
   await asegurarIdentidad();
-  const snap=await db.ref(`gartic/${c}`).once("value");
+  // V22: una partida empezada solo la leen sus jugadores
+  const snap=await db.ref(`gartic/${c}`).once("value").catch(()=>null);
+  if(!snap){toast("La partida ya comenzó","⚠️");return;}
   if(!snap.exists()){toast("Sala no encontrada","❌");return;}
   const room=snap.val();
   if(room.status!=="lobby"){toast("La partida ya comenzó","⚠️");return;}

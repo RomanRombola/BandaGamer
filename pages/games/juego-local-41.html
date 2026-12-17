@@ -2435,7 +2435,7 @@ const Net = {
           }
         });
       }).catch(e => { st.textContent = 'Error: ' + e.message; this.cleanup(); });
-    });
+    }).catch(() => { st.textContent = 'La sala está llena o ya terminó'; this.cleanup(); });   // V22: una sala llena solo la leen sus dos jugadores
   },
   bindMatch() {
     this.sub(this.ref.child('shot'), 'value', s => {

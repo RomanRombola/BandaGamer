@@ -362,7 +362,7 @@ async function Social_desafiar(toUid, juegoId, juegoNombre) {
   if (!_rtdb) return { ok: false, error: 'Sin conexión con el servidor de salas' };
   const roomRef = _rtdb.ref('rooms').push();
   await roomRef.set({
-    gameId: juegoId, n: 2, host: _currentUid, status: 'waiting', privada: true, invitado: toUid,
+    gameId: juegoId, n: 2, host: _currentUid, status: 'waiting', privada: true, invitado: toUid, seats: { 0: _currentUid },
     created: firebase.database.ServerValue.TIMESTAMP
   });
   const nombreJuego = String(juegoNombre || 'un juego').slice(0, 40);

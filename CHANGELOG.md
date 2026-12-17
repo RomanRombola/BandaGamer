@@ -1,5 +1,23 @@
 # AltoVicio — Changelog
 
+## 🔐 V22 — Salas online blindadas: nadie juega por otro ni se mete en salas ajenas
+
+- **Asientos reservados** en las salas del SDK (`/rooms/{id}/seats/{n} = uid`): cada jugador reserva el suyo antes de entrar y las
+  reglas no dejan pisarlo. Arregla que dos jugadores que entraban a la vez a una sala con código quedaran en el mismo asiento.
+- **Cada jugada y cada emote llevan el asiento de quien los manda**: las reglas lo exigen y el visor (`aplicarEv()` en `js/av-portal.js`)
+  descarta cualquier jugada con un asiento ajeno. Antes, un jugador podía mover las fichas del rival escribiendo directo en la base.
+- **Nadie se suma a una sala ajena**: para sentarse, la sala tiene que estar esperando, tener lugar y, si es un desafío, ser el invitado.
+  El anfitrión ya no puede reescribir la sala (solo crearla y borrarla).
+- **Salas viejas cerradas a sus jugadores**: Ajedrez y Pool con código, Piedra Papel Tijera, Dibujá y Adiviná, Gartic Phone e Impostor.
+  Antes de empezar, cualquiera puede leer el lobby para unirse; después, solo los de adentro. Las cartas de Impostor las reparte solo el anfitrión
+  y el chat lo leen solo los jugadores. Si la partida ya empezó o la sala está llena, el juego avisa ("La partida ya comenzó", "La sala está llena").
+- Impostor: al irse el anfitrión, la salida y el traspaso van en una sola escritura (por separado, las reglas nuevas lo rechazaban).
+- `sw.js`: las portadas se guardan con el mismo `?v=` que pide el catálogo (antes no coincidían y sin conexión no se veían).
+- Probado con los emuladores: 111 controles de reglas (contra las reglas de V21, 43 de esas trampas pasaban), Ranked real entre dos navegadores,
+  bot a los 6 s, sala con código (un tercero recibe "llena"), Gartic, Gartic Phone, Impostor y ajedrez con código.
+- **Publicar `firebase/database.rules.json` a mano apenas se une** (las de Firestore no cambian). Hasta que se publiquen, el Ranked nuevo
+  no puede sentar al segundo jugador. Caché `altovicio-v22`, `?v=22`.
+
 ## 💬 V21 — Capa social y competitiva: emotes, Perfil & Social, bot a los 6 s y salas con código
 
 - **Emotes en partida** (los 18 juegos): botón 💬 en la barra del visor con 6 reacciones (`¡Buena jugada!`, `GG`, `😱`, `🔥`, `😂`, `⚡`).
