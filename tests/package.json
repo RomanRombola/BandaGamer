@@ -1,0 +1,18 @@
+{
+  "name": "altovicio-pruebas",
+  "private": true,
+  "description": "Pruebas automáticas de AltoVicio: catálogo, reglas de Realtime Database y recorridos en el navegador con los emuladores de Firebase.",
+  "scripts": {
+    "test": "npm run estatico && npm run emu",
+    "estatico": "node --test \"estatico/*.test.js\"",
+    "emu": "firebase emulators:exec --only database,auth --project demo-av \"node --test --test-concurrency=1 reglas/*.test.js e2e/*.test.js\"",
+    "reglas": "firebase emulators:exec --only database,auth --project demo-av \"node --test reglas/*.test.js\"",
+    "e2e": "firebase emulators:exec --only database,auth --project demo-av \"node --test --test-concurrency=1 e2e/*.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
+    "firebase": "10.14.1",
+    "firebase-tools": "^13.35.1",
+    "playwright": "1.63.0"
+  }
+}

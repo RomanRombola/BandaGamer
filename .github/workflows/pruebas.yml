@@ -1,0 +1,58 @@
+# Pruebas automáticas de AltoVicio (ver tests/ y CLAUDE.md §12).
+# Corren en cada pull request a main y se pueden lanzar a mano desde la pestaña Actions.
+# Usan los emuladores de Firebase: nunca tocan la base real.
+name: Pruebas
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+
+      # El emulador de Realtime Database es un .jar
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Caché de los emuladores de Firebase
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: emuladores-firebase-${{ hashFiles('tests/package-lock.json') }}
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Instalar Chromium para Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Catálogo, caché de la app y kit (sin navegador)
+        run: npm run estatico
+
+      - name: Reglas de Firebase y recorridos en el navegador (emuladores)
+        run: npm run emu
