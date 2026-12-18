@@ -188,6 +188,7 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 ## 7. App (Play Store)
 - `manifest.webmanifest` (standalone, íconos 192/512 y maskable) y `sw.js` (shell y `pages/games/` con
   "primero la caché" y actualización en segundo plano). Para TWA / Capacitor ver `TAREAS.md` (A11).
+- `js/pwa.js` (V22.1) registra el service worker en index, visor y Social, y muestra el cartel "Hay una versión nueva" con Actualizar.
 - `sw.js` (V17):
   - `CACHE = 'altovicio-vN'`; al activarse borra todas las `altovicio-*` viejas.
   - Solo toca pedidos GET del propio sitio. Firebase (Realtime Database, Auth, Firestore), las APIs de Google y las
@@ -268,6 +269,8 @@ Todo vive en el visor, así funciona igual en los 18 juegos sin tocar sus reglas
   - mesa / cartas / palabras: `startGame('solo' | 'solo_hard')` (Batalla Naval `initMatch('solo')`, Ajedrez IA Club, Ahorcado `Duelo.contraBot`);
   - AVKit V20: duelo con `AVRoom.bot = true` y `_botDuelo()` (rival simulado con tu ritmo ±18%); Chip-Tune usa `modoBot: 'ia'`.
   - Todo lo que reportan va como `solo` (el kit y Ahorcado cambian `ranked` por `solo` si `bot`). Desafíos y salas con código nunca caen en un bot.
+  - El rival usa el nombre del bot (`d.bot.name`): los juegos de mesa lo guardan en `avBotNombre` (V22.1) y su modo Solo lo usa
+    en vez de "Bot" / "IA"; un Solo común (`startGame` sin pasar por `avContraBot`) lo vuelve a `null`.
 - **Salas con código** (botón 🔑): `AV.crearSalaCodigo()` reserva `/avCodigos/{COD}` (4 caracteres de `ABCDEFGHJKMNPQRSTUVWXYZ23456789`,
   transacción, vence a las 3 h) y crea `/rooms/{id}` con `privada: true, codigo`. `AV.unirseConCodigo(cod)` lee el código y abre
   `pages/juego.html?id={juego de la sala}&avroom={id}`: desde ahí es el camino de los desafíos (§6.1). Al terminar, el anfitrión borra el código.

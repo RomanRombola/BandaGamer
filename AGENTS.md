@@ -76,8 +76,11 @@ Si necesitás tocar un archivo del área de otro agente, hacé el cambio mínimo
 
 ### App (PWA)
 - `manifest.webmanifest` e íconos en `assets/logo/` (192, 512 y maskable).
-- `sw.js` usa "primero la red": siempre baja lo último y la copia guardada solo se usa sin internet.
-  Si agregás un archivo central nuevo, sumalo a `PRECARGA` y subí `CACHE` junto con el `?v=N`.
+- `sw.js` (desde V17): el shell (index, visor, `js/`, `css/`, `assets/`, `pages/games/`) sale **primero de la caché** y se
+  actualiza por detrás; el resto del sitio va primero a la red. Firebase y las APIs de Google no se guardan nunca.
+- `js/pwa.js` (V22.1) registra el service worker en index, visor y Social. Cuando se instala una versión nueva muestra el cartel
+  "Hay una versión nueva" con el botón Actualizar (no recarga solo, para no cortar partidas). Al volver a la app busca versión nueva cada 30 min.
+- Si agregás un archivo central nuevo, sumalo a `PRECARGA` y subí `CACHE` junto con el `?v=N`.
 
 ### Economía (V14)
 - Los premios los da **solo** `storage.js` (`premiarPartida`, `reclamarMision`, `reclamarBonusDiario`, `sumarXP`).

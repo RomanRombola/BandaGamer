@@ -648,7 +648,13 @@
       try { if (IS_PREVIEW || window.parent === window) return; window.parent.postMessage(Object.assign({ type: 'AV_GAME_EVENT', kind }, datos || {}), '*'); } catch (e) {}
     }
     function avEmote(i) { if (window.parent !== window) window.parent.postMessage({ type: 'AV_SEND_EMOTE', e: i | 0 }, '*'); }
-    function avContraBot(d) { initMatch('solo'); }
+    // V22.1: el bot del visor juega con su nombre (el mismo de la barra de jugadores). En un Solo común se borra.
+    let avBotNombre = null, _avBotArranque = false;
+    function avContraBot(d) {
+      avBotNombre = String((d && d.bot && d.bot.name) || '').slice(0, 24) || null;
+      _avBotArranque = true;
+      try { initMatch('solo'); } finally { _avBotArranque = false; }
+    }
     // Banner de turno (Pass & Play): aparece arriba del tablero y se va solo
     function avBanner(texto, color) {
       avEvento('banner', { text: String(texto).slice(0, 60) });
@@ -828,6 +834,8 @@
     }
 
     function initMatch(mode) {
+
+      if (!_avBotArranque) avBotNombre = null;
       avEvento('start', { mode });
       if (mode === 'ranked' && !IS_PREVIEW) {
         AVRoom.buscar(2, () => startMatch('ranked'));
@@ -845,7 +853,7 @@
       Object.assign(net, { miHash: null, miSal: null, rivalHash: null, listo: false, pendiente: null, respuestas: [], primero: AVRoom.seat === 0 ? 0 : 1, cola: [] });
       fleets = [
         { name: mode === 'local' ? 'Jugador 1' : 'Vos', board: createEmptyGrid(), shots: createEmptyGrid() },
-        { name: mode === 'local' ? 'Jugador 2' : (mode === 'solo' ? 'IA Naval' : AVRoom.nombre(1 - AVRoom.seat)), board: createEmptyGrid(), shots: createEmptyGrid() }
+        { name: mode === 'local' ? 'Jugador 2' : (mode === 'solo' ? avBotNombre || 'IA Naval' : AVRoom.nombre(1 - AVRoom.seat)), board: createEmptyGrid(), shots: createEmptyGrid() }
       ];
 
       document.getElementById('modeBadge').textContent = { ranked: 'Ranked', local: 'Mismo Celu', solo: 'Solo' }[mode] || mode;

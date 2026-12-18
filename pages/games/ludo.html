@@ -724,7 +724,13 @@
       try { if (IS_PREVIEW || window.parent === window) return; window.parent.postMessage(Object.assign({ type: 'AV_GAME_EVENT', kind }, datos || {}), '*'); } catch (e) {}
     }
     function avEmote(i) { if (window.parent !== window) window.parent.postMessage({ type: 'AV_SEND_EMOTE', e: i | 0 }, '*'); }
-    function avContraBot(d) { startGame('solo'); }
+    // V22.1: el bot del visor juega con su nombre (el mismo de la barra de jugadores). En un Solo común se borra.
+    let avBotNombre = null, _avBotArranque = false;
+    function avContraBot(d) {
+      avBotNombre = String((d && d.bot && d.bot.name) || '').slice(0, 24) || null;
+      _avBotArranque = true;
+      try { startGame('solo'); } finally { _avBotArranque = false; }
+    }
     // Banner de turno (Pass & Play): aparece arriba del tablero y se va solo
     function avBanner(texto, color) {
       avEvento('banner', { text: String(texto).slice(0, 60) });
@@ -954,6 +960,8 @@
     }
 
     function startGame(mode) {
+
+      if (!_avBotArranque) avBotNombre = null;
       avEvento('start', { mode });
       if (mode === 'ranked') {
         AVRoom.buscar(selectedPlayers, () => beginMatch('ranked'));
@@ -974,7 +982,7 @@
       const names = AVRoom.names || [];
       players = activeOrder.map((pId, idx) => ({
         id: pId,
-        name: mode === 'solo' ? (idx === 0 ? 'Vos' : `Bot ${PLAYER_META[pId].name}`)
+        name: mode === 'solo' ? (idx === 0 ? 'Vos' : (idx === 1 && avBotNombre) || `Bot ${PLAYER_META[pId].name}`)
           : mode === 'ranked' ? (idx === mySeat ? 'Vos' : (names[idx] || PLAYER_META[pId].name))
           : mode === 'preview' ? `Bot ${PLAYER_META[pId].name}`
           : PLAYER_META[pId].name,

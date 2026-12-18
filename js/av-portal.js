@@ -746,11 +746,15 @@
         this.aplicarEv(ev);
       });
       // V21: emotes de la sala (los viejos, de antes de entrar, no se muestran)
-      const desde = Date.now() - 15000;
+      // V22.1: "viejo" se mide con la hora del servidor (em.at es ServerValue.TIMESTAMP), no con el reloj del celu,
+      // que puede estar corrido y repetir emotes viejos o tapar los nuevos. Firebase da la diferencia en .info/serverTimeOffset.
+      const entrada = Date.now();
+      let desfase = 0;
+      this.db.ref(".info/serverTimeOffset").once("value", s => { desfase = Number(s.val()) || 0; });
       this.ref.child("emotes").on("child_added", s => {
         const em = s.val();
         if (!em || em.by === this.uid || !Number.isInteger(em.e) || em.e < 0 || em.e >= EMOTES.length || this.asientos[em.by] !== em.seat) return;
-        if (typeof em.at === "number" && em.at < desde) return;
+        if (typeof em.at === "number" && em.at < entrada + desfase - 15000) return;
         HUD.burbuja(em.seat | 0, em.e);
         post({ type: "AV_EMOTE", seat: em.seat | 0, e: em.e, text: EMOTES[em.e] });
       });
