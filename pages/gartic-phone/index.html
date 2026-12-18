@@ -304,7 +304,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;",
 function toast(msg,icon="ℹ️"){const c=document.getElementById("toast-c"),t=document.createElement("div");t.className="toast";t.innerHTML=`<span>${esc(icon)}</span><span>${esc(msg)}</span>`;c.appendChild(t);setTimeout(()=>t.remove(),3000);}
 function genCode(){const ch="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";return Array.from({length:4},()=>ch[Math.floor(Math.random()*ch.length)]).join("");}
 function genId(){return Math.random().toString(36).substr(2,10)+Date.now().toString(36);}
-function emj(n){n=String(n||"");const e=["🦊","🐺","🦁","🐯","🦅","🐲","🦋","🦄","🐉","🦈","🐼","🦝","🦜","🐸","🦔"];let h=0;for(let i=0;i<n.length;i++)h=(h<<5)-h+n.charCodeAt(i);return e[Math.abs(h)%e.length];}
+function emj(n){n=String(n||"");const e=["🦊","🐺","🦁","🐯","🦅","🐲","🦋","🦄","🐉","🦈","🐼","🦝","🦜","🐸","🦔"];let h=0;for(let i=0;i<n.length;i++)h=(h<<5)-h+n.charCodeAt(i);return e[(h>>>0)%e.length];}
 function rref(p){return db.ref(p);}
 
 // ── CREAR / UNIRSE ────────────────────────────────────────────────────────

@@ -1,5 +1,18 @@
 # AltoVicio — Changelog
 
+## 🧹 V22.1 — Bugs chicos: nombre del bot, aviso de versión nueva y emotes con la hora del servidor
+
+- **El bot se llama igual en todos lados**: en Cuatro en Línea, Ludo, Generala, Ocho Loco, Batalla Naval, Damas y Tutti Frutti
+  el rival del bot de 6 s usa el nombre de la barra de jugadores (antes decía "Bot Pro", "IA Naval", "IA Difícil"…).
+  Cada juego guarda el nombre en `avBotNombre` desde `avContraBot(d)`; un Solo común lo borra y vuelve al nombre de siempre.
+- **Aviso de versión nueva en la app**: `js/pwa.js` registra el service worker (antes estaba copiado en index, visor y Social).
+  Cuando se instala una versión nueva aparece "Hay una versión nueva de AltoVicio" con el botón **Actualizar** (no recarga solo,
+  para no cortar partidas). Si la app queda abierta, al volver a ella busca versión nueva cada 30 min.
+- **Emotes con la hora del servidor**: los emotes viejos se descartan con `.info/serverTimeOffset`. Con el reloj del celu corrido
+  se perdían todos los emotes (probado con un celu adelantado 2 h: antes no llegaba ninguno).
+- Impostor, Dibujá y Adiviná y Gartic Phone: el emoji del nombre ya no puede salir vacío.
+- `AGENTS.md`: corregida la descripción del service worker. Caché `altovicio-v23`, `?v=23`. No cambian las reglas de Firebase.
+
 ## 🔐 V22 — Salas online blindadas: nadie juega por otro ni se mete en salas ajenas
 
 - **Asientos reservados** en las salas del SDK (`/rooms/{id}/seats/{n} = uid`): cada jugador reserva el suyo antes de entrar y las
