@@ -1,5 +1,40 @@
 # AltoVicio — Changelog
 
+## 🏆 V23 — Online Casual y Ranked separados, Elo por juego, portadas reales y marcos por fuera
+
+- **Online Casual y Ranked por separado** en los 18 juegos del SDK (mesa, Ahorcado, Ajedrez y los 8 de AVKit):
+  - **Online Casual**: otra cola (`/avMatch/{juego}_{n}_c`), sala con `casual: true`, rivales al azar. No toca el Elo.
+    Los desafíos de Social y las salas con código también son casuales.
+  - **Ranked**: Elo propio de cada juego (`usuario.ranked[juegoId] = {elo, mejor, partidas, victorias}`, arranca en 1000, K 40 las
+    primeras 10 partidas y después 24) y ligas: Bronce, Plata (1100), Oro (1250), Platino (1400), Diamante (1550) y Maestro (1700).
+    Cada jugador publica su Elo en `players/{uid}/elo` y el visor calcula el cambio contra el promedio de los rivales.
+  - El juego sigue mandando `mode: "ranked"` para cualquier partida online: el visor sabe qué sala era y paga el Casual como `casual` (sin ×1,5).
+  - Tabla "🏆 Elo Ranked" en el ranking de cada juego online del visor (`leaderboards/{juego}__ranked`).
+- **Bug del Ajedrez HD**: perder contra la IA bajaba el Elo (1200 → 1191). Ahora la IA, el mismo celu y el Casual nunca lo tocan.
+  El modal tiene 4 modos (1P vs IA, 2P Mismo Celu, Online Casual, 🏆 Ranked). La barra muestra el Elo Ranked y la liga que lleva el portal.
+  La clave vieja `av_chess_elo` ya no se usa.
+- **Catálogo**: las tarjetas muestran SOLO, LOCAL, CASUAL y RANKED en vez del "Online" genérico.
+- **Ranking Global por cuenta**, con 4 pestañas: ⭐ Nivel (XP), 🏆 Victorias Ranked, 🔥 Racha de misiones (días seguidos completando una
+  diaria) y 🥇 Copas y ligas (suma de las ligas alcanzadas en cada juego). Van en el perfil público (`ranking/{uid}`).
+- **Portadas reales**: 45 juegos viejos tenían el botón de play amarillo, un ícono, o el "2048" de otro juego (Nonograma, 15 Puzzle,
+  Sudoku). Ahora son capturas del juego en WebP (`assets/thumbs/cap-game-0NN.webp`). Space Shooter, Asteroids y Galaga van aclarados.
+  Destacados y Todos los juegos usan la misma tarjeta.
+- **Duplicados archivados** (`archivado: "<id nuevo>"`, no salen en el catálogo pero se siguen jugando por link y avisan cuál es la versión
+  nueva): Breakout Neon (→ Arkanoid), 2048 (→ 2048 Duelo), Retro Racer Clásico y 8-Bit Quest Clásico. Endless Runner e Infinite Runner son
+  juegos distintos y quedan los dos. Tower Defense y Titan Clash también.
+- **Marcos de perfil por fuera del círculo**: los de aro (Plata, Oro Fino, Neón Cian, Cadena, Pixel, Geométrico, Hielo, Neón Doble, Oro Rosa,
+  Fuego, Runas, Aro Neón…) llevan `aro` (radio interno) y se agrandan hasta quedar afuera de la foto, con brillo. Los orgánicos (Laureles,
+  Flores Doradas, Ramas, Alado, Luna…) siguen sobre el borde. Más aire en la caja del estudio.
+- **Bugs en vivo**:
+  - 8 Ball Pool: la tarjeta dice "Online Casual 1 vs 1", y el archivo suelto vuelve al visor.
+  - Tower Defense: la vida de los enemigos crece 11,5% por oleada desde la 12 (antes 17%), y dan más oro por enemigo y por oleada.
+  - Sin carteles "+0 XP · +0": si ya se cobró el tope del día, se dice eso.
+  - 8-Bit Quest y los demás de AVKit: no repiten el título adentro del visor. El ranking aclara que el récord se guarda al terminar la partida.
+- Pruebas: `tests/e2e/elo.test.js` (perder con la IA del ajedrez no toca el Elo, el Casual tampoco, el Ranked sí), regla `players/{uid}/elo`
+  en `reglas/database.test.js` y un test estático de archivados y portadas repetidas.
+- **Reglas de Realtime Database**: nueva validación `rooms/{id}/players/{uid}/elo` (número de 100 a 4000). Hay que publicarla a mano.
+- Caché `altovicio-v25`, `?v=25`.
+
 ## 🧪 V22.2 — Pruebas automáticas en cada pull request + arreglos de las pruebas reales (videos)
 
 - **Pruebas automáticas** (`tests/`, ver `CLAUDE.md` §12). Corren solas en GitHub con cada pull request a `main` (`.github/workflows/pruebas.yml`)

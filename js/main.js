@@ -102,7 +102,7 @@ function iniciarInterfaz(usuario) {
   configurarFavoritosDelegado();
   actualizarPerfil();
   renderizarHeroYMisiones();
-  renderizarGrid(juegos);
+  renderizarGrid(juegos.filter(j => !j.archivado));
   renderizarDestacados();
   renderizarSidebar();
   renderizarRecientes();
@@ -118,7 +118,7 @@ async function renderizarDestacados() {
   if (!contenedor) return;
   // Antes eran los primeros 6 del catálogo (los mismos que aparecen arriba de todo en
   // "Todos los juegos"). Ahora: primero los online con amigos y después los renovados.
-  const locales = juegos.filter(j => j.tipo === "local");
+  const locales = juegos.filter(j => j.tipo === "local" && !j.archivado);
   const online  = locales.filter(j => j.multi);
   const nuevos  = locales.filter(j => !j.multi && j.nuevo);
   const destacados = [...online, ...nuevos.slice(6), ...nuevos].filter((j, i, arr) => arr.indexOf(j) === i).slice(0, 6);
@@ -184,7 +184,7 @@ async function crearCardsHTML(lista) {
 
 function crearCardHTML(juego, indice, esFav, visitas) {
   const tieneThumb = juego.thumbnail && juego.thumbnail.length > 0;
-  const badgeTipo  = { iframe: "", local: '<span class="badge badge-local">LOCAL</span>', emulador: '<span class="badge badge-emulador">RETRO</span>' }[juego.tipo] || "";
+  const badgeTipo  = { iframe: "", local: "", emulador: '<span class="badge badge-emulador">RETRO</span>' }[juego.tipo] || "";
   // Vista previa solo para juegos del BG Kit (pages/games/), que tienen modo ?preview=1.
   // Las salas online (Impostor, Gartic) no lo tienen: se conectaban a la base en cada hover.
   const tienePreview = juego.tipo === "local" && /^games\//.test(juego.embed_url || "");
@@ -215,11 +215,26 @@ function crearCardHTML(juego, indice, esFav, visitas) {
         <span class="card-nombre">${nombre}</span>
         <div class="card-meta">
           <span class="card-categoria">${esc(ETIQUETAS_CATEGORIA[juego.categoria] || juego.categoria)}</span>
-          ${(juego.jugadores || []).map(t => `<span class="card-jug${t === "Online" ? " on" : ""}">${esc(t)}</span>`).join("")}
+          ${pillsModos(juego)}
           ${visitas > 0 ? `<span class="card-visitas">${visitas} jugadas</span>` : ""}
         </div>
       </div>
     </a>`;
+}
+
+// V23: pills claras de modo en vez del "Online" genérico.
+// SOLO = 1 jugador · LOCAL = mismo celu · CASUAL = online sin Elo · RANKED = Elo y ligas (juegos del SDK).
+function pillsModos(juego) {
+  const j = juego.jugadores || [];
+  const p = [];
+  if (j.includes("1P")) p.push(["solo", "SOLO", "Un jugador"]);
+  const loc = j.find(t => t === "2P Local" || t === "2-4P");
+  if (loc) p.push(["local", "LOCAL", loc === "2-4P" ? "2 a 4 en el mismo celu" : "2 en el mismo celu"]);
+  if (j.includes("Online")) {
+    p.push(["casual", "CASUAL", "Online sin Elo: rivales al azar o amigos por código"]);
+    if (juego.av) p.push(["ranked", "RANKED", "Online con Elo y ligas"]);
+  }
+  return p.map(([c, t, title]) => `<span class="card-jug jug-${c}" title="${esc(title)}">${t}</span>`).join("");
 }
 
 let _favDelegadoListo = false;
@@ -353,8 +368,9 @@ async function filtrarPorBusqueda(termino) {
 
 function buscar(termino) {
   const t = termino.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  if (!t) return juegos;
+  if (!t) return juegos.filter(j => !j.archivado);
   return juegos.filter(j => {
+    if (j.archivado) return false;   // V23: versiones viejas, siguen andando por link directo
     const nombre = j.nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     const sinTilde = x => String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     return nombre.includes(t) || sinTilde(j.categoria).includes(t) || (j.tags || []).some(tag => sinTilde(tag).includes(t));
@@ -368,7 +384,7 @@ const ETIQUETAS_CATEGORIA = {
 };
 
 function categoriasConJuegos() {
-  const usadas = new Set(juegos.map(j => j.categoria));
+  const usadas = new Set(juegos.filter(j => !j.archivado).map(j => j.categoria));
   return Object.keys(ETIQUETAS_CATEGORIA).filter(id => id === "todos" || usadas.has(id));
 }
 
@@ -492,16 +508,36 @@ async function renderizarFavoritos() {
   contenedor.innerHTML = await crearCardsHTML(lista);
 }
 
+// V23: Ranking Global por métricas de cuenta (no por puntajes de un juego suelto)
+const METRICAS_GLOBAL = [
+  { id: "xp", nombre: "⭐ Nivel", vacio: "Todavía no hay jugadores en el ranking. ¡Sé el primero!", valor: p => `${(Number(p.xp) || 0).toLocaleString()} XP` },
+  { id: "ranked_victorias", nombre: "🏆 Victorias Ranked", vacio: "Nadie ganó una partida Ranked todavía. Elegí 🏆 Ranked en cualquier juego de mesa.", valor: p => `${Number(p.ranked_victorias) || 0} 🏆` },
+  { id: "racha_mejor", nombre: "🔥 Racha de misiones", vacio: "Completá misiones diarias varios días seguidos para entrar.", valor: p => `${Number(p.racha_mejor) || 0} días 🔥` },
+  { id: "copas", nombre: "🥇 Copas y ligas", vacio: "Subí de liga en el Ranked (Plata desde 1100 de Elo) para ganar copas.", valor: p => `${Number(p.copas) || 0} copas` }
+];
+let metricaGlobal = "xp";
+
 async function renderizarRankingGlobal() {
   const contenedor = document.getElementById("ranking-lista");
   if (!contenedor) return;
+  const tabs = document.getElementById("ranking-tabs");
+  const met = METRICAS_GLOBAL.find(m => m.id === metricaGlobal) || METRICAS_GLOBAL[0];
+  if (tabs) {
+    tabs.innerHTML = METRICAS_GLOBAL.map(m => `<button type="button" data-met="${m.id}" class="${m.id === met.id ? "on" : ""}">${m.nombre}</button>`).join("");
+    tabs.onclick = e => {
+      const b = e.target.closest("[data-met]");
+      if (!b || b.dataset.met === metricaGlobal) return;
+      metricaGlobal = b.dataset.met; renderizarRankingGlobal();
+    };
+  }
   contenedor.innerHTML = `<div class="ranking-loading">Cargando ranking...</div>`;
 
-  const lista = await Storage.getRankingGlobal(50);
+  const lista = await Storage.getRankingGlobal(50, met.id);
+  if (met.id !== metricaGlobal) return;   // cambió de pestaña mientras cargaba
   const miUid = Storage.auth.currentUser?.uid;
 
   if (!lista.length) {
-    contenedor.innerHTML = `<div class="ranking-vacio">Todavía no hay jugadores en el ranking. ¡Sé el primero!</div>`;
+    contenedor.innerHTML = `<div class="ranking-vacio">${esc(met.vacio)}</div>`;
     return;
   }
 
@@ -519,7 +555,7 @@ async function renderizarRankingGlobal() {
           <div class="ranking-nombre">${esc(p.nombre)}${esSoy ? ' <span class="ranking-tu-tag">(vos)</span>' : ""}</div>
           <div class="ranking-nivel-txt">${esc(nivelNombre)} ${tituloBadge}</div>
         </div>
-        <div class="ranking-xp">${(p.xp || 0).toLocaleString()} XP</div>
+        <div class="ranking-xp">${esc(met.valor(p))}</div>
         <div class="ranking-nivel-badge">Nv.${Number(p.nivel) || 1}</div>
       </div>`;
   }).join("");
@@ -789,7 +825,7 @@ async function renderizarTienda() {
     <div class="plato-studio">
       <div class="plato-stage-box" style="${urlFondoPerfil(lookActual) ? `background-image:linear-gradient(180deg,rgba(13,17,26,0.15),rgba(13,17,26,0.88)),url('${urlFondoPerfil(lookActual)}');background-size:cover;background-position:center` : ""}">
         <div style="font-family:'Outfit',sans-serif;font-size:11px;font-weight:800;color:var(--color-accent)">TU AVATAR EN VIVO</div>
-        <div id="studio-avatar-stage" style="padding:46px 30px 22px">
+        <div id="studio-avatar-stage" style="padding:58px 46px 34px">
           ${renderAvatar(u.avatar || "e_smile", lookActual, 96, u.fotoPerfil)}
         </div>
         <div style="font-family:'Outfit',sans-serif;font-weight:900;font-size:16px;color:#fff">${esc(u.nombre || "Jugador")}</div>

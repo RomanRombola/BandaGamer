@@ -466,9 +466,13 @@ function mostrarMenu() {
       small: 'Mismo celu: uno escribe la palabra secreta y el otro la adivina',
       onClick: () => DueloLocal.empezar()
     }]).concat(BG.inPortal ? [{
-      label: 'DUELO ONLINE',
-      small: `${DUELO_PALABRAS} palabras contra un rival, las mismas para los dos · premio Ranked`,
-      onClick: () => Duelo.buscar()
+      label: '🏆 DUELO RANKED',
+      small: `${DUELO_PALABRAS} palabras, las mismas para los dos · Elo y ligas`,
+      onClick: () => Duelo.buscar(false)
+    }, {
+      label: '🌐 DUELO CASUAL',
+      small: 'Rival al azar · no cambia tu Elo',
+      onClick: () => Duelo.buscar(true)
     }] : []),
     html: '<div class="bg-label">Categoría de Palabras</div><div class="bg-seg" id="ah-cat-seg"></div>',
     help: BG.isTouch ? BG.game.helpTouch : BG.game.help,
@@ -715,20 +719,22 @@ function mulberry32(a) {
   return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 const Duelo = {
-  esperando: false, subEl: null,
-  buscar() {
+  esperando: false, subEl: null, casual: false,
+  // V23: casual = Online Casual (no cambia el Elo); sin argumento repite el último modo
+  buscar(casual) {
+    if (typeof casual === 'boolean') this.casual = casual;
     if (!BG.inPortal) { BG.ui.toast('El duelo online se juega desde AltoVicio', '#ff2a5f'); return; }
     if (duelo) { this.cancelar(); duelo = null; }
     estado = 'menu'; BG.stop(); BG.music.stop();
     this.esperando = true;
     const card = BG.ui.show({
-      title: 'DUELO ONLINE',
+      title: this.casual ? 'DUELO CASUAL' : 'DUELO RANKED',
       sub: new URLSearchParams(location.search).get('desafio') ? 'Entrando al desafío…' : 'Buscando rival…',
       buttons: [{ label: 'CANCELAR', onClick: () => mostrarMenu() }],
       help: `Los dos adivinan las mismas ${DUELO_PALABRAS} palabras. Gana quien sume más puntos.`
     });
     this.subEl = card.querySelector('.sub');
-    window.parent.postMessage({ type: 'AV_FIND_MATCH', gameId: AltoVicioSDK.gameId, playersCount: 2 }, '*');
+    window.parent.postMessage({ type: 'AV_FIND_MATCH', gameId: AltoVicioSDK.gameId, playersCount: 2, casual: this.casual === true }, '*');
   },
   cancelar() {
     const activo = this.esperando || (duelo && !duelo.cerrado);
@@ -1284,7 +1290,7 @@ if (BG.thumb) {
     }, 520);
   }
 } else if (new URLSearchParams(location.search).get('desafio') === '1' && BG.inPortal) {
-  BG.ready.then(() => Duelo.buscar());          // desafío de un amigo desde Social
+  BG.ready.then(() => Duelo.buscar(true));          // desafío de un amigo desde Social
 } else {
   BG.ready.then(mostrarMenu);
 }

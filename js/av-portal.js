@@ -64,7 +64,8 @@
     switch (d.type) {
       case "AV_MATCH_END": finDePartida(d.payload || {}); break;
       case "AV_EXIT_GAME": salir(); break;
-      case "AV_FIND_MATCH": Rooms.buscar(Number(d.playersCount) || 2); break;
+      case "AV_FIND_MATCH": Rooms.buscar(Number(d.playersCount) || 2, 0, d.casual === true); break;
+      case "AV_GET_RANKED": enviarInfoRanked(); break;
       case "AV_CANCEL_MATCH": Rooms.salir(); break;
       case "AV_EQUIP_ITEM": equiparDesdeJuego(d); break;
       case "AV_GAME_EVENT": eventoDelJuego(d); break;
@@ -78,13 +79,33 @@
   async function finDePartida(p) {
     if (Date.now() - _ultimoFin < 1500) return;        // un solo premio por partida
     _ultimoFin = Date.now();
-    if (p.mode === "ranked") Rooms.terminar();
+    // V23: el juego manda "ranked" para cualquier partida online; el visor sabe si la sala era
+    // Ranked pública (cambia el Elo) u Online Casual / sala con código / desafío (no lo toca).
+    let elo = null;
+    if (p.mode === "ranked") {
+      const tipo = Rooms.tipoPartida, rivalElo = Rooms.rivalElo;
+      Rooms.tipoPartida = null;
+      Rooms.terminar();
+      if (tipo === "ranked") elo = { rivalElo };
+      else p = Object.assign({}, p, { mode: "casual" });
+    }
     Bot.alTerminar(p);
     if (juego.rankingSemanal) guardarSemanal(p.score);
     let r;
     try { r = await Storage.premiarPartidaAV(juego.id, { mode: p.mode, result: p.result }); }
     catch (err) { console.warn("[AV] premio:", err); return; }
     if (!r || !r.ok) return;
+    let textoElo = "";
+    if (elo) {
+      try {
+        const e = await Storage.actualizarElo(juego.id, { rivalElo: elo.rivalElo, result: p.result });
+        if (e && e.ok) {
+          textoElo = `  ·  Elo ${e.elo} (${e.delta >= 0 ? "+" : ""}${e.delta}) ${e.liga.icono} ${e.liga.nombre}`;
+          post({ type: "AV_RANKED_INFO", elo: e.elo, delta: e.delta, liga: e.liga.nombre, icono: e.liga.icono, partidas: ((e.usuario.ranked || {})[juego.id] || {}).partidas || 0 });
+          if (e.subioLiga) setTimeout(() => toast(`${e.liga.icono} ¡Subiste a liga ${e.liga.nombre} en ${juego.nombre}!`), 2600);
+        }
+      } catch (err) { console.warn("[AV] elo:", err); }
+    }
     const partes = [];
     if (r.monedas) partes.push("+" + r.monedas + " 🪙");
     if (r.xp) partes.push("+" + r.xp + " XP");
@@ -92,9 +113,21 @@
     let extra = "";
     if (r.modoEco === "PLATO_DAILY" && p.mode === "ranked" && p.result === "win" && !r.monedas) extra = " · ya cobraste las 3 victorias Ranked de hoy";
     if (r.modoEco === "PLATO_DAILY" && p.mode !== "ranked") extra = " · las VicioCoins se ganan en Ranked";
-    toast(`${tit} ${partes.join("  ")}${extra}`);
+    // Sin "+0 XP · +0": si ya se cobró el tope del día, se dice eso
+    if (!partes.length && !extra) extra = r.modoEco === "PLATO_DAILY" ? "" : " · ya llegaste al tope de premios de hoy";
+    toast(`${tit} ${partes.join("  ")}${extra}${textoElo}`);
     if (r.subioNivel) { try { mostrarOverlayNivel(NOMBRES_NIVEL[r.nuevoNivel] || ""); } catch (err) {} }
     try { actualizarPerfil(); cargarRanking(); } catch (err) {}
+  }
+
+  // V23: Elo y liga Ranked de este juego (el ajedrez lo muestra en su barra)
+  async function enviarInfoRanked() {
+    try {
+      const u = await Storage.getUsuario();
+      const r = ((u.ranked || {})[juego.id]) || {};
+      const elo = Storage.eloDe(u, juego.id), liga = Storage.ligaDeElo(elo);
+      post({ type: "AV_RANKED_INFO", elo, delta: 0, liga: liga.nombre, icono: liga.icono, partidas: Number(r.partidas) || 0 });
+    } catch (e) {}
   }
 
   // ── Salir / botón Atrás ─────────────────────────────────────────────────
@@ -624,6 +657,7 @@
   const Rooms = AV.rooms = {
     db: null, uid: null, ref: null, seat: null, n: 0, key: null, estado: "libre", latido: null, conRef: null, ultimos: {},
     privada: false, desafioJugado: false, codigo: null, botTimer: null,
+    casual: false, miElo: 1000, elos: {}, tipoPartida: null, rivalElo: 1000,
 
     async identidad() {
       if (typeof firebase === "undefined" || !firebase.auth || !firebase.database) throw new Error("sin-firebase");
@@ -635,22 +669,26 @@
 
     error(msg) { this.estado = "libre"; post({ type: "AV_MATCH_ERROR", message: msg }); },
 
-    async buscar(n, intento = 0) {
+    // casual = Online Casual: otra cola (/avMatch/{juego}_{n}_c) y la sala no cambia el Elo
+    async buscar(n, intento = 0, casual = false) {
       if (this.estado === "jugando" && this.terminada) this.salir();   // revancha: se suelta la sala anterior
       if (this.estado !== "libre") return;
       n = Math.min(4, Math.max(2, n | 0));
-      if (!navigator.onLine) return this.error("Sin conexión: el Ranked necesita internet. Probá Solo o Mismo Celular.");
+      if (!navigator.onLine) return this.error("Sin conexión: el modo online necesita internet. Probá Solo o Mismo Celular.");
       if (SALA_DESAFIO && !this.desafioJugado) return this.unirsePrivada(SALA_DESAFIO);
-      this.estado = "buscando"; this.n = n; this.privada = false; this.codigo = null;
+      this.estado = "buscando"; this.n = n; this.privada = false; this.codigo = null; this.casual = !!casual;
       try {
         this.uid = await this.identidad();
         this.db = firebase.database();
         const u = await Storage.getUsuario().catch(() => ({}));
         const nombre = String(u.nombre || "Jugador").slice(0, 24);
-        this.key = juego.id + "_" + n;
+        this.miElo = Storage.eloDe(u, juego.id);
+        this.key = juego.id + "_" + n + (this.casual ? "_c" : "");
         // Mi sala, por si me toca ser anfitrión
         const mia = this.db.ref("rooms").push().key;
-        await this.db.ref("rooms/" + mia).set({ gameId: juego.id, n, host: this.uid, status: "waiting", seats: { 0: this.uid }, created: firebase.database.ServerValue.TIMESTAMP });
+        const sala = { gameId: juego.id, n, host: this.uid, status: "waiting", seats: { 0: this.uid }, created: firebase.database.ServerValue.TIMESTAMP };
+        if (this.casual) sala.casual = true;
+        await this.db.ref("rooms/" + mia).set(sala);
         let tomada = null, asiento = 0;
         const uid = this.uid, ahora = Date.now();
         const tx = await this.db.ref("avMatch/" + this.key).transaction(cur => {
@@ -668,7 +706,7 @@
           const ok = await this.db.ref("rooms/" + tomada + "/status").get().then(s => s.val() === "waiting").catch(() => false);
           // V22: el asiento se reserva en rooms/{id}/seats/{n}; si ya estaba tomado, se busca otra sala
           const sentado = ok && await this.db.ref("rooms/" + tomada + "/seats/" + asiento).set(uid).then(() => true, () => false);
-          if (!sentado) { this.estado = "libre"; return intento < 3 ? this.buscar(n, intento + 1) : this.error("No se encontró sala. Probá de nuevo."); }
+          if (!sentado) { this.estado = "libre"; return intento < 3 ? this.buscar(n, intento + 1, casual) : this.error("No se encontró sala. Probá de nuevo."); }
           this.entrar(tomada, asiento, nombre);
         } else {
           const m = this.db.ref("avMatch/" + this.key);
@@ -681,13 +719,13 @@
         }
       } catch (err) {
         console.warn("[AV rooms]", err);
-        this.error("No se pudo conectar al Ranked. Revisá tu conexión.");
+        this.error("No se pudo conectar al modo online. Revisá tu conexión.");
       }
     },
 
     // Sala privada creada por un desafío desde Social: el que desafía es el asiento 0
     async unirsePrivada(roomId) {
-      this.estado = "buscando"; this.privada = true; this.key = null;
+      this.estado = "buscando"; this.privada = true; this.key = null; this.casual = false;
       try {
         this.uid = await this.identidad();
         this.db = firebase.database();
@@ -724,9 +762,11 @@
 
     entrar(roomId, seat, nombre) {
       this.ref = this.db.ref("rooms/" + roomId);
-      this.seat = seat; this.estado = "esperando"; this.ultimos = {}; this.terminada = false;
+      this.seat = seat; this.estado = "esperando"; this.ultimos = {}; this.terminada = false; this.elos = {}; this.tipoPartida = null;
       const yo = this.ref.child("players/" + this.uid);
-      yo.set({ seat, name: nombre, online: true, look: miLook() });
+      const datos = { seat, name: nombre, online: true, look: miLook() };
+      if (!this.casual && !this.privada) datos.elo = Math.round(this.miElo) || 1000;   // V23: solo en el Ranked
+      yo.set(datos);
       // Presencia: se marca desconectado si se cae la conexión o se cierra la app,
       // y vuelve a "online" solo cuando Firebase se reconecta (por ej. al volver a abrir el celu).
       this.conRef = this.db.ref(".info/connected");
@@ -769,7 +809,7 @@
     },
 
     alCambiarJugadores(ps) {
-      const lista = Object.entries(ps).map(([uid, p]) => ({ uid, seat: p.seat | 0, name: String(p.name || "Jugador").slice(0, 24), online: p.online !== false, left: !!p.left, look: p.look }))
+      const lista = Object.entries(ps).map(([uid, p]) => ({ uid, seat: p.seat | 0, name: String(p.name || "Jugador").slice(0, 24), online: p.online !== false, left: !!p.left, look: p.look, elo: Number(p.elo) }))
         .sort((a, b) => a.seat - b.seat);
       for (const p of lista) if (!(p.uid in this.asientos)) this.asientos[p.uid] = p.seat;
       if (this.enEspera.length) {
@@ -787,7 +827,13 @@
           // Estado inicial de cada rival: sin esto se perdía el primer "se desconectó" / "abandonó"
           for (const p of lista) this.ultimos[p.uid] = p.left ? "fuera" : (p.online ? "on" : "off");
           clearTimeout(this.botTimer); this.botTimer = null;
-          post({ type: "AV_ROOM_READY", seat: this.seat, playersCount: this.n, names: lista.map(p => p.uid === this.uid ? "Vos" : p.name), seed: semilla(this.ref.key), privada: this.privada });
+          // V23: Ranked pública = cambia el Elo; Casual, sala con código y desafío, no
+          const ranked = !this.casual && !this.privada;
+          this.tipoPartida = ranked ? "ranked" : "casual";
+          const rivales = lista.filter(p => p.uid !== this.uid && p.elo >= 100 && p.elo <= 4000).map(p => p.elo);
+          this.rivalElo = rivales.length ? Math.round(rivales.reduce((a, b) => a + b, 0) / rivales.length) : 1000;
+          post({ type: "AV_ROOM_READY", seat: this.seat, playersCount: this.n, names: lista.map(p => p.uid === this.uid ? "Vos" : p.name), seed: semilla(this.ref.key), privada: this.privada, casual: !ranked, ranked });
+          if (ranked) toast(`🏆 Ranked · tu Elo ${Math.round(this.miElo)} vs ${this.rivalElo}`);
           HUD.modo = "online";
           HUD.set(lista.map(p => ({ seat: p.seat, nombre: p.uid === this.uid ? "Vos" : p.name, look: p.uid === this.uid ? miLook() : p.look, yo: p.uid === this.uid })));
         }

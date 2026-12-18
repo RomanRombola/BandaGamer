@@ -343,13 +343,14 @@
       <h1 class="game-title">Cuatro en Línea</h1>
       <p class="game-sub">Conectá 4 fichas antes que tu rival</p>
 
-      <button class="mode-btn ranked" onclick="startGame('ranked')">
+      <button class="mode-btn ranked" onclick="AV_CASUAL=false;startGame('ranked')">
         <div>
-          <strong>🏆 Online Ranked</strong>
-          <span>Cuenta para recompensas diarias</span>
+          <strong>🏆 Ranked</strong>
+          <span>Elo y ligas · cuenta para recompensas diarias</span>
         </div>
         <span>1v1 →</span>
       </button>
+      <button class="mode-btn casual" style="border-color:rgba(52,211,153,.5)" onclick="AV_CASUAL=true;startGame('ranked')"><div><strong>🌐 Online Casual</strong><span>Rivales al azar · no cambia tu Elo</span></div><span>Jugar →</span></button>
 
       <button class="mode-btn" onclick="startGame('local')">
         <div>
@@ -409,7 +410,7 @@
   <div class="overlay" id="waitOverlay">
     <div class="result-box">
       <div class="spinner"></div>
-      <h2 style="font-size:20px;">Ranked</h2>
+      <h2 style="font-size:20px;" id="waitTit">Ranked</h2>
       <p id="waitText" style="color:var(--text-muted); font-size:14px;">Buscando rival…</p>
       <button class="btn-icon" id="btnCancelWait">Cancelar</button>
     </div>
@@ -652,14 +653,17 @@
      * =========================================================================
      */
     const IS_PREVIEW = new URLSearchParams(location.search).get('preview') === '1';
+    // V23: Online Casual (otra cola, sin Elo) o Ranked (Elo y ligas, lo lleva el portal)
+    var AV_CASUAL = false;
     const AVRoom = {
       seat: 0, names: null, onReady: null,
       buscar(playersCount, onReady) {
         if (window.parent === window) { avToast('El Ranked se juega desde AltoVicio con internet. Probá Solo o Mismo Celular.'); return; }
         this.onReady = onReady;
         document.getElementById('waitText').textContent = 'Buscando rival…';
+        document.getElementById('waitTit').textContent = AV_CASUAL ? 'Online Casual' : 'Ranked';
         document.getElementById('waitOverlay').classList.add('show');
-        window.parent.postMessage({ type: 'AV_FIND_MATCH', gameId: AltoVicioSDK.gameId, playersCount }, '*');
+        window.parent.postMessage({ type: 'AV_FIND_MATCH', gameId: AltoVicioSDK.gameId, playersCount, casual: AV_CASUAL === true }, '*');
       },
       cancelar() {
         document.getElementById('waitOverlay').classList.remove('show');

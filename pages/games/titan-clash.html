@@ -135,6 +135,7 @@
     .avgp-btn.on { transform: scale(.92); background: rgba(255,255,255,.28); }
     @media (max-height: 640px) { :root { --gp-h: 118px; } .avgp-btn { width: min(62px, 16vw); height: min(62px, 16vw); } .avgp-btn.grande { width: min(72px, 19vw); height: min(72px, 19vw); } }
     html.av-preview .avgp, html.av-preview .av-hud { display: none !important; }
+    .av-top.av-en-portal .av-titulo b { display: none; }
     /*AVKIT:CSS:FIN*/
     .av-stage { touch-action: none; }
     #barra { flex-shrink: 0; display: flex; gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
@@ -451,13 +452,14 @@
     // Sala Ranked: el portal arma /rooms/{roomId} y reenvía las jugadas (AV_SEND_* → AV_REMOTE_*)
     const AVRoom = {
       seat: 0, n: 2, names: null, seed: 0, activo: false, onReady: null, handlers: {}, onPeer: null,
+      casual: false,   // V23: Online Casual (otra cola, no cambia el Elo) o Ranked (Elo y ligas)
       on(tipo, fn) { this.handlers[tipo] = fn; return this; },
       send(tipo, datos) { if (EN_PORTAL && this.activo) window.parent.postMessage(Object.assign({ type: tipo }, datos), '*'); },
       buscar(playersCount, onReady) {
         if (!EN_PORTAL) { avToast('El Ranked se juega desde AltoVicio con internet. Probá Solo o Mismo Celu.'); return; }
         this.onReady = onReady; this.activo = false;
         this._espera(true, 'Buscando rival…');
-        window.parent.postMessage({ type: 'AV_FIND_MATCH', gameId: AltoVicioSDK.gameId, playersCount }, '*');
+        window.parent.postMessage({ type: 'AV_FIND_MATCH', gameId: AltoVicioSDK.gameId, playersCount, casual: this.casual === true }, '*');
       },
       cancelar() {
         this._espera(false); this.onReady = null; this.activo = false;
@@ -469,11 +471,12 @@
         let o = document.getElementById('avWait');
         if (!o) {
           o = document.createElement('div'); o.id = 'avWait';
-          o.innerHTML = '<div class="av-wait-box"><div class="av-wait-spin"></div><b>Online Ranked</b><p id="avWaitText"></p><button type="button" id="avWaitCancel">Cancelar</button></div>';
+          o.innerHTML = '<div class="av-wait-box"><div class="av-wait-spin"></div><b id="avWaitTit">Ranked</b><p id="avWaitText"></p><button type="button" id="avWaitCancel">Cancelar</button></div>';
           document.body.appendChild(o);
           o.querySelector('#avWaitCancel').onclick = () => this.cancelar();
         }
         if (texto != null) o.querySelector('#avWaitText').textContent = texto;
+        o.querySelector('#avWaitTit').textContent = this.casual ? 'Online Casual' : 'Ranked';
         o.classList.toggle('show', !!mostrar);
       },
       init() {
@@ -691,10 +694,13 @@
         top.innerHTML = `<button class="av-tb" id="avSalir">← Salir</button>
           <div class="av-titulo"><b>${c.titulo}</b><span id="avChip"></span></div>
           <button class="av-tb" id="avSonido" aria-label="Sonido">🔊</button>`;
+        // V23: adentro del visor el nombre ya está arriba (o la barra de jugadores): no se repite
+        if (EN_PORTAL) top.classList.add('av-en-portal');
         document.body.prepend(top);
         const modos = c.modos || [
           { id: 'solo', icono: '🕹️', titulo: '1P Clásico', desc: c.metaTexto ? 'Meta: ' + c.metaTexto : 'Superá tu récord' },
-          { id: 'ranked', icono: '🏆', titulo: 'Duelo Ranked', desc: `Misma partida para los dos · ${Math.round(c.duelo.segundos / 60 * 10) / 10} min · Récord semanal` }
+          { id: 'ranked', icono: '🏆', titulo: 'Duelo Ranked', desc: `Elo y ligas · misma partida para los dos · ${Math.round(c.duelo.segundos / 60 * 10) / 10} min` },
+          { id: 'casual', icono: '🌐', titulo: 'Duelo Casual', desc: 'Rival al azar · no cambia tu Elo · récord semanal' }
         ];
         const menu = document.createElement('div');
         menu.id = 'avMenu'; menu.className = 'av-capa';
@@ -731,7 +737,7 @@
         document.getElementById('avBtnAyuda').onclick = () => { const a = document.getElementById('avAyuda'); a.hidden = !a.hidden; };
         document.getElementById('avBtnSkins').onclick = () => this._abrirSkins();
         document.getElementById('avSkinsListo').onclick = () => this._cerrarSkins();
-        document.getElementById('avOtra').onclick = () => this.empezar(this.modo === 'preview' ? 'solo' : this.modo);
+        document.getElementById('avOtra').onclick = () => this.empezar(this.modo === 'preview' ? 'solo' : (this.modo === 'ranked' && AVRoom.casual ? 'casual' : this.modo));
         document.getElementById('avAlMenu').onclick = () => this.menu();
         document.getElementById('avSalir').onclick = () => this.salir();
         document.getElementById('avSonido').onclick = e => {
@@ -763,7 +769,9 @@
       },
 
       empezar(modo) {
-        if (modo === 'ranked' && !IS_PREVIEW) {
+        // V23: 'casual' es el mismo duelo online, por la cola casual (el portal no toca el Elo)
+        if ((modo === 'ranked' || modo === 'casual') && !IS_PREVIEW) {
+          AVRoom.casual = modo === 'casual'; modo = 'ranked';
           if (this.cfg.empezarRanked) { this.modo = 'ranked'; return this.cfg.empezarRanked(); }   // juego con su propio Ranked (el menú queda hasta que aparece el rival)
           AVRoom.buscar(2, () => this._cuentaRegresiva(() => this._arrancar('ranked', avRandom(AVRoom.seed || 1))));
           return;

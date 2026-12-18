@@ -341,6 +341,35 @@ function _hoyLocal() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+function _ayerLocal() {
+  const d = new Date(); d.setDate(d.getDate() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+// ── V23: Ranked con Elo y ligas, uno por juego (usuario.ranked[juegoId]) ──
+// Solo lo cambian las partidas Ranked públicas contra personas. Solo, Mismo Celu, Online Casual,
+// salas con código, desafíos y el bot de 6 s nunca tocan el Elo.
+const ELO_INICIAL = 1000;
+const LIGAS = [
+  { id: "bronce",   nombre: "Bronce",   min: 0,    icono: "🥉" },
+  { id: "plata",    nombre: "Plata",    min: 1100, icono: "🥈" },
+  { id: "oro",      nombre: "Oro",      min: 1250, icono: "🥇" },
+  { id: "platino",  nombre: "Platino",  min: 1400, icono: "💠" },
+  { id: "diamante", nombre: "Diamante", min: 1550, icono: "💎" },
+  { id: "maestro",  nombre: "Maestro",  min: 1700, icono: "👑" },
+];
+function ligaDeElo(elo) {
+  let i = 0;
+  for (let k = 0; k < LIGAS.length; k++) if (elo >= LIGAS[k].min) i = k;
+  return Object.assign({ indice: i }, LIGAS[i]);
+}
+// Copas = ligas alcanzadas: en cada juego, cuántas ligas subiste desde Bronce con tu mejor Elo.
+function _copasDe(u) {
+  let c = 0;
+  for (const r of Object.values((u && u.ranked) || {})) if (r && typeof r === "object") c += ligaDeElo(Number(r.mejor) || ELO_INICIAL).indice;
+  return c;
+}
+if (typeof window !== "undefined") { window.LIGAS = LIGAS; window.ligaDeElo = ligaDeElo; }
+
 // Devuelve (y si hace falta crea/reinicia) el bloque diario del usuario. Muta u.
 function _diarioDe(u) {
   const hoy = _hoyLocal();
@@ -386,6 +415,10 @@ async function _actualizarRanking(u) {
     xp:         u.xp,
     nivel:      u.nivel,
     juegos_jugados: u.juegos_jugados || 0,
+    // V23: métricas de cuenta para las pestañas del Ranking Global
+    ranked_victorias: Number(u.ranked_victorias) || 0,
+    racha_mejor:      Number(u.racha_mejor) || 0,
+    copas:            _copasDe(u),
     ultima_sesion:  u.ultima_sesion || null,
   }, { merge: true });
 }
@@ -543,20 +576,27 @@ const Storage = (() => {
   async function reclamarMision(id) {
     const m = MISIONES.find(x => x.id === id);
     if (!m) return { ok: false, error: "Misión inválida" };
-    let error = null, subioNivel = false;
+    let error = null, subioNivel = false, rachaNueva = false;
     const usuario = await actualizarUsuario(u => {
-      error = null;
+      error = null; rachaNueva = false;
       const d = _diarioDe(u);
       u.misiones_unicas = Array.isArray(u.misiones_unicas) ? u.misiones_unicas : [];
       const ya = m.tipo === "unica" ? u.misiones_unicas.includes(m.id) : d.reclamadas.includes(m.id);
       if (ya) { error = "Ya reclamaste esta misión"; return; }
       if ((Number(m.progreso(u, d)) || 0) < m.meta) { error = "Todavía no completaste la misión"; return; }
       if (m.tipo === "unica") u.misiones_unicas.push(m.id); else d.reclamadas.push(m.id);
+      // V23: racha = días seguidos con al menos una misión diaria cobrada
+      if (m.tipo === "diaria" && u.racha_ultimo !== d.fecha) {
+        u.racha = u.racha_ultimo === _ayerLocal() ? (Number(u.racha) || 0) + 1 : 1;
+        u.racha_ultimo = d.fecha;
+        u.racha_mejor = Math.max(Number(u.racha_mejor) || 0, u.racha);
+        rachaNueva = true;
+      }
       u.monedas = (u.monedas || 0) + m.premio;
       subioNivel = _sumarXPEn(u, m.xp);
     });
-    if (subioNivel) invalidarCacheRanking();
-    return { ok: !error, error, usuario, subioNivel, nuevoNivel: usuario.nivel, premio: m.premio, xp: m.xp };
+    if (subioNivel || rachaNueva) { invalidarCacheRanking(); publicarPerfil(); }
+    return { ok: !error, error, usuario, subioNivel, nuevoNivel: usuario.nivel, premio: m.premio, xp: m.xp, racha: usuario.racha || 0 };
   }
 
   // Premio por partida terminada (y extra si fue récord), con tope diario.
@@ -583,7 +623,7 @@ const Storage = (() => {
 
   // Fin de partida de un juego AltoVicio SDK (AV_MATCH_END). Aplica ECONOMY_MODE.
   // juegoId = id del catálogo (game-060...). Devuelve lo ganado y las estadísticas nuevas.
-  const _MODOS_AV = ["ranked", "local", "solo", "solo_hard", "solo_easy"];
+  const _MODOS_AV = ["ranked", "casual", "local", "solo", "solo_hard", "solo_easy"];
   async function premiarPartidaAV(juegoId, { mode, result } = {}) {
     if (!/^[\w-]{1,40}$/.test(String(juegoId))) return { ok: false, error: "Juego inválido" };
     if (!_MODOS_AV.includes(mode)) return { ok: false, error: "Modo inválido" };
@@ -627,6 +667,44 @@ const Storage = (() => {
     if (subioNivel) invalidarCacheRanking();
     if (result === "win" && victorias > 0 && _auth.currentUser) enviarPuntajeRanking(juegoId, "victorias", victorias, "desc", usuario).catch(() => {});
     return { ok: true, xp, monedas, subioNivel, nuevoNivel: usuario.nivel, usuario, stats, modoEco, economia: _resumenEconomia(_diarioDe(_clone(usuario))) };
+  }
+
+  // V23: Elo Ranked de un juego tras una partida Ranked pública contra personas.
+  // rivalElo = promedio del Elo de los rivales (lo publica cada uno en rooms/{id}/players/{uid}/elo).
+  // K = 40 las primeras 10 partidas (calibración) y 24 después. Nunca baja de 100.
+  function eloDe(u, juegoId) {
+    const r = ((u && u.ranked) || {})[juegoId];
+    return r && Number.isFinite(Number(r.elo)) ? Number(r.elo) : ELO_INICIAL;
+  }
+  async function actualizarElo(juegoId, { rivalElo, result } = {}) {
+    if (!/^[\w-]{1,40}$/.test(String(juegoId))) return { ok: false, error: "Juego inválido" };
+    if (!["win", "loss", "draw"].includes(result)) return { ok: false, error: "Resultado inválido" };
+    let rival = Math.round(Number(rivalElo));
+    if (!Number.isFinite(rival) || rival < 100 || rival > 4000) rival = ELO_INICIAL;
+    let antes = ELO_INICIAL, despues = ELO_INICIAL, delta = 0, ligaAntes = null;
+    const usuario = await actualizarUsuario(u => {
+      const todos = u.ranked = (u.ranked && typeof u.ranked === "object") ? u.ranked : {};
+      const r = todos[juegoId] = Object.assign({ elo: ELO_INICIAL, mejor: ELO_INICIAL, partidas: 0, victorias: 0 }, todos[juegoId] || {});
+      antes = Number(r.elo) || ELO_INICIAL;
+      ligaAntes = ligaDeElo(antes);
+      const esperado = 1 / (1 + Math.pow(10, (rival - antes) / 400));
+      const puntos = result === "win" ? 1 : (result === "draw" ? 0.5 : 0);
+      const k = r.partidas < 10 ? 40 : 24;
+      delta = Math.round(k * (puntos - esperado));
+      if (result === "win" && delta < 1) delta = 1;
+      if (result === "loss" && delta > -1) delta = -1;
+      despues = Math.max(100, antes + delta);
+      delta = despues - antes;
+      r.elo = despues; r.mejor = Math.max(Number(r.mejor) || ELO_INICIAL, despues);
+      r.partidas = (Number(r.partidas) || 0) + 1;
+      if (result === "win") { r.victorias = (Number(r.victorias) || 0) + 1; u.ranked_victorias = (Number(u.ranked_victorias) || 0) + 1; }
+    });
+    const liga = ligaDeElo(despues);
+    if (_auth.currentUser) {
+      enviarPuntajeRanking(juegoId, "ranked", despues, "desc", usuario, { siempre: true }).catch(() => {});
+      invalidarCacheRanking(); publicarPerfil();
+    }
+    return { ok: true, antes, elo: despues, delta, liga, subioLiga: liga.indice > ligaAntes.indice, bajoLiga: liga.indice < ligaAntes.indice, usuario };
   }
 
   // Cosmético equipado de un juego (tablero/dados). Solo si ya es tuyo o es gratis (precio 0).
@@ -743,34 +821,35 @@ const Storage = (() => {
 
   // Devuelve los top N jugadores del ranking global.
   // Caché local de 3 minutos para no hacer query en cada apertura.
-  const _rankingCache = { data: null, ts: 0 };
+  const _rankingCache = {};   // por métrica: { data, ts }
   const RANKING_TTL = 3 * 60 * 1000;
 
-  async function getRankingGlobal(limite = 50) {
+  // V23: el Ranking Global ordena por una métrica de cuenta: "xp" (nivel), "ranked_victorias",
+  // "racha_mejor" (racha de misiones diarias) o "copas" (ligas alcanzadas en el Ranked).
+  const METRICAS_RANKING = ["xp", "ranked_victorias", "racha_mejor", "copas"];
+  async function getRankingGlobal(limite = 50, metrica = "xp") {
     if (!_db) return [];
+    if (!METRICAS_RANKING.includes(metrica)) metrica = "xp";
     const ahora = Date.now();
-    if (_rankingCache.data && (ahora - _rankingCache.ts) < RANKING_TTL) {
-      return _rankingCache.data.slice(0, limite);
-    }
+    const c = _rankingCache[metrica];
+    if (c && (ahora - c.ts) < RANKING_TTL) return c.data.slice(0, limite);
     try {
       const snap = await _db.collection("ranking")
-        .orderBy("xp", "desc")
+        .orderBy(metrica, "desc")
         .limit(Math.max(limite, 50))
         .get();
-      const lista = snap.docs.map(d => d.data());
-      _rankingCache.data = lista;
-      _rankingCache.ts = ahora;
+      const lista = snap.docs.map(d => d.data()).filter(p => metrica === "xp" || (Number(p[metrica]) || 0) > 0);
+      _rankingCache[metrica] = { data: lista, ts: ahora };
       return lista.slice(0, limite);
     } catch (e) {
       console.warn("[Storage] Error leyendo ranking:", e);
-      return (_rankingCache.data || []).slice(0, limite);
+      return ((c && c.data) || []).slice(0, limite);
     }
   }
 
   // Fuerza actualización del ranking (llamar después de subir de nivel)
   function invalidarCacheRanking() {
-    _rankingCache.data = null;
-    _rankingCache.ts = 0;
+    for (const k of Object.keys(_rankingCache)) delete _rankingCache[k];
   }
 
   // Devuelve el perfil público de cualquier usuario por uid.
@@ -862,7 +941,8 @@ const Storage = (() => {
   // Firestore: leaderboards/{juegoId}__{modo}/scores/{uid}  (lectura pública, cada uno escribe el suyo)
   function _board(juegoId, modo) { return `leaderboards/${juegoId}__${_modoValido(modo)}/scores`; }
 
-  async function enviarPuntajeRanking(juegoId, modo, puntaje, orden = "desc", perfil = {}) {
+  // { siempre: true }: guarda el puntaje aunque sea peor (el Elo Ranked también baja).
+  async function enviarPuntajeRanking(juegoId, modo, puntaje, orden = "desc", perfil = {}, { siempre = false } = {}) {
     const user = _auth.currentUser;
     if (!user || !Number.isFinite(puntaje) || puntaje <= 0) return false;
     const ref = _db.doc(`${_board(juegoId, modo)}/${user.uid}`);
@@ -870,7 +950,7 @@ const Storage = (() => {
       await _db.runTransaction(async tx => {
         const s = await tx.get(ref);
         const prev = s.exists ? s.data().score : null;
-        if (prev != null && (orden === "asc" ? puntaje >= prev : puntaje <= prev)) return;   // no empeorar
+        if (!siempre && prev != null && (orden === "asc" ? puntaje >= prev : puntaje <= prev)) return;   // no empeorar
         tx.set(ref, {
           uid: user.uid,
           nombre: String(perfil.nombre || "Jugador").slice(0, 24),
@@ -924,6 +1004,11 @@ const Storage = (() => {
     reclamarMision,
     premiarPartida,
     premiarPartidaAV,
+    actualizarElo,
+    eloDe,
+    LIGAS,
+    ligaDeElo,
+    ELO_INICIAL,
     comprarItemJuego,
     equiparItemJuego,
     comprarAccesorio,

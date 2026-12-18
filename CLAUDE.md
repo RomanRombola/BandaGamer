@@ -103,10 +103,11 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 | `AV_EQUIP_DICE` | portal → juego | `diceId` | Cambia los dados en vivo. |
 | `AV_EQUIP_CARD_BACK` | portal → juego | `cardBackId` | Cambia el dorso de las cartas en vivo (Ocho Loco). |
 | `AV_EQUIP_ITEM` | juego → portal | `tipo` (`skin`), `id` | El jugador equipó una skin desde la tienda del juego (V20). El portal la guarda solo si la tiene. |
-| `AV_FIND_MATCH` | juego → portal | `gameId, playersCount` | Pide partida Ranked. |
+| `AV_FIND_MATCH` | juego → portal | `gameId, playersCount, casual?` | Pide partida online. `casual: true` = Online Casual (otra cola, no cambia el Elo); sin eso, Ranked (V23). |
+| `AV_GET_RANKED` → `AV_RANKED_INFO` | juego ↔ portal | `elo, delta, liga, icono, partidas` | V23: Elo Ranked y liga del juego. Llega también al terminar un Ranked con el cambio (`delta`). |
 | `AV_CANCEL_MATCH` | juego → portal | — | Cancela la búsqueda. |
 | `AV_MATCH_STATUS` | portal → juego | `text` | "Buscando rivales… 1/4". |
-| `AV_ROOM_READY` | portal → juego | `seat, playersCount, names[], seed, privada` | Sala completa. `seat` es el asiento absoluto (0 empieza); `names[seat]` es `"Vos"`. `seed` es un entero igual para todos (Ahorcado sortea con él las mismas palabras); `privada` es `true` en un desafío. |
+| `AV_ROOM_READY` | portal → juego | `seat, playersCount, names[], seed, privada, casual, ranked` | Sala completa. `seat` es el asiento absoluto (0 empieza); `names[seat]` es `"Vos"`. `seed` es un entero igual para todos (Ahorcado sortea con él las mismas palabras); `privada` es `true` en un desafío. |
 | `AV_MATCH_ERROR` | portal → juego | `message` | Sin conexión, sin Firebase, etc. |
 | `AV_PEER_STATUS` | portal → juego | `seat, online, left` | Un rival se desconectó, volvió o abandonó. |
 | `AV_SEND_MOVE` → `AV_REMOTE_MOVE` | juego → portal → rivales | `col` (0-6), `tokenIdx` (0-3) o `move: {fr, fc, tr, tc, promo?}` (0-7, `promo` `q\|r\|b\|n`) | Jugada (Cuatro en Línea, Ludo, Ajedrez). Chip-Tune Battle: `{accion: 0-2, ronda: 1-500}`. El ajedrez la vuelve a validar contra las jugadas legales. |
@@ -129,6 +130,14 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 - Las jugadas que llegan mientras el juego está animando se encolan (ver `drainRemote()` en Ludo).
 - `AV_PEER_STATUS` con `left: true` después de empezar: el que queda gana (Ajedrez y Ahorcado lo hacen; si el rival
   ya había terminado su duelo, no cuenta como abandono).
+
+## 3.1 Online Casual y Ranked (V23)
+- Cada juego tiene dos botones online: **🏆 Ranked** y **🌐 Online Casual**. Los dos usan el mismo flujo; el Casual manda `casual: true`
+  en `AV_FIND_MATCH` (en los de mesa, `AV_CASUAL = true`; en AVKit, el modo `casual`). El juego reporta `mode: 'ranked'` en los dos.
+- El visor (`Rooms.tipoPartida`) decide: sala pública sin `casual` = Ranked → `Storage.actualizarElo(juegoId, {rivalElo, result})`;
+  Casual, desafío o sala con código → se paga como `casual` y el Elo no cambia. La IA y el mismo celu nunca lo tocan.
+- Elo: `usuario.ranked[juegoId]`, arranca en `ELO_INICIAL` (1000). Ligas en `LIGAS` (`ligaDeElo`). `copas` = suma de la mejor liga de cada juego.
+- `archivado: "<id>"` en el catálogo: la versión vieja no sale en listados, pero se sigue abriendo por link y avisa cuál es la nueva.
 
 ## 4. Economía (`js/storage.js` → `ALTOVICIO_CONFIG`)
 - `ECONOMY_MODE: "LAUNCH_BOOST"` (activo): VicioCoins por cada partida en cualquier modo
@@ -300,7 +309,7 @@ cd tests && npm ci && npm test
 - `npm run e2e`: Chromium con el sitio servido por `lib/servidor.js` y Firebase apuntando a los emuladores (`lib/navegador.js` sirve el SDK
   de `node_modules` con `useEmulator`, corta fuentes y Firestore y carga las reglas del repo). Archivos:
   `salas.test.js` (Ranked real, trampas, bot, sala con código), `salas-viejas.test.js` (Gartic, Gartic Phone, Impostor, ajedrez),
-  `bots.test.js` (nombre del bot), `premios.test.js` (un `bg-score` por partida) y `paginas.test.js` (todas las páginas: sin errores de JS
+  `bots.test.js` (nombre del bot), `elo.test.js` (Casual / Ranked / IA del ajedrez y el Elo), `premios.test.js` (un `bg-score` por partida) y `paginas.test.js` (todas las páginas: sin errores de JS
   ni scroll horizontal en 390×844).
 - Juego nuevo: si es del SDK, sumalo a `MESA` en `bots.test.js`; las páginas nuevas de `pages/games/` entran solas en `paginas.test.js`.
 - Firestore no tiene emulador en estas pruebas (el ranking y los perfiles se cortan): lo que dependa de Firestore se prueba a mano.
