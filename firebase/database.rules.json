@@ -48,6 +48,9 @@
             "seat": {
               ".validate": "newData.isNumber() && (!data.exists() || newData.val() == data.val()) && ((newData.val() == 0 && root.child('rooms').child($room).child('seats').child('0').val() == auth.uid) || (newData.val() == 1 && root.child('rooms').child($room).child('seats').child('1').val() == auth.uid) || (newData.val() == 2 && root.child('rooms').child($room).child('seats').child('2').val() == auth.uid) || (newData.val() == 3 && root.child('rooms').child($room).child('seats').child('3').val() == auth.uid))"
             },
+            "elo": {
+              ".validate": "newData.isNumber() && newData.val() >= 100 && newData.val() <= 4000"
+            },
             "look": {
               ".validate": "newData.hasChildren() || !newData.exists()",
               "$k": {

@@ -232,6 +232,19 @@ button{font-family:inherit;border:none;cursor:pointer;color:inherit;background:n
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script>
+// V23: si se abre el archivo suelto (por ejemplo, desde "abrir en otra pestaña"), vuelve al visor de AltoVicio
+// para que haya premios, ranking y salas. La vista previa del catálogo (?preview=1) se queda acá.
+(function () {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (window.top === window.self && q.get('preview') !== '1' && /\/pages\/games\//.test(location.pathname)) {
+      const room = q.get('room');
+      location.replace('../juego.html?id=game-055' + (room ? '&room=' + encodeURIComponent(room) : ''));
+    }
+  } catch (e) {}
+})();
+</script>
+<script>
 (function(){
   try { if (!window.firebase && window.parent && window.parent !== window && window.parent.firebase) window.firebase = window.parent.firebase; } catch(e){}
   if (!window.firebase || (window.firebase.apps && window.firebase.apps.length > 0)) return;
@@ -330,7 +343,8 @@ button{font-family:inherit;border:none;cursor:pointer;color:inherit;background:n
       <button class="btn green" id="btnCpu">▶ Jugar</button>
     </div>
     <div class="card">
-      <h3>🌐 Online 1 vs 1</h3>
+      <h3>🌐 Online Casual 1 vs 1</h3>
+      <p style="font-size:11px;margin:-2px 0 8px;opacity:.75">Con un amigo por código · no cambia ningún Elo</p>
       <div class="row2">
         <button class="btn" id="btnHost">Crear sala</button>
         <button class="btn pink" id="btnJoin">Unirse</button>

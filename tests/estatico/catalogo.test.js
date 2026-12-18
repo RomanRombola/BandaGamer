@@ -54,6 +54,20 @@ test('cada juego y cada portada existen', () => {
   }
 });
 
+test('V23: los archivados apuntan a su versión nueva y nada usa la portada genérica de otro juego', () => {
+  for (const j of JUEGOS.filter(x => x.archivado)) {
+    const nueva = JUEGOS.find(x => x.id === j.archivado);
+    assert.ok(nueva, `${j.id}: archivado apunta a ${j.archivado}, que no existe`);
+    assert.ok(!nueva.archivado, `${j.id}: su versión nueva ${nueva.id} también está archivada`);
+  }
+  const portadas = new Map();
+  for (const j of JUEGOS) {
+    const p = j.thumbnail.split('?')[0];
+    assert.ok(!portadas.has(p), `${j.id} usa la misma portada que ${portadas.get(p)}: ${p}`);
+    portadas.set(p, j.id);
+  }
+});
+
 test('juegos AltoVicio SDK: modos, cosméticos y precarga sin conexión', () => {
   const { PRECARGA, VT } = sw();
   for (const j of JUEGOS.filter(x => x.av)) {

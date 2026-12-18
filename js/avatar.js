@@ -267,44 +267,44 @@ window.TIENDA_ILUSTRADA = {
     {"id":"p_broche_gema","nombre":"Joya Arcoíris","precio":920,"reqNivel":8,"rareza":"mitico","img":"acc/broche_gema.webp","ar":1.165}
   ],
   marcos: [
-    {"id":"mk_plata","nombre":"Plata","precio":70,"reqNivel":1,"rareza":"comun","img":"marcos/mk_plata.webp"},
-    {"id":"mk_oro_fino","nombre":"Oro Fino","precio":80,"reqNivel":1,"rareza":"comun","img":"marcos/mk_oro_fino.webp"},
-    {"id":"mk_neon_cian","nombre":"Neón Cian","precio":90,"reqNivel":1,"rareza":"comun","img":"marcos/mk_neon_cian.webp"},
-    {"id":"mk_soga","nombre":"Soga","precio":70,"reqNivel":1,"rareza":"comun","img":"marcos/mk_soga.webp"},
-    {"id":"mk_cadena","nombre":"Cadena","precio":80,"reqNivel":1,"rareza":"comun","img":"marcos/mk_cadena.webp"},
-    {"id":"mk_pixel","nombre":"Pixel","precio":90,"reqNivel":1,"rareza":"comun","img":"marcos/mk_pixel.webp"},
-    {"id":"mk_geometrico","nombre":"Geométrico","precio":70,"reqNivel":1,"rareza":"comun","img":"marcos/mk_geometrico.webp"},
-    {"id":"mk_hielo","nombre":"Hielo","precio":80,"reqNivel":1,"rareza":"comun","img":"marcos/mk_hielo.webp"},
-    {"id":"mk_trenza","nombre":"Trenza","precio":200,"reqNivel":2,"rareza":"raro","img":"marcos/mk_trenza.webp"},
-    {"id":"mk_neon_doble","nombre":"Neón Doble","precio":180,"reqNivel":2,"rareza":"raro","img":"marcos/mk_neon_doble.webp"},
-    {"id":"mk_holo_puntos","nombre":"Holograma","precio":190,"reqNivel":2,"rareza":"raro","img":"marcos/mk_holo_puntos.webp"},
+    {"id":"mk_plata","nombre":"Plata","precio":70,"reqNivel":1,"rareza":"comun","img":"marcos/mk_plata.webp","aro":121},
+    {"id":"mk_oro_fino","nombre":"Oro Fino","precio":80,"reqNivel":1,"rareza":"comun","img":"marcos/mk_oro_fino.webp","aro":119},
+    {"id":"mk_neon_cian","nombre":"Neón Cian","precio":90,"reqNivel":1,"rareza":"comun","img":"marcos/mk_neon_cian.webp","aro":123},
+    {"id":"mk_soga","nombre":"Soga","precio":70,"reqNivel":1,"rareza":"comun","img":"marcos/mk_soga.webp","aro":123},
+    {"id":"mk_cadena","nombre":"Cadena","precio":80,"reqNivel":1,"rareza":"comun","img":"marcos/mk_cadena.webp","aro":121},
+    {"id":"mk_pixel","nombre":"Pixel","precio":90,"reqNivel":1,"rareza":"comun","img":"marcos/mk_pixel.webp","aro":122},
+    {"id":"mk_geometrico","nombre":"Geométrico","precio":70,"reqNivel":1,"rareza":"comun","img":"marcos/mk_geometrico.webp","aro":114},
+    {"id":"mk_hielo","nombre":"Hielo","precio":80,"reqNivel":1,"rareza":"comun","img":"marcos/mk_hielo.webp","aro":120},
+    {"id":"mk_trenza","nombre":"Trenza","precio":200,"reqNivel":2,"rareza":"raro","img":"marcos/mk_trenza.webp","aro":120},
+    {"id":"mk_neon_doble","nombre":"Neón Doble","precio":180,"reqNivel":2,"rareza":"raro","img":"marcos/mk_neon_doble.webp","aro":111},
+    {"id":"mk_holo_puntos","nombre":"Holograma","precio":190,"reqNivel":2,"rareza":"raro","img":"marcos/mk_holo_puntos.webp","aro":125},
     {"id":"mk_ramas","nombre":"Ramas","precio":200,"reqNivel":2,"rareza":"raro","img":"marcos/mk_ramas.webp"},
     {"id":"mk_enredadera","nombre":"Enredadera","precio":180,"reqNivel":2,"rareza":"raro","img":"marcos/mk_enredadera.webp"},
     {"id":"mk_espinas","nombre":"Espinas","precio":190,"reqNivel":2,"rareza":"raro","img":"marcos/mk_espinas.webp"},
     {"id":"mk_ramas_secas","nombre":"Otoño","precio":200,"reqNivel":2,"rareza":"raro","img":"marcos/mk_ramas_secas.webp"},
-    {"id":"mk_orbitas","nombre":"Órbitas","precio":180,"reqNivel":2,"rareza":"raro","img":"marcos/mk_orbitas.webp"},
-    {"id":"mk_rosado_diamante","nombre":"Oro Rosa","precio":350,"reqNivel":4,"rareza":"epico","img":"marcos/mk_rosado_diamante.webp"},
-    {"id":"mk_plata_puntas","nombre":"Plata Estelar","precio":360,"reqNivel":4,"rareza":"epico","img":"marcos/mk_plata_puntas.webp"},
-    {"id":"mk_circuito","nombre":"Circuito","precio":340,"reqNivel":4,"rareza":"epico","img":"marcos/mk_circuito.webp"},
-    {"id":"mk_orbita_azul","nombre":"Órbita Azul","precio":350,"reqNivel":4,"rareza":"epico","img":"marcos/mk_orbita_azul.webp"},
+    {"id":"mk_orbitas","nombre":"Órbitas","precio":180,"reqNivel":2,"rareza":"raro","img":"marcos/mk_orbitas.webp","aro":110},
+    {"id":"mk_rosado_diamante","nombre":"Oro Rosa","precio":350,"reqNivel":4,"rareza":"epico","img":"marcos/mk_rosado_diamante.webp","aro":120},
+    {"id":"mk_plata_puntas","nombre":"Plata Estelar","precio":360,"reqNivel":4,"rareza":"epico","img":"marcos/mk_plata_puntas.webp","aro":121},
+    {"id":"mk_circuito","nombre":"Circuito","precio":340,"reqNivel":4,"rareza":"epico","img":"marcos/mk_circuito.webp","aro":104},
+    {"id":"mk_orbita_azul","nombre":"Órbita Azul","precio":350,"reqNivel":4,"rareza":"epico","img":"marcos/mk_orbita_azul.webp","aro":110},
     {"id":"mk_laureles","nombre":"Laureles","precio":360,"reqNivel":4,"rareza":"epico","img":"marcos/mk_laureles.webp"},
     {"id":"mk_flores_doradas","nombre":"Flores Doradas","precio":340,"reqNivel":4,"rareza":"epico","img":"marcos/mk_flores_doradas.webp"},
     {"id":"mk_luna","nombre":"Luna","precio":350,"reqNivel":4,"rareza":"epico","img":"marcos/mk_luna.webp"},
     {"id":"mk_constelaciones","nombre":"Constelaciones","precio":360,"reqNivel":4,"rareza":"epico","img":"marcos/mk_constelaciones.webp"},
     {"id":"mk_burbujas","nombre":"Burbujas","precio":340,"reqNivel":4,"rareza":"epico","img":"marcos/mk_burbujas.webp"},
     {"id":"mk_ola","nombre":"Marea","precio":350,"reqNivel":4,"rareza":"epico","img":"marcos/mk_ola.webp"},
-    {"id":"mk_diamantes","nombre":"Diamantes","precio":580,"reqNivel":6,"rareza":"legendario","img":"marcos/mk_diamantes.webp"},
-    {"id":"mk_chispas_violeta","nombre":"Chispas Lila","precio":560,"reqNivel":6,"rareza":"legendario","img":"marcos/mk_chispas_violeta.webp"},
-    {"id":"mk_halo_violeta","nombre":"Halo Lila","precio":570,"reqNivel":6,"rareza":"legendario","img":"marcos/mk_halo_violeta.webp"},
-    {"id":"mk_torbellino","nombre":"Torbellino","precio":580,"reqNivel":6,"rareza":"legendario","img":"marcos/mk_torbellino.webp"},
-    {"id":"mk_polvo_estelar","nombre":"Polvo Estelar","precio":560,"reqNivel":6,"rareza":"legendario","img":"marcos/mk_polvo_estelar.webp"},
+    {"id":"mk_diamantes","nombre":"Diamantes","precio":580,"reqNivel":6,"rareza":"legendario","img":"marcos/mk_diamantes.webp","aro":121},
+    {"id":"mk_chispas_violeta","nombre":"Chispas Lila","precio":560,"reqNivel":6,"rareza":"legendario","img":"marcos/mk_chispas_violeta.webp","aro":115},
+    {"id":"mk_halo_violeta","nombre":"Halo Lila","precio":570,"reqNivel":6,"rareza":"legendario","img":"marcos/mk_halo_violeta.webp","aro":117},
+    {"id":"mk_torbellino","nombre":"Torbellino","precio":580,"reqNivel":6,"rareza":"legendario","img":"marcos/mk_torbellino.webp","aro":109},
+    {"id":"mk_polvo_estelar","nombre":"Polvo Estelar","precio":560,"reqNivel":6,"rareza":"legendario","img":"marcos/mk_polvo_estelar.webp","aro":120},
     {"id":"mk_alado","nombre":"Alado","precio":570,"reqNivel":6,"rareza":"legendario","img":"marcos/mk_alado.webp"},
-    {"id":"mk_nebulosa","nombre":"Nebulosa","precio":920,"reqNivel":8,"rareza":"mitico","img":"marcos/mk_nebulosa.webp"},
+    {"id":"mk_nebulosa","nombre":"Nebulosa","precio":920,"reqNivel":8,"rareza":"mitico","img":"marcos/mk_nebulosa.webp","aro":107},
     {"id":"mk_planeta","nombre":"Planeta","precio":900,"reqNivel":8,"rareza":"mitico","img":"marcos/mk_planeta.webp"},
-    {"id":"mk_runas","nombre":"Runas","precio":910,"reqNivel":8,"rareza":"mitico","img":"marcos/mk_runas.webp"},
-    {"id":"mk_fuego","nombre":"Anillo de Fuego","precio":920,"reqNivel":8,"rareza":"mitico","img":"marcos/mk_fuego.webp"},
+    {"id":"mk_runas","nombre":"Runas","precio":910,"reqNivel":8,"rareza":"mitico","img":"marcos/mk_runas.webp","aro":115},
+    {"id":"mk_fuego","nombre":"Anillo de Fuego","precio":920,"reqNivel":8,"rareza":"mitico","img":"marcos/mk_fuego.webp","aro":122},
     // V21 · Perfil & Social (también se venden desde el visor de cada juego)
-    {"id":"neon_ring","nombre":"Aro Neón","precio":180,"reqNivel":1,"rareza":"raro","img":"marcos/neon_ring.svg","social":true},
+    {"id":"neon_ring","nombre":"Aro Neón","precio":180,"reqNivel":1,"rareza":"raro","img":"marcos/neon_ring.svg","social":true,"aro":127},
     {"id":"pixel_frame","nombre":"Marco Pixel","precio":260,"reqNivel":2,"rareza":"epico","img":"marcos/pixel_frame.svg","social":true},
     {"id":"fire_aura","nombre":"Aura de Fuego","precio":420,"reqNivel":3,"rareza":"legendario","img":"marcos/fire_aura.svg","social":true},
     {"id":"gold_crown","nombre":"Corona de Oro","precio":650,"reqNivel":5,"rareza":"mitico","img":"marcos/gold_crown.svg","social":true}
@@ -401,7 +401,12 @@ function renderAvatar(base, accesorios = {}, size = 44, fotoUrl = "") {
   const innerContent = foto
     ? `<img src="${foto}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">`
     : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">${svgBase}</div>`;
-  const mk = size * 1.3;
+  // V23: los marcos de aro ("aro" = radio interno del aro en el lienzo de 320 px) van por fuera del círculo:
+  // se agrandan hasta que el borde interno queda apenas afuera de la foto. Los orgánicos (laureles, flores,
+  // ramas, alas, luna…) no tienen "aro" y siguen montados sobre el borde, como antes.
+  const aro = marcoImg ? Number(marcoAcc.aro) || 0 : 0;
+  const mk = aro ? size * Math.max(1.3, Math.min(1.56, 0.515 * 320 / aro)) : size * 1.3;
+  const marcoFiltro = aro ? "filter:brightness(1.18) saturate(1.25) drop-shadow(0 0 " + Math.max(1, size / 40).toFixed(1) + "px rgba(255,255,255,.35));" : "";
 
   return `<div class="av-plato-wrap" style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;flex-shrink:0;vertical-align:middle;overflow:visible !important;">
     ${iEspalda ? capaImg(iEspalda, size, { w: 1.6, y: 0.5 }, 0, false) : ""}
@@ -411,7 +416,7 @@ function renderAvatar(base, accesorios = {}, size = 44, fotoUrl = "") {
         ${innerContent}
       </div>
     </div>
-    ${marcoImg ? `<img src="${urlTienda(marcoAcc)}" alt="" draggable="false" style="position:absolute;left:${((size - mk) / 2).toFixed(1)}px;top:${((size - mk) / 2).toFixed(1)}px;width:${mk.toFixed(1)}px;height:${mk.toFixed(1)}px;max-width:none;max-height:none;pointer-events:none;z-index:2">` : ""}
+    ${marcoImg ? `<img src="${urlTienda(marcoAcc)}" alt="" draggable="false" style="position:absolute;left:${((size - mk) / 2).toFixed(1)}px;top:${((size - mk) / 2).toFixed(1)}px;width:${mk.toFixed(1)}px;height:${mk.toFixed(1)}px;max-width:none;max-height:none;pointer-events:none;z-index:2;${marcoFiltro}">` : ""}
     ${iCara ? capaImg(iCara, size, { w: 0.3, y: 0.62 }, 3, true, offY, sc) : ""}
     ${iBoca ? capaImg(iBoca, size, { w: 0.5, y: 0.66 }, 4, true, offY, sc) : ""}
     ${iLentes ? capaImg(iLentes, size, { w: 0.8, y: 0.44 }, 5, true, offY, sc) : ""}

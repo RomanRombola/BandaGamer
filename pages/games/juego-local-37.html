@@ -81,6 +81,8 @@ body.en-portal #btn-salir { display: inline-flex; }
   body.en-portal .btn-top { padding: 7px 9px; white-space: nowrap; }
 }
 .ranked-row { display: flex; gap: 8px; margin-top: 8px; }
+.modo-nota { font-size: 11px; color: var(--muted); margin: -4px 0 10px; line-height: 1.35; }
+#grid-modo { grid-template-columns: repeat(2, 1fr); }
 #btn-cancel-ranked { display: none; }
 
 /* Escenario principal */
@@ -300,10 +302,12 @@ body.thumb-mode .top-bar, body.thumb-mode .side-panel, body.thumb-mode .player-b
 
     <div class="sec-lbl">Modo de Juego</div>
     <div class="opt-grid" id="grid-modo">
-      <button class="opt-btn sel" data-val="ai" onclick="selOpt('modo','ai',this)">1P vs IA<small>4 niveles ELO</small></button>
+      <button class="opt-btn sel" data-val="ai" onclick="selOpt('modo','ai',this)">1P vs IA<small>4 niveles · sin Elo</small></button>
       <button class="opt-btn" data-val="local" onclick="selOpt('modo','local',this)">2P Mismo Celu<small>Pasan el celu por turno</small></button>
-      <button class="opt-btn" data-val="online" onclick="selOpt('modo','online',this)">Online Ranked<small>Rival online o amigo</small></button>
+      <button class="opt-btn" data-val="casual" onclick="selOpt('modo','casual',this)">Online Casual<small>Sin Elo · amigos y códigos</small></button>
+      <button class="opt-btn" data-val="ranked" onclick="selOpt('modo','ranked',this)">🏆 Ranked<small>Elo y ligas</small></button>
     </div>
+    <div class="modo-nota" id="modo-nota">Contra la IA y en el mismo celu no se toca tu Elo Ranked.</div>
 
     <div id="box-ai-opts">
       <div class="sec-lbl">Nivel de la Inteligencia Artificial</div>
@@ -322,18 +326,20 @@ body.thumb-mode .top-bar, body.thumb-mode .side-panel, body.thumb-mode .player-b
     </div>
 
     <div id="box-online-opts" style="display:none">
-      <div class="sec-lbl">Online Ranked</div>
+      <div class="sec-lbl" id="lbl-online">Online Casual</div>
       <div class="ranked-row">
-        <button class="opt-btn sel" style="flex:1;border-color:var(--accent);color:var(--accent)" id="btn-ranked" onclick="buscarRanked()">Buscar rival<small>Partida Ranked · premio x1,5</small></button>
+        <button class="opt-btn sel" style="flex:1;border-color:var(--accent);color:var(--accent)" id="btn-ranked" onclick="buscarOnline()">Buscar rival<small id="btn-ranked-sub">Partida casual · no cambia tu Elo</small></button>
         <button class="opt-btn" style="flex:0 0 auto" id="btn-cancel-ranked" onclick="cancelarRanked()">Cancelar</button>
       </div>
-      <div class="sec-lbl">O jugá con un amigo por código</div>
+      <div id="box-codigo">
+      <div class="sec-lbl">O jugá con un amigo por código (casual)</div>
       <div style="display:flex;gap:8px;margin-bottom:8px">
         <button class="opt-btn" style="flex:1" onclick="crearSalaOnline()">Crear Sala Nueva</button>
       </div>
       <div style="display:flex;gap:8px">
         <input type="text" id="inp-room-code" placeholder="Código (ej: AB12)" maxlength="6" style="flex:1;background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:10px;padding:10px;color:#fff;font-family:'Outfit',sans-serif;font-weight:800;text-transform:uppercase;text-align:center;outline:none;user-select:text">
         <button class="opt-btn" style="padding:10px 18px;border-color:var(--secondary);color:var(--secondary)" onclick="unirseSalaOnline()">Unirse</button>
+      </div>
       </div>
       <div id="room-status-txt" style="font-size:12px;color:var(--accent);margin-top:8px;font-weight:700"></div>
       <div style="font-size:11px;color:var(--muted);margin-top:6px">Las partidas online son sin reloj.</div>
@@ -388,8 +394,8 @@ body.thumb-mode .top-bar, body.thumb-mode .side-panel, body.thumb-mode .player-b
     <div class="modal-title" id="go-title">¡Jaque Mate!</div>
     <div class="modal-sub" id="go-sub">Ganaste la partida</div>
     <div style="background:rgba(255,255,255,0.04);border-radius:14px;padding:12px;margin-bottom:14px" id="go-elo-box">
-      <div style="font-size:11px;color:var(--muted);font-weight:700">NUEVO RATING ELO</div>
-      <div style="font-family:'Outfit',sans-serif;font-size:28px;font-weight:900;color:var(--accent)" id="go-elo">1215 (+15)</div>
+      <div style="font-size:11px;color:var(--muted);font-weight:700">ELO RANKED</div>
+      <div style="font-family:'Outfit',sans-serif;font-size:28px;font-weight:900;color:var(--accent)" id="go-elo">Calculando…</div>
     </div>
     <button class="btn-primary" onclick="cerrarGameOverYReiniciar()">JUGAR OTRA VEZ</button>
     <button class="opt-btn" style="width:100%;margin-top:8px" onclick="document.getElementById('modal-gameover').classList.remove('on');abrirMenu()">Cambiar Modo</button>
@@ -472,12 +478,14 @@ window.addEventListener('message', e => {
   }
 });
 Portal.enviar({ type: 'bg-hello' });
+Portal.enviar({ type: 'AV_GET_RANKED' });
 window.addEventListener('message', e => {
   if (!Portal.enPortal || e.source !== window.parent) return;
   const d = e.data; if (!d || typeof d !== 'object' || typeof d.type !== 'string') return;
   if (d.type === 'AV_EQUIP_SKIN') { if (typeof d.skinId === 'string') AltoVicioSDK.applySkin(d.skinId); }
   else if (d.type === 'AV_ROOM_READY') entrarRankedAV(d);
   else if (d.type === 'AV_MATCH_BOT') rankedContraBot(d);
+  else if (d.type === 'AV_RANKED_INFO') mostrarEloRanked(d);
   else if (d.type === 'AV_MATCH_STATUS') { if (AVNet.buscando) estadoSala(String(d.text || '')); }
   else if (d.type === 'AV_MATCH_ERROR') { AVNet.buscando = false; mostrarBuscando(false); estadoSala(String(d.message || 'No se pudo entrar al Ranked')); abrirMenu(); }
   else if (d.type === 'AV_REMOTE_MOVE') {
@@ -633,8 +641,19 @@ let board = [], turn = 'w', castling = { K: true, Q: true, k: true, q: true }, e
 let history = [], sanHistory = [], lastMove = null, selected = null, legalMovesForSel = [];
 let hintMove = null, flipped = false, gameOver = false, animPiece = null;
 let clocks = { w: 600, b: 600 }, clockTimer = null, iaPensando = false;
-let myElo = Number(lsGet('av_chess_elo', 1200)) || 1200;
-document.getElementById('elo-display').textContent = 'ELO ' + myElo;
+// V23: el Elo es solo del Ranked y lo lleva el portal (Storage.actualizarElo). La IA, el mismo celu y
+// el Online Casual no lo tocan. La clave vieja 'av_chess_elo' (que cambiaba al jugar contra la IA) ya no se usa.
+let myElo = null;
+document.getElementById('elo-display').textContent = 'Ranked';
+function mostrarEloRanked(d) {
+  const elo = Math.round(Number(d.elo));
+  if (!(elo >= 100 && elo <= 4000)) return;
+  const liga = String(d.liga || '').slice(0, 16), icono = String(d.icono || '').slice(0, 4);
+  myElo = elo;
+  document.getElementById('elo-display').textContent = `${icono} ${liga} · ${elo}`.trim();
+  const dl = Math.round(Number(d.delta)) || 0;
+  if (dl) document.getElementById('go-elo').textContent = `${elo} (${dl > 0 ? '+' + dl : dl}) ${icono} ${liga}`;
+}
 
 const VALORES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
 const PST = {
@@ -1246,29 +1265,20 @@ function finalizarPartida(ganador, motivo) {
   const ganoJugador = cfg.modo !== 'local' && ganador === miColor;
   // Premio (lo da el portal según ECONOMY_MODE): Ranked/desafío = 'ranked', sala con código o mismo
   // dispositivo = 'local', contra la IA = 'solo' (fácil / difícil según el nivel)
+  // V23: online por el portal se manda 'ranked'; el portal sabe si la sala era Ranked (cambia el Elo)
+  // o Casual / desafío / código (paga como casual). Contra la IA nunca se toca el Elo.
   const modoAV = cfg.modo === 'online' ? (Net.via === 'av' ? 'ranked' : 'local')
     : (cfg.modo === 'local' ? 'local' : (cfg.aiLevel <= 1 ? 'solo_easy' : (cfg.aiLevel >= 4 ? 'solo_hard' : 'solo')));
   const resAV = ganador === 'draw' ? 'draw' : (cfg.modo === 'local' || ganoJugador ? 'win' : 'loss');
   sfx(resAV === 'draw' ? 'draw' : (resAV === 'win' ? 'win' : 'lose'));
   if (resAV === 'win' && navigator.vibrate) try { navigator.vibrate([40, 60, 40]); } catch (e) {}
   AltoVicioSDK.reportMatchEnd({ mode: modoAV, result: resAV });
-  let delta = 0;
-  if (cfg.modo === 'ai') {
-    const aiElo = [0, 800, 1350, 1750, 2100][cfg.aiLevel] || 1350;
-    const esperado = 1 / (1 + Math.pow(10, (aiElo - myElo) / 400));
-    const resultado = ganador === 'draw' ? 0.5 : (ganador === cfg.myColor ? 1 : 0);
-    delta = Math.round(32 * (resultado - esperado));
-    myElo = Math.max(400, myElo + delta);
-    lsSet('av_chess_elo', myElo);
-    document.getElementById('elo-display').textContent = 'ELO ' + myElo;
-    // El portal da XP/monedas y guarda el récord (ranking por ELO). El juego no suma monedas.
-    Portal.enviar({ type: 'bg-score', score: myElo, mode: 'default', won: ganoJugador });
-  }
+  const esRanked = cfg.modo === 'online' && Net.via === 'av' && Net.ranked === true;
 
   document.getElementById('go-title').textContent = ganador === 'draw' ? '¡Tablas!' : (cfg.modo === 'local' ? (ganador === 'w' ? '¡Ganan las Blancas!' : '¡Ganan las Negras!') : (ganoJugador ? '¡Victoria!' : 'Derrota'));
   document.getElementById('go-sub').textContent = motivo;
-  document.getElementById('go-elo-box').style.display = cfg.modo === 'ai' ? '' : 'none';
-  document.getElementById('go-elo').textContent = `${myElo} (${delta >= 0 ? '+' + delta : delta})`;
+  document.getElementById('go-elo-box').style.display = esRanked ? '' : 'none';
+  document.getElementById('go-elo').textContent = 'Calculando…';
   document.getElementById('modal-gameover').classList.add('on');
 }
 
@@ -1326,10 +1336,20 @@ function selOpt(key, val, btn) {
   cfg[key] = val;
   btn.parentNode.querySelectorAll('.opt-btn').forEach(b => b.classList.toggle('sel', b === btn));
   if (key === 'modo') {
+    // V23: "casual" y "ranked" son los dos modos online (cfg.modo queda en 'online')
+    const online = val === 'casual' || val === 'ranked' || val === 'online';
+    if (online) { cfg.modo = 'online'; cfg.tipoOnline = val === 'ranked' ? 'ranked' : 'casual'; }
+    const rk = online && cfg.tipoOnline === 'ranked';
     document.getElementById('box-ai-opts').style.display = val === 'ai' ? 'block' : 'none';
-    document.getElementById('box-online-opts').style.display = val === 'online' ? 'block' : 'none';
-    document.getElementById('box-time-opts').style.display = val === 'online' ? 'none' : 'block';
-    document.getElementById('btn-start-game').style.display = val === 'online' ? 'none' : 'block';
+    document.getElementById('box-online-opts').style.display = online ? 'block' : 'none';
+    document.getElementById('box-time-opts').style.display = online ? 'none' : 'block';
+    document.getElementById('btn-start-game').style.display = online ? 'none' : 'block';
+    document.getElementById('box-codigo').style.display = rk ? 'none' : 'block';
+    document.getElementById('lbl-online').textContent = rk ? 'Ranked' : 'Online Casual';
+    document.getElementById('btn-ranked-sub').textContent = rk ? 'Ranked · cambia tu Elo · premio x1,5' : 'Partida casual · no cambia tu Elo';
+    document.getElementById('modo-nota').textContent = rk
+      ? `Tu Elo Ranked${myElo ? ' (' + myElo + ')' : ''} sube o baja solo en estas partidas.`
+      : (online ? 'Casual: rivales al azar o amigos por código. No cambia tu Elo.' : 'Contra la IA y en el mismo celu no se toca tu Elo Ranked.');
   }
 }
 
@@ -1531,12 +1551,13 @@ function mostrarBuscando(si) {
   document.getElementById('btn-cancel-ranked').style.display = si ? 'block' : 'none';
   document.getElementById('btn-ranked').disabled = !!si;
 }
-function buscarRanked() {
-  if (!Portal.enPortal) { estadoSala('El Ranked se juega desde AltoVicio con internet.'); return; }
+function buscarOnline() { buscarRanked(cfg.tipoOnline !== 'ranked'); }
+function buscarRanked(casual) {
+  if (!Portal.enPortal) { estadoSala('El modo online se juega desde AltoVicio con internet.'); return; }
   Net.salir();
   AVNet.buscando = true; mostrarBuscando(true);
-  estadoSala(urlParams.get('desafio') ? 'Entrando al desafío…' : 'Buscando rival…');
-  Portal.enviar({ type: 'AV_FIND_MATCH', gameId: AltoVicioSDK.gameId, playersCount: 2 });
+  estadoSala(urlParams.get('desafio') ? 'Entrando al desafío…' : (casual ? 'Buscando rival (casual)…' : 'Buscando rival Ranked…'));
+  Portal.enviar({ type: 'AV_FIND_MATCH', gameId: AltoVicioSDK.gameId, playersCount: 2, casual: !!casual });
 }
 function cancelarRanked() {
   Net.salir();
@@ -1556,9 +1577,9 @@ function entrarRankedAV(d) {
   AVNet.buscando = false; mostrarBuscando(false);
   const seat = Number(d.seat) === 1 ? 1 : 0;
   const nombres = Array.isArray(d.names) ? d.names.map(n => String(n).slice(0, 24)) : [];
-  Object.assign(Net, { ref: null, code: '', miColor: seat === 0 ? 'w' : 'b', listo: true, rivalConectado: true, rivalNombre: nombres[1 - seat] || 'Rival', via: 'av' });
+  Object.assign(Net, { ref: null, code: '', miColor: seat === 0 ? 'w' : 'b', listo: true, rivalConectado: true, rivalNombre: nombres[1 - seat] || 'Rival', via: 'av', ranked: d.ranked === true });
   cfg.modo = 'online';
-  avEvento('start', { mode: 'ranked' });
+  avEvento('start', { mode: d.ranked === true ? 'ranked' : 'casual' });
   flipped = seat === 1;
   if (clockTimer) clearInterval(clockTimer);
   ['modal-menu', 'modal-gameover'].forEach(id => document.getElementById(id).classList.remove('on'));
@@ -1591,8 +1612,8 @@ if (!salaInicial && location.hash) salaInicial = new URLSearchParams(location.ha
 if (urlParams.get('desafio') === '1' && Portal.enPortal && !ES_PREVIEW) {
   // Desafío de un amigo desde Social: el portal ya sabe la sala privada
   abrirMenu();
-  selOpt('modo', 'online', document.querySelector('#grid-modo [data-val="online"]'));
-  buscarRanked();
+  selOpt('modo', 'casual', document.querySelector('#grid-modo [data-val="casual"]'));
+  buscarRanked(true);
 } else if (salaInicial) {
   unirseSalaOnline(salaInicial);
 } else if (ES_PREVIEW) {

@@ -19,9 +19,9 @@ after(async () => { if (nav) await nav.cerrar(); });
 
 test('Ranked real: dos jugadores, jugadas con su asiento y trampas rechazadas', async () => {
   const A = await entrar('A'), B = await entrar('B');
-  await fr(A).getByText('Online Ranked').first().click();
+  await fr(A).getByText('🏆 Ranked').first().click();
   await esperar(1500);
-  await fr(B).getByText('Online Ranked').first().click();
+  await fr(B).getByText('🏆 Ranked').first().click();
   await esperar(4000);
   const [ra] = await mensajes(fr(A), 'AV_ROOM_READY'), [rb] = await mensajes(fr(B), 'AV_ROOM_READY');
   assert.ok(ra && rb, 'los dos tienen que recibir AV_ROOM_READY');
@@ -74,7 +74,7 @@ test('Ranked real: dos jugadores, jugadas con su asiento y trampas rechazadas', 
 
 test('Ranked sin rival: a los 6 s aparece el bot', async () => {
   const S = await entrar('S');
-  await fr(S).getByText('Online Ranked').first().click();
+  await fr(S).getByText('🏆 Ranked').first().click();
   await esperar(8500);
   const [bot] = await mensajes(fr(S), 'AV_MATCH_BOT');
   assert.ok(bot && bot.bot && bot.bot.name, 'tiene que llegar AV_MATCH_BOT con el nombre del bot');

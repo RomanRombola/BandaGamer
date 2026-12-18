@@ -52,6 +52,9 @@ test('salas AltoVicio SDK: asientos, jugadas y emotes', async () => {
   await t('B se cambia al asiento 0', B.ref('rooms/r1/players/B/seat').set(0), false);
   await t('B actualiza online', B.ref('rooms/r1/players/B/online').set(false), true);
   await t('B actualiza look', B.ref('rooms/r1/players/B/look').set({ e: 'e_cool' }), true);
+  await t('B guarda su Elo Ranked', B.ref('rooms/r1/players/B/elo').set(1240), true);
+  await t('B no puede poner un Elo de 99999', B.ref('rooms/r1/players/B/elo').set(99999), false);
+  await t('B no puede poner un Elo de texto', B.ref('rooms/r1/players/B/elo').set('1500'), false);
   await t('A pone playing', A.ref('rooms/r1/status').set('playing'), true);
   await t('B jugada con su asiento', B.ref('rooms/r1/ev').push({ by: 'B', seat: 1, t: 'MOVE', d: { col: 3 } }), true);
   await t('B jugada con asiento de A', B.ref('rooms/r1/ev').push({ by: 'B', seat: 0, t: 'MOVE', d: { col: 3 } }), false);
