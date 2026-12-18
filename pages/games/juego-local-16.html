@@ -67,7 +67,7 @@ BG.init({
   subtitle: 'Construí torres al costado del camino y no dejes pasar a los enemigos.',
   hud: [{ id: 'gold', label: 'Oro', color: '#ffd400' }, { id: 'lives', label: 'Vidas', color: '#ff3d6e' }, { id: 'wave', label: 'Oleada', color: '#2ef2ff' }],
   help: 'Elegí una torre abajo y tocá un lugar libre. Tocá una torre para mejorarla o venderla. <kbd>Espacio</kbd> manda la oleada · <kbd>F</kbd> velocidad ×2',
-  onRestart: () => start(mapI), onMenu: () => showMenu(),
+  onRestart: () => { entregarAbandono(); start(mapI); }, onMenu: () => { entregarAbandono(); showMenu(); },
 });
 const view = BG.canvas(W, H, { reserveH: 64, pad: 2 });
 const ctx = view.ctx;
@@ -115,6 +115,14 @@ function start(m) {
   FX.clear(); state = 'play'; BG.start(); buildBar(); hud(); hidePanel();
 }
 function hud() { BG.hud.setAll({ gold, lives, wave }); buildBarState(); }
+// V22.2: el puntaje se manda una vez por partida (al caer la base o al salir a mitad),
+// no en cada oleada: cada bg-score cuenta como una partida para el premio del portal.
+function entregarAbandono() {
+  if (state !== 'play') return;
+  const hechas = waveActive ? wave - 1 : wave;
+  state = 'menu';
+  if (hechas > 0) BG.submitScore(hechas, { mode: 'm' + mapI });
+}
 function showMenu() {
   state = 'menu'; BG.stop(); if (!path) { buildPath(); towers = []; enemies = []; shots = []; beams = []; }
   BG.ui.show({ icon: '🏰', title: 'TOWER DEFENSE', sub: BG.game.subtitle,
@@ -235,7 +243,6 @@ function step(dt) {
   if (waveActive && !spawnQ.length && !enemies.length) {
     waveActive = false; const bonus = 20 + wave * 3; gold += bonus; hud();
     BG.ui.toast(`¡Oleada superada! +${bonus} oro`, '#39ff88'); SFX.play('coin');
-    BG.submitScore(wave, { mode: 'm' + mapI });
   }
 }
 function over() {

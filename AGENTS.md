@@ -89,6 +89,9 @@ Si necesitás tocar un archivo del área de otro agente, hacé el cambio mínimo
 - XP y monedas por tiempo solo con actividad real (sin tocar nada 60 s, se pausa).
 
 ## 6. Cómo probar sin tocar la base real
+**Pruebas automáticas (V22.2):** `cd tests && npm ci && npm test`. Corren solas en cada pull request (GitHub Actions) y
+cubren catálogo, reglas de Realtime Database, salas online y todas las páginas. Si una queda en rojo, arreglala antes de unir. Detalle en `CLAUDE.md` §12.
+
 Con los emuladores de Firebase (`npx firebase-tools emulators:start --only auth,firestore,database`
 usando `firebase/firestore.rules` y `firebase/database.rules.json`) se pueden jugar salas con varios
 navegadores y crear cuentas de Google de prueba. En la página, antes de usar la base, se llama a

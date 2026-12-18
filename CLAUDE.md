@@ -283,3 +283,24 @@ Todo vive en el visor, así funciona igual en los 18 juegos sin tocar sus reglas
 - Probar (§8, con emuladores y dos navegadores): tocá "Online Ranked" en uno solo → a los 6 s aparece el bot; en los dos a la vez →
   partida real con la barra de jugadores; 💬 en uno → burbuja en el otro; 🔑 Sala en uno y el código en el otro.
 
+
+## 12. Pruebas automáticas (V22.2, `tests/`)
+Corren solas en GitHub con cada pull request a `main` (`.github/workflows/pruebas.yml`, pestaña **Actions** del repo; también a mano
+con "Run workflow"). Usan los emuladores de Firebase (Realtime Database y Auth): **nunca tocan la base real**. Un PR con una prueba en rojo
+no se tiene que unir hasta arreglarla.
+```bash
+cd tests && npm ci && npm test
+```
+- Hace falta Node 22 y Java 21 (para el emulador). La primera vez, fuera de este entorno: `npx playwright install chromium`.
+- `npm run estatico` (segundos, sin navegador ni Java): `estatico/catalogo.test.js` revisa el catálogo (ids y nombres sin repetir,
+  juegos y portadas que existen, skins de AVKit = `cosmeticos.skin`, kit inyectado al día), el `?v=` de index/visor/Social contra `sw.js`,
+  `PRECARGA`, las reglas, las fuentes prohibidas y las claves de localStorage.
+- `npm run reglas`: `reglas/database.test.js`, cada caso dice si una lectura/escritura tiene que pasar o ser rechazada.
+  **Si cambiás `firebase/database.rules.json`, sumá los casos nuevos acá.**
+- `npm run e2e`: Chromium con el sitio servido por `lib/servidor.js` y Firebase apuntando a los emuladores (`lib/navegador.js` sirve el SDK
+  de `node_modules` con `useEmulator`, corta fuentes y Firestore y carga las reglas del repo). Archivos:
+  `salas.test.js` (Ranked real, trampas, bot, sala con código), `salas-viejas.test.js` (Gartic, Gartic Phone, Impostor, ajedrez),
+  `bots.test.js` (nombre del bot), `premios.test.js` (un `bg-score` por partida) y `paginas.test.js` (todas las páginas: sin errores de JS
+  ni scroll horizontal en 390×844).
+- Juego nuevo: si es del SDK, sumalo a `MESA` en `bots.test.js`; las páginas nuevas de `pages/games/` entran solas en `paginas.test.js`.
+- Firestore no tiene emulador en estas pruebas (el ranking y los perfiles se cortan): lo que dependa de Firestore se prueba a mano.

@@ -13,8 +13,8 @@
 // · Versionado: al activarse una versión nueva se borran todas las cachés "altovicio-*" viejas.
 //
 // Al publicar cambios de JS/CSS: subir CACHE y el ?v=N de PRECARGA junto con el de los HTML.
-const CACHE = 'altovicio-v23';
-const V = '?v=23';
+const CACHE = 'altovicio-v24';
+const V = '?v=24';
 const VT = '?v=20';   // portadas: el mismo ?v que usa js/games-data.js (si no, nunca coinciden con la caché)
 const BASE = new URL('./', self.location).href;
 const PRECARGA = [

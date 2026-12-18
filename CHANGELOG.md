@@ -1,5 +1,23 @@
 # AltoVicio — Changelog
 
+## 🧪 V22.2 — Pruebas automáticas en cada pull request + arreglos de las pruebas reales (videos)
+
+- **Pruebas automáticas** (`tests/`, ver `CLAUDE.md` §12). Corren solas en GitHub con cada pull request a `main` (`.github/workflows/pruebas.yml`)
+  y nunca tocan la base real (emuladores de Firebase):
+  - sin navegador: catálogo (ids y nombres sin repetir, juegos y portadas que existen, skins del AVKit = catálogo, kit al día),
+    `?v=` igual en index/visor/Social/`sw.js`, todo lo de `PRECARGA` existe, reglas válidas, sin fuentes prohibidas, claves de localStorage;
+  - reglas de Realtime Database: los 111 casos de V22 (salas del SDK, ajedrez/pool/PPT, Gartic, Gartic Phone, Impostor);
+  - en Chromium: Ranked real entre dos navegadores (jugadas, trampas, emotes, un tercero), bot a los 6 s, sala con código,
+    Gartic / Gartic Phone / Impostor / ajedrez con código, nombre del bot en los 7 juegos de mesa y el ajedrez, premio de Tower Defense
+    y las 71 páginas sin errores de JavaScript ni scroll horizontal en 390×844.
+- **Tower Defense pagaba en cada oleada**: cada oleada mandaba `bg-score` y el visor lo contaba como una partida ("Partida terminada: +5 XP +5 🪙"
+  a mitad de partida, y se gastaba el tope diario). Ahora el puntaje va una vez: al caer la base o al salir a mitad de partida (menú / reiniciar).
+- **Ajedrez contra el bot del Ranked**: la barra del tablero volvía a decir "IA Club (1350)" al repintarse; ahora conserva el nombre del bot (`avBotNombre`).
+- **Nombres repetidos en el catálogo**: los dos 8-Bit Quest y los dos Retro Racer eran juegos distintos con el mismo nombre. Los viejos del BG Kit
+  ahora se llaman "8-Bit Quest Clásico" y "Retro Racer Clásico" (mismos ids, no se pierden récords).
+- Visor: el iframe del juego permite `focus-without-user-activation` (la consola mostraba un error de permisos al abrir el menú de los juegos del BG Kit).
+- Caché `altovicio-v24`, `?v=24`. No cambian las reglas de Firebase.
+
 ## 🧹 V22.1 — Bugs chicos: nombre del bot, aviso de versión nueva y emotes con la hora del servidor
 
 - **El bot se llama igual en todos lados**: en Cuatro en Línea, Ludo, Generala, Ocho Loco, Batalla Naval, Damas y Tutti Frutti

@@ -628,6 +628,7 @@ const ctx = canvas.getContext('2d');
 let CS = 70;
 
 let cfg = { modo: 'ai', aiLevel: 2, myColor: 'w', timeSec: 600 };
+let avBotNombre = null, _avBotArranque = false; // V22.2: nombre del bot del visor (Ranked sin rival)
 let board = [], turn = 'w', castling = { K: true, Q: true, k: true, q: true }, epSquare = null;
 let history = [], sanHistory = [], lastMove = null, selected = null, legalMovesForSel = [];
 let hintMove = null, flipped = false, gameOver = false, animPiece = null;
@@ -1343,6 +1344,7 @@ function avEvento(kind, datos) {
   try { if (window.parent === window || new URLSearchParams(location.search).get('preview') === '1') return; window.parent.postMessage(Object.assign({ type: 'AV_GAME_EVENT', kind }, datos || {}), '*'); } catch (e) {}
 }
 function iniciarDesdeMenu() {
+  if (!_avBotArranque) avBotNombre = null;
   document.getElementById('modal-menu').classList.remove('on');
   avEvento('start', { mode: cfg.modo === 'ai' ? 'solo' : cfg.modo });
   Net.salir();
@@ -1362,7 +1364,7 @@ function actualizarBarrasJugadores() {
   document.getElementById('dot-bot').className = 'p-dot ' + (topC === 'w' ? 'black' : 'white');
   const aiNames = ['', 'IA Novato (800)', 'IA Club (1350)', 'IA Maestro (1750)', 'IA Gran Maestro (2100)'];
   if (cfg.modo === 'ai') {
-    document.getElementById('name-top').textContent = aiNames[cfg.aiLevel];
+    document.getElementById('name-top').textContent = avBotNombre ? avBotNombre + ' 🤖 (1350)' : aiNames[cfg.aiLevel];
     document.getElementById('name-bot').textContent = 'Vos';
   } else if (cfg.modo === 'local') {
     document.getElementById('name-top').textContent = topC === 'w' ? 'Jugador Blancas' : 'Jugador Negras';
@@ -1545,9 +1547,9 @@ function rankedContraBot(d) {
   if (!AVNet.buscando) return;
   AVNet.buscando = false; mostrarBuscando(false); estadoSala('');
   cfg.modo = 'ai'; cfg.aiLevel = 2; cfg.myColor = 'random';
-  iniciarDesdeMenu();
-  const nom = String((d && d.bot && d.bot.name) || '').slice(0, 24);
-  if (nom) document.getElementById('name-top').textContent = nom + ' 🤖 (1350)';
+  avBotNombre = String((d && d.bot && d.bot.name) || '').slice(0, 24) || null;
+  _avBotArranque = true;
+  try { iniciarDesdeMenu(); } finally { _avBotArranque = false; }
 }
 function entrarRankedAV(d) {
   if (!AVNet.buscando) return;
