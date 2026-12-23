@@ -1,5 +1,36 @@
 # AltoVicio — Changelog
 
+## 🎨 V24 — Tanda 3: Dibujá y Adiviná rediseñado
+
+- **Dibujá y Adiviná** (`pages/gartic/index.html`) rehecho, con el mismo formato de sala (`gartic/{COD}`): las reglas de Firebase no cambian.
+  - **Gráficos**: hoja blanca de 800×600 con sombra (antes era un lienzo gris oscuro), fondo con manchas de pintura, logo propio
+    (paleta y pincel en SVG), reloj circular que se pone rojo al final, tira de jugadores con ✏️ y ✓, cartel "¡Primero! +189",
+    podio y confeti al final. Sonidos con Web Audio.
+  - **Herramientas**: 18 colores, 4 grosores, lápiz, **balde de pintura** (rellena una zona), goma, **deshacer** por trazo y
+    borrar todo. Los trazos se mandan como líneas continuas (antes, segmentos sueltos) y se usan los eventos de puntero:
+    dibujar con el dedo es más suave.
+  - **Jugabilidad**:
+    - Vueltas completas (todos dibujan 1, 2 o 3 veces; antes con "5 rondas" algunos no dibujaban nunca).
+    - Palabras fáciles, normales, difíciles (acciones y conceptos) o mezcla, más **palabras propias** del anfitrión.
+      Cada opción muestra cuánto vale.
+    - **Pistas de letras** a la mitad y a los 3/4 del tiempo.
+    - Aviso **"🔥 ¡X está muy cerca!"** cuando alguien le erra por una letra.
+    - Las respuestas valen sin tildes ni mayúsculas ("avion" = "Avión").
+    - Puntos por velocidad y dificultad, bonus al primero y al segundo, y el que dibuja suma por cada uno que adivina.
+    - Reacciones 👍 😂 🔥 sobre el dibujo y **galería** de todos los dibujos al final (se pueden bajar).
+    - 15 s para elegir palabra (si no, se elige sola). El turno termina solo cuando todos adivinaron.
+    - El anfitrión puede saltear un turno, sacar jugadores del lobby y "Jugar otra vez" con los mismos.
+- **Arreglos**:
+  - **Trampa**: la palabra y las 3 opciones estaban en la sala, visibles para todos. Ahora las opciones solo existen en el celu del
+    que dibuja, y en la sala queda solo una huella (SHA-256 con sal) para comprobar las respuestas.
+  - El turno solo terminaba antes de tiempo si el último en adivinar era el anfitrión.
+  - Cada trazo volvía a dibujar toda la sala: ahora se escuchan por separado estado, jugadores, trazos y chat.
+  - El reloj usaba la hora de cada celu (ahora la del servidor).
+  - Si el que dibujaba se iba, la ronda quedaba trabada.
+  - Recargar la página te sacaba: ahora "Volver a la sala" te devuelve a tu lugar (y el que dibuja recupera su palabra).
+  - Si se corta el anfitrión, el mando pasa al primero conectado.
+- Portada nueva (`cap-game-023.webp`).
+
 ## 🕵️ V24 — Tanda 2: Impostor rediseñado
 
 - **Impostor Online** (`pages/impostor/index.html`) rehecho de punta a punta, con el mismo formato de sala (`impost/{COD}`,
