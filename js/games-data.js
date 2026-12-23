@@ -211,6 +211,13 @@ const juegos = [
       { id:"rojo", nombre:"Alerta roja", precio:250, colores:["#f87171", "#fbbf24", "#f43f5e"] },
       { id:"ghost", nombre:"Fantasma", precio:300, colores:["#c084fc", "#f0abfc", "#22d3ee"] },
       { id:"terminal", nombre:"Terminal", precio:450, colores:["#86efac", "#22c55e", "#facc15"] } ] } },
+  { id:"game-076", nombre:"Reacción en Cadena", categoria:"estrategia", tags:["reaccion en cadena","chain reaction","atomos","explosiones","estrategia","online"], thumbnail:"assets/thumbs/cap-game-076.webp?v=25", embed_url:"games/reaccion-en-cadena.html", descripcion:"Sumá átomos a tus casillas hasta que exploten y conquisten las de al lado: las explosiones se encadenan y dan vuelta el tablero en un segundo. De 2 a 4 en el mismo celu, contra la IA o Ranked 1v1.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticos:{ skin:[
+      { id:"neon",    nombre:"Neón",    precio:0,   colores:["#1a1640","#ff4d6d","#22d3ee"] },
+      { id:"lava",    nombre:"Lava",    precio:250, colores:["#2a120c","#5c2414","#ff4d6d"] },
+      { id:"oceano",  nombre:"Océano",  precio:300, colores:["#08263d","#0f4466","#22d3ee"] },
+      { id:"galaxia", nombre:"Galaxia", precio:450, colores:["#05040e","#3b2d73","#a78bfa"] } ] } },
 ];
 
 if (typeof module !== "undefined") module.exports = { juegos };

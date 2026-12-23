@@ -1,5 +1,17 @@
 # AltoVicio — Changelog
 
+## 💥 V25 — Juego nuevo: Reacción en Cadena (90s Games, 1 de 5)
+
+- **Reacción en Cadena** (`pages/games/reaccion-en-cadena.html`, game-076, estrategia), con AltoVicio SDK.
+  Idea tomada de `chain-reaction` de 90s Games (MIT, aviso conservado en el archivo y en `docs/LICENCIAS-TERCEROS.md`); el código es nuevo.
+  - Tablero de 6×8. Cada casilla explota al juntar tantos átomos como vecinas tiene, reparte uno a cada una y las pinta de su color.
+    Las explosiones van por olas y se animan (átomos que vuelan, aros, chispas, sonido que sube con cada ola y cartel "¡Cadena x7!").
+  - Modos: **Ranked** y **Online Casual** 1v1 (30 s por jugada), **Mismo Celu** de 2 a 4, **IA Fácil / Difícil** y **Todos contra todos**
+    (vos contra 3 IA). La IA difícil mira tu mejor respuesta: le ganó 18 de 20 a la normal y 20 de 20 a la fácil.
+  - Bot a los 6 s del Ranked (`avContraBot`), desafíos desde Social, `?preview=1` con 4 IA y 4 tableros (Neón gratis, Lava, Océano, Galaxia).
+  - Online sin tocar el portal: la jugada viaja como `MOVE {move:{fr,fc,tr,tc}}` (mismo formato que el ajedrez).
+- Catálogo, portada `cap-game-076.webp`, `PRECARGA`, `JUEGOS_DESAFIO` y `MESA` de `tests/e2e/bots.test.js`. Caché `?v=27` / `altovicio-v27`.
+
 ## 📞 V24 — Tanda 4: Teléfono Descompuesto (ex Gartic Phone) rediseñado
 
 - **Teléfono Descompuesto** (`pages/gartic-phone/index.html`, game-024) rehecho con el mismo formato de sala (`gor2phone/{COD}`):
