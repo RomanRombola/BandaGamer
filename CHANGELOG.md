@@ -1,5 +1,117 @@
 # AltoVicio — Changelog
 
+## 📞 V24 — Tanda 4: Teléfono Descompuesto (ex Gartic Phone) rediseñado
+
+- **Teléfono Descompuesto** (`pages/gartic-phone/index.html`, game-024) rehecho con el mismo formato de sala (`gor2phone/{COD}`):
+  las reglas de Firebase no cambian. Se renombró en el catálogo, la portada y los textos del portal (`index.html`, `js/main.js`),
+  porque "Gartic Phone" es el nombre de otro juego. La carpeta y el id siguen iguales y lo encuentra quien busque "gartic phone".
+  - **Gráficos**: logo propio (tubo de teléfono en SVG), fondo violeta con cables de neón y reloj circular.
+    Arriba se ven los pasos de la cadena (✍️ 🎨 ✍️ 🎨) y "2/4 ✓".
+    En la sala de espera aparecen las caras de los que ya terminaron.
+  - **Revelación tipo chat**: el anfitrión muestra la cadena **paso a paso** y todos ven lo mismo a la vez.
+    Cada paso entra con animación y todos pueden dar **❤️**. Al final hay **premios**: el más querido, el mejor dibujo y
+    la frase más graciosa. Con 💾 se guarda la cadena como una imagen larga, para mandarla por WhatsApp.
+  - **Modos**:
+    - "Cada uno escribe" o **"El juego reparte"**: 50 frases propias, para grupos que no saben qué escribir. En este modo se arranca dibujando.
+    - Ritmo **Rápido / Normal / Tranqui**, con tiempos distintos para escribir y para dibujar.
+    - Cadena **completa o corta** (4 pasos).
+    - Botón **🎲 Idea** al escribir la primera frase.
+  - **Herramientas de dibujo** iguales a las de Dibujá y Adiviná: 18 colores, 4 grosores, balde, goma, deshacer y borrar.
+- **Arreglos**:
+  - El pincel arrancaba en **blanco sobre la hoja blanca**: el primer trazo no se veía.
+  - La ronda la pasaba solo el anfitrión, y solo después de mandar lo suyo. Si cambiaba el anfitrión, o alguien
+    se iba o se desconectaba, **la partida quedaba trabada para siempre**. Ahora el anfitrión pasa de ronda cuando terminaron todos los
+    que siguen conectados, o 6 s después del tiempo. Al que falta se le pone un paso vacío ("🙈 No dibujó nada") y la cadena sigue.
+  - Cualquiera podía mover la revelación. El reloj usaba la hora de cada celu (ahora la del servidor).
+  - Las cadenas se reescribían enteras en cada ronda. Ahora cada uno guarda solo su paso, y los dibujos se mandan
+    achicados (~10 KB): la sala ya no descarga todos los dibujos en cada cambio.
+  - Recargar la página te sacaba de la sala. Ahora "Volver a la sala" te devuelve, y lo que estabas escribiendo no se pierde.
+  - Con muchos rellenos el balde trababa el celu (se cambió por un relleno por líneas, mucho más rápido).
+  - Si se corta el anfitrión, el mando pasa al primero conectado. También se puede sacar jugadores del lobby. Ahora entran hasta 10.
+- Portada nueva (`cap-game-024.webp`).
+
+## 🎨 V24 — Tanda 3: Dibujá y Adiviná rediseñado
+
+- **Dibujá y Adiviná** (`pages/gartic/index.html`) rehecho, con el mismo formato de sala (`gartic/{COD}`): las reglas de Firebase no cambian.
+  - **Gráficos**: hoja blanca de 800×600 con sombra (antes era un lienzo gris oscuro), fondo con manchas de pintura, logo propio
+    (paleta y pincel en SVG), reloj circular que se pone rojo al final, tira de jugadores con ✏️ y ✓, cartel "¡Primero! +189",
+    podio y confeti al final. Sonidos con Web Audio.
+  - **Herramientas**: 18 colores, 4 grosores, lápiz, **balde de pintura** (rellena una zona), goma, **deshacer** por trazo y
+    borrar todo. Los trazos se mandan como líneas continuas (antes, segmentos sueltos) y se usan los eventos de puntero:
+    dibujar con el dedo es más suave.
+  - **Jugabilidad**:
+    - Vueltas completas (todos dibujan 1, 2 o 3 veces; antes con "5 rondas" algunos no dibujaban nunca).
+    - Palabras fáciles, normales, difíciles (acciones y conceptos) o mezcla, más **palabras propias** del anfitrión.
+      Cada opción muestra cuánto vale.
+    - **Pistas de letras** a la mitad y a los 3/4 del tiempo.
+    - Aviso **"🔥 ¡X está muy cerca!"** cuando alguien le erra por una letra.
+    - Las respuestas valen sin tildes ni mayúsculas ("avion" = "Avión").
+    - Puntos por velocidad y dificultad, bonus al primero y al segundo, y el que dibuja suma por cada uno que adivina.
+    - Reacciones 👍 😂 🔥 sobre el dibujo y **galería** de todos los dibujos al final (se pueden bajar).
+    - 15 s para elegir palabra (si no, se elige sola). El turno termina solo cuando todos adivinaron.
+    - El anfitrión puede saltear un turno, sacar jugadores del lobby y "Jugar otra vez" con los mismos.
+- **Arreglos**:
+  - **Trampa**: la palabra y las 3 opciones estaban en la sala, visibles para todos. Ahora las opciones solo existen en el celu del
+    que dibuja, y en la sala queda solo una huella (SHA-256 con sal) para comprobar las respuestas.
+  - El turno solo terminaba antes de tiempo si el último en adivinar era el anfitrión.
+  - Cada trazo volvía a dibujar toda la sala: ahora se escuchan por separado estado, jugadores, trazos y chat.
+  - El reloj usaba la hora de cada celu (ahora la del servidor).
+  - Si el que dibujaba se iba, la ronda quedaba trabada.
+  - Recargar la página te sacaba: ahora "Volver a la sala" te devuelve a tu lugar (y el que dibuja recupera su palabra).
+  - Si se corta el anfitrión, el mando pasa al primero conectado.
+- Portada nueva (`cap-game-023.webp`).
+
+## 🕵️ V24 — Tanda 2: Impostor rediseñado
+
+- **Impostor Online** (`pages/impostor/index.html`) rehecho de punta a punta, con el mismo formato de sala (`impost/{COD}`,
+  `__sec`, `__chat`): las reglas de Firebase no cambian.
+  - **Gráficos**: fondo nocturno con manchas de color, logo de espía propio (SVG), avatares de color, **carta que se da vuelta**
+    (mantener apretado para verla y soltar para taparla), **mesa redonda** con los jugadores alrededor, turno resaltado, reloj y
+    burbujas con la última pista, votación en tarjetas, sello "ERA IMPOSTOR / ERA INOCENTE" con suspenso, confeti y sonidos (Web Audio).
+  - **Pistas por turno**: el que tiene el turno escribe su pista (o toca "Ya la dije en la llamada") y pasa solo al siguiente.
+    El tablero de pistas queda agrupado por vuelta. Con "1 o 2 vueltas" la votación arranca sola.
+  - **Modos y reglas** (las elige el anfitrión y las ven todos): Clásico o **Infiltrado** (el impostor recibe otra palabra de la misma
+    categoría y no sabe que es el impostor), **1 o 2 impostores** (desde 6 jugadores), ayuda para el impostor (nada, categoría o
+    pista), tiempo por turno (libre, 30, 45 o 60 s) y **Última chance** (si lo descubren, puede adivinar la palabra y ganar igual).
+  - **Eliminación por rondas**: echar a un inocente ya no termina la partida; sigue hasta que caen los impostores o quedan
+    igualados con los civiles. Se puede votar "No sé, salteo"; empate = nadie sale. La votación se cierra sola cuando votan todos.
+  - **Puntos de la sala**: civiles +2 si ganan, impostor +3 (+4 si adivina la palabra). Tabla al final de cada ronda y al terminar.
+  - **12 categorías** con 30 palabras cada una (nuevas: Lugares, Profesiones, Cosas de casa y Argentina) y **palabras propias**
+    del anfitrión. Las pistas del impostor ahora están en castellano y tienen sentido (antes había "wormhole", "poaching", "azogue"…).
+- **Arreglos**:
+  - Al volver el anfitrión al lobby, los invitados quedaban trabados en la pantalla de fin: ahora vuelven todos.
+  - Los eliminados podían seguir votando.
+  - Un empate en la votación no avisaba a nadie.
+  - Si se cortaba el anfitrión, la sala quedaba trabada: ahora a los 12 s pasa el mando al primero conectado.
+  - Recargar la página te sacaba de la partida: ahora "Volver a la sala" (o el mismo código) te devuelve a tu lugar.
+  - El aviso de salida por `sendBeacon` no andaba con las reglas nuevas: ahora usa `onDisconnect` (📴 en el avatar).
+  - Si un jugador se va en plena partida y un equipo se queda sin gente, la ronda se cierra sola.
+- El anfitrión puede sacar jugadores desde el lobby. Portada nueva (`cap-game-022.webp`).
+
+## 🍔 V24 — Tanda 1 de mejoras: Endless Runner y ¡Adrián Come!
+
+- **Arte nuevo de comida** (`pages/games/kit/bg-comida.js`, compartido por los dos juegos): 38 dibujos vectoriales con contorno tipo
+  sticker que reemplazan a los emojis (14 comidas, 7 sanas, 8 basuras, 8 power-ups y corazón) y 5 bichos con alas animadas.
+  Cada sprite se dibuja una vez al tamaño real de la pantalla y después se copia: no pesa en celulares.
+- **Endless Runner** (`juego-local-5.html`):
+  - Corredor redibujado (contorno, sombreado, vincha que flamea, gotas de transpiración, estela en Modo Fit) y 5 escenarios con más
+    profundidad: ciudad con faroles, parque con cerco, neón con carteles y reflejos en el piso, playa con velero y sombrillas, y el
+    nuevo **Montaña nevada** con nieve que cae. Los pozos llevan conos y cinta de peligro.
+  - **3 modos** con ranking propio: Clásico, Turbo (arranca a fondo, ×1,5) y Contrarreloj (60 s, más comida sana).
+  - **Racha**: 12 comidas sanas seguidas = **Modo Fit** (imán, puntos ×2 y rompés los obstáculos por 6 s).
+  - **¡CERCA!**: pasar un obstáculo raspando da puntos extra.
+  - Dificultad: unos 2 s de carrera libre al empezar, rampa de velocidad más suave y nuevos patrones (respiro de comida sana,
+    túnel de bichos).
+- **¡Adrián Come!** (`juego-local-10.html`):
+  - Adrián redibujado: mira la comida que se le acerca, abre la boca (y se le hace agua), lleva servilleta y remera con su "A".
+    El fondo es una feria de comida nocturna (puestos con toldos, carteles de neón, guirnalda de luces) que amanece con los niveles.
+  - **Sombras de aterrizaje** que marcan dónde va a caer cada cosa (verdes si es basura, que además larga olor).
+  - **Comida dorada** (×5 y llena la panza) y combo visible con su multiplicador (tope ×4).
+  - **3 modos** con ranking propio: Clásico, Contrarreloj (60 s, la basura resta 5 s) y Picante (difícil, 2 vidas, ×2).
+  - Arreglos: el DASH no hacía nada con el dedo (ahora sube la velocidad al doble); el cielo cambiaba de golpe en el nivel 5
+    (ahora es un degradé); la panza se vaciaba demasiado rápido en niveles altos (tope de hambre por segundo).
+- Portadas nuevas de los dos juegos. Caché v26.
+
 ## 🏆 V23 — Online Casual y Ranked separados, Elo por juego, portadas reales y marcos por fuera
 
 - **Online Casual y Ranked por separado** en los 18 juegos del SDK (mesa, Ahorcado, Ajedrez y los 8 de AVKit):
