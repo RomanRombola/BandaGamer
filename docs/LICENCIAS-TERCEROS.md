@@ -14,6 +14,7 @@ de la licencia original como pide la MIT.
 | Retro Racer | `pages/games/juego-local-44.html` | `games/retro-racer.html` |
 | 8-Bit Quest | `pages/games/juego-local-45.html` | `games/8bit-quest.html` |
 | Reacción en Cadena | `pages/games/reaccion-en-cadena.html` (AltoVicio SDK) | `games/chain-reaction.html` |
+| Mina de Cristales | `pages/games/mina-de-cristales.html` (AVKit) | `games/crystal-fusion.html` |
 
 Los niveles de Bodeguero son propios: se generaron por computadora y se verificó con
 un solucionador que cada uno tiene solución en la cantidad mínima de empujes indicada.

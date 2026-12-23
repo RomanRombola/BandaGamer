@@ -1,5 +1,18 @@
 # AltoVicio — Changelog
 
+## 💎 V25 — Juego nuevo: Mina de Cristales (90s Games, 2 de 5)
+
+- **Mina de Cristales** (`pages/games/mina-de-cristales.html`, game-077, puzzle), con AVKit. Idea tomada de `crystal-fusion` de
+  90s Games (MIT, aviso conservado); reglas, código y arte nuevos.
+  - Uní 3 o más cristales en un tablero de 8×8, deslizando o tocando dos vecinos. **4 en línea** = rayo, **L o T** = bomba,
+    **5 en línea** = prisma. Las especiales se combinan entre sí y cada cadena multiplica los puntos.
+  - Modos: **Niveles** (20 jugadas por nivel, con rocas desde el 3), **Contrarreloj** (90 s), **2 en el Mismo Celu** y **Contra la IA**
+    (por turnos en el mismo tablero, con turno extra por jugada grande), **Duelo Ranked** y **Casual** (2 min, la misma mina para los dos).
+  - Cada color tiene su propia talla, así se distinguen también sin ver bien los colores. Ayuda a los 6 s sin jugar, y si no quedan
+    jugadas el tablero se mezcla solo.
+  - 4 minas: Amatista (gratis), Glaciar, Volcán y Mina dorada: cambian paredes, marco y colores.
+- Catálogo, portada `cap-game-077.webp`, `PRECARGA` y `JUEGOS_DESAFIO`. No cambian las reglas de Firebase ni el kit.
+
 ## 💥 V25 — Juego nuevo: Reacción en Cadena (90s Games, 1 de 5)
 
 - **Reacción en Cadena** (`pages/games/reaccion-en-cadena.html`, game-076, estrategia), con AltoVicio SDK.

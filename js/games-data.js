@@ -218,6 +218,14 @@ const juegos = [
       { id:"lava",    nombre:"Lava",    precio:250, colores:["#2a120c","#5c2414","#ff4d6d"] },
       { id:"oceano",  nombre:"Océano",  precio:300, colores:["#08263d","#0f4466","#22d3ee"] },
       { id:"galaxia", nombre:"Galaxia", precio:450, colores:["#05040e","#3b2d73","#a78bfa"] } ] } },
+  { id:"game-077", nombre:"Mina de Cristales", categoria:"puzzle", tags:["cristales","gemas","match 3","tres en linea","combinar","puzzle","online"], thumbnail:"assets/thumbs/cap-game-077.webp?v=25", embed_url:"games/mina-de-cristales.html", descripcion:"Uní 3 o más cristales y armá cadenas con rayos, bombas y prismas. Niveles, contrarreloj, por turnos contra la IA o en el mismo celu, y Duelo Ranked con la misma mina para los dos.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticosNombres:{ skin:"Mina" },
+    cosmeticos:{ skin:[
+      { id:"amatista", nombre:"Amatista",    precio:0,   colores:["#2a1656","#8b5cf6","#f43f5e"] },
+      { id:"glaciar",  nombre:"Glaciar",     precio:250, colores:["#0e4a6e","#7dd3fc","#5eead4"] },
+      { id:"volcan",   nombre:"Volcán",      precio:300, colores:["#6b1d10","#fb923c","#fde047"] },
+      { id:"dorada",   nombre:"Mina dorada", precio:450, colores:["#5b430d","#facc15","#10b981"] } ] } },
 ];
 
 if (typeof module !== "undefined") module.exports = { juegos };

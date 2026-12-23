@@ -8,7 +8,7 @@ AltoVicio SDK. Ejemplos completos: `pages/games/cuatro-en-linea.html`, `ludo.htm
 Ahorcado (`juego-local-40.html`, BG Kit) y Ajedrez HD (`juego-local-37.html`) también usan el SDK desde V17:
 sirven de ejemplo para migrar un juego que ya existe (ver §9).
 
-## 0. Catálogo de juegos con AltoVicio SDK (V25: 19 juegos)
+## 0. Catálogo de juegos con AltoVicio SDK (V25: 20 juegos)
 Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar desde Social y abren sin conexión (`PRECARGA`).
 
 | id | Juego | Archivo | Categoría | Jugadores | Online (mensajes) | Cosméticos (`skin` / otros) |
@@ -32,8 +32,9 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
 | game-074 | Rhythm Master | `rhythm-master.html` | arcade | 1P (3 canciones), Online | `SCORE` | temas neón; `rankingSemanal` |
 | game-075 | Cyber Breach | `cyber-breach.html` | estrategia | 1P, Online | `SCORE` | temas neón; `rankingSemanal` |
 | game-076 | Reacción en Cadena | `reaccion-en-cadena.html` | estrategia | 1P (2 o 4), 2-4P, Online | `MOVE` (`move:{fr,fc,tr,tc}` con `fr=tr`, `fc=tc`) | tableros |
+| game-077 | Mina de Cristales | `mina-de-cristales.html` | puzzle | 1P (niveles, contrarreloj, IA), 2P Local, Online | `SCORE` | minas; `rankingSemanal` |
 
-- `categoria` de los juegos de mesa y casuales: `mesa`, `cartas`, `palabras`, `arcade`, `accion` ("Acción & RPG") o `estrategia` (botones del lobby en `index.html`,
+- `categoria` de los juegos de mesa y casuales: `mesa`, `cartas`, `palabras`, `puzzle`, `arcade`, `accion` ("Acción & RPG") o `estrategia` (botones del lobby en `index.html`,
   nombres en `ETIQUETAS_CATEGORIA` de `js/main.js`). `jugadores: ["1P", "2P Local" | "2-4P", "Online"]` se muestra en la tarjeta.
 - Detalles de cada juego online:
   - **Ocho Loco**: el mazo sale de `avRandom(seed)`; quien juega manda el estado entero (`seq` creciente, cartas en código corto)
@@ -48,6 +49,9 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
   - **Reacción en Cadena**: tablero de 6×8; la casilla tocada viaja como `MOVE {move:{fr: fila, fc: col, tr: fila, tc: col}}`
     (el formato del ajedrez, sin tocar el portal). Las explosiones van por olas, así todos llegan al mismo tablero.
     30 s por jugada: si se acaba, el juego toca una casilla por vos.
+  - **Mina de Cristales**: AVKit (§10) con 6 modos. Cada columna tiene su propio `avRandom` sacado de la semilla: en el Duelo los dos
+    arrancan con el mismo tablero y reciben los mismos cristales por columna. Las reglas (`plan`, `caer`, `jugadas`, `valor`) no dibujan
+    nada: sirven también para la IA. "Mismo Celu" y "Contra la IA" cierran con `_mostrarFin` + `reportMatchEnd` (`local` / `solo`), sin `score`.
   - **2048 Duelo**: misma semilla para las fichas, 2 minutos. `SCORE {score, done}` cada 1,5 s y al terminar; se decide cuando los dos
     mandan `done`, si el rival abandona, o 20 s después del reloj con su último puntaje.
 
@@ -212,7 +216,7 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 ```bash
 python3 -m http.server 8765
 ```
-- Abrí `http://localhost:8765/pages/juego.html?id=game-060` (o de 061 a 075). Solo y Mismo Celular andan sin Firebase.
+- Abrí `http://localhost:8765/pages/juego.html?id=game-060` (o de 061 a 077). Solo y Mismo Celular andan sin Firebase.
 - Ranked: emuladores (AGENTS.md §6) y dos navegadores; los dos tocan "Online Ranked".
 - Sin conexión: cargá el lobby una vez, poné el navegador offline (DevTools → Network → Offline) y abrí un juego.
 - Desafíos: dos cuentas de Google de prueba en los emuladores, amigos entre sí; una toca "Desafiar" en Social y la
@@ -269,7 +273,7 @@ Los 8 juegos de V20 (game-068 a 075, adaptados de 90s-games, licencia MIT: cada 
   `http://IP-de-la-compu:8765/pages/games/retro-racer.html`; sin el portal no hay Ranked ni compras, pero sí 1P y las skins de prueba).
 
 ## 11. Capa social y competitiva (V21, `js/av-portal.js`)
-Todo vive en el visor, así funciona igual en los 19 juegos sin tocar sus reglas.
+Todo vive en el visor, así funciona igual en los 20 juegos sin tocar sus reglas.
 - **Barra de jugadores** (`#av-hud` dentro de `.jp-top`): avatar con `renderAvatar` (incluye el **marco**), nombre (con `textContent`) y 🤖 para el bot.
   En el celu reemplaza al título mientras dura la partida. Cada jugador escribe `players/{uid}/look = {e, m, t, s, l}` (avatar, marco,
   título, sombrero, lentes); al leerlo se validan los ids (`ID_OK`) y el catálogo ignora los que no existen.
