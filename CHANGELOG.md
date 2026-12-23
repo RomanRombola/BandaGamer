@@ -1,5 +1,17 @@
 # AltoVicio — Changelog
 
+## 🌊 V25 — Juego nuevo: Gran Ola (90s Games, 4 de 5)
+
+- **Gran Ola** (`pages/games/gran-ola.html`, game-079, arcade), con AVKit. Idea tomada de `tidal-wave` de 90s Games
+  (MIT, aviso conservado); reglas, física, código y arte nuevos.
+  - Surf con un dedo: mantener apretado baja la ola con peso, soltar te hace volar desde la cresta. Un toque corto salta en el
+    agua (para pasar las boyas) y hace un giro en el aire.
+  - Caer en la bajada es "¡Perfecta!": más velocidad y combo, hasta x5. Tocar el agua en medio de un giro es una caída.
+  - Modos: **Escapá del Tsunami** (meta 1.200 m), **Contrarreloj** (75 s), **2 en el Mismo Celu** (cara a cara, carrera de 1.000 m),
+    **Carrera contra la IA**, **Duelo Ranked** y **Casual** (90 s, el mismo mar para los dos).
+  - 4 mares: Tropical (gratis), Atardecer, Noche brillante y Mar de hielo.
+- Catálogo, portada `cap-game-079.webp`, `PRECARGA` y `JUEGOS_DESAFIO`. No cambian las reglas de Firebase ni el kit.
+
 ## 🏃 V25 — Juego nuevo: Maratón de Cuentas (90s Games, 3 de 5)
 
 - **Maratón de Cuentas** (`pages/games/maraton-de-cuentas.html`, game-078, puzzle), con AVKit. Idea tomada de `math-marathon` de

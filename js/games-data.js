@@ -234,6 +234,14 @@ const juegos = [
       { id:"playa",  nombre:"Costanera",       precio:250, colores:["#ff8a5c","#2aa5b8","#efcf8b"] },
       { id:"ciudad", nombre:"Ciudad de noche", precio:350, colores:["#120c38","#6b2a86","#a3e635"] },
       { id:"nieve",  nombre:"Montaña nevada",  precio:450, colores:["#5b8fd6","#eef6ff","#f97316"] } ] } },
+  { id:"game-079", nombre:"Gran Ola", categoria:"arcade", tags:["surf","olas","mar","tsunami","trucos","carrera","un dedo","online"], thumbnail:"assets/thumbs/cap-game-079.webp?v=25", embed_url:"games/gran-ola.html", descripcion:"Surf con un solo dedo: bajá la ola con peso, volá desde la cresta y hacé giros. Escapá del tsunami, corré contra la IA o cara a cara en el mismo celu, y Duelo Ranked en el mismo mar.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticosNombres:{ skin:"Mar" },
+    cosmeticos:{ skin:[
+      { id:"tropical",  nombre:"Tropical",        precio:0,   colores:["#1c9be6","#1fc3d6","#fde047"] },
+      { id:"atardecer", nombre:"Atardecer",       precio:250, colores:["#4b2a86","#ffb067","#f0708a"] },
+      { id:"noche",     nombre:"Noche brillante", precio:350, colores:["#030816","#0e7490","#5eead4"] },
+      { id:"hielo",     nombre:"Mar de hielo",    precio:450, colores:["#6b8fbd","#f3f8ff","#f97316"] } ] } },
 ];
 
 if (typeof module !== "undefined") module.exports = { juegos };

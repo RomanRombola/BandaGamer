@@ -34,7 +34,7 @@ const PRECARGA = [
   'pages/games/retro-racer.html', 'pages/games/bullet-hell.html', 'pages/games/apex-predator.html',
   'pages/games/rhythm-master.html', 'pages/games/cyber-breach.html',
   // V25: Reacción en Cadena y Mina de Cristales
-  'pages/games/reaccion-en-cadena.html', 'pages/games/mina-de-cristales.html', 'pages/games/maraton-de-cuentas.html',
+  'pages/games/reaccion-en-cadena.html', 'pages/games/mina-de-cristales.html', 'pages/games/maraton-de-cuentas.html', 'pages/games/gran-ola.html',
   'assets/logo/logo.svg', 'assets/logo/icon-192.png', 'assets/logo/icon-512.png',
   'assets/thumbs/hd-game-060.svg' + VT, 'assets/thumbs/hd-game-061.svg' + VT, 'assets/thumbs/hd-game-062.svg' + VT,
   'assets/thumbs/hd-game-063.svg' + VT, 'assets/thumbs/hd-game-064.svg' + VT, 'assets/thumbs/hd-game-065.svg' + VT,
