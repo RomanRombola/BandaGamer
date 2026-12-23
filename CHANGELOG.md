@@ -1,5 +1,17 @@
 # AltoVicio — Changelog
 
+## 🏃 V25 — Juego nuevo: Maratón de Cuentas (90s Games, 3 de 5)
+
+- **Maratón de Cuentas** (`pages/games/maraton-de-cuentas.html`, game-078, puzzle), con AVKit. Idea tomada de `math-marathon` de
+  90s Games (MIT, aviso conservado); reglas, código y arte nuevos.
+  - Cada cuenta bien resuelta es un kilómetro y el corredor avanza. Se contesta tocando una de 4 opciones, sin teclado.
+  - 9 niveles: sumas y restas, tablas, divisiones, el número que falta, cuentas de dos pasos, porcentajes y cuadrados.
+  - Contestar rápido suma más y cada 5 seguidas sube el multiplicador, hasta x3.
+  - Modos: **Maratón** (3 vidas, meta 42 km), **Contrarreloj** (60 s), **2 en el Mismo Celu** (cara a cara y a la vez),
+    **Carrera contra la IA**, **Duelo Ranked** y **Casual** (90 s, las mismas cuentas para los dos).
+  - 4 circuitos: Parque (gratis), Costanera, Ciudad de noche y Montaña nevada.
+- Catálogo, portada `cap-game-078.webp`, `PRECARGA` y `JUEGOS_DESAFIO`. No cambian las reglas de Firebase ni el kit.
+
 ## 💎 V25 — Juego nuevo: Mina de Cristales (90s Games, 2 de 5)
 
 - **Mina de Cristales** (`pages/games/mina-de-cristales.html`, game-077, puzzle), con AVKit. Idea tomada de `crystal-fusion` de

@@ -226,6 +226,14 @@ const juegos = [
       { id:"glaciar",  nombre:"Glaciar",     precio:250, colores:["#0e4a6e","#7dd3fc","#5eead4"] },
       { id:"volcan",   nombre:"Volcán",      precio:300, colores:["#6b1d10","#fb923c","#fde047"] },
       { id:"dorada",   nombre:"Mina dorada", precio:450, colores:["#5b430d","#facc15","#10b981"] } ] } },
+  { id:"game-078", nombre:"Maratón de Cuentas", categoria:"puzzle", tags:["matematica","cuentas","calculo mental","sumas","tablas","multiplicar","carrera","online"], thumbnail:"assets/thumbs/cap-game-078.webp?v=25", embed_url:"games/maraton-de-cuentas.html", descripcion:"Cada cuenta bien resuelta es un kilómetro. Maratón con vidas, contrarreloj, carrera cara a cara en el mismo celu, contra la IA y Duelo Ranked con las mismas cuentas para los dos.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticosNombres:{ skin:"Circuito" },
+    cosmeticos:{ skin:[
+      { id:"parque", nombre:"Parque",          precio:0,   colores:["#38a8e8","#4d9e54","#d9633f"] },
+      { id:"playa",  nombre:"Costanera",       precio:250, colores:["#ff8a5c","#2aa5b8","#efcf8b"] },
+      { id:"ciudad", nombre:"Ciudad de noche", precio:350, colores:["#120c38","#6b2a86","#a3e635"] },
+      { id:"nieve",  nombre:"Montaña nevada",  precio:450, colores:["#5b8fd6","#eef6ff","#f97316"] } ] } },
 ];
 
 if (typeof module !== "undefined") module.exports = { juegos };
