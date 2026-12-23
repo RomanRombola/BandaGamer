@@ -1,5 +1,29 @@
 # AltoVicio — Changelog
 
+## 🍔 V24 — Tanda 1 de mejoras: Endless Runner y ¡Adrián Come!
+
+- **Arte nuevo de comida** (`pages/games/kit/bg-comida.js`, compartido por los dos juegos): 38 dibujos vectoriales con contorno tipo
+  sticker que reemplazan a los emojis (14 comidas, 7 sanas, 8 basuras, 8 power-ups y corazón) y 5 bichos con alas animadas.
+  Cada sprite se dibuja una vez al tamaño real de la pantalla y después se copia: no pesa en celulares.
+- **Endless Runner** (`juego-local-5.html`):
+  - Corredor redibujado (contorno, sombreado, vincha que flamea, gotas de transpiración, estela en Modo Fit) y 5 escenarios con más
+    profundidad: ciudad con faroles, parque con cerco, neón con carteles y reflejos en el piso, playa con velero y sombrillas, y el
+    nuevo **Montaña nevada** con nieve que cae. Los pozos llevan conos y cinta de peligro.
+  - **3 modos** con ranking propio: Clásico, Turbo (arranca a fondo, ×1,5) y Contrarreloj (60 s, más comida sana).
+  - **Racha**: 12 comidas sanas seguidas = **Modo Fit** (imán, puntos ×2 y rompés los obstáculos por 6 s).
+  - **¡CERCA!**: pasar un obstáculo raspando da puntos extra.
+  - Dificultad: unos 2 s de carrera libre al empezar, rampa de velocidad más suave y nuevos patrones (respiro de comida sana,
+    túnel de bichos).
+- **¡Adrián Come!** (`juego-local-10.html`):
+  - Adrián redibujado: mira la comida que se le acerca, abre la boca (y se le hace agua), lleva servilleta y remera con su "A".
+    El fondo es una feria de comida nocturna (puestos con toldos, carteles de neón, guirnalda de luces) que amanece con los niveles.
+  - **Sombras de aterrizaje** que marcan dónde va a caer cada cosa (verdes si es basura, que además larga olor).
+  - **Comida dorada** (×5 y llena la panza) y combo visible con su multiplicador (tope ×4).
+  - **3 modos** con ranking propio: Clásico, Contrarreloj (60 s, la basura resta 5 s) y Picante (difícil, 2 vidas, ×2).
+  - Arreglos: el DASH no hacía nada con el dedo (ahora sube la velocidad al doble); el cielo cambiaba de golpe en el nivel 5
+    (ahora es un degradé); la panza se vaciaba demasiado rápido en niveles altos (tope de hambre por segundo).
+- Portadas nuevas de los dos juegos. Caché v26.
+
 ## 🏆 V23 — Online Casual y Ranked separados, Elo por juego, portadas reales y marcos por fuera
 
 - **Online Casual y Ranked por separado** en los 18 juegos del SDK (mesa, Ahorcado, Ajedrez y los 8 de AVKit):
