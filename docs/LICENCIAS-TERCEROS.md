@@ -17,6 +17,7 @@ de la licencia original como pide la MIT.
 | Mina de Cristales | `pages/games/mina-de-cristales.html` (AVKit) | `games/crystal-fusion.html` |
 | Maratón de Cuentas | `pages/games/maraton-de-cuentas.html` (AVKit) | `games/math-marathon.html` |
 | Gran Ola | `pages/games/gran-ola.html` (AVKit) | `games/tidal-wave.html` |
+| Enchufados | `pages/games/enchufados.html` (AVKit) | `games/flow-state.html` |
 
 Los niveles de Bodeguero son propios: se generaron por computadora y se verificó con
 un solucionador que cada uno tiene solución en la cantidad mínima de empujes indicada.

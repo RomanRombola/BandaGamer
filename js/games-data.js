@@ -242,6 +242,14 @@ const juegos = [
       { id:"atardecer", nombre:"Atardecer",       precio:250, colores:["#4b2a86","#ffb067","#f0708a"] },
       { id:"noche",     nombre:"Noche brillante", precio:350, colores:["#030816","#0e7490","#5eead4"] },
       { id:"hielo",     nombre:"Mar de hielo",    precio:450, colores:["#6b8fbd","#f3f8ff","#f97316"] } ] } },
+  { id:"game-080", nombre:"Enchufados", categoria:"puzzle", tags:["cables","conectar","unir colores","logica","luz","puzzle","tranquilo","online"], thumbnail:"assets/thumbs/cap-game-080.webp?v=25", embed_url:"games/enchufados.html", descripcion:"Se cortó la luz: uní cada par de enchufes sin cruzar los cables hasta llenar el tablero y prendé el barrio. Con reloj o tranquilo, cara a cara en el mismo celu, contra la IA y Duelo Ranked.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticosNombres:{ skin:"Tablero" },
+    cosmeticos:{ skin:[
+      { id:"noche",    nombre:"Barrio de noche",  precio:0,   colores:["#0b1026","#3a4783","#facc15"] },
+      { id:"taller",   nombre:"Taller",           precio:250, colores:["#2a1609","#a5652f","#4a2a14"] },
+      { id:"plano",    nombre:"Plano azul",       precio:300, colores:["#0a3a6b","#5b9bd3","#e0f2fe"] },
+      { id:"circuito", nombre:"Plaqueta dorada",  precio:450, colores:["#04231a","#177a56","#d4af37"] } ] } },
 ];
 
 if (typeof module !== "undefined") module.exports = { juegos };

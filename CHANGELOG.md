@@ -1,5 +1,17 @@
 # AltoVicio — Changelog
 
+## 💡 V25 — Juego nuevo: Enchufados (90s Games, 5 de 5)
+
+- **Enchufados** (`pages/games/enchufados.html`, game-080, puzzle), con AVKit. Idea tomada de `flow-state` de 90s Games
+  (MIT, aviso conservado); reglas, código y arte nuevos.
+  - Uní cada par de enchufes con su cable, sin cruzarlos, hasta cubrir todas las casillas. Cada tablero resuelto le devuelve
+    la luz a una cuadra del barrio. Tableros de 5×5 a 8×8 infinitos, siempre con solución.
+  - Cada color tiene su propio dibujo, así se distinguen también sin ver bien los colores. Hay pistas y "Borrar todo".
+  - Modos: **Apagón** (cada tablero suma segundos, meta 10 cuadras), **Sin Reloj** (8 tableros), **2 en el Mismo Celu** (cara a cara,
+    a la vez), **Carrera contra la IA**, **Duelo Ranked** y **Casual** (2 min, los mismos tableros para los dos).
+  - 4 tableros: Barrio de noche (gratis), Taller, Plano azul y Plaqueta dorada.
+- Catálogo, portada `cap-game-080.webp`, `PRECARGA` y `JUEGOS_DESAFIO`. No cambian las reglas de Firebase ni el kit.
+
 ## 🌊 V25 — Juego nuevo: Gran Ola (90s Games, 4 de 5)
 
 - **Gran Ola** (`pages/games/gran-ola.html`, game-079, arcade), con AVKit. Idea tomada de `tidal-wave` de 90s Games
