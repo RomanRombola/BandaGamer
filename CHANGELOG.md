@@ -1,5 +1,35 @@
 # AltoVicio — Changelog
 
+## 📞 V24 — Tanda 4: Teléfono Descompuesto (ex Gartic Phone) rediseñado
+
+- **Teléfono Descompuesto** (`pages/gartic-phone/index.html`, game-024) rehecho con el mismo formato de sala (`gor2phone/{COD}`):
+  las reglas de Firebase no cambian. Se renombró en el catálogo, la portada y los textos del portal (`index.html`, `js/main.js`),
+  porque "Gartic Phone" es el nombre de otro juego. La carpeta y el id siguen iguales y lo encuentra quien busque "gartic phone".
+  - **Gráficos**: logo propio (tubo de teléfono en SVG), fondo violeta con cables de neón y reloj circular.
+    Arriba se ven los pasos de la cadena (✍️ 🎨 ✍️ 🎨) y "2/4 ✓".
+    En la sala de espera aparecen las caras de los que ya terminaron.
+  - **Revelación tipo chat**: el anfitrión muestra la cadena **paso a paso** y todos ven lo mismo a la vez.
+    Cada paso entra con animación y todos pueden dar **❤️**. Al final hay **premios**: el más querido, el mejor dibujo y
+    la frase más graciosa. Con 💾 se guarda la cadena como una imagen larga, para mandarla por WhatsApp.
+  - **Modos**:
+    - "Cada uno escribe" o **"El juego reparte"**: 50 frases propias, para grupos que no saben qué escribir. En este modo se arranca dibujando.
+    - Ritmo **Rápido / Normal / Tranqui**, con tiempos distintos para escribir y para dibujar.
+    - Cadena **completa o corta** (4 pasos).
+    - Botón **🎲 Idea** al escribir la primera frase.
+  - **Herramientas de dibujo** iguales a las de Dibujá y Adiviná: 18 colores, 4 grosores, balde, goma, deshacer y borrar.
+- **Arreglos**:
+  - El pincel arrancaba en **blanco sobre la hoja blanca**: el primer trazo no se veía.
+  - La ronda la pasaba solo el anfitrión, y solo después de mandar lo suyo. Si cambiaba el anfitrión, o alguien
+    se iba o se desconectaba, **la partida quedaba trabada para siempre**. Ahora el anfitrión pasa de ronda cuando terminaron todos los
+    que siguen conectados, o 6 s después del tiempo. Al que falta se le pone un paso vacío ("🙈 No dibujó nada") y la cadena sigue.
+  - Cualquiera podía mover la revelación. El reloj usaba la hora de cada celu (ahora la del servidor).
+  - Las cadenas se reescribían enteras en cada ronda. Ahora cada uno guarda solo su paso, y los dibujos se mandan
+    achicados (~10 KB): la sala ya no descarga todos los dibujos en cada cambio.
+  - Recargar la página te sacaba de la sala. Ahora "Volver a la sala" te devuelve, y lo que estabas escribiendo no se pierde.
+  - Con muchos rellenos el balde trababa el celu (se cambió por un relleno por líneas, mucho más rápido).
+  - Si se corta el anfitrión, el mando pasa al primero conectado. También se puede sacar jugadores del lobby. Ahora entran hasta 10.
+- Portada nueva (`cap-game-024.webp`).
+
 ## 🎨 V24 — Tanda 3: Dibujá y Adiviná rediseñado
 
 - **Dibujá y Adiviná** (`pages/gartic/index.html`) rehecho, con el mismo formato de sala (`gartic/{COD}`): las reglas de Firebase no cambian.
