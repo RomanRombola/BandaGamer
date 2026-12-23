@@ -1,5 +1,32 @@
 # AltoVicio — Changelog
 
+## 🕵️ V24 — Tanda 2: Impostor rediseñado
+
+- **Impostor Online** (`pages/impostor/index.html`) rehecho de punta a punta, con el mismo formato de sala (`impost/{COD}`,
+  `__sec`, `__chat`): las reglas de Firebase no cambian.
+  - **Gráficos**: fondo nocturno con manchas de color, logo de espía propio (SVG), avatares de color, **carta que se da vuelta**
+    (mantener apretado para verla y soltar para taparla), **mesa redonda** con los jugadores alrededor, turno resaltado, reloj y
+    burbujas con la última pista, votación en tarjetas, sello "ERA IMPOSTOR / ERA INOCENTE" con suspenso, confeti y sonidos (Web Audio).
+  - **Pistas por turno**: el que tiene el turno escribe su pista (o toca "Ya la dije en la llamada") y pasa solo al siguiente.
+    El tablero de pistas queda agrupado por vuelta. Con "1 o 2 vueltas" la votación arranca sola.
+  - **Modos y reglas** (las elige el anfitrión y las ven todos): Clásico o **Infiltrado** (el impostor recibe otra palabra de la misma
+    categoría y no sabe que es el impostor), **1 o 2 impostores** (desde 6 jugadores), ayuda para el impostor (nada, categoría o
+    pista), tiempo por turno (libre, 30, 45 o 60 s) y **Última chance** (si lo descubren, puede adivinar la palabra y ganar igual).
+  - **Eliminación por rondas**: echar a un inocente ya no termina la partida; sigue hasta que caen los impostores o quedan
+    igualados con los civiles. Se puede votar "No sé, salteo"; empate = nadie sale. La votación se cierra sola cuando votan todos.
+  - **Puntos de la sala**: civiles +2 si ganan, impostor +3 (+4 si adivina la palabra). Tabla al final de cada ronda y al terminar.
+  - **12 categorías** con 30 palabras cada una (nuevas: Lugares, Profesiones, Cosas de casa y Argentina) y **palabras propias**
+    del anfitrión. Las pistas del impostor ahora están en castellano y tienen sentido (antes había "wormhole", "poaching", "azogue"…).
+- **Arreglos**:
+  - Al volver el anfitrión al lobby, los invitados quedaban trabados en la pantalla de fin: ahora vuelven todos.
+  - Los eliminados podían seguir votando.
+  - Un empate en la votación no avisaba a nadie.
+  - Si se cortaba el anfitrión, la sala quedaba trabada: ahora a los 12 s pasa el mando al primero conectado.
+  - Recargar la página te sacaba de la partida: ahora "Volver a la sala" (o el mismo código) te devuelve a tu lugar.
+  - El aviso de salida por `sendBeacon` no andaba con las reglas nuevas: ahora usa `onDisconnect` (📴 en el avatar).
+  - Si un jugador se va en plena partida y un equipo se queda sin gente, la ronda se cierra sola.
+- El anfitrión puede sacar jugadores desde el lobby. Portada nueva (`cap-game-022.webp`).
+
 ## 🍔 V24 — Tanda 1 de mejoras: Endless Runner y ¡Adrián Come!
 
 - **Arte nuevo de comida** (`pages/games/kit/bg-comida.js`, compartido por los dos juegos): 38 dibujos vectoriales con contorno tipo
