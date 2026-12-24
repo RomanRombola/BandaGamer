@@ -58,7 +58,7 @@
     body * { box-sizing: border-box; }
     .av-top { height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px;
       background: var(--av-panel); border-bottom: 1px solid rgba(255,255,255,.08); position: relative; z-index: 50; }
-    .av-tb { background: rgba(255,255,255,.08); border: 0; color: var(--av-txt); padding: 8px 12px; border-radius: 10px; font: 600 13px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; flex-shrink: 0; }
+    .av-tb { min-height: 48px; min-width: 48px; background: rgba(255,255,255,.08); border: 0; color: var(--av-txt); padding: 8px 12px; border-radius: 10px; font: 600 13px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; flex-shrink: 0; }
     .av-titulo { display: flex; align-items: center; gap: 8px; min-width: 0; font-family: 'Outfit', system-ui, sans-serif; }
     .av-titulo b { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #avChip { display: flex; gap: 6px; }
@@ -754,7 +754,7 @@
         if ((modo === 'ranked' || modo === 'casual') && !IS_PREVIEW) {
           AVRoom.casual = modo === 'casual'; modo = 'ranked';
           if (this.cfg.empezarRanked) { this.modo = 'ranked'; return this.cfg.empezarRanked(); }   // juego con su propio Ranked (el menú queda hasta que aparece el rival)
-          AVRoom.buscar(2, () => this._cuentaRegresiva(() => this._arrancar('ranked', avRandom(AVRoom.seed || 1))));
+          AVRoom.buscar(2, () => { this._rivalSeFue = false; this._enCuenta = true; this._cuentaRegresiva(() => { this._enCuenta = false; this._arrancar('ranked', avRandom(AVRoom.seed || 1)); if (this._rivalSeFue) this._peer(1 - AVRoom.seat, false, true); }); });
           return;
         }
         if (this.cfg.empezarModo && this.cfg.empezarModo(modo) === true) { this._capa(null); this.modo = modo; return; }
@@ -866,6 +866,8 @@
         if (d.yoDone && d.rivalDone) this._cerrarDuelo();
       },
       _peer(seat, online, left) {
+        // V26.2: se fue durante la cuenta regresiva (el duelo todavía no existe): se cierra apenas arranca
+        if (left && this._enCuenta && seat !== AVRoom.seat) { this._rivalSeFue = true; return; }
         const d = this.duelo;
         if (this.modo !== 'ranked' || !d || d.cerrado || seat === AVRoom.seat) return;
         if (left) { d.rivalSeFue = true; if (!d.yoDone) { this._parar(); d.yoDone = true; AVRoom.send('AV_SEND_SCORE', { score: this._puntos, done: true }); } this._cerrarDuelo(); }

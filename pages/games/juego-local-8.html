@@ -69,6 +69,11 @@ if (BG.isTouch) document.body.classList.add('bg-touch-dev');
 const boardEl = document.getElementById('board');
 let lvKey = BG.load('lvl', 'medio'), L, W, Hh, cells, mines, opened, flags, started, over, t0, timerId, flagMode = false, rotated = false;
 
+// V26.2: explosiones y carteles pendientes de la partida. Al reiniciar se cancelan: si no, explotaban minas de la
+// partida vieja sobre el tablero nuevo y aparecía el cartel de "¡BOOM!" en plena partida.
+let pendientes = [];
+function luego(fn, ms) { pendientes.push(setTimeout(fn, ms)); }
+
 function idx(x, y) { return y * W + x; }
 function neigh(i) {
   const x = i % W, y = (i / W) | 0, out = [];
@@ -89,6 +94,7 @@ function setup(key) {
   cells = Array.from({ length: W * Hh }, () => ({ mine: false, n: 0, open: false, flag: false }));
   mines = new Set(); opened = 0; flags = 0; started = false; over = false;
   clearInterval(timerId);
+  pendientes.forEach(clearTimeout); pendientes = [];
   document.getElementById('lvl').textContent = L.name;
   document.getElementById('face').textContent = '🙂';
   BG.hud.setAll({ mines: L.m, time: '0:00' });
@@ -138,7 +144,7 @@ function reveal(i) {
     if (cj.open || cj.flag) continue;
     cj.open = true; opened++; count++;
     const e = el(j);
-    setTimeout(() => {
+    luego(() => {
       e.classList.add('open');
       if (cj.n) { e.textContent = cj.n; e.classList.add('n' + cj.n); }
     }, Math.min(d * 18, 400));
@@ -174,7 +180,7 @@ function checkWin() {
   const r = BG.submitScore(secs, { mode: lvKey, order: 'asc', won: true });
   SFX.play('win');
   confetti();
-  setTimeout(() => BG.ui.gameOver({
+  luego(() => BG.ui.gameOver({
     win: true, title: '¡DESPEJADO!', icon: '😎', score: secs, scoreText: U.fmtTime(secs), scoreLabel: 'TIEMPO',
     isRecord: r.isRecord || r.first, recordText: r.first ? '★ ¡PRIMER RÉCORD! ★' : null,
     stats: [{ label: 'Récord', value: U.fmtTime(BG.getBest(lvKey) || secs) }, { label: 'Dificultad', value: L.name }],
@@ -189,11 +195,11 @@ function lose(i) {
   // cadena de explosiones por distancia
   const x0 = i % W, y0 = (i / W) | 0;
   [...mines].filter(j => j !== i).sort((a, b) => Math.hypot(a % W - x0, ((a / W) | 0) - y0) - Math.hypot(b % W - x0, ((b / W) | 0) - y0)).forEach((j, k) => {
-    setTimeout(() => { if (!cells[j].flag) { el(j).classList.add('open', 'mine'); if (k % 6 === 0) SFX.play('hit'); } }, 60 + k * 35);
+    luego(() => { if (!cells[j].flag) { el(j).classList.add('open', 'mine'); if (k % 6 === 0) SFX.play('hit'); } }, 60 + k * 35);
   });
   cells.forEach((c, j) => { if (c.flag && !c.mine) { el(j).classList.remove('flag'); el(j).classList.add('wrong'); } });
   const pct = Math.round(opened / (W * Hh - L.m) * 100);
-  setTimeout(() => BG.ui.gameOver({
+  luego(() => BG.ui.gameOver({
     title: '¡BOOM!', icon: '💥', sub: `Despejaste el ${pct}% del tablero.`,
     stats: [{ label: 'Tiempo', value: U.fmtTime((performance.now() - t0) / 1000) }, { label: 'Dificultad', value: L.name }],
     onRetry: () => setup(), onMenu: showMenu,

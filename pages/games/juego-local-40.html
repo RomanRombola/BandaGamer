@@ -808,10 +808,11 @@ const Duelo = {
     if (st.done === true) { duelo.rivalDone = true; this.resolver(); }
   },
   rivalSeFue() {
-    if (!duelo || duelo.cerrado || duelo.rivalDone) return;
+    // V26.2: el que queda gana en el momento, sin tener que terminar las palabras
+    if (!duelo || duelo.cerrado) return;
     duelo.rivalDone = true; duelo.rivalScore = -1;
     BG.ui.toast(`${duelo.rival} abandonó el duelo`, '#ff2a5f');
-    this.resolver();
+    if (!duelo.yoDone) this.yoTermine(); else this.resolver();
   },
   resolver() {
     if (!duelo || duelo.cerrado || !duelo.yoDone) return;

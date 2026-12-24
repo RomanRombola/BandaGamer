@@ -43,6 +43,7 @@
     armarBotonPersonalizar();
     armarAtras();
     armarSocial();
+    Pendiente.revisar();
   };
 
   // Agrega ?skin=&dice= con lo que el jugador tiene equipado
@@ -77,18 +78,37 @@
 
   // ── Economía ────────────────────────────────────────────────────────────
   let _ultimoFin = 0;
+  // V26.2: el payload tiene que ser de este juego. Cada juego usa su id del SDK ("ocho_loco"): vale el id del catálogo,
+  // el nombre del archivo (con - o _) o el campo sdk del catálogo cuando no coinciden (Cuatro en Línea = "connect4").
+  const _plano = t => String(t == null ? "" : t).toLowerCase().replace(/[^a-z0-9]/g, "");
+  AV.esDelJuego = function (gameId, j) {
+    if (typeof gameId !== "string" || !gameId || !j) return false;
+    const archivo = String(j.embed_url || "").split("/").pop().replace(/\.html.*$/, "");
+    return [j.id, archivo, j.sdk].filter(Boolean).some(x => _plano(x) === _plano(gameId));
+  };
   async function finDePartida(p) {
+    if (!p || typeof p !== "object" || !AV.esDelJuego(p.gameId, juego)) { console.warn("[AV] AV_MATCH_END de otro juego: se ignora"); return; }
+    if (!["win", "loss", "draw"].includes(p.result)) return;
     if (Date.now() - _ultimoFin < 1500) return;        // un solo premio por partida
     _ultimoFin = Date.now();
     // V23: el juego manda "ranked" para cualquier partida online; el visor sabe si la sala era
     // Ranked pública (cambia el Elo) u Online Casual / sala con código / desafío (no lo toca).
     let elo = null;
     if (p.mode === "ranked") {
-      const tipo = Rooms.tipoPartida, rivalElo = Rooms.rivalElo;
+      const tipo = Rooms.tipoPartida, rivalElo = Rooms.rivalElo, sala = Rooms.ref && Rooms.ref.key;
       Rooms.tipoPartida = null;
-      Rooms.terminar();
-      if (tipo === "ranked") elo = { rivalElo };
-      else p = Object.assign({}, p, { mode: "casual" });
+      Rooms.terminar(p.result);
+      if (tipo === "ranked") {
+        elo = { rivalElo, clave: sala };
+        // Si se cierra la app ahora mismo, el resultado queda anotado y se aplica al volver
+        Pendiente.guardar({ room: sala, result: p.result, cerrada: true });
+      } else p = Object.assign({}, p, { mode: "casual" });
+      // V26.2: si los dos celulares dicen que ganaron, algo no cierra: no se paga ni cambia el Elo
+      if (tipo && p.result === "win" && !(await Rooms.confirmarVictoria())) {
+        Pendiente.borrar(sala);
+        toast("Los dos celulares dicen que ganaron: esta partida no da premios ni cambia el Elo.");
+        return;
+      }
     }
     Bot.alTerminar(p);
     if (juego.rankingSemanal) guardarSemanal(p.score);
@@ -99,7 +119,8 @@
     let textoElo = "";
     if (elo) {
       try {
-        const e = await Storage.actualizarElo(juego.id, { rivalElo: elo.rivalElo, result: p.result });
+        const e = await Storage.actualizarElo(juego.id, { rivalElo: elo.rivalElo, result: p.result, clave: elo.clave });
+        Pendiente.borrar(elo.clave);
         if (e && e.ok) {
           textoElo = `  ·  Elo ${e.elo} (${e.delta >= 0 ? "+" : ""}${e.delta}) ${e.liga.icono} ${e.liga.nombre}`;
           post({ type: "AV_RANKED_INFO", elo: e.elo, delta: e.delta, liga: e.liga.nombre, icono: e.liga.icono, partidas: ((e.usuario.ranked || {})[juego.id] || {}).partidas || 0 });
@@ -120,6 +141,56 @@
     if (r.subioNivel) { try { mostrarOverlayNivel(NOMBRES_NIVEL[r.nuevoNivel] || ""); } catch (err) {} }
     try { actualizarPerfil(); cargarRanking(); } catch (err) {}
   }
+
+  // ── V26.2 · Ranked pendiente ────────────────────────────────────────────
+  // Una partida Ranked en curso queda anotada en este dispositivo (Storage.guardarRankedPendiente). Salir, cerrar la
+  // pestaña o que se corte la app cuenta como derrota: ahora o la próxima vez que se entre. La clave es la sala, así
+  // el Elo cambia una sola vez.
+  const TAB = (() => { try { let t = sessionStorage.getItem("av_tab"); if (!t) sessionStorage.setItem("av_tab", t = Math.random().toString(36).slice(2)); return t; } catch (e) { return ""; } })();
+  const Pendiente = {
+    latido: null,
+    empezar(room, rivalElo) {
+      Storage.guardarRankedPendiente({ room, juegoId: juego.id, rivalElo, tab: TAB, vivo: Date.now(), cerrada: false, result: "" });
+      clearInterval(this.latido);
+      this.latido = setInterval(() => this.guardar({ room, vivo: Date.now() }), 10000);
+    },
+    guardar(d) { const p = Storage.rankedPendiente(); if (p && p.room === d.room) Storage.guardarRankedPendiente(d); },
+    borrar(room) {
+      clearInterval(this.latido); this.latido = null;
+      const p = Storage.rankedPendiente();
+      if (p && (!room || p.room === room)) Storage.guardarRankedPendiente(null);
+    },
+    // Salió de un Ranked en curso: se anota y se aplica. Si la página se cierra antes, lo aplica la próxima visita.
+    abandonar(room) {
+      clearInterval(this.latido); this.latido = null;
+      this.guardar({ room, result: "loss", cerrada: true });
+      return Storage.aplicarRankedPendiente().then(r => {
+        if (r) toast(`🏳️ Abandonaste el Ranked: Elo ${r.elo} (${r.delta})`);
+        return r;
+      }).catch(() => null);
+    },
+    async revisar() {
+      const p = Storage.rankedPendiente();
+      if (!p) return;
+      if (p.tab === TAB && !p.cerrada) Storage.guardarRankedPendiente({ room: p.room, cerrada: true });   // esta pestaña se recargó en plena partida
+      if ((p.result === "win" || p.result === "draw") && p.juegoId === juego.id) return this.cobrar(p);
+      const r = await Storage.aplicarRankedPendiente().catch(() => null);
+      if (r) { toast(`🏳️ Tu último Ranked quedó abandonado: Elo ${r.elo} (${r.delta})`); return; }
+      if (Storage.rankedPendiente()) setTimeout(() => { if (!this.latido) Storage.aplicarRankedPendiente().catch(() => {}); }, 95000);
+    },
+    // Ganó (o empató) y la app se cerró antes de guardarlo: se comprueba en la sala que el rival no diga lo mismo
+    async cobrar(p) {
+      try {
+        const uid = await Rooms.identidad();
+        const ps = (await firebase.database().ref("rooms/" + p.room + "/players").get()).val() || {};
+        const choque = Object.entries(ps).some(([u, x]) => u !== uid && x && x.fin === "win");
+        if (p.result === "win" && choque) return this.borrar(p.room);
+        const e = await Storage.actualizarElo(p.juegoId, { rivalElo: p.rivalElo, result: p.result, clave: p.room });
+        if (e.ok) { await Storage.premiarPartidaAV(p.juegoId, { mode: "ranked", result: p.result }); toast(`Se guardó tu último Ranked: Elo ${e.elo} (${e.delta >= 0 ? "+" : ""}${e.delta})`); }
+        this.borrar(p.room);
+      } catch (e) {}                                        // sin conexión: queda para la próxima
+    }
+  };
 
   // V23: Elo y liga Ranked de este juego (el ajedrez lo muestra en su barra)
   async function enviarInfoRanked() {
@@ -148,7 +219,8 @@
     if (!(history.state && history.state.av)) history.pushState({ av: 1 }, "");
     window.addEventListener("popstate", () => {
       if (_saliendo) return;
-      if (confirm("¿Salir del juego?")) {
+      const enRanked = Rooms.estado === "jugando" && !Rooms.terminada && Rooms.tipoPartida === "ranked";
+      if (confirm(enRanked ? "¿Salir del Ranked? Cuenta como derrota y baja tu Elo." : "¿Salir del juego?")) {
         _saliendo = true; Rooms.salir();
         if (document.referrer && new URL(document.referrer).origin === location.origin) history.back();
         else location.href = "../index.html";
@@ -185,8 +257,8 @@
       comprados = ((u.items_juegos || {})[juego.id]) || comprados;
       if (!tieneItem(tipo, it)) return;
       const r = await Storage.equiparItemJuego(juego.id, tipo, id, it.precio === 0);
-      if (r.ok) equipo = r.equipo;
-    } catch (err) {}
+      if (r.ok) equipo = r.equipo; else toast(r.error || "No se pudo equipar");
+    } catch (err) { toast("No se pudo equipar. Revisá tu conexión."); }
   }
 
   function abrirPanel() {
@@ -251,9 +323,10 @@
       toast(`¡Compraste ${it.nombre}!`);
     }
     _ocupado = true;
-    const r = await Storage.equiparItemJuego(juego.id, tipo, it.id, it.precio === 0).catch(() => ({ ok: false }));
+    const r = await Storage.equiparItemJuego(juego.id, tipo, it.id, it.precio === 0).catch(() => ({ ok: false, error: "No se pudo equipar. Revisá tu conexión." }));
     _ocupado = false;
     if (r.ok) equipo = r.equipo;
+    else { toast(r.error || "No se pudo equipar"); aplicarEnVivo(tipo, equipado(tipo)); }
     pintarPanel();
   }
 
@@ -512,15 +585,16 @@
     if (!navigator.onLine) return { error: "Sin conexión: la sala privada necesita internet." };
     const uid = await Rooms.identidad(), db = firebase.database();
     const room = db.ref("rooms").push().key;
+    if (!(await Rooms.sincronizarHora(db))) return { error: "No se pudo conectar. Revisá tu conexión." };
     let codigo = null;
     for (let intento = 0; intento < 6 && !codigo; intento++) {
       let c = "";
       const r = new Uint32Array(4); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(r) : r.forEach((_, i) => r[i] = Math.random() * 1e9);
       for (const x of r) c += ALFA_COD[x % ALFA_COD.length];
-      const ahora = Date.now();
+      const ahora = Rooms.hora();
       const tx = await db.ref("avCodigos/" + c).transaction(cur => {
         if (cur && cur.room && ahora - (cur.t || 0) < 3 * 3600000) return;     // ocupado: otro código
-        return { room, gameId: juego.id, host: uid, t: ahora };
+        return { room, gameId: juego.id, host: uid, t: firebase.database.ServerValue.TIMESTAMP };
       });
       if (tx.committed) codigo = c;
     }
@@ -532,8 +606,9 @@
     if (!CODIGO_OK.test(cod)) return { error: "Código inválido." };
     if (!navigator.onLine) return { error: "Sin conexión: la sala privada necesita internet." };
     await Rooms.identidad();
+    await Rooms.sincronizarHora(firebase.database());
     const v = (await firebase.database().ref("avCodigos/" + cod).get()).val();
-    if (!v || typeof v.room !== "string" || !/^[\w-]{10,40}$/.test(v.room) || Date.now() - (v.t || 0) > 3 * 3600000) return { error: "No hay ninguna sala con ese código (o ya venció)." };
+    if (!v || typeof v.room !== "string" || !/^[\w-]{10,40}$/.test(v.room) || Rooms.hora() - (v.t || 0) > 3 * 3600000) return { error: "No hay ninguna sala con ese código (o ya venció)." };
     const destino = (typeof juegos !== "undefined" ? juegos : []).find(j => j.id === v.gameId && j.av);
     if (!destino) return { error: "Esa sala es de un juego que no está en esta versión." };
     irASala(destino.id, v.room);
@@ -659,6 +734,11 @@
     db: null, uid: null, ref: null, seat: null, n: 0, key: null, estado: "libre", latido: null, conRef: null, ultimos: {},
     privada: false, desafioJugado: false, codigo: null, botTimer: null,
     casual: false, miElo: 1000, elos: {}, tipoPartida: null, rivalElo: 1000,
+    // V26.2: tiempos (propiedades para poder acortarlos en las pruebas)
+    AUSENCIA_MS: 45000,          // desconectado más que esto = abandonó
+    ESPERA_MAX_MS: 60000,        // tope de espera en la cola pública antes de pasar al bot
+    VIGILAR_MS: 3000,
+    desfase: 0, vuelta: 0, intento: 0, vigia: null, conectado: false, desdeSinRed: 0, statusSala: null, jugadores: [],
 
     async identidad() {
       if (typeof firebase === "undefined" || !firebase.auth || !firebase.database) throw new Error("sin-firebase");
@@ -666,6 +746,24 @@
       await new Promise(r => { const un = auth.onAuthStateChanged(() => { un(); r(); }); });
       if (!auth.currentUser) await auth.signInAnonymously();
       return auth.currentUser.uid;
+    },
+
+    // V26.2: la cola, los códigos y las ausencias se miden con la hora del servidor. Un celu con el reloj corrido
+    // veía vencida una sala recién creada (o eterna una abandonada).
+    hora() { return Date.now() + this.desfase; },
+    async sincronizarHora(db) {
+      // Firebase publica la diferencia al conectarse: primero se espera la conexión (con tope)
+      const hay = await new Promise(listo => {
+        const c = db.ref(".info/connected");
+        const fin = ok => { clearTimeout(t); c.off("value", ver); listo(ok); };
+        const ver = s => { if (s.val()) fin(true); };
+        const t = setTimeout(() => fin(false), 8000);
+        c.on("value", ver);
+      });
+      const s = await db.ref(".info/serverTimeOffset").once("value").catch(() => null);
+      const d = s ? Number(s.val()) : 0;
+      this.desfase = Number.isFinite(d) ? d : 0;
+      return hay;
     },
 
     error(msg) { this.estado = "libre"; post({ type: "AV_MATCH_ERROR", message: msg }); },
@@ -678,68 +776,110 @@
       if (!navigator.onLine) return this.error("Sin conexión: el modo online necesita internet. Probá Solo o Mismo Celular.");
       if (SALA_DESAFIO && !this.desafioJugado) return this.unirsePrivada(SALA_DESAFIO);
       this.estado = "buscando"; this.n = n; this.privada = false; this.codigo = null; this.casual = !!casual;
+      this.intento = intento;
+      if (!intento) this.esperaDesde = Date.now();
+      // Cada búsqueda tiene su número: si se cancela y se vuelve a buscar, la vieja no toca a la nueva
+      const vuelta = ++this.vuelta, sigo = () => this.estado === "buscando" && this.vuelta === vuelta;
       try {
-        this.uid = await this.identidad();
-        this.db = firebase.database();
+        const uid = this.uid = await this.identidad();
+        const db = this.db = firebase.database();
         const u = await Storage.getUsuario().catch(() => ({}));
         const nombre = String(u.nombre || "Jugador").slice(0, 24);
         this.miElo = Storage.eloDe(u, juego.id);
-        this.key = juego.id + "_" + n + (this.casual ? "_c" : "");
+        const hay = await this.sincronizarHora(db);
+        if (!sigo()) return;
+        if (!hay) throw new Error("sin-conexion");
+        const key = this.key = juego.id + "_" + n + (this.casual ? "_c" : "");
         // Mi sala, por si me toca ser anfitrión
-        const mia = this.db.ref("rooms").push().key;
-        const sala = { gameId: juego.id, n, host: this.uid, status: "waiting", seats: { 0: this.uid }, created: firebase.database.ServerValue.TIMESTAMP };
+        const mia = db.ref("rooms").push().key;
+        const sala = { gameId: juego.id, n, host: uid, status: "waiting", seats: { 0: uid }, created: firebase.database.ServerValue.TIMESTAMP };
         if (this.casual) sala.casual = true;
-        await this.db.ref("rooms/" + mia).set(sala);
+        await db.ref("rooms/" + mia).set(sala);
         let tomada = null, asiento = 0;
-        const uid = this.uid, ahora = Date.now();
-        const tx = await this.db.ref("avMatch/" + this.key).transaction(cur => {
+        const tx = await db.ref("avMatch/" + key).transaction(cur => {
           tomada = null; asiento = 0;
-          if (cur && cur.room && cur.by !== uid && ahora - (cur.t || 0) < 90000 && cur.libres > 0) {
+          if (cur && cur.room && cur.by !== uid && this.hora() - (cur.t || 0) < 90000 && cur.libres > 0) {
             tomada = cur.room; asiento = n - cur.libres;
             return cur.libres > 1 ? Object.assign({}, cur, { libres: cur.libres - 1 }) : null;
           }
-          return { room: mia, by: uid, t: ahora, libres: n - 1 };
+          return { room: mia, by: uid, t: firebase.database.ServerValue.TIMESTAMP, libres: n - 1 };
         });
-        if (this.estado !== "buscando") { this.db.ref("rooms/" + mia).remove(); return; }   // canceló mientras tanto
+        if (!sigo()) {                                       // canceló mientras tanto: no queda nada mío en la cola
+          if (!tomada) this.soltarCola(key, mia);
+          db.ref("rooms/" + mia).remove().catch(() => {});
+          return;
+        }
         if (!tx.committed) throw new Error("no-commit");
         if (tomada) {
-          await this.db.ref("rooms/" + mia).remove();
-          const ok = await this.db.ref("rooms/" + tomada + "/status").get().then(s => s.val() === "waiting").catch(() => false);
-          // V22: el asiento se reserva en rooms/{id}/seats/{n}; si ya estaba tomado, se busca otra sala
-          const sentado = ok && await this.db.ref("rooms/" + tomada + "/seats/" + asiento).set(uid).then(() => true, () => false);
-          if (!sentado) { this.estado = "libre"; return intento < 3 ? this.buscar(n, intento + 1, casual) : this.error("No se encontró sala. Probá de nuevo."); }
-          this.entrar(tomada, asiento, nombre);
+          await db.ref("rooms/" + mia).remove();
+          const lugar = await this.sentarse(tomada, n, asiento);
+          if (!sigo()) { if (lugar > 0) db.ref("rooms/" + tomada + "/seats/" + lugar).remove().catch(() => {}); return; }
+          if (lugar < 0) { this.estado = "libre"; return intento < 3 ? this.buscar(n, intento + 1, casual) : this.pasarABot(); }
+          this.entrar(tomada, lugar, nombre);
         } else {
-          const m = this.db.ref("avMatch/" + this.key);
-          m.onDisconnect().remove();
-          this.latido = setInterval(() => m.transaction(c => (c && c.room === mia) ? Object.assign({}, c, { t: Date.now() }) : c), 30000);
+          const m = db.ref("avMatch/" + key);
+          m.onDisconnect().remove().catch(() => {});
+          this.latido = setInterval(() => m.transaction(c => c && c.room !== mia ? undefined : (c ? Object.assign({}, c, { t: firebase.database.ServerValue.TIMESTAMP }) : c)).catch(() => {}), 30000);
           this.entrar(mia, 0, nombre);
           // V21: si en 6 s nadie entra, partida contra un bot (ver probarBot)
           this.botAt = Date.now() + BOT_ESPERA;
-          this.botTimer = setTimeout(() => this.probarBot(mia), BOT_ESPERA);
+          this.botTimer = setTimeout(() => this.vigilar(), BOT_ESPERA);
         }
+        if (this.estado === "esperando") this.vigia = setInterval(() => this.vigilar(), this.VIGILAR_MS);
       } catch (err) {
+        if (this.vuelta !== vuelta) return;
         console.warn("[AV rooms]", err);
         this.error("No se pudo conectar al modo online. Revisá tu conexión.");
       }
     },
 
+    // V22: el asiento se reserva en rooms/{id}/seats/{n}. Se prueba primero el que tocó en la cola y después los demás
+    // (V26.2: puede haber quedado libre el de alguien que canceló). Devuelve el asiento, o -1.
+    async sentarse(roomId, n, primero) {
+      const espera = await this.db.ref("rooms/" + roomId + "/status").get().then(s => s.val() === "waiting").catch(() => false);
+      if (!espera) return -1;
+      const orden = [primero]; for (let s = 1; s < n; s++) if (s !== primero) orden.push(s);
+      for (let vez = 0; vez < 2; vez++) {
+        for (const s of orden) if (await this.db.ref("rooms/" + roomId + "/seats/" + s).set(this.uid).then(() => true, () => false)) return s;
+        if (n > 2 && !vez) await new Promise(r => setTimeout(r, 400));   // el que cancela devuelve la cola un instante antes que el asiento
+      }
+      return -1;
+    },
+
+    // Saca mi entrada de la cola (solo si sigue siendo mía) y anula el onDisconnect que la borraría:
+    // si no, al cerrar la app se borraba la entrada de otro jugador.
+    soltarCola(key, room) {
+      if (!key || !this.db) return Promise.resolve("ajena");
+      const m = this.db.ref("avMatch/" + key);
+      m.onDisconnect().cancel().catch(() => {});
+      let r = "vacia";
+      return m.transaction(c => {
+        if (!c) { r = "vacia"; return c; }
+        if (c.room !== room) { r = "ajena"; return; }
+        r = "mia"; return null;
+      }).then(() => r, () => "error");
+    },
+
     // Sala privada creada por un desafío desde Social: el que desafía es el asiento 0
     async unirsePrivada(roomId) {
       this.estado = "buscando"; this.privada = true; this.key = null; this.casual = false;
+      const vuelta = ++this.vuelta, sigo = () => this.estado === "buscando" && this.vuelta === vuelta;
       try {
         this.uid = await this.identidad();
         this.db = firebase.database();
+        await this.sincronizarHora(this.db);
         const u = await Storage.getUsuario().catch(() => ({}));
         const nombre = String(u.nombre || "Jugador").slice(0, 24);
         const r = (await this.db.ref("rooms/" + roomId).get()).val();
-        if (this.estado !== "buscando") return;
+        if (!sigo()) return;
         this.codigo = r && typeof r.codigo === "string" && CODIGO_OK.test(r.codigo) ? r.codigo : null;
         if (!r || r.gameId !== juego.id || !r.privada) return this.error(this.codigo || !r ? "Esta sala ya no existe. Pedí un código nuevo." : "Este desafío ya no existe. Pedile a tu amigo que te mande otro.");
         if (r.status === "done") return this.error(this.codigo ? "Esa sala ya se jugó. Creá una nueva con 🔑 Sala." : "Este desafío ya se jugó. Mandá uno nuevo desde Social.");
-        HUD.pillCodigo(this.codigo);
         const n = Math.min(4, Math.max(2, r.n | 0));
         const ps = r.players || {};
+        // Salió con la partida empezada: ese abandono ya se contó, no se vuelve a entrar a la misma sala
+        if (ps[this.uid] && ps[this.uid].left) return this.error("Saliste de esta partida. Creá una sala nueva para volver a jugar.");
+        HUD.pillCodigo(this.codigo);
         let seat = -1;
         if (ps[this.uid]) seat = ps[this.uid].seat | 0;
         else if (r.host === this.uid) seat = 0;
@@ -750,36 +890,39 @@
             if (sillas[s] && sillas[s] !== this.uid) continue;
             if (await this.db.ref("rooms/" + roomId + "/seats/" + s).set(this.uid).then(() => true, () => false)) seat = s;
           }
-          if (this.estado !== "buscando") return;
+          if (!sigo()) return;
         }
         if (seat < 0) return this.error(this.codigo ? "La sala " + this.codigo + " ya está llena." : "La sala del desafío ya está llena.");
         this.n = n;
         this.entrar(roomId, seat, nombre);
       } catch (err) {
+        if (this.vuelta !== vuelta) return;
         console.warn("[AV desafío]", err);
         this.error("No se pudo entrar al desafío. Revisá tu conexión.");
       }
     },
 
     entrar(roomId, seat, nombre) {
-      this.ref = this.db.ref("rooms/" + roomId);
+      const ref = this.ref = this.db.ref("rooms/" + roomId);
       this.seat = seat; this.estado = "esperando"; this.ultimos = {}; this.terminada = false; this.elos = {}; this.tipoPartida = null;
-      const yo = this.ref.child("players/" + this.uid);
+      this.jugadores = []; this.statusSala = "waiting"; this.desdeSinRed = 0; this.colaPerdida = 0; this.sinAnfitrion = 0; this.offVisto = {}; this.nombres = {};
+      const yo = ref.child("players/" + this.uid);
       const datos = { seat, name: nombre, online: true, look: miLook() };
       if (!this.casual && !this.privada) datos.elo = Math.round(this.miElo) || 1000;   // V23: solo en el Ranked
-      yo.set(datos);
+      yo.set(datos).catch(e => {
+        if (this.ref !== ref) return;
+        console.warn("[AV rooms] no se pudo entrar a la sala:", e);
+        if (this.privada) { this.salir(); this.error("No se pudo entrar a la sala. Probá de nuevo."); } else this.rebuscar();
+      });
       // Presencia: se marca desconectado si se cae la conexión o se cierra la app,
       // y vuelve a "online" solo cuando Firebase se reconecta (por ej. al volver a abrir el celu).
       this.conRef = this.db.ref(".info/connected");
-      this.conRef.on("value", s => {
-        if (!s.val() || !this.ref) return;
-        yo.child("online").onDisconnect().set(false);
-        yo.child("online").set(true);
-      });
+      this.conRef.on("value", s => this.alCambiarRed(!!s.val(), ref, yo));
       try { window.Social && Social.setJugando(juego.nombre, juego.id, null); } catch (e) {}
-      this.ref.child("players").on("value", s => this.alCambiarJugadores(s.val() || {}));
+      ref.child("status").on("value", s => { if (this.ref !== ref) return; this.statusSala = s.val(); if (this.estado === "esperando") this.probarArranque(); });
+      ref.child("players").on("value", s => { if (this.ref === ref) this.alCambiarJugadores(s.val() || {}); });
       this.asientos = {}; this.enEspera = [];
-      this.ref.child("ev").on("child_added", s => {
+      ref.child("ev").on("child_added", s => {
         const ev = s.val();
         if (!ev || ev.by === this.uid || !TIPOS["AV_SEND_" + ev.t]) return;
         // V22: si todavía no se leyó a ese jugador, la jugada espera a la lista de jugadores
@@ -789,70 +932,125 @@
       // V21: emotes de la sala (los viejos, de antes de entrar, no se muestran)
       // V22.1: "viejo" se mide con la hora del servidor (em.at es ServerValue.TIMESTAMP), no con el reloj del celu,
       // que puede estar corrido y repetir emotes viejos o tapar los nuevos. Firebase da la diferencia en .info/serverTimeOffset.
-      const entrada = Date.now();
-      let desfase = 0;
-      this.db.ref(".info/serverTimeOffset").once("value", s => { desfase = Number(s.val()) || 0; });
-      this.ref.child("emotes").on("child_added", s => {
+      const entrada = this.hora();
+      ref.child("emotes").on("child_added", s => {
         const em = s.val();
         if (!em || em.by === this.uid || !Number.isInteger(em.e) || em.e < 0 || em.e >= EMOTES.length || this.asientos[em.by] !== em.seat) return;
-        if (typeof em.at === "number" && em.at < entrada + desfase - 15000) return;
+        if (typeof em.at === "number" && em.at < entrada - 15000) return;
         HUD.burbuja(em.seat | 0, em.e);
         post({ type: "AV_EMOTE", seat: em.seat | 0, e: em.e, text: EMOTES[em.e] });
       });
       post({ type: "AV_MATCH_STATUS", text: this.textoEspera(1) });
     },
 
+    // Mi conexión con la sala. offAt (hora del servidor) deja escrito desde cuándo falto: con eso todos los
+    // celulares calculan el mismo plazo, y yo también me entero de si me pasé.
+    async alCambiarRed(hay, ref, yo) {
+      if (this.ref !== ref) return;
+      this.conectado = hay;
+      if (this.estado === "jugando") post({ type: "AV_NET_STATUS", online: hay });
+      if (!hay) { if (!this.desdeSinRed && this.jugadores.length) this.desdeSinRed = Date.now(); return; }
+      let faltaba = this.desdeSinRed ? Date.now() - this.desdeSinRed : 0;
+      this.desdeSinRed = 0;
+      if (this.estado === "jugando" && !this.terminada) {
+        const mio = await yo.get().then(s => s.val(), () => null);
+        if (this.ref !== ref) return;
+        if (mio && mio.online === false && mio.offAt > 0) faltaba = this.hora() - mio.offAt;
+        if (faltaba >= this.AUSENCIA_MS) return this.meFui();
+      }
+      yo.child("offAt").onDisconnect().set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
+      yo.child("online").onDisconnect().set(false).catch(() => {});
+      yo.update({ online: true, offAt: null }).catch(() => {});
+    },
+
+    // Volví después del plazo: para los demás ya abandoné. Se cuenta la derrota y el juego vuelve al menú.
+    meFui() {
+      this.salir();
+      HUD.modo = "menu"; HUD.set([]);
+      toast("Estuviste más de 45 segundos sin conexión: la partida se dio por abandonada.");
+      const f = $("juego-iframe");
+      if (f) f.src = f.src.replace(/([?&])desafio=1(&|$)/, "$1").replace(/[?&]$/, "");
+    },
+
     // V22: solo pasa la jugada si el asiento es el de quien la mandó (las reglas también lo exigen)
     aplicarEv(ev) {
       if (this.asientos[ev.by] !== ev.seat) { console.warn("[AV rooms] jugada con asiento ajeno: se ignora"); return; }
       const d = limpiar(ev.t, ev.d);
-      if (d) { delete d.stateJson; post(Object.assign({ type: "AV_REMOTE_" + ev.t, seat: ev.seat }, d)); }
+      // hace: milisegundos desde que se jugó (hora del servidor), para que el reloj de turno sea el mismo en todos
+      const hace = typeof ev.at === "number" ? Math.max(0, Math.round(this.hora() - ev.at)) : 0;
+      if (d) { delete d.stateJson; post(Object.assign({ type: "AV_REMOTE_" + ev.t, seat: ev.seat, hace }, d)); }
     },
 
     alCambiarJugadores(ps) {
-      const lista = Object.entries(ps).map(([uid, p]) => ({ uid, seat: p.seat | 0, name: String(p.name || "Jugador").slice(0, 24), online: p.online !== false, left: !!p.left, look: p.look, elo: Number(p.elo) }))
+      const lista = this.jugadores = Object.entries(ps).map(([uid, p]) => ({ uid, seat: p.seat | 0, name: String(p.name || "Jugador").slice(0, 24), online: p.online !== false, offAt: Number(p.offAt) || 0, left: !!p.left, fin: p.fin, look: p.look, elo: Number(p.elo) }))
         .sort((a, b) => a.seat - b.seat);
-      for (const p of lista) if (!(p.uid in this.asientos)) this.asientos[p.uid] = p.seat;
-      if (this.enEspera.length) {
-        const pend = this.enEspera; this.enEspera = [];
-        for (const ev of pend) (ev.by in this.asientos) ? this.aplicarEv(ev) : this.enEspera.push(ev);
-      }
+      // En la espera un asiento puede cambiar de dueño: manda la lista actual. Con la partida empezada, el primero que se vio.
+      if (this.estado === "esperando") this.asientos = {};
+      for (const p of lista) { if (!(p.uid in this.asientos)) this.asientos[p.uid] = p.seat; this.nombres[p.uid] = p.name; }
+      if (this.enEspera.length && this.estado !== "esperando") this.soltarEnEspera();
       if (this.estado === "esperando") {
-        post({ type: "AV_MATCH_STATUS", text: this.textoEspera(lista.length) });
-        if (lista.length >= this.n) {
-          this.estado = "jugando";
-          clearInterval(this.latido); this.latido = null;
-          if (this.key) { try { this.db.ref("avMatch/" + this.key).onDisconnect().cancel(); } catch (e) {} }
-          if (this.seat === 0) this.ref.child("status").set("playing");
-          // seed: el mismo número para todos (Ahorcado lo usa para sortear las mismas palabras)
-          // Estado inicial de cada rival: sin esto se perdía el primer "se desconectó" / "abandonó"
-          for (const p of lista) this.ultimos[p.uid] = p.left ? "fuera" : (p.online ? "on" : "off");
-          clearTimeout(this.botTimer); this.botTimer = null;
-          // V23: Ranked pública = cambia el Elo; Casual, sala con código y desafío, no
-          const ranked = !this.casual && !this.privada;
-          this.tipoPartida = ranked ? "ranked" : "casual";
-          const rivales = lista.filter(p => p.uid !== this.uid && p.elo >= 100 && p.elo <= 4000).map(p => p.elo);
-          this.rivalElo = rivales.length ? Math.round(rivales.reduce((a, b) => a + b, 0) / rivales.length) : 1000;
-          post({ type: "AV_ROOM_READY", seat: this.seat, playersCount: this.n, names: lista.map(p => p.uid === this.uid ? "Vos" : p.name), seed: semilla(this.ref.key), privada: this.privada, casual: !ranked, ranked });
-          if (ranked) toast(`🏆 Ranked · tu Elo ${Math.round(this.miElo)} vs ${this.rivalElo}`);
-          HUD.modo = "online";
-          HUD.set(lista.map(p => ({ seat: p.seat, nombre: p.uid === this.uid ? "Vos" : p.name, look: p.uid === this.uid ? miLook() : p.look, yo: p.uid === this.uid })));
-        }
-        return;
-      }
+        if (this.seat > 0 && !lista.length && !this.privada) return this.rebuscar();     // el anfitrión cerró la sala
+        post({ type: "AV_MATCH_STATUS", text: this.textoEspera(this.presentes().length) });
+        this.probarArranque();
+      } else if (this.estado === "jugando") this.revisarRivales();
+      if (this._alFin) this._alFin();
+    },
+    soltarEnEspera() {
+      const pend = this.enEspera; this.enEspera = [];
+      for (const ev of pend) (ev.by in this.asientos) ? this.aplicarEv(ev) : this.enEspera.push(ev);
+    },
+
+    // V26.2: para completar la sala solo cuentan los que están (no el que abandonó ni el que perdió la conexión)
+    presentes() { return this.jugadores.filter(p => !p.left && p.online); },
+    probarArranque() {
+      if (this.estado !== "esperando") return;
+      const aqui = this.presentes(), empezo = this.statusSala === "playing" && this.jugadores.length >= this.n;
+      if (aqui.length < this.n && !empezo) return;
+      const lista = empezo ? this.jugadores : aqui;
+      this.estado = "jugando"; this.statusSala = "playing";
+      this.pararEspera();
+      if (this.key) { try { this.db.ref("avMatch/" + this.key).onDisconnect().cancel().catch(() => {}); } catch (e) {} }
+      if (this.seat === 0) this.ref.child("status").set("playing").catch(() => {});
+      // Estado inicial de cada rival: sin esto se perdía el primer "se desconectó" / "abandonó"
+      for (const p of lista) this.ultimos[p.uid] = "on";
+      // V23: Ranked pública = cambia el Elo; Casual, sala con código y desafío, no
+      const ranked = !this.casual && !this.privada;
+      this.tipoPartida = ranked ? "ranked" : "casual";
+      const rivales = lista.filter(p => p.uid !== this.uid && p.elo >= 100 && p.elo <= 4000).map(p => p.elo);
+      this.rivalElo = rivales.length ? Math.round(rivales.reduce((a, b) => a + b, 0) / rivales.length) : 1000;
+      if (ranked) Pendiente.empezar(this.ref.key, this.rivalElo);
+      // seed: el mismo número para todos (Ahorcado lo usa para sortear las mismas palabras)
+      post({ type: "AV_ROOM_READY", seat: this.seat, playersCount: this.n, names: lista.map(p => p.uid === this.uid ? "Vos" : p.name), seed: semilla(this.ref.key), privada: this.privada, casual: !ranked, ranked });
+      if (ranked) toast(`🏆 Ranked · tu Elo ${Math.round(this.miElo)} vs ${this.rivalElo}`);
+      HUD.modo = "online";
+      HUD.set(lista.map(p => ({ seat: p.seat, nombre: p.uid === this.uid ? "Vos" : p.name, look: p.uid === this.uid ? miLook() : p.look, yo: p.uid === this.uid })));
+      this.soltarEnEspera();
+      this.vigia = setInterval(() => this.revisarRivales(), 1000);
+      this.revisarRivales();
+    },
+
+    // Quién sigue en la partida. "Ausente" más de AUSENCIA_MS = abandonó, para todos los juegos; una reconexión corta no.
+    revisarRivales() {
       if (this.estado !== "jugando") return;
-      for (const p of lista) {
-        if (p.uid === this.uid) continue;
-        const antes = this.ultimos[p.uid];
-        const ahora = p.left ? "fuera" : (p.online ? "on" : "off");
-        if (antes && antes !== ahora) {
-          if (ahora === "off") toast(`${p.name} perdió la conexión. Esperando que vuelva…`);
-          else if (ahora === "on") toast(`${p.name} volvió a la partida`);
-          else toast(`${p.name} abandonó la partida`);
-          post({ type: "AV_PEER_STATUS", seat: p.seat, online: ahora === "on", left: ahora === "fuera" });
-        }
-        this.ultimos[p.uid] = ahora;
+      for (const uid of Object.keys(this.ultimos)) {
+        if (uid === this.uid || this.ultimos[uid] === "fuera") continue;          // el que quedó afuera no vuelve a esta partida
+        const p = this.jugadores.find(x => x.uid === uid);
+        const seat = this.asientos[uid], nombre = this.nombres[uid] || "Tu rival";
+        let ahora = !p || p.left ? "fuera" : (p.online ? "on" : "off");
+        if (ahora === "off") {
+          const desde = p.offAt || (this.offVisto[uid] = this.offVisto[uid] || this.hora());
+          // Si el que no tiene señal soy yo, no puedo saber si el otro volvió. Los 1,5 s de más son para que
+          // quien vuelve justo en el límite se entere él primero.
+          if (this.conectado && this.hora() - desde >= this.AUSENCIA_MS + 1500) ahora = "fuera";
+        } else delete this.offVisto[uid];
+        if (ahora === this.ultimos[uid]) continue;
+        this.ultimos[uid] = ahora;
+        if (ahora === "off") toast(`${nombre} perdió la conexión. Esperando que vuelva…`);
+        else if (ahora === "on") toast(`${nombre} volvió a la partida`);
+        else toast(`${nombre} abandonó la partida`);
+        post({ type: "AV_PEER_STATUS", seat, online: ahora === "on", left: ahora === "fuera" });
       }
+      if (this._alFin) this._alFin();
     },
 
     textoEspera(k) {
@@ -861,24 +1059,81 @@
       return k <= 1 ? `Buscando rivales… ${k}/${this.n} · si nadie entra, en unos segundos jugás contra un bot` : `Buscando rivales… ${k}/${this.n}`;
     },
 
+    pararEspera() {
+      clearInterval(this.latido); this.latido = null;
+      clearTimeout(this.botTimer); this.botTimer = null;
+      clearInterval(this.vigia); this.vigia = null;
+    },
+
+    // V26.2: revisa la espera en la cola pública. Nunca se queda esperando sin límite: o entra gente, o se busca
+    // otra sala, o se juega contra el bot.
+    async vigilar() {
+      if (this.estado !== "esperando" || !this.ref || this.privada || this._vigilando) return;
+      const ref = this.ref, mia = ref.key, sigo = () => this.estado === "esperando" && this.ref === ref;
+      this._vigilando = true;
+      try {
+        const total = Date.now() - this.esperaDesde;
+        if (total >= this.ESPERA_MAX_MS) return this.pasarABot();
+        if (this.seat > 0) {
+          // Invitado: si el anfitrión no está, esa sala no va a empezar nunca
+          if (this.presentes().some(p => p.seat === 0)) { this.sinAnfitrion = 0; return; }
+          this.sinAnfitrion = this.sinAnfitrion || Date.now();
+          if (Date.now() - this.sinAnfitrion >= 6000) this.rebuscar();
+          return;
+        }
+        const solo = this.presentes().length <= 1;
+        if (solo && Date.now() >= this.botAt && await this.probarBot(mia)) return;
+        if (!sigo()) return;
+        const c = await this.db.ref("avMatch/" + this.key).get().then(s => s.val(), () => undefined);
+        if (!sigo() || c === undefined) return;
+        if (c && c.room === mia) { this.colaPerdida = 0; return; }
+        // Mi entrada ya no está: alguien tomó el último lugar y está llegando, o se perdió.
+        this.db.ref("avMatch/" + this.key).onDisconnect().cancel().catch(() => {});
+        this.colaPerdida = this.colaPerdida || Date.now();
+        if (Date.now() - this.colaPerdida < 6000) return;
+        if (this.presentes().length <= 1) return this.rebuscar();
+        // Hay gente pero falta alguien (canceló el último): se vuelve a ofrecer el lugar
+        if (!c) {
+          const libres = this.n - this.jugadores.filter(p => !p.left).length;
+          if (libres < 1) return;
+          const m = this.db.ref("avMatch/" + this.key);
+          const tx = await m.transaction(x => x ? undefined : { room: mia, by: this.uid, t: firebase.database.ServerValue.TIMESTAMP, libres }).catch(() => null);
+          if (tx && tx.committed && sigo()) { this.colaPerdida = 0; m.onDisconnect().remove().catch(() => {}); }
+        }
+      } finally { this._vigilando = false; }
+    },
+
+    rebuscar() {
+      const n = this.n, casual = this.casual, intento = this.intento + 1;
+      this.salir();
+      return intento > 2 ? this.pasarABot() : this.buscar(n, intento, casual);
+    },
+
     // V21: 6 s solo en la sala → se suelta el lugar de /avMatch (solo si nadie lo tomó) y se juega contra un bot
     async probarBot(mia) {
       this.botTimer = null;
-      if (this.estado !== "esperando" || !this.ref || this.ref.key !== mia || this.privada) return;
+      if (this.estado !== "esperando" || !this.ref || this.ref.key !== mia || this.privada) return false;
+      const n = this.n;
       let saque = false;
       try {
-        const n = this.n;
         await this.db.ref("avMatch/" + this.key).transaction(c => {
           saque = false;
-          if (c && c.room === mia && c.libres === n - 1) { saque = true; return null; }
-          return c;
+          if (!c) return c;
+          if (c.room === mia && c.libres === n - 1) { saque = true; return null; }
+          return;
         });
       } catch (e) { saque = false; }
-      if (!saque || this.estado !== "esperando" || !this.ref || this.ref.key !== mia) return;   // alguien entró: sigue la sala real
+      if (!saque || this.estado !== "esperando" || !this.ref || this.ref.key !== mia) return false;   // alguien entró: sigue la sala real
       const ps = (await this.ref.child("players").get().catch(() => null));
-      if (ps && ps.numChildren() > 1) return;
+      if (this.estado !== "esperando" || !this.ref || this.ref.key !== mia) return false;
+      if (ps && ps.numChildren() > 1) return false;
+      this.pasarABot();
+      return true;
+    },
+
+    pasarABot() {
       const n = this.n;
-      this.salir();                                   // borra la sala vacía (anfitrión esperando)
+      this.salir();                                   // borra la sala vacía (anfitrión) o libera el asiento (invitado)
       const bot = Bot.nuevo();
       Bot.enPartida = true;
       HUD.modo = "solo";
@@ -896,9 +1151,14 @@
       this.ref.child("ev").push({ by: this.uid, seat: this.seat, t, d: datos, at: firebase.database.ServerValue.TIMESTAMP });
     },
 
-    terminar() {
+    // result: lo que dice este celular ("win" | "loss" | "draw"). Queda en players/{uid}/fin para compararlo con el de los demás.
+    terminar(result) {
       // La sala sigue abierta: la jugada ganadora puede llegar justo después de AV_MATCH_END
-      if (this.ref && this.estado === "jugando") { this.ref.child("status").set("done").catch(() => {}); this.terminada = true; }
+      if (this.ref && this.estado === "jugando") {
+        this.ref.child("players/" + this.uid + "/fin").set(result || "loss").catch(() => {});
+        this.ref.child("status").set("done").catch(() => {});
+        this.terminada = true;
+      }
       if (this.ref && this.codigo && this.seat === 0) {
         const key = this.ref.key;
         this.db.ref("avCodigos/" + this.codigo).transaction(c => (c && c.room === key) ? null : c).catch(() => {});
@@ -906,28 +1166,71 @@
       if (this.privada) this.desafioJugado = true;     // la revancha ya es por Ranked normal
     },
 
+    // V26.2: antes de pagar una victoria online se espera un momento lo que dice el rival. false = también dice que ganó.
+    // Si no contesta (se fue, o tiene la app en segundo plano) la victoria vale.
+    CONFIRMAR_MS: 8000,
+    confirmarVictoria() {
+      const ref = this.ref;
+      if (!ref) return Promise.resolve(true);
+      return new Promise(listo => {
+        let t = null;
+        const fin = v => { if (this._alFin === ver) this._alFin = null; clearTimeout(t); listo(v); };
+        const ver = () => {
+          if (this.ref !== ref) return fin(true);
+          const rivales = Object.keys(this.ultimos).filter(u => u !== this.uid).map(u => this.jugadores.find(p => p.uid === u) || { left: true, uid: u });
+          if (rivales.some(p => p.fin === "win")) return fin(false);
+          if (rivales.every(p => p.fin || p.left || this.ultimos[p.uid] === "fuera")) fin(true);
+        };
+        t = setTimeout(() => fin(true), this.CONFIRMAR_MS);
+        this._alFin = ver;
+        ver();
+      });
+    },
+
     salir() {
-      clearInterval(this.latido); this.latido = null;
-      clearTimeout(this.botTimer); this.botTimer = null;
-      const ref = this.ref, estado = this.estado;
+      this.pararEspera();
+      this.vuelta++;
+      const ref = this.ref, estado = this.estado, abandona = estado === "jugando" && !this.terminada;
       this.estado = "libre";
       if (this.conRef) { this.conRef.off(); this.conRef = null; }
       if (!ref) return;
-      ref.child("players").off(); ref.child("ev").off(); ref.child("emotes").off();
+      ref.child("status").off(); ref.child("players").off(); ref.child("ev").off(); ref.child("emotes").off();
       // Si no, onDisconnect volvería a crear players/{uid} = {online:false} en una sala vacía
-      try { ref.child("players/" + this.uid + "/online").onDisconnect().cancel(); } catch (e) {}
-      if (estado === "esperando" && this.privada) {
-        // El desafío sigue abierto para cuando vuelva: solo saco mi lugar
-        ref.child("players/" + this.uid).remove().catch(() => {});
-        if (this.seat > 0) ref.child("seats/" + this.seat).remove().catch(() => {});
-      } else if (estado === "esperando" && this.seat === 0) {
-        const key = ref.key;
-        this.db.ref("avMatch/" + this.key).transaction(c => (c && c.room === key) ? null : c).catch(() => {});
+      try { for (const k of ["online", "offAt"]) ref.child("players/" + this.uid + "/" + k).onDisconnect().cancel().catch(() => {}); } catch (e) {}
+      const yo = ref.child("players/" + this.uid);
+      if (estado === "esperando" && this.seat === 0 && !this.privada) {
+        this.soltarCola(this.key, ref.key);
         ref.remove().catch(() => {});
+      } else if (estado === "esperando") {
+        // Privada: el desafío sigue abierto para cuando vuelva, solo saco mi lugar. Pública: además devuelvo el lugar
+        // a la cola para que entre otro (antes la sala contaba un jugador que ya no estaba).
+        const seat = this.seat;
+        const soltar = () => {
+          if (seat > 0) ref.child("seats/" + seat).remove().catch(() => {});
+          yo.remove().catch(() => {});
+        };
+        if (this.privada) soltar();
+        else {
+          // Primero la cola y después el asiento: las reglas solo dejan devolver el lugar a quien está sentado
+          const key = ref.key, n = this.n;
+          yo.update({ left: true, online: false }).catch(() => {});
+          this.db.ref("avMatch/" + this.key).transaction(c => {
+            if (!c) return c;
+            if (c.room !== key || !(c.libres < n - 1)) return;
+            return Object.assign({}, c, { libres: c.libres + 1 });
+          }).then(soltar, soltar);
+        }
       } else {
-        ref.child("players/" + this.uid).update({ left: true, online: false }).catch(() => {});
+        yo.update({ left: true, online: false }).catch(() => {});
+        // Salir de un Ranked en curso es una derrota, salvo que ya se hubieran ido todos los demás
+        if (abandona && this.tipoPartida === "ranked") {
+          const quedaAlguien = Object.keys(this.ultimos).some(u => u !== this.uid && this.ultimos[u] !== "fuera");
+          if (quedaAlguien) Pendiente.abandonar(ref.key); else Pendiente.borrar(ref.key);
+        }
       }
+      this.tipoPartida = null;
       this.ref = null;
+      if (this._alFin) this._alFin();
     },
   };
 
@@ -970,4 +1273,6 @@
     if (document.visibilityState === "visible" && Rooms.db && Rooms.ref) { try { Rooms.db.goOnline(); } catch (e) {} }
   });
   window.addEventListener("pagehide", () => Rooms.salir());
+  // Volvió con "Atrás" y el navegador tenía la página guardada: la sala ya se soltó, se arranca de cero
+  window.addEventListener("pageshow", e => { if (e.persisted && juego) location.reload(); });
 })();

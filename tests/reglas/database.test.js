@@ -162,3 +162,64 @@ test('Impostor', async () => {
   await t('imp limpia chat huérfano', D.ref('impost/JJJJ__chat').remove(), true);
   t.fin();
 });
+
+test('V26.2 · avMatch: solo la entrada propia, tomar o devolver un lugar, borrar la propia o reemplazar una vencida', async () => {
+  const t = bloque();
+  const R = n => ('sala-cola-' + n).padEnd(16, 'x');
+  const nueva = (host, n, extra) => ({ gameId: 'game-061', n, host, status: 'waiting', created: 1, seats: { 0: host }, ...extra });
+  await env.withSecurityRulesDisabled(async c => {
+    const db = c.database();
+    await db.ref('rooms/' + R(1)).set(nueva('A', 3)); await db.ref('rooms/' + R(2)).set(nueva('B', 3));
+    await db.ref('rooms/' + R(3)).set(nueva('A', 2)); await db.ref('rooms/' + R(4)).set(nueva('A', 2, { casual: true }));
+  });
+  const e = (r, by, libres, dt = 0) => ({ room: R(r), by, t: Date.now() + dt, libres });
+  const q = db => db.ref('avMatch/game-061_3'), q2 = db => db.ref('avMatch/game-061_2');
+  await t('basura', q(A).set('hola'), false);
+  await t('en nombre de otro', q(C).set(e(1, 'A', 2)), false);
+  await t('con la sala de otro', q(C).set(e(1, 'C', 2)), false);
+  await t('sala inexistente', q(A).set({ ...e(1, 'A', 2), room: 'no-existe-esta-sala' }), false);
+  await t('libres fuera de rango', q(A).set(e(1, 'A', 3)), false);
+  await t('libres con decimales', q(A).set(e(1, 'A', 1.5)), false);
+  await t('t en el futuro', q(A).set(e(1, 'A', 2, 3600000)), false);
+  await t('campo de más', q(A).set({ ...e(1, 'A', 2), x: 1 }), false);
+  await t('sala de 2 en la cola de 3', q(A).set(e(3, 'A', 1)), false);
+  await t('sala casual en la cola Ranked', q2(A).set(e(4, 'A', 1)), false);
+  await t('sala casual en su cola', A.ref('avMatch/game-061_2_c').set(e(4, 'A', 1)), true);
+  await t('clave inventada', A.ref('avMatch/cualquiera').set(e(1, 'A', 2)), false);
+  const mia = e(1, 'A', 2);
+  await t('crear la propia', q(A).set(mia), true);
+  await t('renovar la propia', q(A).set({ ...mia, t: Date.now() }), true);
+  const act = (await q(A).get()).val();
+  await t('pisar una vigente', q(B).set(e(2, 'B', 2)), false);
+  await t('borrar una ajena con 2 lugares', q(B).remove(), false);
+  await t('cambiarle la sala', q(B).set({ ...act, room: R(2), libres: 1 }), false);
+  await t('tomar un lugar cambiando t', q(B).set({ ...act, t: act.t - 5, libres: 1 }), false);
+  await t('tomar un lugar', q(B).set({ ...act, libres: 1 }), true);
+  await t('devolver un lugar sin estar en la sala', q(C).set({ ...act, libres: 2 }), false);
+  await env.withSecurityRulesDisabled(c => c.database().ref('rooms/' + R(1)).update({ 'seats/1': 'B', 'players/B': { seat: 1, name: 'B' } }));
+  await t('devolver el lugar propio', q(B).set({ ...act, libres: 2 }), true);
+  await t('tomar otra vez', q(B).set({ ...act, libres: 1 }), true);
+  await t('tomar el último lugar (borra la entrada)', q(C).remove(), true);
+  await env.withSecurityRulesDisabled(c => c.database().ref('avMatch/game-061_3').set(e(1, 'A', 2, -120000)));
+  await t('reemplazar una vencida', q(B).set(e(2, 'B', 2)), true);
+  await t('borrar la propia', q(B).remove(), true);
+  await t('transacción sobre una cola vacía', q(B).remove(), true);
+  t.fin();
+});
+
+test('V26.2 · fin de partida y presencia', async () => {
+  const t = bloque();
+  await env.withSecurityRulesDisabled(c => c.database().ref('rooms/rfin').set({ ...sala, status: 'playing', seats: { 0: 'A', 1: 'B' }, players: { A: { seat: 0, name: 'A' }, B: { seat: 1, name: 'B' } } }));
+  await t('A dice que ganó', A.ref('rooms/rfin/players/A/fin').set('win'), true);
+  await t('A no puede cambiar lo que dijo', A.ref('rooms/rfin/players/A/fin').set('loss'), false);
+  await t('A no habla por B', A.ref('rooms/rfin/players/B/fin').set('loss'), false);
+  await t('resultado inventado', B.ref('rooms/rfin/players/B/fin').set('gané'), false);
+  await t('A se va después de decir que ganó', A.ref('rooms/rfin/players/A').update({ online: false, left: true }), true);
+  const anon = env.authenticatedContext('N', { firebase: { sign_in_provider: 'anonymous' } }).database();
+  const goo = env.authenticatedContext('G', { firebase: { sign_in_provider: 'google.com' } }).database();
+  await env.withSecurityRulesDisabled(c => c.database().ref('presence/A').set({ online: true, roomId: 'abc' }));
+  await t('una cuenta anónima no ve quién está conectado', anon.ref('presence/A').get(), false);
+  await t('una cuenta de Google sí', goo.ref('presence/A').get(), true);
+  await t('nadie lista a todos', goo.ref('presence').get(), false);
+  t.fin();
+});

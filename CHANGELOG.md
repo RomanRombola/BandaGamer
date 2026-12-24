@@ -1,5 +1,32 @@
 # AltoVicio — Changelog
 
+## 🔧 V26.2 — Abandonos, reloj de turno y arreglos de fondo
+
+**Online**
+- **Abandono**: el que queda gana en los 24 juegos del SDK (antes Cuatro en Línea, Ludo y Generala seguían esperando para siempre; los arcade
+  ignoraban al que se iba en la cuenta regresiva y en Ahorcado había que terminar todas las palabras). De a 3 o 4 se saltea su turno.
+- Sin conexión más de 45 s = abandonó, para todos los juegos. Las reconexiones cortas se toleran.
+- Salir de un Ranked en curso cuenta como derrota, una sola vez. Si se cerró la app, se aplica al volver.
+- **Reloj de turno** en Ludo (30 s), Generala (40 s) y Ocho Loco (30 s); el de Cuatro en Línea (20 s) avanza aunque el rival tenga la app en segundo plano.
+  Si se acaba, juega solo; dos seguidas = abandono. Ludo online usa siempre 2 fichas (cada uno podía elegir otra cantidad y los tableros no coincidían).
+- La cola nunca espera sin límite (busca otra sala o pasa al bot), devuelve el lugar al cancelar y usa la hora del servidor.
+- Si los dos dicen que ganaron, no se paga ni cambia el Elo. El visor ignora resultados de otro juego.
+
+**Juegos**
+- Bullet Hell: perder una vida entre muchas balas rompía el juego. Buscaminas: reiniciar cancela las explosiones pendientes. Cuatro en Línea: el doble toque tira una sola ficha.
+- **Tutti Frutti**: lo que no parece una palabra vale 0 y las dudosas se pueden impugnar (online, hasta 2 por ronda; en Mismo Celu decide la mesa).
+- Operación 87: el aviso "Girá el celu" entra en pantalla. Piedra Papel Tijera y Ajedrez sin botones cortados en 360 px.
+- Botones de arriba de 48 px (SDK, AVKit, BG Kit y visor) y campos de texto de 16 px.
+
+**Cuentas y app**
+- Entrar como invitado conserva el progreso; cerrar sesión de invitado pide confirmación; la migración a Google ya no exige nombre; monedas y XP no numéricos se sanean.
+- Abrir un juego ya no cuenta como partida jugada. El texto de premios sale de la configuración real. Equipar acepta ids con y sin prefijo y muestra el error.
+- Sin conexión, un juego no guardado muestra "Sin conexión" en vez del portal adentro del marco. Se guardan las portadas de 051, 054 y 076 a 080.
+
+**Reglas de Firebase (se publican a mano)**: `database.rules.json` (`avMatch`, `rooms/players/fin` y `offAt`, `presence`) y `firestore.rules` (`friendRequests`).
+- Plan para pasar la economía al servidor en `PLAN-BACKEND.md` (propuesta).
+- Pruebas nuevas: `abandono-juegos`, `abandono-visor`, `arreglos-juegos`, `cuentas` y reglas de Firestore. Caché en `?v=30` / `altovicio-v30`.
+
 ## 🎖️ V26.1 — Operación 87 estilo 1987, nombres propios y Geometry Dash afuera
 
 - **Operación 87** (`operacion-87.html`): arte nuevo con el clima de los run & gun de 8 bits. Comandos con vincha, soldados con casco, cañones,

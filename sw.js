@@ -13,8 +13,8 @@
 // · Versionado: al activarse una versión nueva se borran todas las cachés "altovicio-*" viejas.
 //
 // Al publicar cambios de JS/CSS: subir CACHE y el ?v=N de PRECARGA junto con el de los HTML.
-const CACHE = 'altovicio-v29';
-const V = '?v=29';
+const CACHE = 'altovicio-v30';
+const V = '?v=30';
 const VT = '?v=20';   // portadas: el mismo ?v que usa js/games-data.js (si no, nunca coinciden con la caché)
 const BASE = new URL('./', self.location).href;
 const PRECARGA = [
@@ -41,6 +41,9 @@ const PRECARGA = [
   'assets/thumbs/hd-game-060.svg' + VT, 'assets/thumbs/hd-game-061.svg' + VT, 'assets/thumbs/hd-game-062.svg' + VT,
   'assets/thumbs/hd-game-063.svg' + VT, 'assets/thumbs/hd-game-064.svg' + VT, 'assets/thumbs/hd-game-065.svg' + VT,
   'assets/thumbs/hd-game-066.svg' + VT, 'assets/thumbs/hd-game-067.svg' + VT,
+  // V26.2: portadas en WebP. El ?v tiene que ser el mismo que en js/games-data.js (lo revisa tests/estatico)
+  'assets/thumbs/cap-game-051.webp?v=23', 'assets/thumbs/cap-game-054.webp?v=23',
+  ...[76, 77, 78, 79, 80].map(n => 'assets/thumbs/cap-game-0' + n + '.webp?v=25'),
   ...[68, 69, 70, 71, 72, 73, 74, 75].map(n => 'assets/thumbs/hd-game-0' + n + '.svg' + VT),
 ].map(p => BASE + p);
 
@@ -66,6 +69,15 @@ const guardar = (req, res, clave) => {
 };
 const sinConexion = () => new Response('Sin conexión', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 
+// Sin copia guardada: el portal abre el lobby, pero un juego adentro del visor (iframe) muestra un aviso.
+// Antes cargaba index.html adentro del marco: el sitio entero metido en el lugar del juego.
+const juegoSinConexion = () => new Response(`<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sin conexión</title>
+<style>body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;box-sizing:border-box;background:#0d111a;color:#fff;font-family:'Plus Jakarta Sans',system-ui,sans-serif;text-align:center}b{font:800 24px 'Outfit',system-ui,sans-serif}p{margin:0;color:#94a3b8;max-width:300px}button{min-height:48px;padding:0 26px;border:0;border-radius:14px;background:#f60;color:#fff;font:800 16px 'Outfit',system-ui,sans-serif}</style>
+<b>Sin conexión</b><p>Este juego todavía no está guardado en tu celular. Abrilo una vez con internet y después lo jugás cuando quieras.</p><button onclick="location.reload()">Reintentar</button></html>`,
+  { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+const esMarco = req => req.destination === 'iframe' || req.destination === 'frame';
+const respaldo = req => esMarco(req) ? juegoSinConexion() : (req.mode === 'navigate' ? caches.match(BASE + 'index.html') : null);
+
 // Shell y juegos: la ruta sin el sitio base
 function esShell(url) {
   const ruta = url.slice(BASE.length).split('?')[0];
@@ -87,13 +99,13 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.match(req, opciones).then(guardada => {
       const red = fetch(req).then(res => guardar(req, res, clave)).catch(() => null);
       if (guardada) { e.waitUntil(red); return guardada; }
-      return red.then(res => res || (req.mode === 'navigate' ? caches.match(BASE + 'index.html') : null)).then(r => r || sinConexion());
+      return red.then(res => res || respaldo(req)).then(r => r || sinConexion());
     }));
     return;
   }
 
   e.respondWith(fetch(req).then(res => guardar(req, res, clave))
     .catch(() => caches.match(req, opciones)
-      .then(r => r || (req.mode === 'navigate' ? caches.match(BASE + 'index.html') : undefined))
+      .then(r => r || respaldo(req))
       .then(r => r || sinConexion())));
 });

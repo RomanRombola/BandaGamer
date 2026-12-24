@@ -6,9 +6,9 @@
 <title>AltoVicio — Jugando</title>
 <link rel="icon" type="image/x-icon" href="../favicon.ico">
 <link rel="icon" type="image/svg+xml" href="../assets/logo/logo.svg">
-<link rel="stylesheet" href="../css/styles.css?v=29">
+<link rel="stylesheet" href="../css/styles.css?v=30">
 <link rel="manifest" href="../manifest.webmanifest">
-<script src="../js/pwa.js?v=29"></script>
+<script src="../js/pwa.js?v=30"></script>
 <link rel="apple-touch-icon" href="../assets/logo/icon-192.png">
 <meta name="theme-color" content="#0d111a">
 </head>
@@ -26,13 +26,13 @@
 
 <!-- === HEADER === -->
 <header>
-  <a id="logo-container" href="../?v=29" title="AltoVicio">
+  <a id="logo-container" href="../?v=30" title="AltoVicio">
     <div class="logo-icon"><svg viewBox="0 0 48 48" width="24" height="24"><rect x="4" y="12" width="40" height="24" rx="12" fill="#fff"/><circle cx="16" cy="24" r="5" fill="#ff6600"/><circle cx="31" cy="20" r="2.8" fill="#0f172a"/><circle cx="36" cy="26" r="2.8" fill="#ff2a5f"/></svg></div>
     <span class="logo-texto">ALTOVICIO</span>
   </a>
 
   <nav id="nav-menu">
-    <a href="../?v=29" class="nav-btn">Inicio</a>
+    <a href="../?v=30" class="nav-btn">Inicio</a>
     <a href="social.html" class="nav-btn">Social <span class="nav-badge" data-social-badge style="display:none">0</span></a>
   </nav>
 
@@ -64,7 +64,7 @@
     <div style="font-size:60px;margin-bottom:16px">❌</div>
     <h2 style="font-family:'Outfit',sans-serif;color:var(--color-primary);font-size:24px;margin-bottom:8px">JUEGO NO ENCONTRADO</h2>
     <p style="color:var(--color-muted);margin-bottom:20px">El ID del juego no existe o es inválido.</p>
-    <a href="../?v=29" class="btn-volver-inicio">← Volver al Inicio</a>
+    <a href="../?v=30" class="btn-volver-inicio">← Volver al Inicio</a>
   </div>
 
   <div id="juego-contenido" style="display:none">
@@ -92,7 +92,7 @@
           <span class="fallback-icon">⚠️</span>
           <span class="fallback-msg" id="fallback-msg">Este juego no pudo cargarse en el frame.</span>
           <a id="btn-nueva-pestana" href="#" target="_blank" rel="noopener" class="btn-nueva-pestana">Abrir en nueva pestaña →</a>
-          <a href="../?v=29" class="btn-volver-inicio" style="margin-top:8px">← Inicio</a>
+          <a href="../?v=30" class="btn-volver-inicio" style="margin-top:8px">← Inicio</a>
         </div>
         <div id="juego-emulador-container" style="display:none;width:100%;height:100%"></div>
       </div>
@@ -151,7 +151,7 @@
           </div>
           <div class="jp-xpinfo">
             <b>¿Cómo gano XP?</b><br>
-            +10 XP cada 30 s jugando · +5 XP por partida terminada · +25 XP por récord personal · +5 🪙 por partida · +25 🪙 por récord · +10 🪙 cada 5 min.
+            <span id="jp-premios"></span>
           </div>
         </section>
       </aside>
@@ -163,12 +163,12 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script src="../js/games-data.js?v=29"></script>
-<script src="../js/storage.js?v=29"></script>
-<script src="../js/social.js?v=29"></script>
-<script src="../js/notifs.js?v=29"></script>
-<script src="../js/avatar.js?v=29"></script>
-<script src="../js/av-portal.js?v=29"></script>
+<script src="../js/games-data.js?v=30"></script>
+<script src="../js/storage.js?v=30"></script>
+<script src="../js/social.js?v=30"></script>
+<script src="../js/notifs.js?v=30"></script>
+<script src="../js/avatar.js?v=30"></script>
+<script src="../js/av-portal.js?v=30"></script>
 <script>
 // ── Página de juego ────────────────────────────────────────────────────────
 const NOMBRES_NIVEL = ["", "Novato", "Jugador", "Veterano", "Experto", "Élite", "Leyenda", "Maestro", "Campeón", "Gran Maestro", "Supremo"];
@@ -241,6 +241,20 @@ async function actualizarPerfil() {
   $("perfil-nivel-texto").textContent = NOMBRES_NIVEL[u.nivel] || "";
   $("stat-xp-sesion").textContent = xpSesion;
   return u;
+}
+
+// Los números salen de la misma configuración con la que paga storage.js: así el texto no se desactualiza
+function pintarPremios(juego) {
+  const el = $("jp-premios"), P = Storage.PREMIOS, L = Storage.LIMITES_DIARIOS, C = Storage.CONFIG, porTiempo = "+10 XP cada 30 s jugando y +10 🪙 cada 5 min";
+  if (!juego.av) {
+    el.textContent = `Por partida: +${P.partida.xp} XP y +${P.partida.monedas} 🪙 (hasta ${L.partidas_premiadas} por día) · Récord: +${P.record.xp} XP y +${P.record.monedas} 🪙 más · Primer récord del juego: +${P.primer_record.xp} XP y +${P.primer_record.monedas} 🪙 más · ${porTiempo}.`;
+  } else if (C.ECONOMY_MODE === "PLATO_DAILY") {
+    const D = C.PLATO_DAILY;
+    el.textContent = `Ganar un Ranked: ${D.monedas_ranked} 🪙 (hasta ${D.ranked_con_monedas} por día) · En cualquier modo: +${D.xp.win} XP si ganás, +${D.xp.draw} si empatás, +${D.xp.loss} si perdés · ${porTiempo}.`;
+  } else {
+    const B = C.LAUNCH_BOOST, r = B.premio;
+    el.textContent = `Ganar: ${r.win.monedas} 🪙 y ${r.win.xp} XP · Empatar: ${r.draw.monedas} 🪙 y ${r.draw.xp} XP · Perder: ${r.loss.monedas} 🪙 y ${r.loss.xp} XP · En Ranked, ×${String(B.multiplicador_ranked).replace(".", ",")} de 🪙 · Monedas en ${B.partidas_con_monedas} partidas por día · ${porTiempo}.`;
+  }
 }
 
 // ── Contador de tiempo / XP / monedas ──────────────────────────────────────
@@ -639,6 +653,7 @@ async function renderizarJuego(juego) {
   pintarFav(await Storage.esFavorito(juego.id));
   btnFav.addEventListener("click", async () => pintarFav(await Storage.toggleFavorito(juego.id)));
 
+  pintarPremios(juego);
   if (juego.tipo === "iframe") cargarIframe(juego);
   else if (juego.tipo === "local") {
     if (juego.av && window.AVPortal) await AVPortal.preparar(juego);   // juegos AltoVicio SDK

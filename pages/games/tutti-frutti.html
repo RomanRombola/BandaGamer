@@ -35,8 +35,8 @@
     h1, h2, .game-title, .mode-badge, .btn-primary, .btn-basta, .roulette-circle, .letter-pill, .timer-box { font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif; }
     button, input { font-family: inherit; }
 
-    .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--bg-panel); border-bottom: 1px solid rgba(255,255,255,0.08); flex-shrink: 0; }
-    .btn-icon { background: rgba(255,255,255,0.08); border: none; color: var(--text-main); padding: 8px 12px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; background: var(--bg-panel); border-bottom: 1px solid rgba(255,255,255,0.08); flex-shrink: 0; }
+    .btn-icon { min-height: 48px; min-width: 48px; background: rgba(255,255,255,0.08); border: none; color: var(--text-main); padding: 8px 12px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer; }
     .mode-badge { font-size: 11px; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: rgba(56, 189, 248, 0.15); color: var(--accent); }
 
     .screen { flex: 1; display: none; flex-direction: column; align-items: center; padding: 12px; gap: 10px; overflow-y: auto; }
@@ -94,6 +94,7 @@
     th:first-child, td:first-child { text-align: left; font-weight: 700; }
     .pts-100 { color: #4ade80; font-weight: 800; }
     .pts-50 { color: #facc15; font-weight: 800; }
+    .impug { min-height: 48px; margin-top: 4px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(248,113,113,.4); background: rgba(248,113,113,.1); color: #fca5a5; font: 700 12px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
     .pts-0 { color: #f87171; opacity: 0.7; }
     tr.fila-entra { animation: avFila .35s ease-out both; }
     @keyframes avFila { from { opacity: 0; transform: translateX(-12px); } }
@@ -597,7 +598,7 @@
       F: { nombre: ['Facundo','Florencia','Federico','Fátima'], animal: ['Foca','Flamenco','Faisán'], pais: ['Francia','Finlandia','Filipinas'], color: ['Fucsia','Frambuesa'], comida: ['Frutilla','Fideos','Flan','Factura'] },
       G: { nombre: ['Gabriel','Gonzalo','Guadalupe','Gisela'], animal: ['Gato','Gorila','Gaviota','Guepardo'], pais: ['Grecia','Guatemala','Gales'], color: ['Gris','Granate'], comida: ['Galletita','Guiso','Gelatina'] },
       H: { nombre: ['Hernán','Helena','Hugo','Horacio'], animal: ['Hipopótamo','Halcón','Hiena','Hormiga'], pais: ['Holanda','Honduras','Hungría'], color: ['Hueso','Humo'], comida: ['Helado','Hamburguesa','Huevo','Higo'] },
-      I: { nombre: ['Ignacio','Iván','Inés','Isabella'], animal: ['Iguana','Impala','Insecto'], pais: ['Italia','Irlanda','India','Islandia'], color: ['Índigo','Isabelino'], comida: ['Infusión','Icopor'] },
+      I: { nombre: ['Ignacio','Iván','Inés','Isabella'], animal: ['Iguana','Impala','Insecto'], pais: ['Italia','Irlanda','India','Islandia'], color: ['Índigo','Isabelino'], comida: ['Infusión','Ibérico'] },
       J: { nombre: ['Juan','Julieta','Joaquín','Javier'], animal: ['Jirafa','Jaguar','Jabalí'], pais: ['Japón','Jamaica','Jordania'], color: ['Jade','Jazmín'], comida: ['Jamón','Jugo','Jalea'] },
       L: { nombre: ['Lucas','Lucía','Lautaro','Laura'], animal: ['León','Lobo','Loro','Lagarto'], pais: ['Lituania','Lima','Londres','Luxemburgo'], color: ['Lila','Lavanda'], comida: ['Limón','Lentejas','Lasaña','Lechuga'] },
       M: { nombre: ['Martín','Mateo','María','Milagros'], animal: ['Mono','Murciélago','Mariposa','Morsa'], pais: ['México','Madrid','Marruecos','Mendoza'], color: ['Morado','Marrón','Magenta'], comida: ['Manzana','Milanesa','Mandarina','Melón'] },
@@ -610,6 +611,37 @@
       U: { nombre: ['Ulises','Uriel','Úrsula'], animal: ['Urraca','Unicornio'], pais: ['Uruguay','Ucrania','Uganda'], color: ['Ultramar','Uva'], comida: ['Uva','Untable'] },
       V: { nombre: ['Valentín','Victoria','Valeria','Víctor'], animal: ['Vaca','Víbora','Venado','Vicuña'], pais: ['Venezuela','Valencia','Viena'], color: ['Verde','Violeta'], comida: ['Vainilla','Verdura','Vitel toné'] }
     };
+
+    /* ── V26.2: validación de palabras ──
+     * 1) Lo que no parece una palabra (ASDFG, AAAA, "A B") vale 0 solo, igual en todos los celulares.
+     * 2) Lo que está en este listado (más BOT_BANK) vale siempre y no se puede impugnar.
+     * 3) Lo demás se acepta, pero los otros jugadores lo pueden impugnar en el resumen de la ronda. */
+    const LISTADO = {
+      nombre: 'abel abigail abril adolfo adrian adriana agustina aitana alan alberta aldana alejandra alejandro alejo alexis alfredo alicia alina alvaro amalia amanda amelia amparo anabel analia andrea andres angel angela angelica antonella antonia antonio ariadna ariel armando arturo augusto aurora axel azul barbara beatriz benicio benjamin benito bernarda bernardo berta blanca brenda brian brisa candela carina carmen carolina catalina cecilia celeste celia cesar chiara clara claudia claudio constanza cristina cristobal damian daniel dario david debora diana dolores dora dylan edgar edith eduardo elias elisa eliana elsa elvira emanuel emiliano emilio emma enrique eric erica ernesto estefania estela ester eugenia eva evelyn ezequiel fabian fabiana fabricio felicitas felipe felix fernanda fernando fidel fiona flavia franco francisca francisco gaston genaro gerardo german giselle gloria graciela gregorio guido guillermina guillermo gustavo hector heidi herminia hilda homero humberto ian ibrahim ilda imanol ines iris irene irma isabel isidoro ismael ivana ivonne jacinto jaime jazmin jeremias jesica jesus joaquina joel jonatan jorge jose josefina josue juana juliana julian julia julio leandro leonardo leonel leticia lidia liliana linda lisandro lola lorena lorenzo lourdes luciana luciano luis luisa luna luz magali magdalena maite malena manuel manuela mara marcela marcelo marcos margarita mariana mariano marina mario marisol marta martina matias mauricio mauro maximo melina melisa mercedes mia micaela miguel miranda monica morena nancy natacha nazareno nelida nelson nestor nicole nina noelia noemi nora norberto norma octavio odette ofelia olga oriol orlando osvaldo otto pamela paloma pascual patricia patricio paulina penelope pia piedad priscila rafael ramon ramona raquel raul rebeca regina renata renzo ricardo rita roberto romina roque rosa rosario roxana ruben ruth sabrina salvador samuel sandra santino sara saul selena sergio silvana silvia silvina simon soledad sonia stella susana tadeo talia teo teodoro teresa tiziana tobias trinidad ubaldo umberto uma valentina vanesa vera veronica vicente vilma violeta virginia viviana vladimir',
+      animal: 'abeja abejorro aguara alacran albatros alce almeja alpaca anaconda anguila arana armadillo atun avestruz avispa babuino bacalao bagre bisonte boa buey bufalo caballito cachalote caiman calamar camaleon camaron camello canario cangrejo canguro caracol cardenal carancho carpincho castor cerdo chancho chacal chimpance chinchilla ciempies ciervo cigarra cigüena cisne cobaya cobra coati codorniz colibri comadreja condor cotorra coyote cucaracha cuervo cuis cuy dingo dogo dorado dragon dugongo emu elefante escarabajo escarabajo escorpion estornino estrella erizo faisan flamenco foca frailecillo fosa galgo gallina gallareta gallo ganso garrapata garza gacela gecko gibon golondrina gorrion grillo grulla guacamayo guanaco gusano halcon hamster huemul huron hornero ibis iguana jilguero jote koala langosta langostino lagartija lampalagua lechuza lechon lemur leopardo liebre libelula lince llama lombriz lubina luciernaga macaco mamut manati mandril mantis mapache marmota medusa merluza mosca mosquito mula mulita murcielago nandu nutria ocelote orangutan orangutan oruga ostra oso paloma panda papagayo pavo pavo pejerrey pelicano perezoso perico pez piojo pirana polilla pollo polilla poni pulga pulpo puma quirquincho raton rata raya rinoceronte ruisenor salamandra saltamontes sanguijuela sardina serpiente surubi tapir tarantula tatu tejon ternero tero tilapia topo toro trucha tucan urogallo uron vibora vizcacha vaquita verderon yacare yegua zorro zorrino',
+      pais: 'afganistan albania andorra angola antigua arabia argelia armenia aruba austria azerbaiyan amsterdam atenas asuncion alicante antofagasta arequipa ankara acapulco bahamas banglades barbados barein belice benin bielorrusia birmania bosnia botsuana brunei bulgaria burkina burundi butan bangkok bariloche beijing beirut berlin bogota boston bruselas bucarest budapest buenos busan camboya camerun catar chad china chipre comoras congo corea costa croacia cuba cabo caracas cali cancun cartagena casablanca catamarca chaco chicago chubut concepcion copenhague corrientes cusco cuzco damasco dallas detroit djibouti dublin dakar delhi dortmund dusseldorf emiratos eritrea escocia eslovaquia eslovenia estados estonia esuatini etiopia edimburgo ezeiza estocolmo estambul fiyi filadelfia florencia florida formosa frankfurt fukuoka gabon gambia georgia ghana granada guinea guyana ginebra glasgow guadalajara guayaquil guaymallen haiti habana hamburgo hanoi helsinki hiroshima hong houston hurlingham inglaterra irak iran israel ibiza iguazu ituzaingo iquique jersey jerusalen jujuy junin johannesburgo laos lesoto letonia libano liberia libia liechtenstein lanus lapaz leon lisboa liverpool lyon lujan macedonia madagascar malasia malaui maldivas mali malta mauricio mauritania micronesia moldavia monaco mongolia montenegro mozambique malaga manchester manila mar marsella medellin melbourne merlo miami milan misiones monterrey montevideo montreal moreno moron moscu munich namibia nauru nepal niger nueva nairobi neuquen necochea oceania olavarria odesa oporto orlando osaka oxford pakistan palaos palestina panama papua polonia paises palermo parana patagonia pekin pergamino pilar posadas praga puebla puerto quito reino republica ruanda rafaela rawson recife resistencia reikiavik rio riga roterdam rotterdam samoa san santa santo senegal serbia seychelles sierra singapur siria somalia sri suazilandia sudafrica sudan surinam santiago sevilla shanghai sidney sydney siberia sofia tanzania tayikistan timor togo tonga trinidad tunez turkmenistan tuvalu tandil tegucigalpa tijuana toledo toronto toulouse trelew turin uruguay uzbekistan ushuaia utrecht vanuatu vaticano vietnam vancouver varsovia venecia verona versalles vigo villa viedma valparaiso',
+      color: 'acero aguamarina ambar amaranto amatista anil arena avellana azabache azafran ante aqua almendra bermellon bermejo bronce burdeos borgona blancuzco bermejo caoba canela caqui carbon castano cereza cian ciruela chocolate cobre cobalto crema crudo cromo damasco dorado ebano encarnado escarlata esmeralda frambuesa fresa frutilla fuego grafito grana granate gualda guinda habano hierro habano hielo indigo ivory jacinto jaspe ladrillo lima limon lino lacre lava malva marfil magenta mandarina melon menta miel mostaza mora musgo nacar negro nieve naranja nogal nude ocre oliva obsidiana opalo ostra oxido pardo petroleo pistacho pizarra plata plomo pastel piel rosado rubi rubio rojizo sangre sanguina siena sable tabaco tiza topacio tomate tostado trigo turquesa uva ultravioleta vainilla verdoso vino visón violaceo',
+      comida: 'aceite aceituna acelga achura aguacate ajo ajo albahaca albondiga alcaucil alfajor almendra almibar anchoa anana apio arandano arveja atun avellana avena azucar bacalao banana barbacoa batido berenjena berro bife bizcocho bizcochuelo bocadillo bondiola brocoli budin burrito butifarra cacao cafe calabaza calamar caldo camaron canape caramelo carbonada casancrem cazuela cebolla cerdo chancho chauchas chicharron chinchulin chipa choclo choripan chorizo chuleta churrasco churro ciruela coco coliflor cordero costilla crema croqueta cuscus damasco datil dulce ensalada empanada enchilada esparrago espagueti estofado escalope escabeche fainá faina falafel fajitas filet frambuesa fresa frijol fruta fugazza fugazzeta galleta gallina garbanzo gazpacho granada granola guacamole guayaba guinda guindado guineo haba hamburguesa harina higado hinojo hojaldre hongos hongo hot humita huevo helado ibérico iberico jalapeño jamon jengibre jugo jurel kiwi langosta langostino leche lechon lengua leche lenguado licuado locro lomito lomo longaniza lentejas lima macarrones maiz mani mango manteca maracuya marisco mate matambre mayonesa mazamorra medialuna membrillo merengue merluza mermelada miel mora morcilla morron mostaza mousse mozzarella muzzarella musaka nabo nachos natilla niscalo nuggets nugget omelet oliva oregano ostra ostras ossobuco osobuco paella palmito palomitas palta pan pancho panceta panceta papaya parrillada pasta pastafrola pastel pate pavo pepino pera perejil pescado picada pimiento pina pionono polenta pomelo postre provoleta puchero pure puerro queso quinoa quiche rabanito rabano ravioli repollo revuelto ricota risotto roquefort rucula sal salchicha salchichon salmon salsa sandwich sanguche sardina sesamo soja sorbete sushi suprema tallarines tamal tarta te tequeño ternera tiramisu tocino tofu torta tortilla tostado trucha trufa turron tuco ube ulmo uvas vacio vaca vegetales vinagre vieiras verdura vitel waffle yogur zanahoria zapallo'
+    };
+    const CONOCIDAS = {};
+    CATEGORIES.forEach(c => {
+      const s = CONOCIDAS[c.id] = new Set();
+      const sumar = w => { const n = normalizeText(w); s.add(n); };
+      LISTADO[c.id].split(' ').forEach(sumar);
+      Object.values(BOT_BANK).forEach(b => b[c.id].forEach(sumar));
+    });
+    // ¿Parece una palabra? (norm ya viene en mayúsculas y sin tildes)
+    function pareceValida(norm, letra) {
+      if (norm.length < 2 || !norm.startsWith(letra) || !/^[A-Z][A-Z .'-]*$/.test(norm)) return false;
+      const p = norm.split(/[ .'-]+/).filter(Boolean);
+      return p[0].length >= 2 && /[AEIOUY]/.test(p[0]) && !/(.)\1\1/.test(norm) && !/[^AEIOUY .'-]{5}/.test(norm) && !/^(..?)\1{2,}/.test(norm) && !/[AEIOU]{5}/.test(norm);
+    }
+    // Está en el listado: exacta, por su primera palabra ("Arroz con leche"), en plural o en femenino
+    function esConocida(cat, norm) {
+      const s = CONOCIDAS[cat];
+      const formas = w => [w, w.replace(/S$/, ''), w.replace(/ES$/, ''), w.replace(/A(S?)$/, 'O'), w.replace(/ITA$|ITO$/, 'A'), w.replace(/ITA$|ITO$/, 'O')];
+      return formas(norm).concat(formas(norm.split(' ')[0])).some(w => w.length > 1 && s.has(w));
+    }
 
     let selectedPlayers = 2;
     let totalRounds = 3;
@@ -675,6 +707,8 @@
     function beginMatch(mode, count, rounds) {
       gameMode = mode;
       matchId++;
+      historial = []; votos = {}; listos = new Set(); misImpug = 0;
+      clearInterval(cierreT);
       currentRound = 1;
       totalRounds = rounds;
       gameOver = false;
@@ -777,7 +811,7 @@
         const norm = normalizeText(inp.value);
         inp.classList.remove('valid', 'invalid');
         if (norm.length >= 2) {
-          if (norm.startsWith(activeLetter)) {
+          if (pareceValida(norm, activeLetter)) {
             inp.classList.add('valid');
             filledValid++;
           } else {
@@ -899,6 +933,7 @@
       if (players.filter(p => !p.out).length <= 1) { finishMatch('abandono'); return; }
       pintarRivales();
       revisarRonda();
+      revisarCierre();
     };
 
     function generateBotAnswers(letter) {
@@ -939,31 +974,103 @@
 
     function evaluateRound() {
       // Calcular puntajes por categoría (100 única, 50 repetida, 0 inválida)
-      const roundPtsMatrix = Array.from({ length: players.length }, () => ({}));
-
-      CATEGORIES.forEach(cat => {
-        const normalizedList = players.map((_, idx) => {
-          const raw = roundAnswers[idx][cat.id] || '';
-          const norm = normalizeText(raw);
-          return (norm.length >= 2 && norm.startsWith(activeLetter)) ? norm : '';
-        });
-
-        normalizedList.forEach((normWord, pIdx) => {
-          if (!normWord) {
-            roundPtsMatrix[pIdx][cat.id] = 0;
-          } else {
-            const matches = normalizedList.filter(w => w === normWord).length;
-            const pts = matches > 1 ? 50 : 100;
-            roundPtsMatrix[pIdx][cat.id] = pts;
-            players[pIdx].score += pts;
-          }
-        });
-      });
-
-      renderRoundSummary(roundPtsMatrix);
+      historial[currentRound] = { letra: activeLetter, resp: roundAnswers };
+      misImpug = 0;
+      recalcular();
+      renderRoundSummary();
+      cerrarImpugnaciones();
     }
 
-    function renderRoundSummary(ptsMatrix) {
+    /* ── Impugnaciones ──
+     * Mismo Celu: la mesa decide, tocando una palabra se anula (o se devuelve).
+     * Online: cada uno puede impugnar hasta 2 palabras por ronda que no estén en el listado. De a dos alcanza con un voto; de a 3 o 4,
+     * con más de la mitad de los demás. Viaja como AV_SEND_MOVE {move:{fr: asiento, fc: categoría, tr: ronda, tc: 0}}; tc: 1 = "listo"
+     * en la última ronda. Los mensajes llegan en orden, así que nadie cierra la cuenta antes de ver las impugnaciones del otro. */
+    let historial = [], votos = {}, listos = new Set(), misImpug = 0, cierreT = null;
+    const clave = (r, seat, ci) => `${r}-${seat}-${ci}`;
+    function anulada(r, seat, ci) {
+      const v = votos[clave(r, seat, ci)];
+      if (!v || !v.size) return false;
+      if (gameMode !== 'ranked') return true;
+      return v.size > players.filter((p, i) => i !== seat && !p.out).length / 2;
+    }
+    function puntosRonda(r) {
+      const h = historial[r];
+      const m = players.map(() => ({}));
+      CATEGORIES.forEach((cat, ci) => {
+        const pal = players.map((_, i) => { const n = normalizeText((h.resp[i] || {})[cat.id]).replace(/\s+/g, ' '); return pareceValida(n, h.letra) ? n : ''; });
+        const fuera = new Set(pal.filter((w, i) => w && anulada(r, i, ci)));   // la misma palabra se anula para todos los que la pusieron
+        pal.forEach((w, i) => { m[i][cat.id] = !w || fuera.has(w) ? 0 : (pal.filter(x => x === w).length > 1 ? 50 : 100); });
+      });
+      return m;
+    }
+    function recalcular() {
+      players.forEach(p => { p.score = 0; });
+      for (let r = 1; r <= currentRound; r++) if (historial[r]) puntosRonda(r).forEach((m, i) => { players[i].score += Object.values(m).reduce((a, b) => a + b, 0); });
+    }
+    function impugnable(seat, ci) {
+      const n = normalizeText((roundAnswers[seat] || {})[CATEGORIES[ci].id]).replace(/\s+/g, ' ');
+      if (!pareceValida(n, activeLetter)) return false;
+      if (gameMode === 'local') return true;
+      return gameMode === 'ranked' && seat !== mySeat && !listos.has(mySeat) && !esConocida(CATEGORIES[ci].id, n);
+    }
+    function impugnar(seat, ci) {
+      if (gameOver || !impugnable(seat, ci)) return;
+      const k = clave(currentRound, seat, ci), v = votos[k] = votos[k] || new Set();
+      if (gameMode === 'local') { if (v.size) v.clear(); else v.add('mesa'); }
+      else {
+        if (v.has(mySeat)) return;
+        if (misImpug >= 2) { avToast('Podés impugnar hasta 2 palabras por ronda'); return; }
+        misImpug++; v.add(mySeat);
+        AVRoom.send('AV_SEND_MOVE', { move: { fr: seat, fc: ci, tr: currentRound, tc: 0 } });
+      }
+      AltoVicioSDK.sfx('select');
+      recalcular(); renderRoundSummary(true);
+    }
+    AVRoom.on('AV_REMOTE_MOVE', (d) => {
+      const m = d.move, s = Number(d.seat);
+      if (gameMode !== 'ranked' || gameOver || !m || !players[s] || s === mySeat) return;
+      if (m.tc === 1) { listos.add(s); revisarCierre(); return; }
+      const cat = CATEGORIES[m.fc], resp = (netAnswers[m.tr] || {})[m.fr];
+      if (!cat || !players[m.fr] || m.fr === s || !resp || m.tr > currentRound) return;
+      // Tope por ronda y listado: se revisan también acá, no alcanza con lo que diga el otro celular
+      if (Object.keys(votos).filter(k => k.startsWith(m.tr + '-') && votos[k].has(s)).length >= 2) return;
+      if (esConocida(cat.id, normalizeText(resp[cat.id]).replace(/\s+/g, ' '))) return;
+      const k = clave(m.tr, m.fr, m.fc);
+      (votos[k] = votos[k] || new Set()).add(s);
+      avToast(`${players[s].name} impugnó "${resp[cat.id]}"`);
+      recalcular();
+      if (document.getElementById('roundSummaryScreen').classList.contains('active')) renderRoundSummary(true);
+    });
+    // Última ronda online: 15 s para impugnar y el resultado sale cuando todos dieron el listo
+    function cerrarImpugnaciones() {
+      clearInterval(cierreT);
+      if (gameMode !== 'ranked' || currentRound < totalRounds) return;
+      const fin = Date.now() + 15000, b = document.getElementById('btnNextRound');
+      const ver = () => {
+        const q = Math.ceil((fin - Date.now()) / 1000);
+        if (q <= 0) darListo();
+        if (gameOver) return;
+        b.disabled = listos.has(mySeat);
+        b.textContent = listos.has(mySeat) ? 'Esperando a los demás…' : `Ver Ganador Final 🏆 (${q})`;
+        if (q <= -20) finishMatch();          // alguien no contestó: se cierra con lo que hay
+      };
+      cierreT = setInterval(ver, 500); ver();
+      revisarCierre();
+    }
+    function darListo() {
+      if (listos.has(mySeat)) return;
+      listos.add(mySeat);
+      AVRoom.send('AV_SEND_MOVE', { move: { fr: 0, fc: 0, tr: currentRound, tc: 1 } });
+      renderRoundSummary(true);
+      revisarCierre();
+    }
+    function revisarCierre() {
+      if (gameMode === 'ranked' && !gameOver && listos.has(mySeat) && players.every((p, i) => p.out || listos.has(i))) finishMatch();
+    }
+
+    function renderRoundSummary(repintar) {
+      const ptsMatrix = puntosRonda(currentRound);
       document.getElementById('summaryTitle').textContent = `Ronda ${currentRound}/${totalRounds} • Letra "${activeLetter}"`;
 
       // Las palabras y los nombres de otros jugadores pasan por esc()
@@ -976,7 +1083,10 @@
           const word = roundAnswers[idx][cat.id] || '—';
           const pts = ptsMatrix[idx][cat.id];
           const cls = pts === 100 ? 'pts-100' : (pts === 50 ? 'pts-50' : 'pts-0');
-          html += `<td><div>${esc(word)}</div><div class="${cls}">+${pts}</div></td>`;
+          const nula = anulada(currentRound, idx, ci), yaVote = (votos[clave(currentRound, idx, ci)] || new Set()).has(mySeat);
+          const boton = impugnable(idx, ci) && !(gameMode === 'ranked' && (yaVote || misImpug >= 2))
+            ? `<button class="impug" data-s="${idx}" data-c="${ci}">${gameMode === 'local' ? (nula ? 'Devolver' : 'Anular') : 'Impugnar'}</button>` : '';
+          html += `<td><div${nula ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(word)}</div><div class="${cls}">${nula ? 'Anulada' : '+' + pts}</div>${boton}</td>`;
         });
         html += '</tr>';
       });
@@ -984,11 +1094,15 @@
       html += '<tr style="background:rgba(15,23,42,0.7); font-weight:900;"><td>ACUMULADO</td>' +
         players.map(p => `<td>${p.score} pts</td>`).join('') + '</tr></tbody>';
 
+      if (repintar) html = html.replaceAll('class="fila-entra"', '');
       table.innerHTML = html;
+      table.querySelectorAll('.impug').forEach(b => { b.onclick = () => impugnar(Number(b.dataset.s), Number(b.dataset.c)); });
+      if (repintar) return;
       const misPts = Object.values(ptsMatrix[gameMode === 'local' ? 0 : mySeat] || {}).reduce((a, b) => a + b, 0);
       AltoVicioSDK.sfx(misPts > 0 ? 'score' : 'zero');
 
       const nextBtn = document.getElementById('btnNextRound');
+      nextBtn.disabled = false;
       nextBtn.textContent = currentRound < totalRounds ? 'Siguiente Ronda →' : 'Ver Ganador Final 🏆';
       showScreen('roundSummaryScreen');
       if (IS_PREVIEW) { const m = matchId; setTimeout(() => { if (m === matchId) nextBtn.click(); }, 2600); }
@@ -999,15 +1113,15 @@
       if (currentRound < totalRounds) {
         currentRound++;
         beginRound();
-      } else {
-        finishMatch();
-      }
+      } else if (gameMode === 'ranked') darListo();
+      else finishMatch();
     };
 
     function finishMatch(motivo) {
       if (gameOver) return;
       gameOver = true;
       clearInterval(timerInterval);
+      clearInterval(cierreT);
       if (IS_PREVIEW) { startGame('preview'); return; }
       const enJuego = players.filter(p => !p.out);
       const ranked = [...enJuego].sort((a, b) => b.score - a.score);
@@ -1037,6 +1151,7 @@
     function volverAlMenu() {
       matchId++;
       clearInterval(timerInterval);
+      clearInterval(cierreT);
       AVRoom.salir();
       document.getElementById('resultOverlay').classList.remove('show');
       document.getElementById('passOverlay').classList.remove('show');

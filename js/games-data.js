@@ -94,7 +94,7 @@ const juegos = [
   // ── V16: juegos de mesa con AltoVicio SDK (AV_MATCH_END, salas /rooms, tableros y dados) ──
   // av: true → el visor usa el puente AltoVicio SDK (js/av-portal.js) en lugar de bg-score.
   // cosmeticos: los ids tienen que coincidir con los temas del AltoVicioSDK de cada juego.
-  { id:"game-060", nombre:"Cuatro en Línea",  categoria:"mesa", tags:["4 en linea","connect4","fichas","ia","online","2 jugadores"], thumbnail:"assets/thumbs/hd-game-060.svg?v=20", embed_url:"games/cuatro-en-linea.html", descripcion:"Conectá 4 fichas antes que tu rival. Ranked online 1v1, 2 jugadores en el mismo celular o contra la IA (fácil y difícil). Funciona sin internet.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+  { id:"game-060", sdk:"connect4", nombre:"Cuatro en Línea",  categoria:"mesa", tags:["4 en linea","connect4","fichas","ia","online","2 jugadores"], thumbnail:"assets/thumbs/hd-game-060.svg?v=20", embed_url:"games/cuatro-en-linea.html", descripcion:"Conectá 4 fichas antes que tu rival. Ranked online 1v1, 2 jugadores en el mismo celular o contra la IA (fácil y difícil). Funciona sin internet.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
     cosmeticos:{ skin:[
       { id:"classic",  nombre:"Clásico",   precio:0,   colores:["#1d4ed8","#ef4444","#facc15"] },

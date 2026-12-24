@@ -81,6 +81,27 @@ function _nivelPorXP(xp) {
   return Math.min(Math.floor((xp || 0) / 1000) + 1, 10);
 }
 
+// V26.2: monedas, XP y nivel siempre numéricos. Un "120" guardado como texto hacía que sumar un premio
+// lo pegara ("120" + 30 = "12030") y un NaN dejaba la cuenta sin poder comprar ni subir de nivel.
+function _numero(v) {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+function _sanear(u) {
+  u.monedas = _numero(u.monedas);
+  u.xp = _numero(u.xp);
+  const n = Number(u.nivel);
+  if (typeof u.nivel !== "number" || !(n >= 1 && n <= 10)) u.nivel = _nivelPorXP(u.xp);
+  return u;
+}
+// ¿Hay algo para perder en esta partida guardada? (invitado que jugó sin poner nombre, por ejemplo)
+function _tieneProgreso(d) {
+  if (!d || typeof d !== "object") return false;
+  return !!d.nombre || _numero(d.xp) > 0 || _numero(d.monedas) > 0 || _numero(d.juegos_jugados) > 0
+    || [d.favoritos, d.historial, d.accesorios_comprados, d.logros].some(l => Array.isArray(l) && l.length > 0)
+    || [d.records, d.stats_juegos, d.items_juegos, d.ranked].some(o => o && typeof o === "object" && Object.keys(o).length > 0);
+}
+
 function _baseUsuario(user) {
   return {
     ...USUARIO_DEFAULT,
@@ -120,7 +141,7 @@ const driverFirestore = {
       await _db.doc(`usuarios/${user.uid}`).set(base);
       return base;
     }
-    return { ...USUARIO_DEFAULT, ...doc.data() };
+    return _sanear({ ...USUARIO_DEFAULT, ...doc.data() });
   },
 
   // Lectura-modificación-escritura ATÓMICA (transacción). Soporta varias pestañas.
@@ -131,7 +152,7 @@ const driverFirestore = {
     const resultado = await _db.runTransaction(async tx => {
       const snap = await tx.get(ref);
       const actual = snap.exists ? { ...USUARIO_DEFAULT, ...snap.data() } : _baseUsuario(user);
-      const copia = _clone(actual);
+      const copia = _sanear(_clone(actual));
       const salida = mutador(copia);
       const nuevo = (salida && typeof salida === "object") ? salida : copia;
       nuevo.uid = user.uid;
@@ -205,7 +226,7 @@ const driverLocal = {
     return new Promise(resolve => {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        resolve(raw ? { ...USUARIO_DEFAULT, ...JSON.parse(raw) } : { ...USUARIO_DEFAULT });
+        resolve(raw ? _sanear({ ...USUARIO_DEFAULT, ...JSON.parse(raw) }) : { ...USUARIO_DEFAULT });
       } catch (e) {
         resolve({ ...USUARIO_DEFAULT });
       }
@@ -504,7 +525,8 @@ const Storage = (() => {
         if (u.historial.length > 20) u.historial.length = 20;
         u.juegos_jugados = (u.juegos_jugados || 0) + 1;
         u.ultima_sesion  = new Date().toISOString();
-        _diarioDe(u).partidas += 1;
+        // V26.2: abrir un juego no es jugarlo. La misión "Jugá 1 partida" se cuenta al terminar una
+        // (premiarPartida y premiarPartidaAV).
       });
     } catch (e) {
       console.warn("[Storage] Error al registrar visita:", e);
@@ -605,6 +627,7 @@ const Storage = (() => {
     const usuario = await actualizarUsuario(u => {
       const d = _diarioDe(u);
       xp = 0; monedas = 0;
+      d.partidas++;
       if (d.partidas_premiadas < LIMITES_DIARIOS.partidas_premiadas) {
         d.partidas_premiadas++;
         xp += PREMIOS.partida.xp; monedas += PREMIOS.partida.monedas;
@@ -676,13 +699,16 @@ const Storage = (() => {
     const r = ((u && u.ranked) || {})[juegoId];
     return r && Number.isFinite(Number(r.elo)) ? Number(r.elo) : ELO_INICIAL;
   }
-  async function actualizarElo(juegoId, { rivalElo, result } = {}) {
+  async function actualizarElo(juegoId, { rivalElo, result, clave } = {}) {
     if (!/^[\w-]{1,40}$/.test(String(juegoId))) return { ok: false, error: "Juego inválido" };
     if (!["win", "loss", "draw"].includes(result)) return { ok: false, error: "Resultado inválido" };
     let rival = Math.round(Number(rivalElo));
     if (!Number.isFinite(rival) || rival < 100 || rival > 4000) rival = ELO_INICIAL;
-    let antes = ELO_INICIAL, despues = ELO_INICIAL, delta = 0, ligaAntes = null;
+    let antes = ELO_INICIAL, despues = ELO_INICIAL, delta = 0, ligaAntes = null, repetida = false;
     const usuario = await actualizarUsuario(u => {
+      // V26.2: clave = id de la sala. La misma partida nunca cambia el Elo dos veces (abandono + vuelta, dos pestañas)
+      repetida = !_anotarClave(u, clave);
+      if (repetida) return;
       const todos = u.ranked = (u.ranked && typeof u.ranked === "object") ? u.ranked : {};
       const r = todos[juegoId] = Object.assign({ elo: ELO_INICIAL, mejor: ELO_INICIAL, partidas: 0, victorias: 0 }, todos[juegoId] || {});
       antes = Number(r.elo) || ELO_INICIAL;
@@ -699,12 +725,59 @@ const Storage = (() => {
       r.partidas = (Number(r.partidas) || 0) + 1;
       if (result === "win") { r.victorias = (Number(r.victorias) || 0) + 1; u.ranked_victorias = (Number(u.ranked_victorias) || 0) + 1; }
     });
+    if (repetida) return { ok: false, repetida: true, error: "Esa partida ya se contó", usuario };
     const liga = ligaDeElo(despues);
     if (_auth.currentUser) {
       enviarPuntajeRanking(juegoId, "ranked", despues, "desc", usuario, { siempre: true }).catch(() => {});
       invalidarCacheRanking(); publicarPerfil();
     }
     return { ok: true, antes, elo: despues, delta, liga, subioLiga: liga.indice > ligaAntes.indice, bajoLiga: liga.indice < ligaAntes.indice, usuario };
+  }
+
+  // ── V26.2 · Abandono de un Ranked ───────────────────────────────────────
+  // Mientras se juega un Ranked, el visor deja anotada la partida en este dispositivo (RANKED_KEY). Si el jugador
+  // sale, cierra la pestaña o se corta la app, se cuenta como derrota: en el momento o la próxima vez que entre.
+  const RANKED_KEY = "altovicio_ranked_pendiente";
+  const RANKED_VIVO_MS = 90000;   // el visor renueva "vivo" cada 10 s: pasado este tiempo, esa pestaña ya no existe
+  function _anotarClave(u, clave) {
+    if (typeof clave !== "string" || !/^[\w-]{1,60}$/.test(clave)) return true;      // sin clave: como siempre
+    const l = u.ranked_cerradas = Array.isArray(u.ranked_cerradas) ? u.ranked_cerradas : [];
+    if (l.includes(clave)) return false;
+    l.push(clave);
+    if (l.length > 30) l.splice(0, l.length - 30);
+    return true;
+  }
+  function rankedPendiente() {
+    try {
+      const p = JSON.parse(localStorage.getItem(RANKED_KEY) || "null");
+      return p && typeof p === "object" && typeof p.room === "string" && /^[\w-]{1,40}$/.test(String(p.juegoId)) ? p : null;
+    } catch (e) { return null; }
+  }
+  // null borra; un objeto se suma a lo que haya de esa misma sala
+  function guardarRankedPendiente(p) {
+    try {
+      if (!p) return localStorage.removeItem(RANKED_KEY);
+      const cur = rankedPendiente();
+      localStorage.setItem(RANKED_KEY, JSON.stringify(Object.assign({}, cur && cur.room === p.room ? cur : {}, p, { cuenta: _claveDriver() })));
+    } catch (e) {}
+  }
+  // Aplica la derrota pendiente UNA sola vez. No da monedas ni XP. Sin conexión queda guardada para después.
+  async function aplicarRankedPendiente() {
+    await _authReady;
+    const p = rankedPendiente();
+    if (!p || p.cuenta !== _claveDriver() || p.result === "win" || p.result === "draw") return null;
+    if (!p.cerrada && Date.now() - (Number(p.vivo) || 0) < RANKED_VIVO_MS) return null;   // se está jugando en otra pestaña
+    const r = await actualizarElo(p.juegoId, { rivalElo: p.rivalElo, result: "loss", clave: p.room });
+    if (r.ok) {
+      await actualizarUsuario(u => {
+        const todas = u.stats_juegos = (u.stats_juegos && typeof u.stats_juegos === "object") ? u.stats_juegos : {};
+        const st = todas[p.juegoId] = Object.assign({ jugadas: 0, ganadas: 0, perdidas: 0, empatadas: 0, ranked_ganadas: 0 }, todas[p.juegoId] || {});
+        st.jugadas++; st.perdidas++;
+      });
+    }
+    const cur = rankedPendiente();
+    if (cur && cur.room === p.room) guardarRankedPendiente(null);
+    return r.ok ? Object.assign({ juegoId: p.juegoId }, r) : null;
   }
 
   // Cosmético equipado de un juego (tablero/dados). Solo si ya es tuyo o es gratis (precio 0).
@@ -714,7 +787,8 @@ const Storage = (() => {
     const usuario = await actualizarUsuario(u => {
       error = null;
       const lista = ((u.items_juegos || {})[juegoId]) || [];
-      if (!gratis && !lista.includes(tipo + "_" + itemId)) { error = "Todavía no lo compraste"; return; }
+      // Ajedrez y Ahorcado guardan sus compras sin prefijo ("neon" en vez de "skin_neon")
+      if (!gratis && !lista.includes(tipo + "_" + itemId) && !lista.includes(itemId)) { error = "Todavía no lo compraste"; return; }
       const eq = u.equipo_juegos = (u.equipo_juegos && typeof u.equipo_juegos === "object") ? u.equipo_juegos : {};
       eq[juegoId] = Object.assign({}, eq[juegoId] || {}, { [tipo]: itemId });
     });
@@ -878,7 +952,7 @@ const Storage = (() => {
       for (const k of [STORAGE_KEY, "gor2games_usuario"]) {
         try {
           const d = JSON.parse(localStorage.getItem(k) || "null");
-          if (d && d.nombre) { clave = k; localData = d; break; }
+          if (_tieneProgreso(d)) { clave = k; localData = d; break; }
         } catch (e) {}
       }
       if (!localData) return;
@@ -891,6 +965,7 @@ const Storage = (() => {
         fecha_registro: localData.fecha_registro || new Date().toISOString(),
       };
       delete merged.esInvitado;
+      _sanear(merged);
       merged.nivel = _nivelPorXP(merged.xp);
       await _db.doc(`usuarios/${user.uid}`).set(merged);
 
@@ -1005,6 +1080,9 @@ const Storage = (() => {
     premiarPartida,
     premiarPartidaAV,
     actualizarElo,
+    rankedPendiente,
+    guardarRankedPendiente,
+    aplicarRankedPendiente,
     eloDe,
     LIGAS,
     ligaDeElo,
@@ -1017,6 +1095,7 @@ const Storage = (() => {
     CONFIG: ALTOVICIO_CONFIG,
     MISIONES,
     LIMITES_DIARIOS,
+    PREMIOS,
     FIREBASE_OK,
     registrarPuntaje,
     getRecords,
