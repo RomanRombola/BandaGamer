@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bubble Shooter</title>
+<title>Explota Burbujas</title>
 <link rel="stylesheet" href="kit/bg-kit.css">
 </head>
 <body>
 <script src="kit/bg-kit.js"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
-//  BUBBLE SHOOTER — AltoVicio
+//  EXPLOTA BURBUJAS — AltoVicio
 //  Grilla hexagonal · mira con rebote en las paredes · grupos de 3+ explotan
 //  y las burbujas que quedan colgando caen · el techo baja si no explotás nada
 //  Burbujas especiales: 💣 bomba y 🌈 arcoíris · niveles con más colores
@@ -20,7 +20,7 @@ const W = 440, H = 660, R = 20, COLS = 11, ROWH = R * Math.sqrt(3), LEFT = (W - 
 const PALETTE = ['#ff3d6e', '#2ef2ff', '#ffd400', '#39ff88', '#c04dff', '#ff9a1f'];
 BG.init({
   post: { bloom: .3, vignette: .3, thumbFx: true },
-  id: 'bubbles', title: 'BUBBLE SHOOTER', icon: '🫧', accent: '#2ef2ff', accent2: '#c04dff',
+  id: 'bubbles', title: 'EXPLOTA BURBUJAS', icon: '🫧', accent: '#2ef2ff', accent2: '#c04dff',
   subtitle: 'Apuntá, rebotá en las paredes y juntá 3 o más del mismo color.',
   hud: [{ id: 'score', label: 'Puntos' }, { id: 'level', label: 'Nivel', color: '#ffd400' }, { id: 'shots', label: 'Baja en', color: '#ff3d6e' }],
   help: 'Mové el mouse para apuntar y hacé clic para disparar · <kbd>←</kbd><kbd>→</kbd> apuntar · <kbd>Espacio</kbd> disparar · <kbd>X</kbd> cambiar burbuja',

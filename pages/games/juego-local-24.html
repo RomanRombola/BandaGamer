@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Arkanoid</title>
+<title>Rompeladrillos</title>
 <link rel="stylesheet" href="kit/bg-kit.css">
 </head>
 <body>
 <script src="kit/bg-kit.js"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
-//  ARKANOID — AltoVicio
+//  ROMPELADRILLOS — AltoVicio
 //  10 niveles dibujados a mano · ladrillos plateados (varios golpes) y dorados
 //  (indestructibles) · cápsulas: E agrandar · L láser · C atrapar · S lento ·
 //  D triple bola · B salida al siguiente nivel · P vida extra
@@ -35,7 +35,7 @@ const CAPS = { E: { c: '#3d7bff', n: 'AGRANDAR' }, L: { c: '#ff3d5a', n: 'LÁSER
 
 BG.init({
   post: { bloom: .5, vignette: .35, scan: .05, thumbFx: true },
-  id: 'arkanoid', title: 'ARKANOID', icon: '🧱', accent: '#3d7bff', accent2: '#c04dff', music: false,
+  id: 'arkanoid', title: 'ROMPELADRILLOS', icon: '🧱', accent: '#3d7bff', accent2: '#c04dff', music: false,
   subtitle: '10 niveles diseñados a mano. Atrapá las cápsulas para conseguir poderes.',
   hud: [{ id: 'score', label: 'Puntos' }, { id: 'level', label: 'Nivel', color: '#ffd400' }, { id: 'lives', label: 'Vidas', color: '#ff3d5a', value: '●●●' }],
   help: 'Mouse o <kbd>←</kbd><kbd>→</kbd> para mover · <kbd>Espacio</kbd>/clic lanzar y disparar el láser',
@@ -102,7 +102,7 @@ function levelClear() {
 function win() {
   state = 'over'; BG.stop(); SFX.play('win');
   const r = BG.submitScore(score, { won: true });
-  BG.ui.gameOver({ win: true, icon: '🏆', title: '¡TERMINASTE ARKANOID!', score, isRecord: r.isRecord || r.first, stats: [{ label: 'Vidas restantes', value: lives }], onRetry: start, onMenu: showMenu });
+  BG.ui.gameOver({ win: true, icon: '🏆', title: '¡TERMINASTE ROMPELADRILLOS!', score, isRecord: r.isRecord || r.first, stats: [{ label: 'Vidas restantes', value: lives }], onRetry: start, onMenu: showMenu });
 }
 function loseBall() {
   lives--; updLives(); SFX.play('hurt'); FX.shake(6, .3);

@@ -21,7 +21,7 @@ test('retirados: fuera del lobby y del buscador, y se abren por link', async () 
   });
   assert.ok(r.tarjetas > 40, `solo ${r.tarjetas} tarjetas`);
   assert.deepEqual(r.colados, []); assert.equal(r.flappy, 0); assert.deepEqual(r.op, ['game-081']);
-  assert.equal(r.visibles, r.total - 18, '4 archivados y 14 retirados');
+  assert.equal(r.visibles, r.total - 19, '4 archivados y 15 retirados');
   const q = await nav.pagina('link');
   await q.goto(nav.base + 'pages/juego.html?id=game-025'); await esperar(1500);
   assert.ok(await q.locator('#juego-iframe').isVisible());

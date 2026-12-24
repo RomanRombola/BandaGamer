@@ -1080,7 +1080,7 @@ async function renderizarHeroYMisiones() {
       <div class="av-hero-info">
         <span class="av-hero-badge">PORTAL OFICIAL ALTOVICIO</span>
         <div class="av-hero-title">Jugá y competí con amigos sin descargar nada</div>
-        <div class="av-hero-desc">Salas multijugador en tiempo real para Impostor, Teléfono Descompuesto, 8 Ball Pool y Ajedrez, más de ${Math.floor((totalJuegos - 1) / 5) * 5} juegos con ranking global y personalización HD.</div>
+        <div class="av-hero-desc">Salas multijugador en tiempo real para Impostor, Teléfono Descompuesto, Billar 8 y Ajedrez, más de ${Math.floor((totalJuegos - 1) / 5) * 5} juegos con ranking global y personalización HD.</div>
       </div>
       <div class="av-hero-actions">
         <button class="av-btn-glow primary" onclick="mostrarSeccion('tienda')">Personalizar Avatar</button>

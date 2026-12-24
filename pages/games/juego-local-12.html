@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pong</title>
+<title>Duelo de Paletas</title>
 <link rel="stylesheet" href="kit/bg-kit.css">
 </head>
 <body>
 <script src="kit/bg-kit.js"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
-//  PONG NEÓN — AltoVicio
+//  DUELO DE PALETAS — AltoVicio
 //  vs CPU (3 dificultades) o 2 jugadores en la misma compu/celular · ángulo según
 //  dónde pega la pelota + efecto con el movimiento de la paleta · modo Arcade con
 //  power-ups (paleta grande, multipelota, rayo, escudo) · primero en llegar a 7
@@ -27,8 +27,8 @@ const POWERS = [
 
 BG.init({
   post: { bloom: .7, vignette: .4, scan: .06, thumbFx: true },
-  id: 'pong', title: 'PONG NEÓN', icon: '🏓', accent: '#2ef2ff', accent2: '#ff3dd0',
-  subtitle: 'El clásico de 1972 con esteroides. Primero en hacer 7 puntos gana.',
+  id: 'pong', title: 'DUELO DE PALETAS', icon: '🏓', accent: '#2ef2ff', accent2: '#ff3dd0',
+  subtitle: 'Tenis de mesa a pura velocidad. Primero en hacer 7 puntos gana.',
   hud: [{ id: 'p1', label: 'Vos', color: '#2ef2ff' }, { id: 'p2', label: 'Rival', color: '#ff3dd0' }, { id: 'rally', label: 'Peloteo', color: '#ffd400' }],
   help: 'Jugador 1: <kbd>W</kbd><kbd>S</kbd> (o <kbd>↑</kbd><kbd>↓</kbd> contra la CPU) · Jugador 2: <kbd>↑</kbd><kbd>↓</kbd> · <kbd>P</kbd> pausa',
   helpTouch: 'Arrastrá el dedo en tu mitad de la pantalla para mover la paleta.',
@@ -64,7 +64,7 @@ function showMenu() {
   state = 'menu'; BG.stop();
   const sel = (k, v) => cfg[k] === v;
   BG.ui.show({
-    icon: '🏓', title: 'PONG NEÓN', sub: BG.game.subtitle,
+    icon: '🏓', title: 'DUELO DE PALETAS', sub: BG.game.subtitle,
     html: `<div class="bg-label">Modo</div><div class="bg-seg" id="m-mode">
         <button class="bg-btn ${sel('mode', 'cpu') ? 'sel' : ''}" data-k="mode" data-v="cpu">🤖 VS CPU</button>
         <button class="bg-btn ${sel('mode', '2p') ? 'sel' : ''}" data-k="mode" data-v="2p">👥 2 JUGADORES</button></div>

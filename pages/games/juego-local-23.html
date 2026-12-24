@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Galaga</title>
+<title>Enjambre Estelar</title>
 <link rel="stylesheet" href="kit/bg-kit.css">
 </head>
 <body>
 <script src="kit/bg-kit.js"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
-//  GALAGA — AltoVicio
+//  ENJAMBRE ESTELAR — AltoVicio
 //  Entradas en curva por grupos · formación que se balancea y "respira"
 //  Picadas con loop que disparan · jefes de 2 golpes (sueltan NAVE DOBLE)
 //  Etapa de desafío cada 4 · velocidad creciente · vida extra a 20k y 70k
@@ -27,7 +27,7 @@ const TYPES = {
 };
 
 BG.init({
-  id: 'galaga', title: 'GALAGA', icon: '👾', accent: '#ff3d6e', accent2: '#ffd400', music: true, post: { bloom: .65, vignette: .45, scan: .06, thumbFx: true },
+  id: 'galaga', title: 'ENJAMBRE ESTELAR', icon: '👾', accent: '#ff3d6e', accent2: '#ffd400', music: true, post: { bloom: .65, vignette: .45, scan: .06, thumbFx: true },
   subtitle: 'Defendé la galaxia de las oleadas de insectos espaciales.',
   hud: [{ id: 'score', label: 'Puntos' }, { id: 'stage', label: 'Etapa', color: '#ffd400' }, { id: 'lives', label: 'Naves', color: '#2ef2ff', value: '▲▲' }],
   help: '<kbd>←</kbd><kbd>→</kbd> mover · <kbd>Espacio</kbd> disparar · <kbd>P</kbd> pausa',
@@ -104,7 +104,7 @@ function showMenu() {
   if (!enemies) { stage = 1; buildStage(); enemies.forEach(e => { e.state = 'form'; }); banner = null; }
   const best = k => { const b = BG.getBest(k); return b != null ? 'récord ' + U.fmt(b) : ''; };
   BG.ui.menu({ stats: null, buttons: [
-    { label: '▶ GALAGA', small: best('default') || 'picadas, jefes y nave doble', primary: mode !== 'inv', onClick: () => start('galaga') },
+    { label: '▶ ENJAMBRE', small: best('default') || 'picadas, jefes y nave doble', primary: mode !== 'inv', onClick: () => start('galaga') },
     { label: '👾 INVASORES', small: best('inv') || 'el clásico: formación que marcha y escudos', primary: mode === 'inv', onClick: () => start('inv') }] });
 }
 function addScore(n) {

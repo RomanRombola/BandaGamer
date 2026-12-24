@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>8 Ball Pool</title>
+<title>Billar 8</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -334,7 +334,7 @@ button{font-family:inherit;border:none;cursor:pointer;color:inherit;background:n
       <span class="stat" id="menuStats">0 victorias</span>
     </div>
     <div class="ball8"></div>
-    <div class="logo">8 BALL POOL<small>ALTOVICIO</small></div>
+    <div class="logo">BILLAR 8<small>ALTOVICIO</small></div>
     <div class="card">
       <h3>🤖 Contra la CPU</h3>
       <div class="seg" id="diffSeg">
@@ -1149,7 +1149,7 @@ function drawTableTo(g, sk, s, simple, rot) {
   if (sk.logo && !simple) {
     g.save(); g.translate(L / 2, WD / 2); if (rot) g.rotate(Math.PI / 2);
     g.fillStyle = sk.logo; g.font = '800 4.6px "Baloo 2",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('ALTOVICIO', 0, 0); g.font = '700 1.6px "Baloo 2",Arial'; g.fillText('8 BALL POOL', 0, 3.6); g.restore();
+    g.fillText('ALTOVICIO', 0, 0); g.font = '700 1.6px "Baloo 2",Arial'; g.fillText('BILLAR 8', 0, 3.6); g.restore();
   }
   // agujeros
   for (const p of PE.POCKETS) {
@@ -1900,7 +1900,7 @@ function render(time) {
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  CONTROLES — arrastrar para apuntar (tocar = apuntar directo), barra de
-//  fuerza tipo 8 Ball Pool, rueda de ajuste fino, efecto y bola en mano.
+//  fuerza tipo Billar 8, rueda de ajuste fino, efecto y bola en mano.
 // ═══════════════════════════════════════════════════════════════════════════
 const Input = { mode: null, pid: null, startAng: 0, startAim: 0, moved: false, down: null, lastValid: null, valid: true };
 cv.addEventListener('pointerdown', e => {
@@ -2303,7 +2303,7 @@ function renderShop() {
     const b = d.querySelector('button[data-a]');
     if (b) b.onclick = () => {
       if (b.dataset.a === 'buy') {
-        if (!Portal.conectado) { toastShop('Abrí 8 Ball Pool desde AltoVicio para comprar con tus VicioCoins.'); Sfx.lose(); return; }
+        if (!Portal.conectado) { toastShop('Abrí Billar 8 desde AltoVicio para comprar con tus VicioCoins.'); Sfx.lose(); return; }
         if (Portal.coins < it.price) { toastShop('No tenés suficientes VicioCoins: ¡ganá partidas o reclamá el bonus diario!'); Sfx.lose(); return; }
         Portal.pendingBuy = { type: shopTab, id: it.id, key };
         renderShop();
@@ -2387,7 +2387,7 @@ const Net = {
       host: uid, hostNombre: myName(), hostCue: Profile.d.eq.cue,
       joiner: null, status: 'waiting',
       createdAt: window.firebase.database.ServerValue.TIMESTAMP,
-      juegoId: 'game-055', juegoNombre: '8 Ball Pool',
+      juegoId: 'game-055', juegoNombre: 'Billar 8',
     }).catch(e => console.warn(e));
     let started = false;
     this.sub(this.ref, 'value', snap => {

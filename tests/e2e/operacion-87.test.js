@@ -153,7 +153,7 @@ test('sin conexión: el juego, el kit y la portada salen de la caché', async ()
   const p = await nav.pagina('offline', { ...CELU, serviceWorkers: 'allow' });
   await p.goto(nav.base + 'index.html');
   await p.evaluate(async () => { await navigator.serviceWorker.ready; });
-  await p.waitForFunction(async () => { for (const k of await caches.keys()) if (await (await caches.open(k)).match('assets/thumbs/cap-game-081.webp?v=28')) return true; return false; }, null, { timeout: 30000 });
+  await p.waitForFunction(async () => { for (const k of await caches.keys()) if (await (await caches.open(k)).match('assets/thumbs/cap-game-081.webp?v=29')) return true; return false; }, null, { timeout: 30000 });
   await esperar(1500); await p.context().setOffline(true);
   await p.goto(nav.base + 'pages/games/operacion-87.html'); await esperar(500);
   await p.locator('[data-modo="solo"]').click(); await esperar(700);
