@@ -521,7 +521,7 @@ async function invitarAmigo(uid, nombre) {
   _invitingNombre = nombre;
   document.getElementById('invite-friend-name').textContent = nombre;
   // Filtrar juegos: los multijugador primero, después destacados
-  const catalogo = typeof juegos !== 'undefined' ? juegos : [];
+  const catalogo = typeof juegos !== 'undefined' ? juegos.filter(enCatalogo) : [];
   // Ajedrez (categoría "estrategia") también tiene sala online pero no aparecía en la lista
   const multi = catalogo.filter(j => j.categoria === 'multijugador' || ONLINE_GAMES.has(j.id));
   // Desafíos de récord: cualquier juego local (el amigo ve tu puntaje en el ranking de amigos)

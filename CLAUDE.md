@@ -162,6 +162,8 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
   Casual, desafío o sala con código → se paga como `casual` y el Elo no cambia. La IA y el mismo celu nunca lo tocan.
 - Elo: `usuario.ranked[juegoId]`, arranca en `ELO_INICIAL` (1000). Ligas en `LIGAS` (`ligaDeElo`). `copas` = suma de la mejor liga de cada juego.
 - `archivado: "<id>"` en el catálogo: la versión vieja no sale en listados, pero se sigue abriendo por link y avisa cuál es la nueva.
+- `retirado: true` (V26): fuera de listados, buscador e invitaciones, sin versión que lo reemplace. Para listar juegos usá siempre
+  `juegos.filter(enCatalogo)` (`js/games-data.js`), que saca archivados y retirados.
 
 ## 4. Economía (`js/storage.js` → `ALTOVICIO_CONFIG`)
 - `ECONOMY_MODE: "LAUNCH_BOOST"` (activo): VicioCoins por cada partida en cualquier modo
@@ -333,7 +335,7 @@ cd tests && npm ci && npm test
 - `npm run e2e`: Chromium con el sitio servido por `lib/servidor.js` y Firebase apuntando a los emuladores (`lib/navegador.js` sirve el SDK
   de `node_modules` con `useEmulator`, corta fuentes y Firestore y carga las reglas del repo). Archivos:
   `salas.test.js` (Ranked real, trampas, bot, sala con código), `salas-viejas.test.js` (Gartic, Gartic Phone, Impostor, ajedrez),
-  `operacion-87.test.js` (táctil, skins, modos y sin conexión), `bots.test.js` (nombre del bot), `elo.test.js` (Casual / Ranked / IA del ajedrez y el Elo), `premios.test.js` (un `bg-score` por partida) y `paginas.test.js` (todas las páginas: sin errores de JS
+  `catalogo-visible.test.js` (juegos retirados), `operacion-87.test.js` (táctil, skins, modos y sin conexión), `bots.test.js` (nombre del bot), `elo.test.js` (Casual / Ranked / IA del ajedrez y el Elo), `premios.test.js` (un `bg-score` por partida) y `paginas.test.js` (todas las páginas: sin errores de JS
   ni scroll horizontal en 390×844).
 - Juego nuevo: si es del SDK, sumalo a `MESA` en `bots.test.js`; las páginas nuevas de `pages/games/` entran solas en `paginas.test.js`.
 - Firestore no tiene emulador en estas pruebas (el ranking y los perfiles se cortan): lo que dependa de Firestore se prueba a mano.

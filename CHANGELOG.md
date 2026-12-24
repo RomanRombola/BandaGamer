@@ -1,5 +1,13 @@
 # AltoVicio — Changelog
 
+## 🧹 V26 — Limpieza del catálogo: 14 juegos retirados
+
+- Salen de listados, buscador, destacados e invitaciones: Infinite Runner, Piano Tiles, Cartas: Guerra y Mayor o Menor, Fruit Catch,
+  Torre Apilable, Whack-a-Mole, Simon Says, 15 Puzzle, Memory Match, Typing Speed, Color Flood, Maze Runner, Flappy Bird y Doodle Jump.
+- No se borró nada: campo nuevo `retirado: true` en `js/games-data.js`. Los links, récords, favoritos y recientes siguen andando.
+  Para que uno vuelva, se borra ese campo.
+- La cantidad de juegos del lobby ahora cuenta solo los que se muestran.
+
 ## 📺 V26 — Juego nuevo: Operación 87 (run & gun propio)
 
 - **Operación 87** (`pages/games/operacion-87.html`, game-081, Acción): 1987, una señal pirata despierta a los electrodomésticos.
