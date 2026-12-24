@@ -132,20 +132,27 @@ test('Tutti Frutti online: se puede impugnar una palabra dudosa y los dos llegan
   // El visor simulado: lo que manda uno le llega al otro
   const pasados = [0, 0], T = { AV_SEND_ANSWERS: 'AV_REMOTE_ANSWERS', AV_SEND_MOVE: 'AV_REMOTE_MOVE' };
   const cartero = async () => { for (const s of [0, 1]) { const todos = (await js[s].p.evaluate(() => __r)).filter(m => m && T[m.type]); for (const m of todos.slice(pasados[s])) await js[1 - s].mandar({ ...m, type: T[m.type], seat: s }); pasados[s] = todos.length; } };
+  // Reparte hasta que los dos celulares muestren lo esperado (no un tiempo fijo: el de GitHub es más lento)
+  const reparteHasta = async (fn, esperado) => {
+    let v; const t = Date.now();
+    do { await cartero(); await esperar(100); v = [await js[0].f.evaluate(fn), await js[1].f.evaluate(fn)]; } while (JSON.stringify(v) !== JSON.stringify([esperado, esperado]) && Date.now() - t < 10000);
+    assert.deepEqual(v, [esperado, esperado]);
+  };
+  const puntos = () => historial[1] ? players.map(p => p.score) : null;
   assert.equal(await js[0].f.evaluate(() => activeLetter), await js[1].f.evaluate(() => activeLetter));
   await js[0].f.evaluate(() => { totalRounds = 1; }); await js[1].f.evaluate(() => { totalRounds = 1; });
   // 0 inventa un color; 1 deja uno del listado
   for (const s of [0, 1]) await js[s].f.evaluate(k => { const l = activeLetter; document.getElementById('inp-color').value = k ? BOT_BANK[l].color[0] : l + 'otilaneso'.replace(/^o/, /[AEIOU]/.test(l) ? 'r' : 'o'); submitCurrentForm(); }, s);
-  await cartero(); await esperar(500);
-  for (const s of [0, 1]) assert.deepEqual(await js[s].f.evaluate(() => players.map(p => p.score)), [100, 100]);
+  await reparteHasta(puntos, [100, 100]);
   assert.equal(await js[0].f.locator('.impug').count(), 0, 'una palabra del listado no se puede impugnar');
   await js[1].f.locator('.impug').first().click();
-  await cartero(); await esperar(300);
-  for (const s of [0, 1]) assert.deepEqual(await js[s].f.evaluate(() => players.map(p => p.score)), [0, 100]);
+  await reparteHasta(puntos, [0, 100]);
   // El resultado sale recién cuando los dos dieron el listo
-  await js[0].f.locator('#btnNextRound').click(); await cartero(); await esperar(300);
+  await js[0].f.locator('#btnNextRound').click();
+  await reparteHasta(() => listos.has(0), true);
   assert.equal((await js[0].recibidos('AV_MATCH_END')).length, 0);
-  await js[1].f.locator('#btnNextRound').click(); await cartero(); await esperar(300);
+  await js[1].f.locator('#btnNextRound').click();
+  await reparteHasta(() => gameOver, true);
   assert.equal((await js[0].esperarMensaje('AV_MATCH_END'))[0].payload.result, 'loss');
   assert.equal((await js[1].esperarMensaje('AV_MATCH_END'))[0].payload.result, 'win');
   assert.deepEqual([...js[0].p.errores, ...js[1].p.errores], []);
