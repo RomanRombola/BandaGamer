@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<!--
+  Gran Ola · AltoVicio (V25)
+  Idea tomada de "Tidal Wave" de 90s-games (MIT License, Copyright (c) 2026 Prateek); código, reglas y arte nuevos.
+  Surf con un dedo: mantené para bajar la ola con peso, soltá para volar desde la cresta, y un toque corto salta o hace un giro.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Gran Ola - AltoVicio</title>
+  <style>
+    /*AVKIT:CSS*/
+    /* V18 · Banner de turno (Pass & Play) y confeti de victoria */
+    #avTurnBanner {
+      position: fixed; left: 50%; top: 18%; z-index: 45; pointer-events: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 22px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92); border: 2px solid var(--banner-color);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 0 24px color-mix(in srgb, var(--banner-color) 40%, transparent);
+      font-family: 'Outfit', system-ui, sans-serif; font-size: 20px; font-weight: 800; color: #fff;
+      white-space: nowrap; opacity: 0; transform: translate(-50%, -14px) scale(0.92);
+    }
+    #avTurnBanner i { width: 14px; height: 14px; border-radius: 50%; background: var(--banner-color); box-shadow: 0 0 10px var(--banner-color); }
+    #avTurnBanner.show { animation: avBanner 1.5s cubic-bezier(.2, .9, .3, 1) forwards; }
+    @keyframes avBanner {
+      0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
+      14%, 72% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -8px) scale(0.98); }
+    }
+    .av-confeti { position: fixed; top: -14px; width: 8px; height: 13px; border-radius: 2px; z-index: 60; pointer-events: none; animation: avConfeti 1.4s ease-in forwards; }
+    @keyframes avConfeti { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .2; } }
+    @media (prefers-reduced-motion: reduce) { #avTurnBanner.show { animation-duration: 2s; } .av-confeti { display: none; } }
+
+    .av-chispa { position: fixed; width: 7px; height: 7px; border-radius: 50%; z-index: 58; pointer-events: none; transform: translate(-50%, -50%); animation: avChispa .6s ease-out forwards; }
+    @keyframes avChispa { to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.2); opacity: 0; } }
+    .av-cartel { position: fixed; left: 50%; top: 40%; z-index: 57; pointer-events: none; font-family: 'Outfit', system-ui, sans-serif; font-weight: 900; font-size: 46px; color: var(--cartel-color); text-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 28px var(--cartel-color); transform: translate(-50%, -50%) scale(.4); opacity: 0; animation: avCartel 1.2s cubic-bezier(.2,1.4,.4,1) forwards; white-space: nowrap; }
+    @keyframes avCartel { 20% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; } 70% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -62%) scale(.95); opacity: 0; } }
+    #avToast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; z-index: 70; background: #0b1222; color: #f8fafc; border: 1px solid rgba(255,255,255,.15); padding: 11px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; max-width: 92vw; text-align: center; transition: .25s; pointer-events: none; }
+    #avToast.show { opacity: 1; transform: translate(-50%, 0); }
+    #avWait { position: fixed; inset: 0; z-index: 65; background: rgba(2,6,23,.9); display: none; align-items: center; justify-content: center; padding: 20px; }
+    #avWait.show { display: flex; }
+    .av-wait-box { background: #1e293b; border: 1px solid rgba(255,255,255,.12); border-radius: 20px; padding: 24px; width: 100%; max-width: 320px; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; font-family: 'Outfit', system-ui, sans-serif; }
+    .av-wait-box b { font-size: 20px; }
+    .av-wait-box p { color: #94a3b8; font-size: 14px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    .av-wait-box button { margin-top: 4px; background: rgba(255,255,255,.08); color: #f8fafc; border: 0; padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .av-wait-spin { width: 38px; height: 38px; border-radius: 50%; border: 4px solid rgba(56,189,248,.2); border-top-color: #38bdf8; animation: avGira .8s linear infinite; }
+    @keyframes avGira { to { transform: rotate(360deg); } }
+    html.av-preview .top-bar { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { .av-chispa, .av-cartel { display: none; } }
+    /* ── AVKIT V20: marco de los juegos arcade ─────────────────────────────── */
+    :root { --av-bg: #0b1020; --av-panel: #1e293b; --av-txt: #f8fafc; --av-mut: #94a3b8; --av-acc: #38bdf8; --gp-h: 150px; }
+    html, body { margin: 0; height: 100%; }
+    body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--av-bg); color: var(--av-txt);
+      font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif; touch-action: manipulation;
+      -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body * { box-sizing: border-box; }
+    .av-top { height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px;
+      background: var(--av-panel); border-bottom: 1px solid rgba(255,255,255,.08); position: relative; z-index: 50; }
+    .av-tb { background: rgba(255,255,255,.08); border: 0; color: var(--av-txt); padding: 8px 12px; border-radius: 10px; font: 600 13px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; flex-shrink: 0; }
+    .av-titulo { display: flex; align-items: center; gap: 8px; min-width: 0; font-family: 'Outfit', system-ui, sans-serif; }
+    .av-titulo b { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #avChip { display: flex; gap: 6px; }
+    #avChip em { font-style: normal; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(56,189,248,.16); color: var(--av-acc); white-space: nowrap; }
+    #avChip em.rv { background: rgba(244,114,182,.16); color: #f472b6; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+    #avChip em.urg { background: rgba(239,68,68,.2); color: #f87171; }
+    .av-escena { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+    .av-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+    .av-stage canvas { display: block; border-radius: 12px; touch-action: none; }
+    .av-hud { flex-shrink: 0; display: flex; gap: 6px; padding: 6px 10px 0; justify-content: center; flex-wrap: wrap; }
+    .av-hud .h { background: var(--av-panel); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 4px 10px; font: 800 13px 'Outfit', system-ui, sans-serif; display: flex; gap: 6px; align-items: center; }
+    .av-hud .h small { font: 700 10px 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--av-mut); text-transform: uppercase; }
+
+    /* Capas: menú, fin y skins */
+    .av-capa { position: fixed; left: 0; right: 0; top: 48px; bottom: 0; z-index: 40; display: none; align-items: center; justify-content: center;
+      padding: 16px; background: rgba(2, 6, 23, .86); overflow-y: auto; }
+    .av-capa.show { display: flex; }
+    html.av-preview .av-capa { display: none !important; }
+    html.av-preview .av-capa { top: 0; }
+    .av-card { width: 100%; max-width: 380px; margin: auto; background: var(--av-panel); border: 1px solid rgba(255,255,255,.1); border-radius: 22px; padding: 20px;
+      display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+    .av-card h1, .av-card h2 { margin: 0; text-align: center; font-family: 'Outfit', system-ui, sans-serif; font-weight: 900; }
+    .av-card h1 { font-size: 28px; letter-spacing: -.5px; }
+    .av-card h2 { font-size: 22px; }
+    .av-logo { font-size: 44px; text-align: center; line-height: 1; filter: drop-shadow(0 6px 14px rgba(56,189,248,.35)); }
+    .av-sub { margin: 0; text-align: center; color: var(--av-mut); font-size: 13px; }
+    .av-record { margin: 0 0 4px; text-align: center; font-size: 13px; color: var(--av-mut); }
+    .av-record b { color: var(--av-txt); }
+    .av-modo { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.1);
+      background: rgba(255,255,255,.05); color: var(--av-txt); text-align: left; cursor: pointer; font-family: inherit; }
+    .av-modo i { font-style: normal; font-size: 24px; }
+    .av-modo strong { display: block; font: 800 15px 'Outfit', system-ui, sans-serif; }
+    .av-modo span { font-size: 11px; color: var(--av-mut); }
+    .av-modo.rk { background: linear-gradient(135deg, rgba(56,189,248,.2), rgba(99,102,241,.22)); border-color: var(--av-acc); }
+    .av-fila { display: flex; gap: 8px; }
+    .av-fila > * { flex: 1; }
+    .av-prim { background: var(--av-acc); color: #0f172a; border: 0; padding: 13px; border-radius: 12px; font: 800 15px 'Outfit', system-ui, sans-serif; cursor: pointer; }
+    .av-sec { background: rgba(255,255,255,.08); color: var(--av-txt); border: 0; padding: 11px; border-radius: 12px; font: 700 13px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
+    .av-ayuda { margin: 0; font-size: 13px; line-height: 1.5; color: #cbd5e1; background: rgba(15,23,42,.6); border-radius: 12px; padding: 10px 12px; }
+    .av-fin { text-align: center; }
+    .av-fin p { margin: 0; color: var(--av-mut); font-size: 14px; }
+    .av-fin-pts { font: 900 40px 'Outfit', system-ui, sans-serif; color: var(--av-acc); }
+    .av-fin[data-res="win"] .av-fin-pts, .av-fin[data-res="record"] .av-fin-pts { color: #facc15; }
+    .av-fin[data-res="loss"] .av-fin-pts { color: #f472b6; }
+    .av-fin-spin { width: 38px; height: 38px; margin: 0 auto; border-radius: 50%; border: 4px solid rgba(56,189,248,.2); border-top-color: #38bdf8; animation: avGira .8s linear infinite; }
+    .av-skins { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .av-skin { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; border-radius: 14px; border: 2px solid rgba(255,255,255,.1);
+      background: rgba(255,255,255,.04); color: var(--av-txt); cursor: pointer; font-family: inherit; }
+    .av-skin b { font: 800 13px 'Outfit', system-ui, sans-serif; }
+    .av-skin span { font-size: 11px; color: var(--av-mut); font-weight: 700; }
+    .av-skin.eq { border-color: #22c55e; }
+    .av-skin.eq span { color: #22c55e; }
+    .av-skin.prob { border-color: var(--av-acc); }
+    .av-skin.prob span { color: var(--av-acc); }
+    .av-skin-mues { display: flex; width: 100%; height: 34px; border-radius: 9px; overflow: hidden; }
+    .av-skin-mues i { flex: 1; }
+
+    /* AltoVicioGamepad: banda de controles abajo (no tapa el juego) */
+    .avgp { flex-shrink: 0; height: calc(var(--gp-h) + env(safe-area-inset-bottom, 0px)); padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; touch-action: none; }
+    .avgp-grupo { display: flex; gap: min(10px, 2vw); align-items: center; height: 100%; }
+    .avgp-btn { position: relative; width: min(74px, 16vw); height: min(74px, 16vw); flex-shrink: 0; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.14); color: var(--av-txt); touch-action: none;
+      font: 900 22px 'Outfit', system-ui, sans-serif; transition: transform .06s, background .06s; }
+    .avgp-btn small { font: 800 9px 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: .5px; text-transform: uppercase; opacity: .85; margin-top: 1px; }
+    .avgp-btn.grande { width: min(88px, 19vw); height: min(88px, 19vw); }
+    .avgp-btn.ancho { width: min(96px, 22vw); border-radius: 22px; }
+    .avgp-btn.chico { width: max(48px, min(58px, 12.5vw)); height: max(48px, min(58px, 12.5vw)); font-size: 18px; }
+    /* V21 (auditoría táctil): ningún botón baja de 48 px, ni en 360 px de ancho ni en pantallas bajas */
+    .avgp-btn { min-width: 48px; min-height: 48px; }
+    .avgp-btn.a { background: rgba(56,189,248,.2); border-color: rgba(56,189,248,.6); }
+    .avgp-btn.b { background: rgba(244,114,182,.2); border-color: rgba(244,114,182,.6); }
+    .avgp-btn.c { background: rgba(250,204,21,.18); border-color: rgba(250,204,21,.55); }
+    .avgp-btn.on { transform: scale(.92); background: rgba(255,255,255,.28); }
+    @media (max-height: 640px) { :root { --gp-h: 118px; } .avgp-btn { width: min(62px, 16vw); height: min(62px, 16vw); } .avgp-btn.grande { width: min(72px, 19vw); height: min(72px, 19vw); } }
+    html.av-preview .avgp, html.av-preview .av-hud { display: none !important; }
+    .av-top.av-en-portal .av-titulo b { display: none; }
+    /*AVKIT:CSS:FIN*/
+    :root { --av-acc: #22d3ee; --av-panel: #12304a; --av-bg: #071c2e; }
+    #avTurnBanner { top: 62px; }
+    .av-logo svg { width: 116px; height: 84px; display: block; margin: 0 auto; }
+    .av-modo { padding: 9px 14px; }
+    #escena { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
+    #escena canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  </style>
+</head>
+<body>
+  <main class="av-escena">
+    <div id="escena"><canvas id="cv"></canvas></div>
+  </main>
+
+  <script>
+    const AV_CONFIG = {
+      gameId: 'gran_ola',
+      // Mares: cielo, agua (de arriba a abajo), espuma, tabla y traje
+      temas: {
+        tropical:  { '--o-c1': '#1c9be6', '--o-c2': '#c9f3ff', '--o-a1': '#1fc3d6', '--o-a2': '#075a8c', '--o-esp': '#ffffff', '--o-tabla': '#fde047', '--o-traje': '#ef4444', '--o-sol': '#fff7c2' },
+        atardecer: { '--o-c1': '#4b2a86', '--o-c2': '#ffb067', '--o-a1': '#f0708a', '--o-a2': '#3a1d63', '--o-esp': '#fff0dc', '--o-tabla': '#2dd4bf', '--o-traje': '#1e293b', '--o-sol': '#ffe08a' },
+        noche:     { '--o-c1': '#030816', '--o-c2': '#133a63', '--o-a1': '#0e7490', '--o-a2': '#04142b', '--o-esp': '#5eead4', '--o-tabla': '#a3e635', '--o-traje': '#c026d3', '--o-sol': '#e8f1ff' },
+        hielo:     { '--o-c1': '#6b8fbd', '--o-c2': '#f3f8ff', '--o-a1': '#8fc8e4', '--o-a2': '#1f4d75', '--o-esp': '#ffffff', '--o-tabla': '#f97316', '--o-traje': '#111827', '--o-sol': '#ffffff' }
+      },
+      skins: [
+        { id: 'tropical', nombre: 'Tropical', precio: 0, colores: ['#1c9be6', '#1fc3d6', '#fde047'] },
+        { id: 'atardecer', nombre: 'Atardecer', precio: 250, colores: ['#4b2a86', '#ffb067', '#f0708a'] },
+        { id: 'noche', nombre: 'Noche brillante', precio: 350, colores: ['#030816', '#0e7490', '#5eead4'] },
+        { id: 'hielo', nombre: 'Mar de hielo', precio: 450, colores: ['#6b8fbd', '#f3f8ff', '#f97316'] }
+      ]
+    };
+
+    /*AVKIT:JS*/
+    /**
+     * =========================================================================
+     * AVKIT V20 · bloque común de los juegos arcade de AltoVicio.
+     * Fuente: pages/games/kit/avkit.js (+ avkit.css). Se copia igual dentro de cada juego con
+     *   python3 pages/games/kit/inyectar-avkit.py
+     * para que cada juego siga siendo UN solo archivo que funciona sin internet.
+     * Antes de este bloque el juego declara `const AV_CONFIG = { gameId, temas, skins }`.
+     *  · AltoVicioSDK: skins por variables CSS (?skin= y AV_EQUIP_SKIN), AV_MATCH_END con score, sonido.
+     *  · AVJuego: barra superior, menú (1P Clásico / Duelo Ranked), fin de partida, duelo por puntaje
+     *    (AV_SEND_SCORE / AV_REMOTE_SCORE), tienda de skins con bg-buy y bucle a 60 pasos por segundo.
+     *  · AltoVicioGamepad: botones táctiles multitouch, arrastre relativo al dedo y toques sobre el lienzo.
+     *  · avLienzo(canvas, W, H): canvas nítido que entra en cualquier pantalla, con coordenadas lógicas.
+     * =========================================================================
+     */
+    const AltoVicioSDK = {
+      gameId: AV_CONFIG.gameId,
+      soundEnabled: true,
+      themes: AV_CONFIG.temas,
+      skinActual: null,
+
+      applySkin(id) {
+        if (!this.themes[id]) id = Object.keys(this.themes)[0];
+        const raiz = document.documentElement.style;
+        Object.values(this.themes).forEach(t => Object.keys(t).forEach(k => raiz.removeProperty(k)));
+        Object.entries(this.themes[id]).forEach(([k, v]) => raiz.setProperty(k, v));
+        this.skinActual = id;
+        if (typeof AVJuego !== 'undefined') AVJuego._skinAplicada(id);
+      },
+
+      // score: el portal lo guarda en el ranking semanal de amigos (rankingSemanal: true en el catálogo)
+      reportMatchEnd({ mode, playersCount, result, score }) {
+        if (IS_PREVIEW) return;
+        const payload = { gameId: this.gameId, mode, playersCount, result, timestamp: Date.now() };
+        if (typeof score === 'number' && Number.isFinite(score)) payload.score = Math.max(0, Math.round(score));
+        if (window.parent !== window) window.parent.postMessage({ type: 'AV_MATCH_END', payload }, '*');
+        if (typeof window.onAltoVicioMatchEnd === 'function') window.onAltoVicioMatchEnd(payload);
+      },
+
+      beep() { /* lo reemplaza el sintetizador de abajo */ }
+    };
+    const URLQ = new URLSearchParams(location.search);
+    const IS_PREVIEW = URLQ.get('preview') === '1';
+    const EN_PORTAL = window.parent !== window;
+    const ES_DESAFIO = EN_PORTAL && !IS_PREVIEW && URLQ.get('desafio') === '1';
+    if (IS_PREVIEW) { AltoVicioSDK.soundEnabled = false; document.documentElement.classList.add('av-preview'); }
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+    const AVAudio = {
+      ctx: null, master: null, ruido: null,
+      init() {
+        if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return this.ctx; }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+        // Compresor suave: varios sonidos juntos no saturan el parlante del celular
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -18; comp.ratio.value = 4;
+        this.master = this.ctx.createGain(); this.master.gain.value = 0.55;
+        this.master.connect(comp); comp.connect(this.ctx.destination);
+        const n = this.ctx.sampleRate * 0.5;
+        this.ruido = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+        const d = this.ruido.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        return this.ctx;
+      },
+      // Nota con envolvente (ataque corto, caída exponencial) y deslizamiento opcional
+      tono({ f = 440, f2 = null, dur = 0.12, tipo = 'sine', vol = 0.2, t = 0, ataque = 0.005 }) {
+        const c = this.ctx, t0 = c.currentTime + t;
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = tipo; o.frequency.setValueAtTime(f, t0);
+        if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + ataque);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(this.master);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      },
+      // Golpe de ruido filtrado (madera, dados, impactos)
+      golpe({ dur = 0.06, frec = 1800, q = 1, vol = 0.25, t = 0, tipo = 'bandpass' }) {
+        const c = this.ctx, t0 = c.currentTime + t;
+        const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+        s.buffer = this.ruido; fl.type = tipo; fl.frequency.value = frec; fl.Q.value = q;
+        g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        s.connect(fl); fl.connect(g); g.connect(this.master);
+        s.start(t0, Math.random() * 0.3); s.stop(t0 + dur + 0.02);
+      },
+      play(nombre) {
+        if (!this.init()) return;
+        const T = (o) => this.tono(o), G = (o) => this.golpe(o);
+        switch (nombre) {
+          case 'drop':       // ficha que cae por la columna y golpea
+            T({ f: 900, f2: 260, dur: 0.16, tipo: 'triangle', vol: 0.12 });
+            G({ dur: 0.07, frec: 420, q: 2, vol: 0.35, t: 0.15, tipo: 'lowpass' });
+            T({ f: 140, f2: 80, dur: 0.12, vol: 0.25, t: 0.15 });
+            break;
+          case 'dice': {     // dado que rebota: golpes cada vez más seguidos y suaves
+            let t = 0, gap = 0.11, v = 0.32;
+            for (let i = 0; i < 5; i++) { G({ dur: 0.035, frec: 2200 + Math.random() * 1200, q: 3, vol: v, t }); t += gap; gap *= 0.68; v *= 0.72; }
+            break;
+          }
+          case 'step':       T({ f: 520 + Math.random() * 60, dur: 0.05, tipo: 'triangle', vol: 0.1 }); G({ dur: 0.02, frec: 3000, vol: 0.06 }); break;
+          case 'six':        T({ f: 880, dur: 0.09, tipo: 'triangle', vol: 0.14 }); T({ f: 1320, dur: 0.14, tipo: 'triangle', vol: 0.12, t: 0.08 }); break;
+          case 'capture':    // golpe + barrida hacia abajo
+            G({ dur: 0.12, frec: 600, q: 0.8, vol: 0.4, tipo: 'lowpass' });
+            T({ f: 520, f2: 110, dur: 0.32, tipo: 'square', vol: 0.08 });
+            T({ f: 260, f2: 60, dur: 0.3, tipo: 'sine', vol: 0.22, t: 0.02 });
+            break;
+          case 'home':       [660, 880, 1100].forEach((f, i) => T({ f, dur: 0.16, tipo: 'triangle', vol: 0.13, t: i * 0.07 })); break;
+          case 'select':     T({ f: 700, dur: 0.04, tipo: 'triangle', vol: 0.1 }); break;
+          case 'turn':       T({ f: 587, dur: 0.12, tipo: 'sine', vol: 0.14 }); T({ f: 880, dur: 0.2, tipo: 'sine', vol: 0.12, t: 0.1 }); break;
+          case 'score':      T({ f: 784, dur: 0.1, tipo: 'triangle', vol: 0.14 }); T({ f: 1175, dur: 0.18, tipo: 'triangle', vol: 0.12, t: 0.07 }); break;
+          case 'zero':       T({ f: 330, f2: 220, dur: 0.22, tipo: 'sine', vol: 0.14 }); break;
+          case 'big':        // jugada grande: fanfarria corta
+            [523, 659, 784, 1047].forEach((f, i) => T({ f, dur: 0.2, tipo: 'square', vol: 0.06, t: i * 0.06 }));
+            [523, 659, 784].forEach(f => T({ f: f * 2, dur: 0.5, tipo: 'triangle', vol: 0.07, t: 0.26 }));
+            break;
+          case 'win':        // acorde ascendente (Do mayor) que termina sostenido
+            [523, 659, 784, 1047].forEach((f, i) => T({ f, dur: 0.22, tipo: 'triangle', vol: 0.16, t: i * 0.11 }));
+            [523, 659, 784, 1047].forEach(f => T({ f, dur: 0.9, tipo: 'sine', vol: 0.09, t: 0.46, ataque: 0.03 }));
+            break;
+          case 'lose':       // derrota suave: dos notas menores que bajan, sin estridencia
+            T({ f: 440, f2: 415, dur: 0.35, tipo: 'sine', vol: 0.12 });
+            T({ f: 349, f2: 330, dur: 0.6, tipo: 'sine', vol: 0.11, t: 0.3, ataque: 0.03 });
+            break;
+          case 'draw':       T({ f: 523, dur: 0.25, tipo: 'sine', vol: 0.12 }); T({ f: 523, dur: 0.4, tipo: 'sine', vol: 0.1, t: 0.25 }); break;
+          case 'card':       // carta que se desliza y cae sobre la mesa
+            G({ dur: 0.09, frec: 3200, q: 0.7, vol: 0.18, tipo: 'highpass' });
+            G({ dur: 0.04, frec: 900, q: 1.5, vol: 0.22, t: 0.08 });
+            break;
+          case 'deal':       G({ dur: 0.05, frec: 2600, q: 0.8, vol: 0.14, tipo: 'highpass' }); break;
+          case 'shot':       // cañonazo
+            G({ dur: 0.25, frec: 300, q: 0.7, vol: 0.45, tipo: 'lowpass' });
+            T({ f: 160, f2: 50, dur: 0.3, vol: 0.25 });
+            break;
+          case 'splash':     G({ dur: 0.35, frec: 1400, q: 0.5, vol: 0.2, t: 0.05 }); T({ f: 900, f2: 300, dur: 0.18, vol: 0.05, t: 0.05 }); break;
+          case 'explosion':
+            G({ dur: 0.5, frec: 500, q: 0.4, vol: 0.5, tipo: 'lowpass' });
+            T({ f: 120, f2: 35, dur: 0.5, tipo: 'sawtooth', vol: 0.1 });
+            G({ dur: 0.2, frec: 2500, q: 0.6, vol: 0.15, t: 0.04 });
+            break;
+          case 'merge':      T({ f: 600, f2: 900, dur: 0.09, tipo: 'triangle', vol: 0.11 }); break;
+          case 'slide':      G({ dur: 0.05, frec: 1600, q: 0.6, vol: 0.08 }); break;
+          case 'tick':       T({ f: 1200, dur: 0.03, tipo: 'square', vol: 0.04 }); break;
+          case 'spin':       T({ f: 380 + Math.random() * 300, dur: 0.035, tipo: 'triangle', vol: 0.08 }); break;
+          case 'basta':      [784, 988, 1175].forEach((f, i) => T({ f, dur: 0.14, tipo: 'square', vol: 0.07, t: i * 0.05 })); G({ dur: 0.15, frec: 500, vol: 0.3, tipo: 'lowpass' }); break;
+          case 'error':      T({ f: 200, f2: 150, dur: 0.12, tipo: 'square', vol: 0.06 }); break;
+          default:           T({ f: 440, dur: 0.07, tipo: 'sine', vol: 0.1 });
+        }
+      }
+    };
+    // El navegador solo deja sonar después de un toque: se "despierta" el audio con el primero
+    ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { if (AltoVicioSDK.soundEnabled) AVAudio.init(); }, { once: true, passive: true }));
+    AltoVicioSDK.sfx = function (nombre) {
+      if (!this.soundEnabled) return;
+      try { AVAudio.play(nombre); } catch (_) {}
+    };
+    // Compatibilidad: beep(freq, dur) sigue existiendo, pero usa el mismo AudioContext
+    AltoVicioSDK.beep = function (freq = 440, duration = 0.07) {
+      if (!this.soundEnabled) return;
+      try { if (AVAudio.init()) AVAudio.tono({ f: freq, dur: duration, tipo: 'triangle', vol: 0.12 }); } catch (_) {}
+    };
+
+    // V21: el juego le cuenta al portal los momentos de la partida (arranque y carteles): con eso arma la
+    // barra de jugadores y el bot de Solo reacciona con emotes. avEmote(i) manda una de las 6 reacciones del visor.
+    function avEvento(kind, datos) {
+      try { if (IS_PREVIEW || window.parent === window) return; window.parent.postMessage(Object.assign({ type: 'AV_GAME_EVENT', kind }, datos || {}), '*'); } catch (e) {}
+    }
+    function avEmote(i) { if (window.parent !== window) window.parent.postMessage({ type: 'AV_SEND_EMOTE', e: i | 0 }, '*'); }
+    // Ranked sin rival a los 6 s: duelo contra un puntaje simulado (o el modo vs IA si el juego tiene su propio Ranked)
+    function avContraBot(d) {
+      const nombre = String((d && d.bot && d.bot.name) || 'Bot').slice(0, 24);
+      if (AVJuego.cfg && AVJuego.cfg.empezarRanked) return AVJuego.empezar(AVJuego.cfg.modoBot || 'solo');
+      AVRoom.seat = 0; AVRoom.n = 2; AVRoom.names = ['Vos', nombre];
+      AVJuego._cuentaRegresiva(() => AVJuego._arrancar('ranked', avRandom((Math.random() * 4294967296) >>> 0)));
+    }
+    // Banner de turno (Pass & Play): aparece arriba del tablero y se va solo
+    function avBanner(texto, color) {
+      avEvento('banner', { text: String(texto).slice(0, 60) });
+      if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
+      let b = document.getElementById('avTurnBanner');
+      if (!b) {
+        b = document.createElement('div');
+        b.id = 'avTurnBanner';
+        b.innerHTML = '<i></i><span></span>';
+        document.body.appendChild(b);
+      }
+      b.querySelector('span').textContent = texto;
+      b.style.setProperty('--banner-color', color || 'var(--accent, #38bdf8)');
+      b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+    }
+    // Confeti de victoria
+    function avConfeti(n = 60) {
+      if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
+      const colores = ['#facc15', '#38bdf8', '#f472b6', '#34d399', '#fb923c', '#ffffff'];
+      for (let i = 0; i < n; i++) {
+        const c = document.createElement('i');
+        c.className = 'av-confeti';
+        c.style.left = (Math.random() * 100) + 'vw';
+        c.style.background = colores[i % colores.length];
+        c.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+        c.style.setProperty('--rot', (Math.random() * 900 - 450) + 'deg');
+        c.style.animationDelay = (Math.random() * 0.35) + 's';
+        c.style.animationDuration = (1.1 + Math.random() * 0.8) + 's';
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 2600);
+      }
+    }
+    // Resultado: sonido + confeti + vibración según cómo terminó
+    function avFinal(resultado) {
+      if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
+      AltoVicioSDK.sfx(resultado === 'win' ? 'win' : resultado === 'draw' ? 'draw' : 'lose');
+      if (resultado === 'win') { avConfeti(); if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 90]); }
+    }
+
+
+    // Partículas en un punto (un elemento o {x, y} en pantalla)
+    function avBurst(ref, colores, n = 16) {
+      if (IS_PREVIEW || !ref) return;
+      let x, y;
+      if (ref.getBoundingClientRect) { const r = ref.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
+      else { x = ref.x; y = ref.y; }
+      colores = colores || ['#facc15', '#38bdf8', '#ffffff'];
+      for (let i = 0; i < n; i++) {
+        const p = document.createElement('i');
+        const ang = Math.random() * Math.PI * 2, dist = 30 + Math.random() * 60;
+        p.className = 'av-chispa';
+        p.style.left = x + 'px'; p.style.top = y + 'px';
+        p.style.background = colores[i % colores.length];
+        p.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+        p.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 700);
+      }
+    }
+    // Cartel grande que aparece y se va ("¡BASTA!", "¡2048!", "+4")
+    function avCartel(texto, color) {
+      avEvento('cartel', { text: String(texto).slice(0, 60) });
+      if (IS_PREVIEW) return;
+      const c = document.createElement('div');
+      c.className = 'av-cartel'; c.textContent = texto;
+      c.style.setProperty('--cartel-color', color || '#facc15');
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 1300);
+    }
+    let _avToastT = null;
+    function avToast(texto) {
+      let t = document.getElementById('avToast');
+      if (!t) { t = document.createElement('div'); t.id = 'avToast'; document.body.appendChild(t); }
+      t.textContent = texto; t.classList.add('show');
+      clearTimeout(_avToastT); _avToastT = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    // Sala Ranked: el portal arma /rooms/{roomId} y reenvía las jugadas (AV_SEND_* → AV_REMOTE_*)
+    const AVRoom = {
+      seat: 0, n: 2, names: null, seed: 0, activo: false, onReady: null, handlers: {}, onPeer: null,
+      casual: false,   // V23: Online Casual (otra cola, no cambia el Elo) o Ranked (Elo y ligas)
+      on(tipo, fn) { this.handlers[tipo] = fn; return this; },
+      send(tipo, datos) { if (EN_PORTAL && this.activo) window.parent.postMessage(Object.assign({ type: tipo }, datos), '*'); },
+      buscar(playersCount, onReady) {
+        if (!EN_PORTAL) { avToast('El Ranked se juega desde AltoVicio con internet. Probá Solo o Mismo Celu.'); return; }
+        this.onReady = onReady; this.activo = false;
+        this._espera(true, 'Buscando rival…');
+        window.parent.postMessage({ type: 'AV_FIND_MATCH', gameId: AltoVicioSDK.gameId, playersCount, casual: this.casual === true }, '*');
+      },
+      cancelar() {
+        this._espera(false); this.onReady = null; this.activo = false;
+        if (EN_PORTAL) window.parent.postMessage({ type: 'AV_CANCEL_MATCH' }, '*');
+      },
+      salir() { if (this.activo || this.onReady) this.cancelar(); },
+      nombre(seat) { return (this.names && this.names[seat]) || ('Rival ' + seat); },
+      _espera(mostrar, texto) {
+        let o = document.getElementById('avWait');
+        if (!o) {
+          o = document.createElement('div'); o.id = 'avWait';
+          o.innerHTML = '<div class="av-wait-box"><div class="av-wait-spin"></div><b id="avWaitTit">Ranked</b><p id="avWaitText"></p><button type="button" id="avWaitCancel">Cancelar</button></div>';
+          document.body.appendChild(o);
+          o.querySelector('#avWaitCancel').onclick = () => this.cancelar();
+        }
+        if (texto != null) o.querySelector('#avWaitText').textContent = texto;
+        o.querySelector('#avWaitTit').textContent = this.casual ? 'Online Casual' : 'Ranked';
+        o.classList.toggle('show', !!mostrar);
+      },
+      init() {
+        window.addEventListener('message', (e) => {
+          const d = e.data;
+          if (!d || typeof d !== 'object' || e.source !== window.parent || typeof d.type !== 'string') return;
+          if (d.type === 'AV_ROOM_READY' && this.onReady) {
+            this.seat = Number(d.seat) || 0; this.n = Number(d.playersCount) || 2; this.seed = Number(d.seed) >>> 0;
+            this.names = Array.isArray(d.names) ? d.names.map(x => String(x).slice(0, 24)) : null;
+            this.activo = true; this.bot = false; this._espera(false);
+            const cb = this.onReady; this.onReady = null; cb();
+          } else if (d.type === 'AV_MATCH_BOT' && this.onReady) {
+            // V21: nadie entró al Ranked en 6 s → partida contra la IA del juego (el portal la paga como Solo)
+            this._espera(false); this.onReady = null; this.activo = false; this.bot = true;
+            avContraBot(d);
+          } else if (d.type === 'AV_MATCH_ERROR') {
+            this._espera(false); this.onReady = null; this.activo = false;
+            avToast(String(d.message || 'No se pudo entrar al Ranked'));
+          } else if (d.type === 'AV_MATCH_STATUS') {
+            this._espera(true, String(d.text || ''));
+          } else if (d.type === 'AV_PEER_STATUS') {
+            if (this.activo && this.onPeer) this.onPeer(Number(d.seat) || 0, !!d.online, !!d.left);
+          } else if (d.type.startsWith('AV_REMOTE_') && this.activo && this.handlers[d.type]) {
+            this.handlers[d.type](d);
+          }
+        });
+      }
+    };
+    AVRoom.init();
+    // Generador con semilla (el mismo en todos los celulares de la sala)
+    function avRandom(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+    // ── Sonidos arcade (V20) ─────────────────────────────────────────────────
+    (function () {
+      const base = AVAudio.play.bind(AVAudio);
+      AVAudio.play = function (nombre, extra) {
+        if (!this.init()) return;
+        const T = (o) => this.tono(o), G = (o) => this.golpe(o);
+        switch (nombre) {
+          case 'jump':    T({ f: 330, f2: 760, dur: 0.14, tipo: 'square', vol: 0.06 }); break;
+          case 'laser':   T({ f: 1500, f2: 420, dur: 0.09, tipo: 'square', vol: 0.035 }); break;
+          case 'hit':     G({ dur: 0.06, frec: 1300, q: 1.2, vol: 0.22 }); T({ f: 300, f2: 120, dur: 0.08, tipo: 'square', vol: 0.05 }); break;
+          case 'hurt':    T({ f: 240, f2: 90, dur: 0.25, tipo: 'sawtooth', vol: 0.09 }); G({ dur: 0.12, frec: 700, vol: 0.2, tipo: 'lowpass' }); break;
+          case 'coin':    T({ f: 988, dur: 0.06, tipo: 'square', vol: 0.05 }); T({ f: 1319, dur: 0.14, tipo: 'square', vol: 0.05, t: 0.06 }); break;
+          case 'power':   [523, 659, 784, 1047, 1319].forEach((f, i) => T({ f, dur: 0.08, tipo: 'square', vol: 0.045, t: i * 0.045 })); break;
+          case 'dash':    G({ dur: 0.18, frec: 2400, q: 0.5, vol: 0.18, tipo: 'highpass' }); T({ f: 200, f2: 600, dur: 0.15, tipo: 'sawtooth', vol: 0.04 }); break;
+          case 'hack':    T({ f: 1800 + Math.random() * 800, dur: 0.025, tipo: 'square', vol: 0.03 }); break;
+          case 'alarm':   T({ f: 880, f2: 660, dur: 0.22, tipo: 'square', vol: 0.05 }); T({ f: 880, f2: 660, dur: 0.22, tipo: 'square', vol: 0.05, t: 0.25 }); break;
+          case 'shield':  T({ f: 400, f2: 900, dur: 0.25, tipo: 'sine', vol: 0.12 }); G({ dur: 0.2, frec: 3000, q: 4, vol: 0.06 }); break;
+          case 'special': [262, 330, 392, 523].forEach((f, i) => T({ f, f2: f * 1.5, dur: 0.16, tipo: 'sawtooth', vol: 0.05, t: i * 0.06 })); G({ dur: 0.4, frec: 400, vol: 0.35, tipo: 'lowpass', t: 0.24 }); break;
+          case 'nitro':   G({ dur: 0.5, frec: 900, q: 0.4, vol: 0.2, tipo: 'bandpass' }); T({ f: 120, f2: 380, dur: 0.45, tipo: 'sawtooth', vol: 0.05 }); break;
+          case 'brake':   G({ dur: 0.25, frec: 4200, q: 6, vol: 0.06 }); break;
+          case 'count':   T({ f: 660, dur: 0.12, tipo: 'square', vol: 0.06 }); break;
+          case 'go':      T({ f: 1320, dur: 0.3, tipo: 'square', vol: 0.06 }); break;
+          case 'kick':    T({ f: 150, f2: 45, dur: 0.18, tipo: 'sine', vol: 0.28 }); break;
+          case 'hat':     G({ dur: 0.03, frec: 8000, q: 0.8, vol: 0.05, tipo: 'highpass' }); break;
+          case 'bass':    T({ f: extra || 110, dur: 0.2, tipo: 'triangle', vol: 0.12 }); break;
+          case 'miss':    T({ f: 180, f2: 140, dur: 0.07, tipo: 'square', vol: 0.03 }); break;
+          case 'note': {  // nota musical del ritmo: extra = frecuencia
+            const f = extra || 440;
+            T({ f, dur: 0.16, tipo: 'square', vol: 0.045 }); T({ f: f * 2, dur: 0.08, tipo: 'triangle', vol: 0.03 });
+            break;
+          }
+          default: base(nombre);
+        }
+      };
+      AltoVicioSDK.sfx = function (nombre, extra) {
+        if (!this.soundEnabled) return;
+        try { AVAudio.play(nombre, extra); } catch (_) {}
+      };
+    })();
+
+    // Vibración corta (se apaga con el sonido y en la vista previa)
+    function avVibrar(patron) {
+      if (IS_PREVIEW || !AltoVicioSDK.soundEnabled || !navigator.vibrate) return;
+      try { navigator.vibrate(patron); } catch (_) {}
+    }
+
+    // ── Lienzo: tamaño lógico fijo (W×H), escalado a la pantalla y nítido en pantallas retina ──
+    function avLienzo(canvas, W, H) {
+      const ctx = canvas.getContext('2d');
+      const caja = canvas.parentElement;
+      const L = { canvas, ctx, W, H, escala: 1 };
+      function ajustar() {
+        const r = caja.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const esc = Math.min(r.width / W, r.height / H);
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.style.width = Math.floor(W * esc) + 'px';
+        canvas.style.height = Math.floor(H * esc) + 'px';
+        canvas.width = Math.round(W * esc * dpr);
+        canvas.height = Math.round(H * esc * dpr);
+        ctx.setTransform(esc * dpr, 0, 0, esc * dpr, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        L.escala = esc;
+        if (L.alAjustar) L.alAjustar();
+      }
+      if (window.ResizeObserver) new ResizeObserver(ajustar).observe(caja);
+      window.addEventListener('resize', ajustar);
+      ajustar();
+      // De pantalla (clientX/Y) a coordenadas del juego, en cualquier resolución
+      L.punto = (cx, cy) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height };
+      };
+      L.ajustar = ajustar;
+      return L;
+    }
+
+    // ── AltoVicioGamepad: controles táctiles ─────────────────────────────────
+    const AltoVicioGamepad = {
+      estado: {}, _pulsos: {}, _alPresionar: null,
+      presionado(id) { return !!this.estado[id]; },
+      // true una sola vez por cada toque (saltar, disparar, cambiar de arma)
+      pulso(id) { const v = !!this._pulsos[id]; this._pulsos[id] = false; return v; },
+      reset() { this.estado = {}; this._pulsos = {}; document.querySelectorAll('.avgp-btn.on').forEach(b => b.classList.remove('on')); },
+      _set(id, v) {
+        if (v && !this.estado[id]) { this._pulsos[id] = true; avVibrar(8); if (this._alPresionar) this._alPresionar(id); }
+        this.estado[id] = v;
+      },
+      // Botonera abajo de la pantalla (no tapa el juego). grupos: [{lado:'izq'|'der'|'centro', botones:[{id, txt, clase}]}]
+      // Varios dedos a la vez; se puede deslizar el dedo de un botón al otro (cruceta).
+      botonera(el, grupos) {
+        el.classList.add('avgp');
+        el.innerHTML = grupos.map(g => `<div class="avgp-grupo avgp-${g.lado}">${g.botones.map(b =>
+          `<div class="avgp-btn ${b.clase || ''}" data-gp="${b.id}"><span>${b.txt}</span>${b.sub ? `<small>${b.sub}</small>` : ''}</div>`).join('')}</div>`).join('');
+        const dedos = new Map();   // pointerId → id del botón
+        const pintar = () => {
+          const activos = new Set(dedos.values());
+          el.querySelectorAll('.avgp-btn').forEach(b => b.classList.toggle('on', activos.has(b.dataset.gp)));
+        };
+        const bajo = (x, y) => { const t = document.elementFromPoint(x, y); const b = t && t.closest && t.closest('.avgp-btn'); return b && el.contains(b) ? b.dataset.gp : null; };
+        const recalcular = () => {
+          const activos = new Set(dedos.values());
+          el.querySelectorAll('.avgp-btn').forEach(b => this._set(b.dataset.gp, activos.has(b.dataset.gp)));
+          pintar();
+        };
+        el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {} dedos.set(e.pointerId, bajo(e.clientX, e.clientY)); recalcular(); });
+        el.addEventListener('pointermove', e => { if (!dedos.has(e.pointerId)) return; const id = bajo(e.clientX, e.clientY); if (id !== dedos.get(e.pointerId)) { dedos.set(e.pointerId, id); recalcular(); } });
+        const fin = e => { if (dedos.delete(e.pointerId)) recalcular(); };
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => el.addEventListener(t, fin));
+        el.addEventListener('contextmenu', e => e.preventDefault());
+        return el;
+      },
+      // Teclado de la compu: {ArrowLeft: 'izq', ' ': 'saltar'}
+      teclado(mapa) {
+        const k = e => mapa[e.key] || mapa[e.key.toLowerCase()];
+        window.addEventListener('keydown', e => { const id = k(e); if (id) { e.preventDefault(); if (!e.repeat) this._set(id, true); } });
+        window.addEventListener('keyup', e => { const id = k(e); if (id) this._set(id, false); });
+      },
+      // Arrastre relativo: el objeto se mueve lo mismo que el dedo (×sens) desde donde estaba,
+      // así el dedo nunca tapa la nave. Sirve tocar en cualquier parte de la zona.
+      arrastre(el, lienzo, { pos, mover, sens = 1.35, alTocar, soltar }) {
+        let id = null, ini = null, obj = null, t0 = 0, recorrido = 0;
+        el.style.touchAction = 'none';
+        el.addEventListener('pointerdown', e => {
+          if (id !== null) return;
+          id = e.pointerId; t0 = performance.now(); recorrido = 0;
+          ini = lienzo.punto(e.clientX, e.clientY); obj = Object.assign({}, pos());
+          try { el.setPointerCapture(id); } catch (_) {}
+        });
+        el.addEventListener('pointermove', e => {
+          if (e.pointerId !== id) return;
+          const p = lienzo.punto(e.clientX, e.clientY);
+          recorrido = Math.max(recorrido, Math.hypot(p.x - ini.x, p.y - ini.y));
+          mover(obj.x + (p.x - ini.x) * sens, obj.y + (p.y - ini.y) * sens);
+        });
+        const fin = e => {
+          if (e.pointerId !== id) return;
+          id = null;
+          if (soltar) soltar();
+          // Toque corto y quieto: acción extra (embestida, bomba…)
+          if (alTocar && performance.now() - t0 < 220 && recorrido < 8) alTocar();
+        };
+        ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, fin));
+      },
+      // Toques directos sobre el lienzo en coordenadas del juego (multitouch)
+      toques(el, lienzo, { abajo, mover, arriba }) {
+        el.style.touchAction = 'none';
+        el.addEventListener('pointerdown', e => { e.preventDefault(); const p = lienzo.punto(e.clientX, e.clientY); if (abajo) abajo(p.x, p.y, e.pointerId); });
+        if (mover) el.addEventListener('pointermove', e => { const p = lienzo.punto(e.clientX, e.clientY); mover(p.x, p.y, e.pointerId); });
+        ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, e => { if (arriba) arriba(e.pointerId); }));
+      }
+    };
+
+    // ── AVJuego: marco común (menú, duelo Ranked, fin, tienda, bucle) ────────────
+    const AVJuego = {
+      cfg: null, modo: null, corriendo: false, _bucle: null, _items: [], _monedas: null,
+      duelo: null,
+
+      iniciar(cfg) {
+        this.cfg = Object.assign({ modos: null, duelo: { segundos: 120 } }, cfg);
+        this._armarDOM();
+        AltoVicioSDK.applySkin(this._skinInicial());
+        // Cosméticos desde el portal (vista previa del panel "Personalizar")
+        window.addEventListener('message', e => {
+          const d = e.data;
+          if (!d || typeof d !== 'object' || e.source !== window.parent) return;
+          if (d.type === 'AV_EQUIP_SKIN') AltoVicioSDK.applySkin(d.skinId);
+          else if (d.type === 'bg-hello-ack') { this._items = Array.isArray(d.items) ? d.items : []; this._monedas = d.coins; this._validarSkin(); }
+          else if (d.type === 'bg-buy-result') this._compra(d);
+        });
+        if (EN_PORTAL) window.parent.postMessage({ type: 'bg-hello' }, '*');
+        AVRoom.on('AV_REMOTE_SCORE', d => this._scoreRival(d));
+        AVRoom.onPeer = (seat, online, left) => this._peer(seat, online, left);
+        if (IS_PREVIEW) this.empezar('preview');
+        else if (ES_DESAFIO) this.empezar('ranked');
+        else this.menu();
+      },
+
+      _armarDOM() {
+        const c = this.cfg;
+        const top = document.createElement('header');
+        top.className = 'top-bar av-top';
+        top.innerHTML = `<button class="av-tb" id="avSalir">← Salir</button>
+          <div class="av-titulo"><b>${c.titulo}</b><span id="avChip"></span></div>
+          <button class="av-tb" id="avSonido" aria-label="Sonido">🔊</button>`;
+        // V23: adentro del visor el nombre ya está arriba (o la barra de jugadores): no se repite
+        if (EN_PORTAL) top.classList.add('av-en-portal');
+        document.body.prepend(top);
+        const modos = c.modos || [
+          { id: 'solo', icono: '🕹️', titulo: '1P Clásico', desc: c.metaTexto ? 'Meta: ' + c.metaTexto : 'Superá tu récord' },
+          { id: 'ranked', icono: '🏆', titulo: 'Duelo Ranked', desc: `Elo y ligas · misma partida para los dos · ${Math.round(c.duelo.segundos / 60 * 10) / 10} min` },
+          { id: 'casual', icono: '🌐', titulo: 'Duelo Casual', desc: 'Rival al azar · no cambia tu Elo · récord semanal' }
+        ];
+        const menu = document.createElement('div');
+        menu.id = 'avMenu'; menu.className = 'av-capa';
+        menu.innerHTML = `<div class="av-card">
+            <div class="av-logo">${c.icono || '🎮'}</div>
+            <h1>${c.titulo}</h1>
+            <p class="av-sub">${c.subtitulo || ''}</p>
+            <p class="av-record">Tu récord: <b id="avMejor">0</b></p>
+            ${modos.map(m => `<button class="av-modo ${m.id === 'ranked' ? 'rk' : ''}" data-modo="${m.id}"><i>${m.icono}</i><div><strong>${m.titulo}</strong><span>${m.desc}</span></div></button>`).join('')}
+            <div class="av-fila">
+              <button class="av-sec" id="avBtnSkins">🎨 Skins</button>
+              <button class="av-sec" id="avBtnAyuda">❔ Cómo se juega</button>
+            </div>
+            <p class="av-ayuda" id="avAyuda" hidden>${c.ayuda || ''}</p>
+          </div>`;
+        document.body.appendChild(menu);
+        const fin = document.createElement('div');
+        fin.id = 'avFin'; fin.className = 'av-capa';
+        fin.innerHTML = `<div class="av-card av-fin">
+            <div class="av-fin-spin" id="avFinSpin" hidden></div>
+            <h2 id="avFinTit"></h2>
+            <div class="av-fin-pts" id="avFinPts"></div>
+            <p id="avFinDesc"></p>
+            <button class="av-prim" id="avOtra">Jugar de nuevo</button>
+            <button class="av-sec" id="avAlMenu">Cambiar modo</button>
+          </div>`;
+        document.body.appendChild(fin);
+        const sk = document.createElement('div');
+        sk.id = 'avSkins'; sk.className = 'av-capa';
+        sk.innerHTML = `<div class="av-card"><h2>🎨 Skins</h2><p class="av-sub" id="avSkinsSub">Tocá una para probarla.</p><div class="av-skins" id="avSkinsLista"></div><button class="av-prim" id="avSkinsListo">Listo</button></div>`;
+        document.body.appendChild(sk);
+
+        menu.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => { AltoVicioSDK.sfx('select'); this.empezar(b.dataset.modo); });
+        document.getElementById('avBtnAyuda').onclick = () => { const a = document.getElementById('avAyuda'); a.hidden = !a.hidden; };
+        document.getElementById('avBtnSkins').onclick = () => this._abrirSkins();
+        document.getElementById('avSkinsListo').onclick = () => this._cerrarSkins();
+        document.getElementById('avOtra').onclick = () => this.empezar(this.modo === 'preview' ? 'solo' : (this.modo === 'ranked' && AVRoom.casual ? 'casual' : this.modo));
+        document.getElementById('avAlMenu').onclick = () => this.menu();
+        document.getElementById('avSalir').onclick = () => this.salir();
+        document.getElementById('avSonido').onclick = e => {
+          AltoVicioSDK.soundEnabled = !AltoVicioSDK.soundEnabled;
+          e.currentTarget.textContent = AltoVicioSDK.soundEnabled ? '🔊' : '🔇';
+          if (this.cfg.alSonido) this.cfg.alSonido(AltoVicioSDK.soundEnabled);
+        };
+      },
+
+      _capa(id) { ['avMenu', 'avFin', 'avSkins'].forEach(x => document.getElementById(x).classList.toggle('show', x === id)); },
+      mejor() { try { return Number(localStorage.getItem('av_best_' + AV_CONFIG.gameId)) || 0; } catch (_) { return 0; } },
+      _guardarMejor(n) { try { if (n > this.mejor()) localStorage.setItem('av_best_' + AV_CONFIG.gameId, String(n)); } catch (_) {} },
+
+      menu() {
+        this._parar(); this._pararDuelo();
+        AVRoom.salir();
+        this.modo = null;
+        document.getElementById('avMejor').textContent = this.mejor().toLocaleString('es-AR');
+        this._chip('');
+        this._capa('avMenu');
+        if (this.cfg.alMenu) this.cfg.alMenu();
+      },
+
+      salir() {
+        if (this.corriendo && this.modo !== 'preview' && !confirm('¿Abandonar la partida?')) return;
+        this._parar(); this._pararDuelo();
+        if (EN_PORTAL) window.parent.postMessage({ type: 'AV_EXIT_GAME' }, '*');
+        else this.menu();
+      },
+
+      empezar(modo) {
+        // V23: 'casual' es el mismo duelo online, por la cola casual (el portal no toca el Elo)
+        if ((modo === 'ranked' || modo === 'casual') && !IS_PREVIEW) {
+          AVRoom.casual = modo === 'casual'; modo = 'ranked';
+          if (this.cfg.empezarRanked) { this.modo = 'ranked'; return this.cfg.empezarRanked(); }   // juego con su propio Ranked (el menú queda hasta que aparece el rival)
+          AVRoom.buscar(2, () => this._cuentaRegresiva(() => this._arrancar('ranked', avRandom(AVRoom.seed || 1))));
+          return;
+        }
+        if (this.cfg.empezarModo && this.cfg.empezarModo(modo) === true) { this._capa(null); this.modo = modo; return; }
+        this._arrancar(modo, modo === 'preview' ? Math.random : avRandom((Math.random() * 4294967296) >>> 0));
+      },
+
+      _cuentaRegresiva(listo) {
+        this._capa(null);
+        let n = 3;
+        const paso = () => {
+          if (n > 0) { avCartel(String(n), '#38bdf8'); AltoVicioSDK.sfx('count'); n--; setTimeout(paso, 700); }
+          else { avCartel('¡YA!', '#22c55e'); AltoVicioSDK.sfx('go'); listo(); }
+        };
+        paso();
+      },
+
+      _arrancar(modo, rnd) {
+        this._parar(); this._pararDuelo();
+        this.modo = modo;
+        this.corriendo = true;
+        this._puntos = 0;
+        this._capa(null);
+        AltoVicioGamepad.reset();
+        if (modo === 'ranked') {
+          this.duelo = { rival: 0, rivalDone: false, yoDone: false, rivalSeFue: false, t0: performance.now(), envio: 0, envioT: null, esperaT: null, cerrado: false };
+          this._relojDuelo();
+          if (AVRoom.bot) this._botDuelo();
+        } else this.duelo = null;
+        avEvento('start', { mode: modo === 'ia' ? 'solo' : modo });
+        this.cfg.empezar(modo, rnd);
+      },
+
+      // Bucle fijo de 60 pasos por segundo (igual en celulares de 60 y de 120 Hz)
+      bucle(actualizar, dibujar) {
+        const paso = 1000 / 60;
+        let ant = performance.now(), acum = 0, vivo = true;
+        const cuadro = (t) => {
+          if (!vivo) return;
+          acum += Math.min(250, t - ant); ant = t;
+          let n = 0;
+          while (acum >= paso && n < 5) { if (this.corriendo) actualizar(); acum -= paso; n++; }
+          if (n === 5) acum = 0;
+          dibujar();
+          requestAnimationFrame(cuadro);
+        };
+        requestAnimationFrame(cuadro);
+        this._bucle = { parar() { vivo = false; } };
+      },
+
+      // Frena el juego (bucle y sonidos). El duelo sigue esperando al rival si hace falta.
+      _parar() {
+        this.corriendo = false;
+        if (this._bucle) { this._bucle.parar(); this._bucle = null; }
+        if (this.cfg && this.cfg.detener) this.cfg.detener();
+      },
+      _pararDuelo() {
+        const d = this.duelo;
+        if (!d) return;
+        d.cerrado = true;
+        clearInterval(d.reloj); clearInterval(d.botT); clearTimeout(d.envioT); clearTimeout(d.esperaT);
+      },
+      // V21: rival simulado (bot del Ranked). Toma tu ritmo de puntos y le suma o resta hasta un 18%:
+      // a veces gana, a veces pierde. Si terminás antes, completa su tiempo de golpe (como haría un rival real).
+      _botDuelo() {
+        const d = this.duelo, total = this.cfg.duelo.segundos, f = 0.82 + Math.random() * 0.36;
+        let ritmo = 0, fin = 0;
+        d.botT = setInterval(() => {
+          if (d.cerrado) return clearInterval(d.botT);
+          const t = (performance.now() - d.t0) / 1000;
+          if (!d.yoDone && t > 2) ritmo = ritmo ? ritmo * 0.7 + (this._puntos / t) * 0.3 : this._puntos / t;
+          const proy = Math.round(Math.max(ritmo, 0.5) * f * Math.min(t, total) * (0.96 + Math.random() * 0.08));
+          if (d.yoDone && !fin) fin = performance.now() + 1500 + Math.random() * 1500;
+          const listo = t >= total || (fin && performance.now() >= fin);
+          const score = listo && d.yoDone ? Math.round(Math.max(ritmo, 0.5) * f * total) : proy;
+          this._scoreRival({ seat: AVRoom.seat === 0 ? 1 : 0, score, done: !!listo });
+          if (listo) clearInterval(d.botT);
+        }, 1000);
+      },
+
+      _chip(html) { document.getElementById('avChip').innerHTML = html; },
+
+      // ── Duelo por puntaje: mismo mundo (semilla de la sala) y mismo tiempo para los dos ──
+      _relojDuelo() {
+        const d = this.duelo, total = this.cfg.duelo.segundos;
+        const pintar = () => {
+          const resta = Math.max(0, Math.ceil(total - (performance.now() - d.t0) / 1000));
+          this._chip(`<em class="${resta <= 10 ? 'urg' : ''}">⏱ ${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, '0')}</em><em class="rv">${esc(AVRoom.nombre(1 - AVRoom.seat))}: ${d.rival.toLocaleString('es-AR')}</em>`);
+          if (resta <= 0 && this.corriendo) { this._parar(); this.termino({ score: this._puntos, motivo: 'tiempo' }); }
+        };
+        d.pintar = pintar;
+        pintar();
+        d.reloj = setInterval(pintar, 500);
+      },
+      puntos(n) {
+        this._puntos = Math.max(0, Math.floor(n));
+        const d = this.duelo;
+        if (this.modo !== 'ranked' || !d || d.yoDone) return;
+        const ahora = Date.now();
+        if (ahora - d.envio > 1500) { d.envio = ahora; AVRoom.send('AV_SEND_SCORE', { score: this._puntos, done: false }); }
+        else if (!d.envioT) d.envioT = setTimeout(() => { d.envioT = null; d.envio = Date.now(); if (!d.yoDone) AVRoom.send('AV_SEND_SCORE', { score: this._puntos, done: false }); }, 1500);
+      },
+      _scoreRival(m) {
+        const d = this.duelo;
+        if (this.modo !== 'ranked' || !d || d.cerrado || m.seat === AVRoom.seat) return;
+        d.rival = Math.max(d.rival, Math.floor(Number(m.score) || 0));
+        if (m.done && !d.rivalDone) { d.rivalDone = true; if (!d.yoDone) avToast(`${AVRoom.nombre(1 - AVRoom.seat)} terminó con ${d.rival.toLocaleString('es-AR')} puntos`); }
+        if (d.pintar && !d.yoDone) d.pintar();
+        this._esperaRival();
+        if (d.yoDone && d.rivalDone) this._cerrarDuelo();
+      },
+      _peer(seat, online, left) {
+        const d = this.duelo;
+        if (this.modo !== 'ranked' || !d || d.cerrado || seat === AVRoom.seat) return;
+        if (left) { d.rivalSeFue = true; if (!d.yoDone) { this._parar(); d.yoDone = true; AVRoom.send('AV_SEND_SCORE', { score: this._puntos, done: true }); } this._cerrarDuelo(); }
+        else if (!online) avToast('Tu rival perdió la conexión…');
+      },
+
+      // El juego avisa que la partida terminó (murió, se acabó la canción, etc.)
+      // { score, gano (solo: llegó a la meta), detalle }
+      termino({ score, gano = false, detalle = '', motivo = '' }) {
+        if (this.modo === null) return;
+        score = Math.max(0, Math.floor(score || 0));
+        this._puntos = score;
+        const yaParado = !this.corriendo;
+        this.corriendo = false;
+        if (!yaParado) setTimeout(() => this._parar(), 0);
+        if (this.modo === 'preview') { setTimeout(() => { if (this.modo === 'preview') this._arrancar('preview', Math.random); }, 1500); return; }
+        const nuevoRecord = score > this.mejor();
+        this._guardarMejor(score);
+        if (this.modo === 'ranked') {
+          const d = this.duelo;
+          if (!d || d.yoDone) return;
+          d.yoDone = true; d.detalle = detalle;
+          clearTimeout(d.envioT);
+          AVRoom.send('AV_SEND_SCORE', { score, done: true });
+          if (motivo !== 'tiempo') avCartel('¡FIN!', '#f472b6');
+          if (d.rivalDone || d.rivalSeFue) return this._cerrarDuelo();
+          this._esperaRival(true);
+          // Si el rival no termina (se colgó), cuenta su último puntaje
+          const resta = Math.max(0, this.cfg.duelo.segundos - (performance.now() - d.t0) / 1000);
+          d.esperaT = setTimeout(() => this._cerrarDuelo(true), (resta + 20) * 1000);
+          return;
+        }
+        const result = gano ? 'win' : 'loss';
+        this._mostrarFin({
+          tit: gano ? '¡Meta cumplida!' : (nuevoRecord ? '¡Nuevo récord!' : 'Fin de la partida'),
+          pts: score, desc: (detalle ? detalle + ' · ' : '') + (this.cfg.metaTexto ? (gano ? 'Llegaste a la meta: ' : 'Meta: ') + this.cfg.metaTexto : ''),
+          result: nuevoRecord && !gano ? 'record' : result
+        });
+        avFinal(gano || nuevoRecord ? 'win' : 'loss');
+        AltoVicioSDK.reportMatchEnd({ mode: 'solo', playersCount: 1, result, score });
+      },
+
+      _esperaRival(mostrar) {
+        const d = this.duelo;
+        if (!d || !d.yoDone || d.cerrado) return;
+        if (mostrar) {
+          document.getElementById('avFinSpin').hidden = false;
+          document.getElementById('avFinTit').textContent = 'Esperando a tu rival…';
+          document.getElementById('avOtra').hidden = true;
+          document.getElementById('avAlMenu').hidden = true;
+          this._capa('avFin');
+        }
+        document.getElementById('avFinPts').textContent = this._puntos.toLocaleString('es-AR');
+        document.getElementById('avFinDesc').textContent = `${AVRoom.nombre(1 - AVRoom.seat)} va ${d.rival.toLocaleString('es-AR')} puntos`;
+      },
+
+      _cerrarDuelo(porTiempo) {
+        const d = this.duelo;
+        if (!d || d.cerrado) return;
+        this._pararDuelo();
+        const yo = this._puntos, nom = AVRoom.nombre(1 - AVRoom.seat);
+        const result = d.rivalSeFue ? 'win' : yo > d.rival ? 'win' : yo < d.rival ? 'loss' : 'draw';
+        this._mostrarFin({
+          tit: d.rivalSeFue ? '¡Ganaste! Tu rival abandonó' : result === 'win' ? '¡Ganaste el duelo!' : result === 'loss' ? `Ganó ${nom}` : '¡Empate!',
+          pts: yo,
+          desc: d.rivalSeFue ? '' : `Vos ${yo.toLocaleString('es-AR')} · ${nom} ${d.rival.toLocaleString('es-AR')}` + (porTiempo ? ' (sin respuesta del rival: cuenta su último puntaje)' : ''),
+          result
+        });
+        avFinal(result);
+        // Contra el bot del Ranked se paga como Solo (sin el ×1,5 ni victorias Ranked)
+        AltoVicioSDK.reportMatchEnd({ mode: AVRoom.bot ? 'solo' : 'ranked', playersCount: 2, result, score: yo });
+      },
+
+      // Fin de partida de un juego con su propio Ranked (Chip-Tune Battle)
+      _mostrarFin({ tit, pts, desc, result }) {
+        document.getElementById('avFinSpin').hidden = true;
+        document.getElementById('avOtra').hidden = false;
+        document.getElementById('avAlMenu').hidden = false;
+        document.getElementById('avFinTit').textContent = tit;
+        document.getElementById('avFinPts').textContent = pts == null ? '' : Number(pts).toLocaleString('es-AR');
+        document.getElementById('avFinDesc').textContent = desc || '';
+        const card = document.querySelector('#avFin .av-card');
+        card.dataset.res = result || '';
+        this._chip('');
+        this._capa('avFin');
+      },
+
+      // ── Skins: vista previa, compra con bg-buy (VicioCoins del portal) y equipado ──
+      _skinInicial() {
+        const url = URLQ.get('skin');
+        if (url && AltoVicioSDK.themes[url]) return url;
+        try { const g = localStorage.getItem('av_skin_' + AV_CONFIG.gameId); if (g && this._tengo(g)) return g; } catch (_) {}
+        return AV_CONFIG.skins[0].id;
+      },
+      _tengo(id) {
+        const s = AV_CONFIG.skins.find(x => x.id === id);
+        return !!s && (s.precio === 0 || this._items.includes('skin_' + id) || this._items.includes(id));
+      },
+      _validarSkin() { if (!this._tengo(AltoVicioSDK.skinActual) && !URLQ.get('skin')) AltoVicioSDK.applySkin(AV_CONFIG.skins[0].id); if (document.getElementById('avSkins').classList.contains('show')) this._pintarSkins(); },
+      _skinAplicada(id) { this._colores = {}; if (this.cfg && this.cfg.alCambiarSkin) this.cfg.alCambiarSkin(id); },
+      _equipada: null, _probando: null,
+      _abrirSkins() {
+        this._equipada = AltoVicioSDK.skinActual; this._probando = null;
+        this._pintarSkins();
+        this._capa('avSkins');
+      },
+      _pintarSkins() {
+        const lista = document.getElementById('avSkinsLista');
+        document.getElementById('avSkinsSub').textContent = EN_PORTAL
+          ? (this._monedas != null ? `Tenés ${Number(this._monedas).toLocaleString('es-AR')} 🪙 · Tocá una para probarla` : 'Tocá una para probarla')
+          : 'Probalas acá; se compran jugando desde AltoVicio.';
+        lista.innerHTML = '';
+        AV_CONFIG.skins.forEach(s => {
+          const b = document.createElement('button');
+          const tengo = this._tengo(s.id), puesta = this._equipada === s.id, prob = this._probando === s.id;
+          b.className = 'av-skin' + (puesta ? ' eq' : '') + (prob ? ' prob' : '');
+          b.innerHTML = `<div class="av-skin-mues">${s.colores.map(c => `<i style="background:${c}"></i>`).join('')}</div><b></b><span></span>`;
+          b.querySelector('b').textContent = s.nombre;
+          b.querySelector('span').textContent = puesta ? 'Puesta' : tengo ? 'Usar' : prob ? `Comprar 🪙 ${s.precio}` : `🪙 ${s.precio}`;
+          b.onclick = () => this._tocarSkin(s);
+          lista.appendChild(b);
+        });
+      },
+      _tocarSkin(s) {
+        AltoVicioSDK.sfx('select');
+        AltoVicioSDK.applySkin(s.id);
+        if (this._tengo(s.id)) { this._equipar(s.id); return this._pintarSkins(); }
+        if (this._probando !== s.id) { this._probando = s.id; return this._pintarSkins(); }
+        if (!EN_PORTAL) { avToast('Las skins se compran con VicioCoins desde AltoVicio'); return; }
+        window.parent.postMessage({ type: 'bg-buy', item: 'skin_' + s.id, price: s.precio }, '*');
+      },
+      _compra(d) {
+        if (Array.isArray(d.items)) this._items = d.items;
+        if (d.coins != null) this._monedas = d.coins;
+        const id = String(d.item || '').replace(/^skin_/, '');
+        if (d.ok) { AltoVicioSDK.sfx('power'); avToast('¡Skin comprada!'); this._equipar(id); AltoVicioSDK.applySkin(id); }
+        else { AltoVicioSDK.sfx('error'); avToast(d.error || 'No se pudo comprar'); }
+        this._pintarSkins();
+      },
+      _equipar(id) {
+        this._equipada = id; this._probando = null;
+        try { localStorage.setItem('av_skin_' + AV_CONFIG.gameId, id); } catch (_) {}
+        if (EN_PORTAL) window.parent.postMessage({ type: 'AV_EQUIP_ITEM', tipo: 'skin', id }, '*');
+      },
+      _cerrarSkins() {
+        if (AltoVicioSDK.skinActual !== this._equipada) AltoVicioSDK.applySkin(this._equipada);   // lo probado y no comprado vuelve atrás
+        this._capa('avMenu');
+      },
+
+      // Color de una variable CSS del tema (para dibujar en el canvas)
+      _colores: {},
+      color(v, def) {
+        if (!(v in this._colores)) this._colores[v] = getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+        return this._colores[v] || def || '#fff';
+      }
+    };
+    /*AVKIT:JS:FIN*/
+
+    /* ===================== MAR (sin dibujo) =====================
+       Tramos de medio coseno entre cresta y valle, siempre generados en orden desde la semilla:
+       en el Duelo y en las carreras los dos corren exactamente el mismo mar. La altura crece hacia arriba. */
+    const UM = 20;                                  // unidades por metro
+    function crearMar(rnd) { return { rnd, tr: [{ x: -900, x2: 0, y: 40, y2: 40 }], cosas: [], sube: true, cresta: 40 }; }
+    function extender(m, hasta) {
+      while (m.tr[m.tr.length - 1].x2 < hasta) {
+        const u = m.tr[m.tr.length - 1], r = m.rnd, n = Math.min(1, u.x2 / 26000);
+        const largo = 250 + r() * (150 + 70 * n), y2 = m.sube ? 70 + r() * (45 + 75 * n) : -20 - r() * (30 + 45 * n);
+        const t = { x: u.x2, x2: u.x2 + largo, y: u.y2, y2 };
+        m.tr.push(t);
+        const a = r(), b = r();
+        if (!m.sube && t.x > 700) {
+          // valle: estrellas en arco entre crestas, estrellas por el agua, o una boya
+          if (a < 0.34) for (let i = 0; i < 5; i++) { const p = (i + 0.5) / 5; m.cosas.push({ k: 'estrella', x: t.x + largo * (0.25 + p * 1.3), y: t.y + 45 + Math.sin(p * Math.PI) * (40 + b * 70), de: [false, false] }); }
+          else if (a < 0.6) for (let i = 0; i < 4; i++) { const p = 0.3 + i * 0.18; m.cosas.push({ k: 'estrella', x: t.x + largo * p, y: altTramo(t, t.x + largo * p) + 24, de: [false, false] }); }
+          else if (a < 0.6 + 0.08 + 0.18 * n && t.x > 5000) m.cosas.push({ k: 'boya', x: t.x + largo * (0.85 + b * 0.15), y: 0, de: [false, false] });
+        }
+        m.sube = !m.sube;
+      }
+    }
+    const altTramo = (t, x) => { const p = Math.max(0, Math.min(1, (x - t.x) / (t.x2 - t.x))); return t.y + (t.y2 - t.y) * (1 - Math.cos(p * Math.PI)) / 2; };
+    function tramo(m, x, desde) {                   // búsqueda desde el final: los tramos viejos casi no se consultan
+      let a = 0, b = m.tr.length - 1;
+      while (a < b) { const c = (a + b + 1) >> 1; if (m.tr[c].x <= x) a = c; else b = c - 1; }
+      return m.tr[a];
+    }
+    const alt = (m, x) => altTramo(tramo(m, x), x);
+    const pend = (m, x) => { const t = tramo(m, x), l = t.x2 - t.x, p = (x - t.x) / l; return p < 0 || p > 1 ? 0 : (t.y2 - t.y) * Math.PI * Math.sin(p * Math.PI) / (2 * l); };
+
+    /* ===================== SURFISTA (sin dibujo) ===================== */
+    const G_LIVIANA = 0.13, G_PESADA = 0.65, V_MAX = 15, TOQUE = 9, GIRO = 28;
+    const nuevoSurfista = () => ({ x: 0, y: 40, vx: 5, vy: 0, agua: true, aire: 0, ap: 0, giro: 0, giros: 0, ang: 0, golpe: 0, racha: 0, mejor: 0, trucos: 0, estrellas: 0, perfectas: 0, pts: 0, metros: 0, ev: [], xv: 0 });
+    const mult = c => Math.min(5, 1 + Math.floor(c.racha / 2));
+    // Un paso. apretado = dedo apoyado; los avisos para sonido y dibujo quedan en c.ev
+    function paso(m, c, j, apretado) {
+      extender(m, c.x + 2600);
+      let toque = false;
+      if (apretado) c.ap++; else { if (c.ap > 0 && c.ap <= TOQUE) toque = true; c.ap = 0; }
+      if (c.golpe > 0) { c.golpe--; toque = false; }
+      if (toque) {
+        if (c.agua) { c.vy = Math.max(c.vy, 0) + 4.6; c.y += 1; c.agua = false; c.aire = 0; c.brinco = true; c.ev.push('salto'); }
+        else if (!c.giro) { c.giro = GIRO; c.ev.push('giro'); }
+      }
+      c.vy -= apretado && !c.golpe ? G_PESADA : G_LIVIANA;
+      c.x += c.vx; c.y += c.vy;
+      const h = alt(m, c.x), s = pend(m, c.x), b = Math.atan(s);
+      if (c.giro > 0 && --c.giro === 0) { c.giros++; }
+      if (c.y <= h || (c.agua && c.y < h + 1.5 && apretado)) {
+        const a = Math.atan2(c.vy, c.vx), dif = Math.abs(a - b);
+        let v = Math.max(0, c.vx * Math.cos(b) + c.vy * Math.sin(b));
+        if (!c.agua && c.aire > 12) {
+          if (c.giro > 0 && c.giro <= 6) { c.giro = 0; c.giros++; }     // casi completo: vale
+          if (c.giro) { v *= 0.4; c.golpe = 45; c.racha = 0; c.ev.push('caida'); }
+          else {
+            // El giro de un salto chico vale poco y no suma combo: lo que rinde es volar desde la cresta
+            if (c.giros) { const p = c.brinco ? 20 : 100 * c.giros * c.giros * mult(c); c.pts += p; c.trucos += c.giros; if (!c.brinco) { c.racha++; v += 0.8 * c.giros; } c.ev.push(['truco', p, c.giros]); }
+            if (dif < 0.32 && s < -0.08 && c.aire > 18 && !c.brinco) { c.racha++; c.perfectas++; const p = 30 * mult(c); c.pts += p; v = v * 1.05 + 0.6; c.ev.push(['perfecta', p]); }
+            else if (dif > 0.75 && !c.giros) { if (c.racha) c.ev.push('corta'); c.racha = 0; c.ev.push('golpe'); }
+            else c.ev.push('cae');
+          }
+          c.mejor = Math.max(c.mejor, c.racha);
+        }
+        c.giro = 0; c.giros = 0; c.brinco = false; c.agua = true; c.aire = 0; c.y = h;
+        v *= 0.997; if (v < 3.2) v += 0.12;
+        v = Math.min(V_MAX, v); c.vx = v * Math.cos(b); c.vy = v * Math.sin(b);
+      } else { c.agua = false; c.aire++; c.vx = Math.max(2.2, c.vx * 0.9992); }
+      const obj = c.agua ? b : Math.max(-0.9, Math.min(0.9, Math.atan2(c.vy, c.vx) * 0.8)); c.ang += (obj - c.ang) * 0.3;
+      for (let i = m.cosas.length - 1; i >= 0; i--) {
+        const k = m.cosas[i], dx = k.x - c.x;
+        if (dx < -80) { if (dx < -4000) break; continue; }
+        if (dx > 60 || k.de[j]) continue;
+        if (k.k === 'estrella') { if (Math.abs(dx) < 32 && Math.abs(k.y - c.y - 24) < 42) { k.de[j] = true; c.estrellas++; const p = 10 * mult(c); c.pts += p; c.ev.push(['estrella', p]); } }
+        else if (Math.abs(dx) < 20 && c.y - alt(m, k.x) < 34) { k.de[j] = true; c.vx *= 0.45; c.vy = Math.max(1.5, c.vy * 0.3); c.golpe = 40; c.giro = 0; c.racha = 0; c.ev.push('boya'); }
+      }
+      c.metros = Math.max(0, c.x / UM);
+    }
+    // Piloto: baja con peso donde el mar baja. `error` = cuadros que tarda en reaccionar.
+    function piloto(m, c, p) {
+      const vista = c.agua ? c.x + c.vx * 2 : c.x + c.vx * 7, s = pend(m, vista), alto = c.y - alt(m, c.x);
+      let quiere = s < -0.05 && (c.agua || c.vy / c.vx > s - 0.1);
+      if (!c.agua && alto > 150 && c.vy > -2) quiere = false;
+      if (p.toque > 0) { p.toque--; return p.toque > 2; }
+      if (!c.agua && !c.brinco && !c.giro && !c.giros && alto > 30 && c.vy > 0 && c.ap === 0 && Math.random() < p.trucos) { p.toque = 6; return true; }
+      const boya = m.cosas.find(k => k.k === 'boya' && k.x > c.x && k.x - c.x < c.vx * 24);
+      if (c.agua && boya) {
+        if (p.boya !== boya) { p.boya = boya; p.ve = Math.random() < p.boyas; }
+        if (p.ve) { if (c.ap || boya.x - c.x > c.vx * 17) return false; p.toque = 6; return true; }
+      }
+      if (quiere !== p.va) { if (++p.k > p.error) { p.va = quiere; p.k = 0; } } else p.k = 0;
+      return p.va;
+    }
+    const nuevoPiloto = (error, trucos, boyas) => ({ error, trucos, boyas, va: false, k: 0, toque: 0 });
+
+    // El tsunami: arranca despacio y cada vez corre más; nunca queda a más de 90 m
+    const VENTAJA = 1100, VENT_MAX = 1800;
+    const velTsunami = t => 4.6 + Math.min(4.6, t / 60 * 0.042);
+
+    /* ===================== PARTIDA ===================== */
+    const META_SOLO = 1200, SEG_TIEMPO = 75, META_TIEMPO = 2500, META_CARRERA = 1000;
+    const COL_J = ['#38bdf8', '#fb7185'];
+    const $ = id => document.getElementById(id);
+    let S = null;
+    const carrera = () => S.modo === 'local' || S.modo === 'ia';
+    const puntaje = c => Math.floor(c.metros) + c.pts;
+
+    function nueva(modo, rnd) {
+      S = { modo, mar: crearMar(rnd), cor: [nuevoSurfista()], pil: [null, null], dedos: new Map(), tecla: false, t: 0, reloj: SEG_TIEMPO * 60, tsu: -VENTAJA, part: [], textos: [], cam: [null, null], fin: 0, terminado: false, meta: false, aviso: 0, sacudir: 0 };
+      extender(S.mar, 3000);
+      if (carrera()) S.cor.push(nuevoSurfista());
+      if (modo === 'ia') S.pil[1] = nuevoPiloto(8, 0.02, 0.12);
+      if (modo === 'preview') S.pil[0] = nuevoPiloto(2, 0.08, 0.6);
+      AVJuego.cfg.metaTexto = modo === 'tiempo' ? `hacer ${META_TIEMPO.toLocaleString('es-AR')} puntos` : `surfear ${META_SOLO.toLocaleString('es-AR')} metros`;
+      ajustar();
+      if (modo === 'local') avBanner(`¡Carrera de ${META_CARRERA.toLocaleString('es-AR')} metros!`, '#22d3ee');
+      AVJuego.bucle(actualizar, dibujar);
+    }
+
+    const apretado = j => (j === 0 && S.tecla) || [...S.dedos.values()].includes(j);
+    const texto = (j, txt, color, tam = 22, dy = 0) => { S.textos = S.textos.filter(t => t.j !== j || t.dy !== dy); S.textos.push({ j, txt, color, tam, dy, v: 60 }); };
+    function gotas(j, x, y, n, f, color) { for (let i = 0; i < n && S.part.length < 160; i++) S.part.push({ j, x, y, vx: (Math.random() - 0.7) * f, vy: Math.random() * f, v: 26 + Math.random() * 14, r: 2 + Math.random() * 4, c: color }); }
+
+    function avisos(c, j) {
+      const suena = !(S.modo === 'ia' && j === 1), cartel = carrera() ? '' : null;
+      for (const e of c.ev) {
+        const k = Array.isArray(e) ? e[0] : e, p = Array.isArray(e) && cartel === null ? ` +${e[1]}` : '';
+        if (k === 'truco') { texto(j, (e[2] > 1 ? `¡${e[2]} giros!` : '¡Giro!') + p, '#fde047', 26, 30); gotas(j, c.x, c.y, 16, 7); if (suena) { AltoVicioSDK.sfx('power'); avVibrar(20); } }
+        else if (k === 'perfecta') { texto(j, '¡Perfecta!' + p, '#ffffff', 21); gotas(j, c.x, c.y, 10, 5); if (suena) AltoVicioSDK.sfx('note', 440 * Math.pow(2, Math.min(12, c.racha) / 12)); }
+        else if (k === 'estrella') { gotas(j, c.x + 10, c.y + 26, 4, 3, '#fde047'); if (suena) AltoVicioSDK.sfx('coin'); }
+        else if (k === 'caida' || k === 'boya') { texto(j, k === 'boya' ? '¡Boya!' : '¡Al agua!', '#fecaca', 24); gotas(j, c.x, c.y, 26, 9); S.sacudir = suena ? 12 : 0; if (suena) { AltoVicioSDK.sfx('hurt'); avVibrar([40, 30, 40]); } }
+        else if (k === 'salto') { gotas(j, c.x, c.y, 6, 4); if (suena) AltoVicioSDK.sfx('jump'); }
+        else if (k === 'giro') { if (suena) AltoVicioSDK.sfx('dash'); }
+        else if (k === 'golpe') { gotas(j, c.x, c.y, 18, 7); if (suena) AltoVicioSDK.sfx('splash'); }
+        else if (k === 'cae') gotas(j, c.x, c.y, 7, 4);
+      }
+      c.ev.length = 0;
+    }
+
+    function actualizar() {
+      if (!S) return;
+      S.t++;
+      if (S.sacudir > 0) S.sacudir--;
+      S.textos = S.textos.filter(t => --t.v > 0);
+      for (const p of S.part) { p.x += p.vx; p.y += p.vy; p.vy -= 0.22; p.v--; } S.part = S.part.filter(p => p.v > 0);
+      if (S.fin) { if (++S.fin > 70) terminar(); if (S.modo === 'solo') S.tsu += 9; return; }
+      S.cor.forEach((c, j) => {
+        const pil = S.pil[j];
+        // La IA afloja si te saca mucha ventaja y aprieta si queda lejos: la carrera se define al final
+        if (pil && S.modo === 'ia') { const d = (c.x - S.cor[0].x) / UM; pil.error = d > 30 ? 13 : d < -45 ? 4 : 8; }
+        paso(S.mar, c, j, pil ? piloto(S.mar, c, pil) : apretado(j));
+        if (c.agua && S.t % 2 === 0) gotas(j, c.x - 16, c.y, 1, 2 + c.vx * 0.25);
+        avisos(c, j);
+      });
+      const c = S.cor[0];
+      if (carrera()) {
+        if (S.cor.some(k => k.metros >= META_CARRERA)) { S.fin = 1; const g = S.cor[0].x >= S.cor[1].x ? 0 : 1; if (S.modo === 'local' || g === 0) AltoVicioSDK.sfx('big'); texto(g, '¡Llegó!', '#fde047', 30, 30); }
+        return;
+      }
+      AVJuego.puntos(puntaje(c));
+      if (S.modo === 'tiempo') { S.reloj--; if (S.reloj <= 600 && S.reloj % 60 === 0) AltoVicioSDK.sfx('tick'); if (S.reloj <= 0) terminar(); }
+      if (S.modo === 'solo') {
+        S.tsu = Math.max(S.tsu + velTsunami(S.t), c.x - VENT_MAX);
+        const d = c.x - S.tsu;
+        if (d < 420 && S.t - S.aviso > 150) { S.aviso = S.t; AltoVicioSDK.sfx('alarm'); texto(0, '¡Se viene la ola!', '#fecaca', 22, 60); }
+        if (!S.meta && c.metros >= META_SOLO) { S.meta = true; avCartel(`¡${META_SOLO.toLocaleString('es-AR')} metros!`, '#fde047'); avConfeti(50); AltoVicioSDK.sfx('big'); avToast('¡Llegaste a la meta! Seguí surfeando'); }
+        if (d < 40) { S.fin = 1; S.sacudir = 40; gotas(0, c.x, c.y, 50, 12); AltoVicioSDK.sfx('explosion'); avVibrar([80, 40, 120]); }
+      }
+    }
+
+    function terminar() {
+      if (S.terminado) return;
+      S.terminado = true;
+      const c = S.cor[0];
+      if (!carrera()) {
+        AVJuego.termino({ score: puntaje(c), gano: S.modo === 'solo' ? c.metros >= META_SOLO : puntaje(c) >= META_TIEMPO, detalle: `${Math.floor(c.metros).toLocaleString('es-AR')} metros · ${c.trucos} giros · ${c.perfectas} bajadas perfectas` });
+        return;
+      }
+      const [a, b] = S.cor.map(k => Math.min(META_CARRERA, Math.floor(k.metros))), gana = S.cor[0].x >= S.cor[1].x ? 0 : 1, modo = S.modo, nom = modo === 'ia' ? ['Vos', 'IA'] : ['Jugador 1', 'Jugador 2'];
+      const res = modo === 'local' || gana === 0 ? 'win' : 'loss';
+      AVJuego.corriendo = false;
+      AVJuego._mostrarFin({ tit: modo === 'ia' ? (gana === 0 ? '¡Le ganaste a la IA!' : 'Ganó la IA') : `¡Ganó ${nom[gana]}!`, pts: null, desc: `${nom[0]} ${a} m · ${nom[1]} ${b} m`, result: res });
+      avFinal(res);
+      AltoVicioSDK.reportMatchEnd({ mode: modo === 'ia' ? 'solo' : 'local', playersCount: 2, result: res });
+    }
+
+    /* ===================== CONTROLES ===================== */
+    const esc_ = $('escena');
+    esc_.addEventListener('pointerdown', e => {
+      if (!S || !AVJuego.corriendo) return;
+      e.preventDefault();
+      const r = esc_.getBoundingClientRect(), j = S.modo === 'local' && e.clientY < r.top + r.height / 2 ? 1 : 0;
+      S.dedos.set(e.pointerId, j);
+    });
+    ['pointerup', 'pointercancel'].forEach(n => window.addEventListener(n, e => { if (S) S.dedos.delete(e.pointerId); }));
+    window.addEventListener('blur', () => { if (S) { S.dedos.clear(); S.tecla = false; } });
+    esc_.addEventListener('contextmenu', e => e.preventDefault());
+    const TECLAS = [' ', 'ArrowDown', 's'];
+    window.addEventListener('keydown', e => { if (S && AVJuego.corriendo && TECLAS.includes(e.key)) { e.preventDefault(); S.tecla = true; } });
+    window.addEventListener('keyup', e => { if (S && TECLAS.includes(e.key)) S.tecla = false; });
+
+    /* ===================== DIBUJO ===================== */
+    const cv = $('cv'), ctx = cv.getContext('2d'), E = { w: 390, h: 700, d: 1 };
+    function ajustar() {
+      const r = esc_.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+      if (!r.width || !r.height) return;
+      E.w = r.width; E.h = r.height; E.d = d; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+      dibujar();
+    }
+    const col = v => AVJuego.color('--o-' + v);
+    function escribir(t, x, y, tam, color, al, borde) { ctx.font = `900 ${tam}px Outfit, system-ui, sans-serif`; ctx.textAlign = al || 'center'; if (borde) { ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(4,20,43,.75)'; ctx.lineWidth = borde; ctx.strokeText(t, x, y); } ctx.fillStyle = color; ctx.fillText(t, x, y); }
+    function ficha(x, y, w, h) { ctx.fillStyle = 'rgba(4,24,44,.62)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill(); }
+    function estrella(x, y, r, giro, color) { ctx.fillStyle = color; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = giro + i * Math.PI / 5, q = i % 2 ? r * 0.48 : r; ctx.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } ctx.closePath(); ctx.fill(); }
+
+    function cielo(w, h, sk, d, base) {
+      const g = ctx.createLinearGradient(0, 0, 0, base + 40); g.addColorStop(0, col('c1')); g.addColorStop(1, col('c2')); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      if (sk === 'noche') { const r = avRandom(9); ctx.fillStyle = '#fff'; for (let i = 0; i < 60; i++) { ctx.globalAlpha = 0.25 + r() * 0.7; const q = 1 + r() * 1.4; ctx.fillRect(r() * w, r() * base, q, q); } ctx.globalAlpha = 1; }
+      const sr = Math.min(w, h) * (sk === 'atardecer' ? 0.2 : 0.1), sx = w * 0.74, sy = sk === 'atardecer' ? base - sr * 0.35 : base * 0.36;
+      const hg = ctx.createRadialGradient(sx, sy, sr * 0.6, sx, sy, sr * 2.6); hg.addColorStop(0, 'rgba(255,250,215,.55)'); hg.addColorStop(1, 'rgba(255,250,215,0)'); ctx.fillStyle = hg; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = col('sol'); ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.fill();
+      if (sk === 'noche') { ctx.fillStyle = 'rgba(150,175,215,.45)'; [[-0.3, -0.2, 0.2], [0.25, 0.3, 0.26], [0.3, -0.4, 0.13]].forEach(([a, b, q]) => { ctx.beginPath(); ctx.arc(sx + a * sr, sy + b * sr, q * sr, 0, 7); ctx.fill(); }); }
+      else { ctx.fillStyle = sk === 'atardecer' ? 'rgba(255,205,170,.35)' : 'rgba(255,255,255,.75)'; for (let i = 0; i < 4; i++) { const x = ((i * 190 - d * 0.03) % (w + 200) + w + 200) % (w + 200) - 100, y = base * (0.2 + 0.15 * ((i * 2) % 4)); [[0, 0, 17], [20, 4, 12], [-20, 5, 11], [36, 8, 7]].forEach(([a, b, q]) => { ctx.beginPath(); ctx.arc(x + a, y + b, q, 0, 7); ctx.fill(); }); } }
+      // Horizonte: islas, o témpanos en el mar de hielo
+      for (let i = -1; i < w / 260 + 2; i++) {
+        const k = Math.floor(d * 0.06 / 260) + i, x = k * 260 - d * 0.06 + 60, r = avRandom(k * 37 + 11), q = 34 + r() * 40;
+        if (sk === 'hielo') { ctx.fillStyle = '#e6f3fd'; ctx.beginPath(); ctx.moveTo(x - q, base + 16); ctx.lineTo(x - q * 0.5, base - q * 0.8); ctx.lineTo(x, base - q * 0.45); ctx.lineTo(x + q * 0.3, base - q); ctx.lineTo(x + q, base + 16); ctx.fill(); ctx.fillStyle = 'rgba(120,165,205,.45)'; ctx.beginPath(); ctx.moveTo(x + q * 0.3, base - q); ctx.lineTo(x + q * 0.35, base + 16); ctx.lineTo(x + q, base + 16); ctx.fill(); }
+        else { ctx.fillStyle = sk === 'tropical' ? '#5fb59a' : sk === 'noche' ? '#0a2140' : '#6d3a78'; ctx.beginPath(); ctx.ellipse(x, base + 16, q * 1.4, q * 0.7, 0, Math.PI, 0); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = ctx.fillStyle; ctx.beginPath(); ctx.moveTo(x + 8, base - q * 0.4); ctx.quadraticCurveTo(x + 10, base - q * 0.9, x + 20, base - q * 1.15); ctx.stroke(); for (let n = 0; n < 5; n++) { const a = -2.8 + n * 0.62; ctx.beginPath(); ctx.moveTo(x + 20, base - q * 1.15); ctx.quadraticCurveTo(x + 20 + Math.cos(a) * 9, base - q * 1.15 + Math.sin(a) * 9 - 3, x + 20 + Math.cos(a) * 17, base - q * 1.15 + Math.sin(a) * 8 + 4); ctx.stroke(); } }
+      }
+    }
+
+    // Surfista: tabla + cuerpo agachado según la velocidad. (0,0) = apoyo en el agua, y hacia abajo
+    function surfista(x, y, e, c, tabla, traje, brillo) {
+      const giro = c.giro ? (1 - c.giro / GIRO) * Math.PI * 2 : 0, baja = c.ap > TOQUE ? 1 : 0, cae = c.golpe > 0 ? Math.sin(Math.min(1, c.golpe / 40) * Math.PI) : 0;
+      c.ag = (c.ag || 0) + (baja - (c.ag || 0)) * 0.25; const ag = c.ag;
+      ctx.save(); ctx.translate(x, y); ctx.scale(e, e); ctx.rotate(-c.ang); ctx.translate(0, -18); ctx.rotate(-giro + cae * 0.5); ctx.translate(0, 18);
+      ctx.lineCap = ctx.lineJoin = 'round';
+      if (brillo) { ctx.globalAlpha = 0.35; ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.ellipse(-4, -20, 40, 32, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.fillStyle = tabla; ctx.beginPath(); ctx.moveTo(-36, -5); ctx.quadraticCurveTo(4, -9, 40, -13); ctx.quadraticCurveTo(26, 3, -10, 2); ctx.quadraticCurveTo(-32, 2, -36, -5); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-28, -3.5); ctx.quadraticCurveTo(6, -5, 31, -9); ctx.stroke();
+      ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.moveTo(-27, 0); ctx.lineTo(-31, 9); ctx.lineTo(-19, 2); ctx.fill();
+      const cad = -24 + ag * 6 + cae * 4, hx = -3 - ag * 3, hom = cad - 19 + ag * 4, px = hx + 7 + ag * 6;
+      const linea = (g, s, ...p) => { ctx.lineWidth = g; ctx.strokeStyle = s; ctx.beginPath(); ctx.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.stroke(); };
+      const piel = '#e8a87c';
+      linea(6, '#c98a63', px, hom, px - 13, hom + 1 - cae * 12, px - 23, hom - 6 - ag * 5 - cae * 12);
+      linea(8, traje, hx, cad, -14, (cad - 6) / 2 - 3, -17, -7); linea(8, traje, hx, cad, 10, (cad - 6) / 2 - 5, 13, -10);
+      linea(7, piel, -17, -7, -13, -7); linea(7, piel, 13, -10, 18, -10.5);
+      linea(14, traje, hx, cad - 2, px, hom + 2);
+      linea(6, piel, px, hom, px + 13, hom + 5 - cae * 14, px + 23, hom - 1 - ag * 2 - cae * 14);
+      ctx.fillStyle = piel; ctx.beginPath(); ctx.arc(px + 4, hom - 14, 10, 0, 7); ctx.fill();
+      ctx.fillStyle = '#5b3413'; ctx.beginPath(); ctx.arc(px + 3, hom - 16, 10.5, Math.PI * 0.8, Math.PI * 1.95); ctx.quadraticCurveTo(px + 1, hom - 18, px - 5, hom - 6); ctx.fill();
+      linea(4, '#5b3413', px - 5, hom - 14, px - 13, hom - 11 + Math.sin(S.t * 0.3) * 3);
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(px + 10, hom - 14, 1.6, 0, 7); ctx.fill();
+      ctx.lineWidth = 1.6; ctx.strokeStyle = '#7c2d12'; ctx.beginPath(); if (cae) ctx.arc(px + 9, hom - 9, 2, 0, 7); else ctx.arc(px + 8, hom - 11, 3.4, 0.2, 1.7); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Una vista del mar de w × h siguiendo al jugador j
+    function vista(w, h, j) {
+      const c = S.cor[j], m = S.mar, sk = AltoVicioSDK.skinActual || 'tropical', local = S.modo === 'local';
+      const anchoU = 600 + Math.max(0, c.vx - 7) * 24;
+      let cam = S.cam[j];
+      if (!cam) cam = S.cam[j] = { a: anchoU, y: 0 };
+      cam.a += (anchoU - cam.a) * 0.03;
+      const e = Math.max(w / cam.a, h / 1500), fx = w * 0.27, linea = h * (local ? 0.66 : 0.6);
+      cam.y += (Math.max(0, c.y + 130 - linea / e) - cam.y) * 0.12;      // sube la cámara si el salto se va de la pantalla
+      const X = x => fx + (x - c.x) * e, Y = y => linea - (y - cam.y) * e, d = c.x, base = Math.min(h, linea - h * 0.05 + cam.y * e * 0.35);
+      extender(m, c.x + 2600);
+      cielo(w, h, sk, d, base);
+      // Olas del fondo
+      [[0.25, 0.34, 26, 0.0], [0.5, 0.58, 34, 40]].forEach(([par, al, amp, dy], n) => {
+        ctx.fillStyle = col('a1'); ctx.globalAlpha = al; ctx.beginPath(); ctx.moveTo(0, h);
+        for (let x = 0; x <= w + 10; x += 10) { const q = (x / e + d * par) * (0.011 - n * 0.002); ctx.lineTo(x, base + 6 + (dy - Math.sin(q) * amp - Math.sin(q * 2.3 + n) * amp * 0.3) * e); }
+        ctx.lineTo(w, h); ctx.fill(); ctx.globalAlpha = 1;
+      });
+      // Tsunami detrás
+      if (S.modo === 'solo') tsunami(w, h, X(S.tsu), linea, e);
+      // Mar
+      const g = ctx.createLinearGradient(0, Y(170), 0, h); g.addColorStop(0, col('a1')); g.addColorStop(1, col('a2'));
+      const perfil = new Path2D(); for (let x = -8; x <= w + 8; x += 5) perfil.lineTo(x, Y(alt(m, c.x + (x - fx) / e)));
+      // las boyas flotan: se dibujan antes que el agua
+      for (const k of m.cosas) if (k.k === 'boya') { const x = X(k.x); if (x < -40 || x > w + 40) continue; const y = Y(alt(m, k.x)), q = e * 1.15; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(S.t * 0.05 + k.x) * 0.14 + (k.de[j] ? 0.9 : 0)); ctx.scale(q, q); ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.moveTo(-15, 8); ctx.lineTo(-8, -24); ctx.lineTo(8, -24); ctx.lineTo(15, 8); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-12.3, -4); ctx.lineTo(-10, -14); ctx.lineTo(10, -14); ctx.lineTo(12.3, -4); ctx.fill(); ctx.fillStyle = S.t % 40 < 20 ? '#fde047' : '#f59e0b'; ctx.beginPath(); ctx.arc(0, -28, 5, 0, 7); ctx.fill(); ctx.restore(); }
+      const agua = new Path2D(perfil); agua.lineTo(w + 8, h); agua.lineTo(-8, h); agua.closePath();
+      ctx.fillStyle = g; ctx.fill(agua);
+      ctx.save(); ctx.clip(agua);
+      // Líneas de luz que copian la ola, y peces
+      ctx.strokeStyle = col('esp'); for (let n = 1; n <= 5; n++) { ctx.globalAlpha = 0.2 / n + 0.03; ctx.lineWidth = Math.max(1.5, 7 * e - n * 0.5); ctx.save(); ctx.translate(0, n * n * 11 * e + 10 * e); ctx.stroke(perfil); ctx.restore(); } ctx.globalAlpha = 1;
+      for (let i = -1; i < 4; i++) { const k = Math.floor(d * 0.8 / 230) + i, r = avRandom(k * 53 + 5), x = (k * 230 - d * 0.8 + r() * 90) * e + fx, y = linea + (150 + r() * 330) * e, q = (0.7 + r() * 0.8) * e; ctx.fillStyle = sk === 'noche' ? 'rgba(94,234,212,.55)' : 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.ellipse(x, y, 16 * q, 7 * q, 0, 0, 7); ctx.moveTo(x - 13 * q, y); ctx.lineTo(x - 26 * q, y - 8 * q); ctx.lineTo(x - 26 * q, y + 8 * q); ctx.fill(); }
+      ctx.restore();
+      if (sk === 'noche') { ctx.shadowColor = col('esp'); ctx.shadowBlur = 12; }
+      ctx.strokeStyle = col('esp'); ctx.lineWidth = Math.max(2.5, 6 * e); ctx.lineJoin = 'round'; ctx.stroke(perfil); ctx.shadowBlur = 0;
+      // Estrellas
+      for (const k of m.cosas) if (k.k === 'estrella' && !k.de[j]) { const x = X(k.x); if (x < -20 || x > w + 20) continue; const y = Y(k.y), gi = Math.sin(S.t * 0.06 + k.x) * 0.3; estrella(x, y, 15 * e + 1.5, gi, '#b45309'); estrella(x, y, 13 * e, gi, '#fde047'); }
+      // Llegada de la carrera
+      if (carrera()) { const x = X(META_CARRERA * UM), y = Y(alt(m, META_CARRERA * UM)); if (x < w + 60 && x > -60) { ctx.fillStyle = '#e2e8f0'; ctx.fillRect(x - 3, y - 150 * e, 6, 150 * e); const q = 11 * e; for (let a = 0; a < 6; a++) for (let b = 0; b < 4; b++) { ctx.fillStyle = (a + b) % 2 ? '#fff' : '#111827'; ctx.fillRect(x + 3 + a * q, y - 150 * e + b * q + Math.sin(S.t * 0.12 + a) * 2, q + 0.5, q + 0.5); } } }
+      for (const p of S.part) if (p.j === j) { ctx.globalAlpha = Math.min(1, p.v / 20) * 0.9; ctx.fillStyle = p.c || col('esp'); ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), p.r * e + 0.5, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+      const tam = Math.max(e * 1.35, 0.62);
+      if (carrera()) { const o = S.cor[1 - j], x = X(o.x); if (x > -50 && x < w + 50) { ctx.globalAlpha = 0.8; surfista(x, Y(o.y), tam * 0.92, o, COL_J[1 - j], COL_J[1 - j], false); ctx.globalAlpha = 1; } }
+      if (!(S.fin && S.modo === 'solo' && S.fin > 12)) surfista(X(c.x), Y(c.y), tam, c, carrera() ? COL_J[j] : col('tabla'), carrera() ? COL_J[j] : col('traje'), mult(c) >= 3);
+      for (const t of S.textos) if (t.j === j) { ctx.globalAlpha = Math.min(1, t.v / 18); escribir(t.txt, Math.max(w * 0.36, 110), Math.max(local ? 58 : 130, Y(c.y) - 74 * tam) - (60 - t.v) * 0.4 - t.dy * (local ? 0.7 : 1), local ? t.tam * 0.8 : t.tam, t.color, 'center', 6); } ctx.globalAlpha = 1;
+    }
+    // [CLAUDE-HOOK] pared de agua que persigue: cresta rota con espuma
+    function tsunami(w, h, x, linea, e) {
+      if (x < -160 * e) return;
+      const al = linea - Math.min(420 * e, linea * 0.74), f = S.t * 0.09, bx = x + 46 * e;
+      const g = ctx.createLinearGradient(0, al, 0, h); g.addColorStop(0, col('a1')); g.addColorStop(0.7, col('a2'));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-60, h); ctx.lineTo(-60, al + 30 * e); ctx.quadraticCurveTo(x - 60 * e, al - 30 * e, bx + 60 * e, al + 60 * e); ctx.quadraticCurveTo(bx + 84 * e, al + 110 * e, bx + 50 * e, al + 118 * e); ctx.quadraticCurveTo(x - 40 * e, al + 120 * e, x - 26 * e, linea - 100 * e); ctx.quadraticCurveTo(x, linea, bx + 40 * e, h); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 5 * e; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x - (70 + i * 46) * e, h); ctx.quadraticCurveTo(x - (110 + i * 46) * e, linea - 130 * e, x - (30 + i * 60) * e, al + (30 + i * 6) * e); ctx.stroke(); }
+      ctx.fillStyle = col('esp'); for (let i = 0; i < 13; i++) { const p = i / 12, X = -30 + (bx + 88 * e) * p, Y = al + (24 - Math.sin(p * 2.6) * 34 + p * p * 66) * e; ctx.beginPath(); ctx.arc(X, Y + Math.sin(f * 2 + i) * 5 * e, (17 + (i * 7 % 5) * 3.5) * e, 0, 7); ctx.fill(); }
+      for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(bx + (40 - i * 12 + Math.sin(f + i) * 12) * e, linea - 14 * e + (i % 3) * 9 * e, (17 + (i % 4) * 5) * e, 0, 7); ctx.fill(); }
+    }
+
+    const num = n => Math.floor(n).toLocaleString('es-AR');
+    function pista(w, j) {
+      const bx = 18, bw = w - 50; ficha(8, 5, w - 16, 20); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(bx, 13.5, bw, 3);
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { ctx.fillStyle = (a + b) % 2 ? '#111827' : '#fff'; ctx.fillRect(w - 28 + a * 4, 9 + b * 4, 4, 4); }
+      [1 - j, j].forEach(k => { ctx.fillStyle = COL_J[k]; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bx + bw * Math.min(1, S.cor[k].metros / META_CARRERA), 15, k === j ? 8 : 6, 0, 7); ctx.fill(); ctx.stroke(); });
+    }
+    function dibujar() {
+      ctx.setTransform(E.d, 0, 0, E.d, 0, 0);
+      const w = E.w, h = E.h;
+      if (!S) { S = FONDO(); vista(w, h, 0); S = null; return; }
+      ctx.save();
+      if (S.sacudir > 0) ctx.translate((Math.random() - 0.5) * S.sacudir * 0.5, (Math.random() - 0.5) * S.sacudir * 0.5);
+      if (S.modo === 'local') {
+        [0, 1].forEach(j => { ctx.save(); if (j) { ctx.translate(w, h / 2); ctx.rotate(Math.PI); } else ctx.translate(0, h / 2); ctx.beginPath(); ctx.rect(0, 0, w, h / 2); ctx.clip(); vista(w, h / 2, j); pista(w, j); if (S.t < 260) escribir('Tu mitad: mantené para bajar, soltá para volar', w / 2, h / 2 - 16, 13, '#fff', 'center', 4); ctx.restore(); });
+        ctx.restore(); ctx.fillStyle = '#fff'; ctx.fillRect(0, h / 2 - 1.5, w, 3); return;
+      }
+      vista(w, h, 0); ctx.restore();
+      if (S.modo === 'preview') return;
+      const c = S.cor[0];
+      if (S.modo === 'ia') { pista(w, 0); const d = Math.round(c.metros - S.cor[1].metros); escribir(d >= 0 ? `Le sacás ${d} m` : `La IA te saca ${-d} m`, w / 2, 48, 17, d >= 0 ? '#bbf7d0' : '#fecaca', 'center', 5); }
+      else {
+        const rot = (t, x) => escribir(t, x, 22, 10, 'rgba(255,255,255,.75)');
+        ficha(8, 8, 84, 46); if (S.modo === 'tiempo') { const s = Math.ceil(Math.max(0, S.reloj) / 60); rot('TIEMPO', 50); escribir(s, 50, 47, 25, s <= 10 ? '#f87171' : '#fff'); } else { rot('METROS', 50); escribir(num(c.metros), 50, 47, 24, '#67e8f9'); }
+        ficha(w / 2 - 66, 8, 132, 46); rot('PUNTOS', w / 2); escribir(num(puntaje(c)), w / 2, 47, 25, '#fff');
+        ficha(w - 92, 8, 84, 46); rot('COMBO', w - 50); escribir('x' + mult(c), w - 50, 47, 25, mult(c) > 1 ? '#fde047' : '#fff');
+        if (S.modo === 'solo') { const p = Math.max(0, Math.min(1, (c.x - S.tsu) / VENT_MAX)); ficha(8, 60, w - 16, 20); escribir('OLA', 28, 74, 10, '#fff'); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.roundRect(48, 66, w - 66, 8, 4); ctx.fill(); ctx.fillStyle = p < 0.25 ? '#f87171' : p < 0.5 ? '#fbbf24' : '#4ade80'; ctx.beginPath(); ctx.roundRect(48, 66, Math.max(8, (w - 66) * p), 8, 4); ctx.fill(); }
+      }
+      if (S.t < 420) { const a = Math.min(1, (420 - S.t) / 40); ctx.globalAlpha = a; ficha(w / 2 - 150, h - 78, 300, 60); escribir('Mantené en la bajada, soltá en la subida', w / 2, h - 54, 14, '#fff'); escribir('Toque corto: saltar · en el aire: giro', w / 2, h - 32, 14, '#fde047'); ctx.globalAlpha = 1; }
+    }
+    // Fondo quieto del menú
+    function FONDO() { const m = crearMar(avRandom(4)); extender(m, 3000); const c = nuevoSurfista(); c.x = m.tr[4].x + 50; c.y = alt(m, c.x); c.ang = Math.atan(pend(m, c.x)); return { modo: 'menu', mar: m, cor: [c], cam: [null], part: [], textos: [], t: 0, tsu: -9999, fin: 0 }; }
+
+    AVJuego.iniciar({
+      titulo: 'Gran Ola',
+      icono: '<svg viewBox="0 0 128 92" aria-hidden="true"><rect x="4" y="4" width="120" height="84" rx="20" fill="#0ea5e9"/><circle cx="96" cy="28" r="12" fill="#fde047"/><path d="M4 66C22 22 62 8 84 30c-20-4-30 10-22 26 8 14 34 14 62 4v12a16 16 0 0 1-16 16H20A16 16 0 0 1 4 72z" fill="#1fc3d6"/><path d="M4 66C22 22 62 8 84 30" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M62 56c8 14 34 14 62 4" fill="none" stroke="#fff" stroke-width="5"/><path d="M70 60 106 50q-10 14-36 10z" fill="#ef4444"/></svg>',
+      subtitulo: 'Bajá con todo, volá desde la cresta y no dejes que te alcance el tsunami',
+      metaTexto: `surfear ${META_SOLO.toLocaleString('es-AR')} metros`,
+      duelo: { segundos: 90 },
+      modos: [
+        { id: 'solo', icono: '🌊', titulo: 'Escapá del Tsunami', desc: `La ola te persigue · meta: ${META_SOLO.toLocaleString('es-AR')} metros` },
+        { id: 'tiempo', icono: '⏱️', titulo: 'Contrarreloj', desc: `${SEG_TIEMPO} segundos de puntos y trucos` },
+        { id: 'ranked', icono: '🏆', titulo: 'Duelo Ranked', desc: 'Elo y ligas · el mismo mar para los dos · 1,5 min' },
+        { id: 'casual', icono: '🌐', titulo: 'Duelo Casual', desc: 'Rival al azar · no cambia tu Elo' },
+        { id: 'local', icono: '📱', titulo: '2 en el Mismo Celu', desc: `Cara a cara, a la vez · carrera de ${META_CARRERA.toLocaleString('es-AR')} m` },
+        { id: 'ia', icono: '🤖', titulo: 'Carrera contra la IA', desc: `El primero en llegar a ${META_CARRERA.toLocaleString('es-AR')} m` }
+      ],
+      ayuda: '<b>Mantené apretado</b> cuando la ola baja: ganás velocidad. <b>Soltá</b> cuando sube y salís volando. Si caés justo en una bajada es <b>¡Perfecta!</b>: más velocidad y sube el combo, hasta x5. <b>Toque corto</b>: en el agua saltás (para pasar las boyas) y en el aire hacés un giro. Rinde mucho más volando desde la cresta que desde un salto. Si tocás el agua en medio del giro, te caés. Las estrellas dan puntos. En la compu, usá la barra espaciadora. <b>Cara a cara</b>: apoyen el celu en la mesa; cada uno toca su mitad.',
+      empezar: (modo, rnd) => nueva(modo, rnd),
+      detener: () => { if (S) { S.dedos.clear(); S.tecla = false; } },
+      alMenu: () => { S = null; ajustar(); }
+    });
+    if (window.ResizeObserver) new ResizeObserver(ajustar).observe(esc_);
+    ajustar();
+  </script>
+</body>
+</html>

@@ -211,6 +211,45 @@ const juegos = [
       { id:"rojo", nombre:"Alerta roja", precio:250, colores:["#f87171", "#fbbf24", "#f43f5e"] },
       { id:"ghost", nombre:"Fantasma", precio:300, colores:["#c084fc", "#f0abfc", "#22d3ee"] },
       { id:"terminal", nombre:"Terminal", precio:450, colores:["#86efac", "#22c55e", "#facc15"] } ] } },
+  { id:"game-076", nombre:"Reacción en Cadena", categoria:"estrategia", tags:["reaccion en cadena","chain reaction","atomos","explosiones","estrategia","online"], thumbnail:"assets/thumbs/cap-game-076.webp?v=25", embed_url:"games/reaccion-en-cadena.html", descripcion:"Sumá átomos a tus casillas hasta que exploten y conquisten las de al lado: las explosiones se encadenan y dan vuelta el tablero en un segundo. De 2 a 4 en el mismo celu, contra la IA o Ranked 1v1.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticos:{ skin:[
+      { id:"neon",    nombre:"Neón",    precio:0,   colores:["#1a1640","#ff4d6d","#22d3ee"] },
+      { id:"lava",    nombre:"Lava",    precio:250, colores:["#2a120c","#5c2414","#ff4d6d"] },
+      { id:"oceano",  nombre:"Océano",  precio:300, colores:["#08263d","#0f4466","#22d3ee"] },
+      { id:"galaxia", nombre:"Galaxia", precio:450, colores:["#05040e","#3b2d73","#a78bfa"] } ] } },
+  { id:"game-077", nombre:"Mina de Cristales", categoria:"puzzle", tags:["cristales","gemas","match 3","tres en linea","combinar","puzzle","online"], thumbnail:"assets/thumbs/cap-game-077.webp?v=25", embed_url:"games/mina-de-cristales.html", descripcion:"Uní 3 o más cristales y armá cadenas con rayos, bombas y prismas. Niveles, contrarreloj, por turnos contra la IA o en el mismo celu, y Duelo Ranked con la misma mina para los dos.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticosNombres:{ skin:"Mina" },
+    cosmeticos:{ skin:[
+      { id:"amatista", nombre:"Amatista",    precio:0,   colores:["#2a1656","#8b5cf6","#f43f5e"] },
+      { id:"glaciar",  nombre:"Glaciar",     precio:250, colores:["#0e4a6e","#7dd3fc","#5eead4"] },
+      { id:"volcan",   nombre:"Volcán",      precio:300, colores:["#6b1d10","#fb923c","#fde047"] },
+      { id:"dorada",   nombre:"Mina dorada", precio:450, colores:["#5b430d","#facc15","#10b981"] } ] } },
+  { id:"game-078", nombre:"Maratón de Cuentas", categoria:"puzzle", tags:["matematica","cuentas","calculo mental","sumas","tablas","multiplicar","carrera","online"], thumbnail:"assets/thumbs/cap-game-078.webp?v=25", embed_url:"games/maraton-de-cuentas.html", descripcion:"Cada cuenta bien resuelta es un kilómetro. Maratón con vidas, contrarreloj, carrera cara a cara en el mismo celu, contra la IA y Duelo Ranked con las mismas cuentas para los dos.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticosNombres:{ skin:"Circuito" },
+    cosmeticos:{ skin:[
+      { id:"parque", nombre:"Parque",          precio:0,   colores:["#38a8e8","#4d9e54","#d9633f"] },
+      { id:"playa",  nombre:"Costanera",       precio:250, colores:["#ff8a5c","#2aa5b8","#efcf8b"] },
+      { id:"ciudad", nombre:"Ciudad de noche", precio:350, colores:["#120c38","#6b2a86","#a3e635"] },
+      { id:"nieve",  nombre:"Montaña nevada",  precio:450, colores:["#5b8fd6","#eef6ff","#f97316"] } ] } },
+  { id:"game-079", nombre:"Gran Ola", categoria:"arcade", tags:["surf","olas","mar","tsunami","trucos","carrera","un dedo","online"], thumbnail:"assets/thumbs/cap-game-079.webp?v=25", embed_url:"games/gran-ola.html", descripcion:"Surf con un solo dedo: bajá la ola con peso, volá desde la cresta y hacé giros. Escapá del tsunami, corré contra la IA o cara a cara en el mismo celu, y Duelo Ranked en el mismo mar.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticosNombres:{ skin:"Mar" },
+    cosmeticos:{ skin:[
+      { id:"tropical",  nombre:"Tropical",        precio:0,   colores:["#1c9be6","#1fc3d6","#fde047"] },
+      { id:"atardecer", nombre:"Atardecer",       precio:250, colores:["#4b2a86","#ffb067","#f0708a"] },
+      { id:"noche",     nombre:"Noche brillante", precio:350, colores:["#030816","#0e7490","#5eead4"] },
+      { id:"hielo",     nombre:"Mar de hielo",    precio:450, colores:["#6b8fbd","#f3f8ff","#f97316"] } ] } },
+  { id:"game-080", nombre:"Enchufados", categoria:"puzzle", tags:["cables","conectar","unir colores","logica","luz","puzzle","tranquilo","online"], thumbnail:"assets/thumbs/cap-game-080.webp?v=25", embed_url:"games/enchufados.html", descripcion:"Se cortó la luz: uní cada par de enchufes sin cruzar los cables hasta llenar el tablero y prendé el barrio. Con reloj o tranquilo, cara a cara en el mismo celu, contra la IA y Duelo Ranked.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticosNombres:{ skin:"Tablero" },
+    cosmeticos:{ skin:[
+      { id:"noche",    nombre:"Barrio de noche",  precio:0,   colores:["#0b1026","#3a4783","#facc15"] },
+      { id:"taller",   nombre:"Taller",           precio:250, colores:["#2a1609","#a5652f","#4a2a14"] },
+      { id:"plano",    nombre:"Plano azul",       precio:300, colores:["#0a3a6b","#5b9bd3","#e0f2fe"] },
+      { id:"circuito", nombre:"Plaqueta dorada",  precio:450, colores:["#04231a","#177a56","#d4af37"] } ] } },
 ];
 
 if (typeof module !== "undefined") module.exports = { juegos };

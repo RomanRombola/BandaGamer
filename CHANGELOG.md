@@ -1,5 +1,66 @@
 # AltoVicio — Changelog
 
+## 💡 V25 — Juego nuevo: Enchufados (90s Games, 5 de 5)
+
+- **Enchufados** (`pages/games/enchufados.html`, game-080, puzzle), con AVKit. Idea tomada de `flow-state` de 90s Games
+  (MIT, aviso conservado); reglas, código y arte nuevos.
+  - Uní cada par de enchufes con su cable, sin cruzarlos, hasta cubrir todas las casillas. Cada tablero resuelto le devuelve
+    la luz a una cuadra del barrio. Tableros de 5×5 a 8×8 infinitos, siempre con solución.
+  - Cada color tiene su propio dibujo, así se distinguen también sin ver bien los colores. Hay pistas y "Borrar todo".
+  - Modos: **Apagón** (cada tablero suma segundos, meta 10 cuadras), **Sin Reloj** (8 tableros), **2 en el Mismo Celu** (cara a cara,
+    a la vez), **Carrera contra la IA**, **Duelo Ranked** y **Casual** (2 min, los mismos tableros para los dos).
+  - 4 tableros: Barrio de noche (gratis), Taller, Plano azul y Plaqueta dorada.
+- Catálogo, portada `cap-game-080.webp`, `PRECARGA` y `JUEGOS_DESAFIO`. No cambian las reglas de Firebase ni el kit.
+
+## 🌊 V25 — Juego nuevo: Gran Ola (90s Games, 4 de 5)
+
+- **Gran Ola** (`pages/games/gran-ola.html`, game-079, arcade), con AVKit. Idea tomada de `tidal-wave` de 90s Games
+  (MIT, aviso conservado); reglas, física, código y arte nuevos.
+  - Surf con un dedo: mantener apretado baja la ola con peso, soltar te hace volar desde la cresta. Un toque corto salta en el
+    agua (para pasar las boyas) y hace un giro en el aire.
+  - Caer en la bajada es "¡Perfecta!": más velocidad y combo, hasta x5. Tocar el agua en medio de un giro es una caída.
+  - Modos: **Escapá del Tsunami** (meta 1.200 m), **Contrarreloj** (75 s), **2 en el Mismo Celu** (cara a cara, carrera de 1.000 m),
+    **Carrera contra la IA**, **Duelo Ranked** y **Casual** (90 s, el mismo mar para los dos).
+  - 4 mares: Tropical (gratis), Atardecer, Noche brillante y Mar de hielo.
+- Catálogo, portada `cap-game-079.webp`, `PRECARGA` y `JUEGOS_DESAFIO`. No cambian las reglas de Firebase ni el kit.
+
+## 🏃 V25 — Juego nuevo: Maratón de Cuentas (90s Games, 3 de 5)
+
+- **Maratón de Cuentas** (`pages/games/maraton-de-cuentas.html`, game-078, puzzle), con AVKit. Idea tomada de `math-marathon` de
+  90s Games (MIT, aviso conservado); reglas, código y arte nuevos.
+  - Cada cuenta bien resuelta es un kilómetro y el corredor avanza. Se contesta tocando una de 4 opciones, sin teclado.
+  - 9 niveles: sumas y restas, tablas, divisiones, el número que falta, cuentas de dos pasos, porcentajes y cuadrados.
+  - Contestar rápido suma más y cada 5 seguidas sube el multiplicador, hasta x3.
+  - Modos: **Maratón** (3 vidas, meta 42 km), **Contrarreloj** (60 s), **2 en el Mismo Celu** (cara a cara y a la vez),
+    **Carrera contra la IA**, **Duelo Ranked** y **Casual** (90 s, las mismas cuentas para los dos).
+  - 4 circuitos: Parque (gratis), Costanera, Ciudad de noche y Montaña nevada.
+- Catálogo, portada `cap-game-078.webp`, `PRECARGA` y `JUEGOS_DESAFIO`. No cambian las reglas de Firebase ni el kit.
+
+## 💎 V25 — Juego nuevo: Mina de Cristales (90s Games, 2 de 5)
+
+- **Mina de Cristales** (`pages/games/mina-de-cristales.html`, game-077, puzzle), con AVKit. Idea tomada de `crystal-fusion` de
+  90s Games (MIT, aviso conservado); reglas, código y arte nuevos.
+  - Uní 3 o más cristales en un tablero de 8×8, deslizando o tocando dos vecinos. **4 en línea** = rayo, **L o T** = bomba,
+    **5 en línea** = prisma. Las especiales se combinan entre sí y cada cadena multiplica los puntos.
+  - Modos: **Niveles** (20 jugadas por nivel, con rocas desde el 3), **Contrarreloj** (90 s), **2 en el Mismo Celu** y **Contra la IA**
+    (por turnos en el mismo tablero, con turno extra por jugada grande), **Duelo Ranked** y **Casual** (2 min, la misma mina para los dos).
+  - Cada color tiene su propia talla, así se distinguen también sin ver bien los colores. Ayuda a los 6 s sin jugar, y si no quedan
+    jugadas el tablero se mezcla solo.
+  - 4 minas: Amatista (gratis), Glaciar, Volcán y Mina dorada: cambian paredes, marco y colores.
+- Catálogo, portada `cap-game-077.webp`, `PRECARGA` y `JUEGOS_DESAFIO`. No cambian las reglas de Firebase ni el kit.
+
+## 💥 V25 — Juego nuevo: Reacción en Cadena (90s Games, 1 de 5)
+
+- **Reacción en Cadena** (`pages/games/reaccion-en-cadena.html`, game-076, estrategia), con AltoVicio SDK.
+  Idea tomada de `chain-reaction` de 90s Games (MIT, aviso conservado en el archivo y en `docs/LICENCIAS-TERCEROS.md`); el código es nuevo.
+  - Tablero de 6×8. Cada casilla explota al juntar tantos átomos como vecinas tiene, reparte uno a cada una y las pinta de su color.
+    Las explosiones van por olas y se animan (átomos que vuelan, aros, chispas, sonido que sube con cada ola y cartel "¡Cadena x7!").
+  - Modos: **Ranked** y **Online Casual** 1v1 (30 s por jugada), **Mismo Celu** de 2 a 4, **IA Fácil / Difícil** y **Todos contra todos**
+    (vos contra 3 IA). La IA difícil mira tu mejor respuesta: le ganó 18 de 20 a la normal y 20 de 20 a la fácil.
+  - Bot a los 6 s del Ranked (`avContraBot`), desafíos desde Social, `?preview=1` con 4 IA y 4 tableros (Neón gratis, Lava, Océano, Galaxia).
+  - Online sin tocar el portal: la jugada viaja como `MOVE {move:{fr,fc,tr,tc}}` (mismo formato que el ajedrez).
+- Catálogo, portada `cap-game-076.webp`, `PRECARGA`, `JUEGOS_DESAFIO` y `MESA` de `tests/e2e/bots.test.js`. Caché `?v=27` / `altovicio-v27`.
+
 ## 📞 V24 — Tanda 4: Teléfono Descompuesto (ex Gartic Phone) rediseñado
 
 - **Teléfono Descompuesto** (`pages/gartic-phone/index.html`, game-024) rehecho con el mismo formato de sala (`gor2phone/{COD}`):

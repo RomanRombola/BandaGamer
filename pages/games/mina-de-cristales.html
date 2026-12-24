@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<!--
+  Mina de Cristales · AltoVicio (V25)
+  Idea tomada de "Crystal Fusion" de 90s-games (MIT License, Copyright (c) 2026 Prateek); código, reglas y arte nuevos.
+  Unir 3 o más cristales, con piezas especiales (rayo, bomba y prisma), rocas, niveles, contrarreloj,
+  partida por turnos en el mismo tablero (contra la IA o en el mismo celu) y Duelo Ranked por puntaje.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Mina de Cristales - AltoVicio</title>
+  <style>
+    /*AVKIT:CSS*/
+    /* V18 · Banner de turno (Pass & Play) y confeti de victoria */
+    #avTurnBanner {
+      position: fixed; left: 50%; top: 18%; z-index: 45; pointer-events: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 22px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92); border: 2px solid var(--banner-color);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 0 24px color-mix(in srgb, var(--banner-color) 40%, transparent);
+      font-family: 'Outfit', system-ui, sans-serif; font-size: 20px; font-weight: 800; color: #fff;
+      white-space: nowrap; opacity: 0; transform: translate(-50%, -14px) scale(0.92);
+    }
+    #avTurnBanner i { width: 14px; height: 14px; border-radius: 50%; background: var(--banner-color); box-shadow: 0 0 10px var(--banner-color); }
+    #avTurnBanner.show { animation: avBanner 1.5s cubic-bezier(.2, .9, .3, 1) forwards; }
+    @keyframes avBanner {
+      0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
+      14%, 72% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -8px) scale(0.98); }
+    }
+    .av-confeti { position: fixed; top: -14px; width: 8px; height: 13px; border-radius: 2px; z-index: 60; pointer-events: none; animation: avConfeti 1.4s ease-in forwards; }
+    @keyframes avConfeti { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .2; } }
+    @media (prefers-reduced-motion: reduce) { #avTurnBanner.show { animation-duration: 2s; } .av-confeti { display: none; } }
+
+    .av-chispa { position: fixed; width: 7px; height: 7px; border-radius: 50%; z-index: 58; pointer-events: none; transform: translate(-50%, -50%); animation: avChispa .6s ease-out forwards; }
+    @keyframes avChispa { to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.2); opacity: 0; } }
+    .av-cartel { position: fixed; left: 50%; top: 40%; z-index: 57; pointer-events: none; font-family: 'Outfit', system-ui, sans-serif; font-weight: 900; font-size: 46px; color: var(--cartel-color); text-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 28px var(--cartel-color); transform: translate(-50%, -50%) scale(.4); opacity: 0; animation: avCartel 1.2s cubic-bezier(.2,1.4,.4,1) forwards; white-space: nowrap; }
+    @keyframes avCartel { 20% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; } 70% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -62%) scale(.95); opacity: 0; } }
+    #avToast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; z-index: 70; background: #0b1222; color: #f8fafc; border: 1px solid rgba(255,255,255,.15); padding: 11px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; max-width: 92vw; text-align: center; transition: .25s; pointer-events: none; }
+    #avToast.show { opacity: 1; transform: translate(-50%, 0); }
+    #avWait { position: fixed; inset: 0; z-index: 65; background: rgba(2,6,23,.9); display: none; align-items: center; justify-content: center; padding: 20px; }
+    #avWait.show { display: flex; }
+    .av-wait-box { background: #1e293b; border: 1px solid rgba(255,255,255,.12); border-radius: 20px; padding: 24px; width: 100%; max-width: 320px; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; font-family: 'Outfit', system-ui, sans-serif; }
+    .av-wait-box b { font-size: 20px; }
+    .av-wait-box p { color: #94a3b8; font-size: 14px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    .av-wait-box button { margin-top: 4px; background: rgba(255,255,255,.08); color: #f8fafc; border: 0; padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .av-wait-spin { width: 38px; height: 38px; border-radius: 50%; border: 4px solid rgba(56,189,248,.2); border-top-color: #38bdf8; animation: avGira .8s linear infinite; }
+    @keyframes avGira { to { transform: rotate(360deg); } }
+    html.av-preview .top-bar { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { .av-chispa, .av-cartel { display: none; } }
+    /* ── AVKIT V20: marco de los juegos arcade ─────────────────────────────── */
+    :root { --av-bg: #0b1020; --av-panel: #1e293b; --av-txt: #f8fafc; --av-mut: #94a3b8; --av-acc: #38bdf8; --gp-h: 150px; }
+    html, body { margin: 0; height: 100%; }
+    body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--av-bg); color: var(--av-txt);
+      font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif; touch-action: manipulation;
+      -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body * { box-sizing: border-box; }
+    .av-top { height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px;
+      background: var(--av-panel); border-bottom: 1px solid rgba(255,255,255,.08); position: relative; z-index: 50; }
+    .av-tb { background: rgba(255,255,255,.08); border: 0; color: var(--av-txt); padding: 8px 12px; border-radius: 10px; font: 600 13px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; flex-shrink: 0; }
+    .av-titulo { display: flex; align-items: center; gap: 8px; min-width: 0; font-family: 'Outfit', system-ui, sans-serif; }
+    .av-titulo b { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #avChip { display: flex; gap: 6px; }
+    #avChip em { font-style: normal; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(56,189,248,.16); color: var(--av-acc); white-space: nowrap; }
+    #avChip em.rv { background: rgba(244,114,182,.16); color: #f472b6; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+    #avChip em.urg { background: rgba(239,68,68,.2); color: #f87171; }
+    .av-escena { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+    .av-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+    .av-stage canvas { display: block; border-radius: 12px; touch-action: none; }
+    .av-hud { flex-shrink: 0; display: flex; gap: 6px; padding: 6px 10px 0; justify-content: center; flex-wrap: wrap; }
+    .av-hud .h { background: var(--av-panel); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 4px 10px; font: 800 13px 'Outfit', system-ui, sans-serif; display: flex; gap: 6px; align-items: center; }
+    .av-hud .h small { font: 700 10px 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--av-mut); text-transform: uppercase; }
+
+    /* Capas: menú, fin y skins */
+    .av-capa { position: fixed; left: 0; right: 0; top: 48px; bottom: 0; z-index: 40; display: none; align-items: center; justify-content: center;
+      padding: 16px; background: rgba(2, 6, 23, .86); overflow-y: auto; }
+    .av-capa.show { display: flex; }
+    html.av-preview .av-capa { display: none !important; }
+    html.av-preview .av-capa { top: 0; }
+    .av-card { width: 100%; max-width: 380px; margin: auto; background: var(--av-panel); border: 1px solid rgba(255,255,255,.1); border-radius: 22px; padding: 20px;
+      display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+    .av-card h1, .av-card h2 { margin: 0; text-align: center; font-family: 'Outfit', system-ui, sans-serif; font-weight: 900; }
+    .av-card h1 { font-size: 28px; letter-spacing: -.5px; }
+    .av-card h2 { font-size: 22px; }
+    .av-logo { font-size: 44px; text-align: center; line-height: 1; filter: drop-shadow(0 6px 14px rgba(56,189,248,.35)); }
+    .av-sub { margin: 0; text-align: center; color: var(--av-mut); font-size: 13px; }
+    .av-record { margin: 0 0 4px; text-align: center; font-size: 13px; color: var(--av-mut); }
+    .av-record b { color: var(--av-txt); }
+    .av-modo { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.1);
+      background: rgba(255,255,255,.05); color: var(--av-txt); text-align: left; cursor: pointer; font-family: inherit; }
+    .av-modo i { font-style: normal; font-size: 24px; }
+    .av-modo strong { display: block; font: 800 15px 'Outfit', system-ui, sans-serif; }
+    .av-modo span { font-size: 11px; color: var(--av-mut); }
+    .av-modo.rk { background: linear-gradient(135deg, rgba(56,189,248,.2), rgba(99,102,241,.22)); border-color: var(--av-acc); }
+    .av-fila { display: flex; gap: 8px; }
+    .av-fila > * { flex: 1; }
+    .av-prim { background: var(--av-acc); color: #0f172a; border: 0; padding: 13px; border-radius: 12px; font: 800 15px 'Outfit', system-ui, sans-serif; cursor: pointer; }
+    .av-sec { background: rgba(255,255,255,.08); color: var(--av-txt); border: 0; padding: 11px; border-radius: 12px; font: 700 13px 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
+    .av-ayuda { margin: 0; font-size: 13px; line-height: 1.5; color: #cbd5e1; background: rgba(15,23,42,.6); border-radius: 12px; padding: 10px 12px; }
+    .av-fin { text-align: center; }
+    .av-fin p { margin: 0; color: var(--av-mut); font-size: 14px; }
+    .av-fin-pts { font: 900 40px 'Outfit', system-ui, sans-serif; color: var(--av-acc); }
+    .av-fin[data-res="win"] .av-fin-pts, .av-fin[data-res="record"] .av-fin-pts { color: #facc15; }
+    .av-fin[data-res="loss"] .av-fin-pts { color: #f472b6; }
+    .av-fin-spin { width: 38px; height: 38px; margin: 0 auto; border-radius: 50%; border: 4px solid rgba(56,189,248,.2); border-top-color: #38bdf8; animation: avGira .8s linear infinite; }
+    .av-skins { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .av-skin { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; border-radius: 14px; border: 2px solid rgba(255,255,255,.1);
+      background: rgba(255,255,255,.04); color: var(--av-txt); cursor: pointer; font-family: inherit; }
+    .av-skin b { font: 800 13px 'Outfit', system-ui, sans-serif; }
+    .av-skin span { font-size: 11px; color: var(--av-mut); font-weight: 700; }
+    .av-skin.eq { border-color: #22c55e; }
+    .av-skin.eq span { color: #22c55e; }
+    .av-skin.prob { border-color: var(--av-acc); }
+    .av-skin.prob span { color: var(--av-acc); }
+    .av-skin-mues { display: flex; width: 100%; height: 34px; border-radius: 9px; overflow: hidden; }
+    .av-skin-mues i { flex: 1; }
+
+    /* AltoVicioGamepad: banda de controles abajo (no tapa el juego) */
+    .avgp { flex-shrink: 0; height: calc(var(--gp-h) + env(safe-area-inset-bottom, 0px)); padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; touch-action: none; }
+    .avgp-grupo { display: flex; gap: min(10px, 2vw); align-items: center; height: 100%; }
+    .avgp-btn { position: relative; width: min(74px, 16vw); height: min(74px, 16vw); flex-shrink: 0; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.14); color: var(--av-txt); touch-action: none;
+      font: 900 22px 'Outfit', system-ui, sans-serif; transition: transform .06s, background .06s; }
+    .avgp-btn small { font: 800 9px 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: .5px; text-transform: uppercase; opacity: .85; margin-top: 1px; }
+    .avgp-btn.grande { width: min(88px, 19vw); height: min(88px, 19vw); }
+    .avgp-btn.ancho { width: min(96px, 22vw); border-radius: 22px; }
+    .avgp-btn.chico { width: max(48px, min(58px, 12.5vw)); height: max(48px, min(58px, 12.5vw)); font-size: 18px; }
+    /* V21 (auditoría táctil): ningún botón baja de 48 px, ni en 360 px de ancho ni en pantallas bajas */
+    .avgp-btn { min-width: 48px; min-height: 48px; }
+    .avgp-btn.a { background: rgba(56,189,248,.2); border-color: rgba(56,189,248,.6); }
+    .avgp-btn.b { background: rgba(244,114,182,.2); border-color: rgba(244,114,182,.6); }
+    .avgp-btn.c { background: rgba(250,204,21,.18); border-color: rgba(250,204,21,.55); }
+    .avgp-btn.on { transform: scale(.92); background: rgba(255,255,255,.28); }
+    @media (max-height: 640px) { :root { --gp-h: 118px; } .avgp-btn { width: min(62px, 16vw); height: min(62px, 16vw); } .avgp-btn.grande { width: min(72px, 19vw); height: min(72px, 19vw); } }
+    html.av-preview .avgp, html.av-preview .av-hud { display: none !important; }
+    .av-top.av-en-portal .av-titulo b { display: none; }
+    /*AVKIT:CSS:FIN*/
+    :root { --av-acc: #c084fc; --av-panel: #221a3d; --av-bg: #0f0a20; }
+    .av-stage { touch-action: none; background: var(--pared-a, none) top/100% 96px no-repeat, var(--pared-b, none) bottom/100% 80px no-repeat, radial-gradient(110% 70% at 50% 22%, var(--m-a), var(--m-b)); }
+    #avTurnBanner { top: 62px; }
+    .av-logo svg { width: 92px; height: 84px; display: block; margin: 0 auto; }
+    .av-modo { padding: 9px 14px; }
+  </style>
+</head>
+<body>
+  <main class="av-escena">
+    <div class="av-stage" id="stage"><canvas id="cv"></canvas></div>
+  </main>
+
+  <script>
+    const AV_CONFIG = {
+      gameId: 'mina_de_cristales',
+      // Cada mina cambia el fondo, el marco y el color de los seis cristales (--m-0 a --m-5)
+      temas: {
+        amatista: { '--m-a': '#2a1656', '--m-b': '#0f0a20', '--m-celda': '#1d1440', '--m-marco': '#8b5cf6', '--m-0': '#f43f5e', '--m-1': '#fb923c', '--m-2': '#facc15', '--m-3': '#34d399', '--m-4': '#38bdf8', '--m-5': '#c084fc' },
+        glaciar:  { '--m-a': '#0e4a6e', '--m-b': '#04141f', '--m-celda': '#0a2a40', '--m-marco': '#7dd3fc', '--m-0': '#fb7185', '--m-1': '#fdba74', '--m-2': '#fef08a', '--m-3': '#5eead4', '--m-4': '#60a5fa', '--m-5': '#e9d5ff' },
+        volcan:   { '--m-a': '#6b1d10', '--m-b': '#140504', '--m-celda': '#2b0f0b', '--m-marco': '#fb923c', '--m-0': '#ef4444', '--m-1': '#f97316', '--m-2': '#fde047', '--m-3': '#84cc16', '--m-4': '#22d3ee', '--m-5': '#e879f9' },
+        dorada:   { '--m-a': '#5b430d', '--m-b': '#120d03', '--m-celda': '#2a2009', '--m-marco': '#facc15', '--m-0': '#e11d48', '--m-1': '#ea7317', '--m-2': '#fff1a8', '--m-3': '#10b981', '--m-4': '#3b82f6', '--m-5': '#a855f7' }
+      },
+      skins: [
+        { id: 'amatista', nombre: 'Amatista', precio: 0, colores: ['#2a1656', '#8b5cf6', '#f43f5e'] },
+        { id: 'glaciar', nombre: 'Glaciar', precio: 250, colores: ['#0e4a6e', '#7dd3fc', '#5eead4'] },
+        { id: 'volcan', nombre: 'Volcán', precio: 300, colores: ['#6b1d10', '#fb923c', '#fde047'] },
+        { id: 'dorada', nombre: 'Mina dorada', precio: 450, colores: ['#5b430d', '#facc15', '#10b981'] }
+      ]
+    };
+
+    /*AVKIT:JS*/
+    /**
+     * =========================================================================
+     * AVKIT V20 · bloque común de los juegos arcade de AltoVicio.
+     * Fuente: pages/games/kit/avkit.js (+ avkit.css). Se copia igual dentro de cada juego con
+     *   python3 pages/games/kit/inyectar-avkit.py
+     * para que cada juego siga siendo UN solo archivo que funciona sin internet.
+     * Antes de este bloque el juego declara `const AV_CONFIG = { gameId, temas, skins }`.
+     *  · AltoVicioSDK: skins por variables CSS (?skin= y AV_EQUIP_SKIN), AV_MATCH_END con score, sonido.
+     *  · AVJuego: barra superior, menú (1P Clásico / Duelo Ranked), fin de partida, duelo por puntaje
+     *    (AV_SEND_SCORE / AV_REMOTE_SCORE), tienda de skins con bg-buy y bucle a 60 pasos por segundo.
+     *  · AltoVicioGamepad: botones táctiles multitouch, arrastre relativo al dedo y toques sobre el lienzo.
+     *  · avLienzo(canvas, W, H): canvas nítido que entra en cualquier pantalla, con coordenadas lógicas.
+     * =========================================================================
+     */
+    const AltoVicioSDK = {
+      gameId: AV_CONFIG.gameId,
+      soundEnabled: true,
+      themes: AV_CONFIG.temas,
+      skinActual: null,
+
+      applySkin(id) {
+        if (!this.themes[id]) id = Object.keys(this.themes)[0];
+        const raiz = document.documentElement.style;
+        Object.values(this.themes).forEach(t => Object.keys(t).forEach(k => raiz.removeProperty(k)));
+        Object.entries(this.themes[id]).forEach(([k, v]) => raiz.setProperty(k, v));
+        this.skinActual = id;
+        if (typeof AVJuego !== 'undefined') AVJuego._skinAplicada(id);
+      },
+
+      // score: el portal lo guarda en el ranking semanal de amigos (rankingSemanal: true en el catálogo)
+      reportMatchEnd({ mode, playersCount, result, score }) {
+        if (IS_PREVIEW) return;
+        const payload = { gameId: this.gameId, mode, playersCount, result, timestamp: Date.now() };
+        if (typeof score === 'number' && Number.isFinite(score)) payload.score = Math.max(0, Math.round(score));
+        if (window.parent !== window) window.parent.postMessage({ type: 'AV_MATCH_END', payload }, '*');
+        if (typeof window.onAltoVicioMatchEnd === 'function') window.onAltoVicioMatchEnd(payload);
+      },
+
+      beep() { /* lo reemplaza el sintetizador de abajo */ }
+    };
+    const URLQ = new URLSearchParams(location.search);
+    const IS_PREVIEW = URLQ.get('preview') === '1';
+    const EN_PORTAL = window.parent !== window;
+    const ES_DESAFIO = EN_PORTAL && !IS_PREVIEW && URLQ.get('desafio') === '1';
+    if (IS_PREVIEW) { AltoVicioSDK.soundEnabled = false; document.documentElement.classList.add('av-preview'); }
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+    const AVAudio = {
+      ctx: null, master: null, ruido: null,
+      init() {
+        if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return this.ctx; }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+        // Compresor suave: varios sonidos juntos no saturan el parlante del celular
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -18; comp.ratio.value = 4;
+        this.master = this.ctx.createGain(); this.master.gain.value = 0.55;
+        this.master.connect(comp); comp.connect(this.ctx.destination);
+        const n = this.ctx.sampleRate * 0.5;
+        this.ruido = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+        const d = this.ruido.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        return this.ctx;
+      },
+      // Nota con envolvente (ataque corto, caída exponencial) y deslizamiento opcional
+      tono({ f = 440, f2 = null, dur = 0.12, tipo = 'sine', vol = 0.2, t = 0, ataque = 0.005 }) {
+        const c = this.ctx, t0 = c.currentTime + t;
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = tipo; o.frequency.setValueAtTime(f, t0);
+        if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + ataque);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(this.master);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      },
+      // Golpe de ruido filtrado (madera, dados, impactos)
+      golpe({ dur = 0.06, frec = 1800, q = 1, vol = 0.25, t = 0, tipo = 'bandpass' }) {
+        const c = this.ctx, t0 = c.currentTime + t;
+        const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+        s.buffer = this.ruido; fl.type = tipo; fl.frequency.value = frec; fl.Q.value = q;
+        g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        s.connect(fl); fl.connect(g); g.connect(this.master);
+        s.start(t0, Math.random() * 0.3); s.stop(t0 + dur + 0.02);
+      },
+      play(nombre) {
+        if (!this.init()) return;
+        const T = (o) => this.tono(o), G = (o) => this.golpe(o);
+        switch (nombre) {
+          case 'drop':       // ficha que cae por la columna y golpea
+            T({ f: 900, f2: 260, dur: 0.16, tipo: 'triangle', vol: 0.12 });
+            G({ dur: 0.07, frec: 420, q: 2, vol: 0.35, t: 0.15, tipo: 'lowpass' });
+            T({ f: 140, f2: 80, dur: 0.12, vol: 0.25, t: 0.15 });
+            break;
+          case 'dice': {     // dado que rebota: golpes cada vez más seguidos y suaves
+            let t = 0, gap = 0.11, v = 0.32;
+            for (let i = 0; i < 5; i++) { G({ dur: 0.035, frec: 2200 + Math.random() * 1200, q: 3, vol: v, t }); t += gap; gap *= 0.68; v *= 0.72; }
+            break;
+          }
+          case 'step':       T({ f: 520 + Math.random() * 60, dur: 0.05, tipo: 'triangle', vol: 0.1 }); G({ dur: 0.02, frec: 3000, vol: 0.06 }); break;
+          case 'six':        T({ f: 880, dur: 0.09, tipo: 'triangle', vol: 0.14 }); T({ f: 1320, dur: 0.14, tipo: 'triangle', vol: 0.12, t: 0.08 }); break;
+          case 'capture':    // golpe + barrida hacia abajo
+            G({ dur: 0.12, frec: 600, q: 0.8, vol: 0.4, tipo: 'lowpass' });
+            T({ f: 520, f2: 110, dur: 0.32, tipo: 'square', vol: 0.08 });
+            T({ f: 260, f2: 60, dur: 0.3, tipo: 'sine', vol: 0.22, t: 0.02 });
+            break;
+          case 'home':       [660, 880, 1100].forEach((f, i) => T({ f, dur: 0.16, tipo: 'triangle', vol: 0.13, t: i * 0.07 })); break;
+          case 'select':     T({ f: 700, dur: 0.04, tipo: 'triangle', vol: 0.1 }); break;
+          case 'turn':       T({ f: 587, dur: 0.12, tipo: 'sine', vol: 0.14 }); T({ f: 880, dur: 0.2, tipo: 'sine', vol: 0.12, t: 0.1 }); break;
+          case 'score':      T({ f: 784, dur: 0.1, tipo: 'triangle', vol: 0.14 }); T({ f: 1175, dur: 0.18, tipo: 'triangle', vol: 0.12, t: 0.07 }); break;
+          case 'zero':       T({ f: 330, f2: 220, dur: 0.22, tipo: 'sine', vol: 0.14 }); break;
+          case 'big':        // jugada grande: fanfarria corta
+            [523, 659, 784, 1047].forEach((f, i) => T({ f, dur: 0.2, tipo: 'square', vol: 0.06, t: i * 0.06 }));
+            [523, 659, 784].forEach(f => T({ f: f * 2, dur: 0.5, tipo: 'triangle', vol: 0.07, t: 0.26 }));
+            break;
+          case 'win':        // acorde ascendente (Do mayor) que termina sostenido
+            [523, 659, 784, 1047].forEach((f, i) => T({ f, dur: 0.22, tipo: 'triangle', vol: 0.16, t: i * 0.11 }));
+            [523, 659, 784, 1047].forEach(f => T({ f, dur: 0.9, tipo: 'sine', vol: 0.09, t: 0.46, ataque: 0.03 }));
+            break;
+          case 'lose':       // derrota suave: dos notas menores que bajan, sin estridencia
+            T({ f: 440, f2: 415, dur: 0.35, tipo: 'sine', vol: 0.12 });
+            T({ f: 349, f2: 330, dur: 0.6, tipo: 'sine', vol: 0.11, t: 0.3, ataque: 0.03 });
+            break;
+          case 'draw':       T({ f: 523, dur: 0.25, tipo: 'sine', vol: 0.12 }); T({ f: 523, dur: 0.4, tipo: 'sine', vol: 0.1, t: 0.25 }); break;
+          case 'card':       // carta que se desliza y cae sobre la mesa
+            G({ dur: 0.09, frec: 3200, q: 0.7, vol: 0.18, tipo: 'highpass' });
+            G({ dur: 0.04, frec: 900, q: 1.5, vol: 0.22, t: 0.08 });
+            break;
+          case 'deal':       G({ dur: 0.05, frec: 2600, q: 0.8, vol: 0.14, tipo: 'highpass' }); break;
+          case 'shot':       // cañonazo
+            G({ dur: 0.25, frec: 300, q: 0.7, vol: 0.45, tipo: 'lowpass' });
+            T({ f: 160, f2: 50, dur: 0.3, vol: 0.25 });
+            break;
+          case 'splash':     G({ dur: 0.35, frec: 1400, q: 0.5, vol: 0.2, t: 0.05 }); T({ f: 900, f2: 300, dur: 0.18, vol: 0.05, t: 0.05 }); break;
+          case 'explosion':
+            G({ dur: 0.5, frec: 500, q: 0.4, vol: 0.5, tipo: 'lowpass' });
+            T({ f: 120, f2: 35, dur: 0.5, tipo: 'sawtooth', vol: 0.1 });
+            G({ dur: 0.2, frec: 2500, q: 0.6, vol: 0.15, t: 0.04 });
+            break;
+          case 'merge':      T({ f: 600, f2: 900, dur: 0.09, tipo: 'triangle', vol: 0.11 }); break;
+          case 'slide':      G({ dur: 0.05, frec: 1600, q: 0.6, vol: 0.08 }); break;
+          case 'tick':       T({ f: 1200, dur: 0.03, tipo: 'square', vol: 0.04 }); break;
+          case 'spin':       T({ f: 380 + Math.random() * 300, dur: 0.035, tipo: 'triangle', vol: 0.08 }); break;
+          case 'basta':      [784, 988, 1175].forEach((f, i) => T({ f, dur: 0.14, tipo: 'square', vol: 0.07, t: i * 0.05 })); G({ dur: 0.15, frec: 500, vol: 0.3, tipo: 'lowpass' }); break;
+          case 'error':      T({ f: 200, f2: 150, dur: 0.12, tipo: 'square', vol: 0.06 }); break;
+          default:           T({ f: 440, dur: 0.07, tipo: 'sine', vol: 0.1 });
+        }
+      }
+    };
+    // El navegador solo deja sonar después de un toque: se "despierta" el audio con el primero
+    ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { if (AltoVicioSDK.soundEnabled) AVAudio.init(); }, { once: true, passive: true }));
+    AltoVicioSDK.sfx = function (nombre) {
+      if (!this.soundEnabled) return;
+      try { AVAudio.play(nombre); } catch (_) {}
+    };
+    // Compatibilidad: beep(freq, dur) sigue existiendo, pero usa el mismo AudioContext
+    AltoVicioSDK.beep = function (freq = 440, duration = 0.07) {
+      if (!this.soundEnabled) return;
+      try { if (AVAudio.init()) AVAudio.tono({ f: freq, dur: duration, tipo: 'triangle', vol: 0.12 }); } catch (_) {}
+    };
+
+    // V21: el juego le cuenta al portal los momentos de la partida (arranque y carteles): con eso arma la
+    // barra de jugadores y el bot de Solo reacciona con emotes. avEmote(i) manda una de las 6 reacciones del visor.
+    function avEvento(kind, datos) {
+      try { if (IS_PREVIEW || window.parent === window) return; window.parent.postMessage(Object.assign({ type: 'AV_GAME_EVENT', kind }, datos || {}), '*'); } catch (e) {}
+    }
+    function avEmote(i) { if (window.parent !== window) window.parent.postMessage({ type: 'AV_SEND_EMOTE', e: i | 0 }, '*'); }
+    // Ranked sin rival a los 6 s: duelo contra un puntaje simulado (o el modo vs IA si el juego tiene su propio Ranked)
+    function avContraBot(d) {
+      const nombre = String((d && d.bot && d.bot.name) || 'Bot').slice(0, 24);
+      if (AVJuego.cfg && AVJuego.cfg.empezarRanked) return AVJuego.empezar(AVJuego.cfg.modoBot || 'solo');
+      AVRoom.seat = 0; AVRoom.n = 2; AVRoom.names = ['Vos', nombre];
+      AVJuego._cuentaRegresiva(() => AVJuego._arrancar('ranked', avRandom((Math.random() * 4294967296) >>> 0)));
+    }
+    // Banner de turno (Pass & Play): aparece arriba del tablero y se va solo
+    function avBanner(texto, color) {
+      avEvento('banner', { text: String(texto).slice(0, 60) });
+      if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
+      let b = document.getElementById('avTurnBanner');
+      if (!b) {
+        b = document.createElement('div');
+        b.id = 'avTurnBanner';
+        b.innerHTML = '<i></i><span></span>';
+        document.body.appendChild(b);
+      }
+      b.querySelector('span').textContent = texto;
+      b.style.setProperty('--banner-color', color || 'var(--accent, #38bdf8)');
+      b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+    }
+    // Confeti de victoria
+    function avConfeti(n = 60) {
+      if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
+      const colores = ['#facc15', '#38bdf8', '#f472b6', '#34d399', '#fb923c', '#ffffff'];
+      for (let i = 0; i < n; i++) {
+        const c = document.createElement('i');
+        c.className = 'av-confeti';
+        c.style.left = (Math.random() * 100) + 'vw';
+        c.style.background = colores[i % colores.length];
+        c.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+        c.style.setProperty('--rot', (Math.random() * 900 - 450) + 'deg');
+        c.style.animationDelay = (Math.random() * 0.35) + 's';
+        c.style.animationDuration = (1.1 + Math.random() * 0.8) + 's';
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 2600);
+      }
+    }
+    // Resultado: sonido + confeti + vibración según cómo terminó
+    function avFinal(resultado) {
+      if (typeof IS_PREVIEW !== 'undefined' && IS_PREVIEW) return;
+      AltoVicioSDK.sfx(resultado === 'win' ? 'win' : resultado === 'draw' ? 'draw' : 'lose');
+      if (resultado === 'win') { avConfeti(); if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 90]); }
+    }
+
+
+    // Partículas en un punto (un elemento o {x, y} en pantalla)
+    function avBurst(ref, colores, n = 16) {
+      if (IS_PREVIEW || !ref) return;
+      let x, y;
+      if (ref.getBoundingClientRect) { const r = ref.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
+      else { x = ref.x; y = ref.y; }
+      colores = colores || ['#facc15', '#38bdf8', '#ffffff'];
+      for (let i = 0; i < n; i++) {
+        const p = document.createElement('i');
+        const ang = Math.random() * Math.PI * 2, dist = 30 + Math.random() * 60;
+        p.className = 'av-chispa';
+        p.style.left = x + 'px'; p.style.top = y + 'px';
+        p.style.background = colores[i % colores.length];
+        p.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+        p.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 700);
+      }
+    }
+    // Cartel grande que aparece y se va ("¡BASTA!", "¡2048!", "+4")
+    function avCartel(texto, color) {
+      avEvento('cartel', { text: String(texto).slice(0, 60) });
+      if (IS_PREVIEW) return;
+      const c = document.createElement('div');
+      c.className = 'av-cartel'; c.textContent = texto;
+      c.style.setProperty('--cartel-color', color || '#facc15');
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 1300);
+    }
+    let _avToastT = null;
+    function avToast(texto) {
+      let t = document.getElementById('avToast');
+      if (!t) { t = document.createElement('div'); t.id = 'avToast'; document.body.appendChild(t); }
+      t.textContent = texto; t.classList.add('show');
+      clearTimeout(_avToastT); _avToastT = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    // Sala Ranked: el portal arma /rooms/{roomId} y reenvía las jugadas (AV_SEND_* → AV_REMOTE_*)
+    const AVRoom = {
+      seat: 0, n: 2, names: null, seed: 0, activo: false, onReady: null, handlers: {}, onPeer: null,
+      casual: false,   // V23: Online Casual (otra cola, no cambia el Elo) o Ranked (Elo y ligas)
+      on(tipo, fn) { this.handlers[tipo] = fn; return this; },
+      send(tipo, datos) { if (EN_PORTAL && this.activo) window.parent.postMessage(Object.assign({ type: tipo }, datos), '*'); },
+      buscar(playersCount, onReady) {
+        if (!EN_PORTAL) { avToast('El Ranked se juega desde AltoVicio con internet. Probá Solo o Mismo Celu.'); return; }
+        this.onReady = onReady; this.activo = false;
+        this._espera(true, 'Buscando rival…');
+        window.parent.postMessage({ type: 'AV_FIND_MATCH', gameId: AltoVicioSDK.gameId, playersCount, casual: this.casual === true }, '*');
+      },
+      cancelar() {
+        this._espera(false); this.onReady = null; this.activo = false;
+        if (EN_PORTAL) window.parent.postMessage({ type: 'AV_CANCEL_MATCH' }, '*');
+      },
+      salir() { if (this.activo || this.onReady) this.cancelar(); },
+      nombre(seat) { return (this.names && this.names[seat]) || ('Rival ' + seat); },
+      _espera(mostrar, texto) {
+        let o = document.getElementById('avWait');
+        if (!o) {
+          o = document.createElement('div'); o.id = 'avWait';
+          o.innerHTML = '<div class="av-wait-box"><div class="av-wait-spin"></div><b id="avWaitTit">Ranked</b><p id="avWaitText"></p><button type="button" id="avWaitCancel">Cancelar</button></div>';
+          document.body.appendChild(o);
+          o.querySelector('#avWaitCancel').onclick = () => this.cancelar();
+        }
+        if (texto != null) o.querySelector('#avWaitText').textContent = texto;
+        o.querySelector('#avWaitTit').textContent = this.casual ? 'Online Casual' : 'Ranked';
+        o.classList.toggle('show', !!mostrar);
+      },
+      init() {
+        window.addEventListener('message', (e) => {
+          const d = e.data;
+          if (!d || typeof d !== 'object' || e.source !== window.parent || typeof d.type !== 'string') return;
+          if (d.type === 'AV_ROOM_READY' && this.onReady) {
+            this.seat = Number(d.seat) || 0; this.n = Number(d.playersCount) || 2; this.seed = Number(d.seed) >>> 0;
+            this.names = Array.isArray(d.names) ? d.names.map(x => String(x).slice(0, 24)) : null;
+            this.activo = true; this.bot = false; this._espera(false);
+            const cb = this.onReady; this.onReady = null; cb();
+          } else if (d.type === 'AV_MATCH_BOT' && this.onReady) {
+            // V21: nadie entró al Ranked en 6 s → partida contra la IA del juego (el portal la paga como Solo)
+            this._espera(false); this.onReady = null; this.activo = false; this.bot = true;
+            avContraBot(d);
+          } else if (d.type === 'AV_MATCH_ERROR') {
+            this._espera(false); this.onReady = null; this.activo = false;
+            avToast(String(d.message || 'No se pudo entrar al Ranked'));
+          } else if (d.type === 'AV_MATCH_STATUS') {
+            this._espera(true, String(d.text || ''));
+          } else if (d.type === 'AV_PEER_STATUS') {
+            if (this.activo && this.onPeer) this.onPeer(Number(d.seat) || 0, !!d.online, !!d.left);
+          } else if (d.type.startsWith('AV_REMOTE_') && this.activo && this.handlers[d.type]) {
+            this.handlers[d.type](d);
+          }
+        });
+      }
+    };
+    AVRoom.init();
+    // Generador con semilla (el mismo en todos los celulares de la sala)
+    function avRandom(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+    // ── Sonidos arcade (V20) ─────────────────────────────────────────────────
+    (function () {
+      const base = AVAudio.play.bind(AVAudio);
+      AVAudio.play = function (nombre, extra) {
+        if (!this.init()) return;
+        const T = (o) => this.tono(o), G = (o) => this.golpe(o);
+        switch (nombre) {
+          case 'jump':    T({ f: 330, f2: 760, dur: 0.14, tipo: 'square', vol: 0.06 }); break;
+          case 'laser':   T({ f: 1500, f2: 420, dur: 0.09, tipo: 'square', vol: 0.035 }); break;
+          case 'hit':     G({ dur: 0.06, frec: 1300, q: 1.2, vol: 0.22 }); T({ f: 300, f2: 120, dur: 0.08, tipo: 'square', vol: 0.05 }); break;
+          case 'hurt':    T({ f: 240, f2: 90, dur: 0.25, tipo: 'sawtooth', vol: 0.09 }); G({ dur: 0.12, frec: 700, vol: 0.2, tipo: 'lowpass' }); break;
+          case 'coin':    T({ f: 988, dur: 0.06, tipo: 'square', vol: 0.05 }); T({ f: 1319, dur: 0.14, tipo: 'square', vol: 0.05, t: 0.06 }); break;
+          case 'power':   [523, 659, 784, 1047, 1319].forEach((f, i) => T({ f, dur: 0.08, tipo: 'square', vol: 0.045, t: i * 0.045 })); break;
+          case 'dash':    G({ dur: 0.18, frec: 2400, q: 0.5, vol: 0.18, tipo: 'highpass' }); T({ f: 200, f2: 600, dur: 0.15, tipo: 'sawtooth', vol: 0.04 }); break;
+          case 'hack':    T({ f: 1800 + Math.random() * 800, dur: 0.025, tipo: 'square', vol: 0.03 }); break;
+          case 'alarm':   T({ f: 880, f2: 660, dur: 0.22, tipo: 'square', vol: 0.05 }); T({ f: 880, f2: 660, dur: 0.22, tipo: 'square', vol: 0.05, t: 0.25 }); break;
+          case 'shield':  T({ f: 400, f2: 900, dur: 0.25, tipo: 'sine', vol: 0.12 }); G({ dur: 0.2, frec: 3000, q: 4, vol: 0.06 }); break;
+          case 'special': [262, 330, 392, 523].forEach((f, i) => T({ f, f2: f * 1.5, dur: 0.16, tipo: 'sawtooth', vol: 0.05, t: i * 0.06 })); G({ dur: 0.4, frec: 400, vol: 0.35, tipo: 'lowpass', t: 0.24 }); break;
+          case 'nitro':   G({ dur: 0.5, frec: 900, q: 0.4, vol: 0.2, tipo: 'bandpass' }); T({ f: 120, f2: 380, dur: 0.45, tipo: 'sawtooth', vol: 0.05 }); break;
+          case 'brake':   G({ dur: 0.25, frec: 4200, q: 6, vol: 0.06 }); break;
+          case 'count':   T({ f: 660, dur: 0.12, tipo: 'square', vol: 0.06 }); break;
+          case 'go':      T({ f: 1320, dur: 0.3, tipo: 'square', vol: 0.06 }); break;
+          case 'kick':    T({ f: 150, f2: 45, dur: 0.18, tipo: 'sine', vol: 0.28 }); break;
+          case 'hat':     G({ dur: 0.03, frec: 8000, q: 0.8, vol: 0.05, tipo: 'highpass' }); break;
+          case 'bass':    T({ f: extra || 110, dur: 0.2, tipo: 'triangle', vol: 0.12 }); break;
+          case 'miss':    T({ f: 180, f2: 140, dur: 0.07, tipo: 'square', vol: 0.03 }); break;
+          case 'note': {  // nota musical del ritmo: extra = frecuencia
+            const f = extra || 440;
+            T({ f, dur: 0.16, tipo: 'square', vol: 0.045 }); T({ f: f * 2, dur: 0.08, tipo: 'triangle', vol: 0.03 });
+            break;
+          }
+          default: base(nombre);
+        }
+      };
+      AltoVicioSDK.sfx = function (nombre, extra) {
+        if (!this.soundEnabled) return;
+        try { AVAudio.play(nombre, extra); } catch (_) {}
+      };
+    })();
+
+    // Vibración corta (se apaga con el sonido y en la vista previa)
+    function avVibrar(patron) {
+      if (IS_PREVIEW || !AltoVicioSDK.soundEnabled || !navigator.vibrate) return;
+      try { navigator.vibrate(patron); } catch (_) {}
+    }
+
+    // ── Lienzo: tamaño lógico fijo (W×H), escalado a la pantalla y nítido en pantallas retina ──
+    function avLienzo(canvas, W, H) {
+      const ctx = canvas.getContext('2d');
+      const caja = canvas.parentElement;
+      const L = { canvas, ctx, W, H, escala: 1 };
+      function ajustar() {
+        const r = caja.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const esc = Math.min(r.width / W, r.height / H);
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.style.width = Math.floor(W * esc) + 'px';
+        canvas.style.height = Math.floor(H * esc) + 'px';
+        canvas.width = Math.round(W * esc * dpr);
+        canvas.height = Math.round(H * esc * dpr);
+        ctx.setTransform(esc * dpr, 0, 0, esc * dpr, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        L.escala = esc;
+        if (L.alAjustar) L.alAjustar();
+      }
+      if (window.ResizeObserver) new ResizeObserver(ajustar).observe(caja);
+      window.addEventListener('resize', ajustar);
+      ajustar();
+      // De pantalla (clientX/Y) a coordenadas del juego, en cualquier resolución
+      L.punto = (cx, cy) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: (cx - r.left) * W / r.width, y: (cy - r.top) * H / r.height };
+      };
+      L.ajustar = ajustar;
+      return L;
+    }
+
+    // ── AltoVicioGamepad: controles táctiles ─────────────────────────────────
+    const AltoVicioGamepad = {
+      estado: {}, _pulsos: {}, _alPresionar: null,
+      presionado(id) { return !!this.estado[id]; },
+      // true una sola vez por cada toque (saltar, disparar, cambiar de arma)
+      pulso(id) { const v = !!this._pulsos[id]; this._pulsos[id] = false; return v; },
+      reset() { this.estado = {}; this._pulsos = {}; document.querySelectorAll('.avgp-btn.on').forEach(b => b.classList.remove('on')); },
+      _set(id, v) {
+        if (v && !this.estado[id]) { this._pulsos[id] = true; avVibrar(8); if (this._alPresionar) this._alPresionar(id); }
+        this.estado[id] = v;
+      },
+      // Botonera abajo de la pantalla (no tapa el juego). grupos: [{lado:'izq'|'der'|'centro', botones:[{id, txt, clase}]}]
+      // Varios dedos a la vez; se puede deslizar el dedo de un botón al otro (cruceta).
+      botonera(el, grupos) {
+        el.classList.add('avgp');
+        el.innerHTML = grupos.map(g => `<div class="avgp-grupo avgp-${g.lado}">${g.botones.map(b =>
+          `<div class="avgp-btn ${b.clase || ''}" data-gp="${b.id}"><span>${b.txt}</span>${b.sub ? `<small>${b.sub}</small>` : ''}</div>`).join('')}</div>`).join('');
+        const dedos = new Map();   // pointerId → id del botón
+        const pintar = () => {
+          const activos = new Set(dedos.values());
+          el.querySelectorAll('.avgp-btn').forEach(b => b.classList.toggle('on', activos.has(b.dataset.gp)));
+        };
+        const bajo = (x, y) => { const t = document.elementFromPoint(x, y); const b = t && t.closest && t.closest('.avgp-btn'); return b && el.contains(b) ? b.dataset.gp : null; };
+        const recalcular = () => {
+          const activos = new Set(dedos.values());
+          el.querySelectorAll('.avgp-btn').forEach(b => this._set(b.dataset.gp, activos.has(b.dataset.gp)));
+          pintar();
+        };
+        el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {} dedos.set(e.pointerId, bajo(e.clientX, e.clientY)); recalcular(); });
+        el.addEventListener('pointermove', e => { if (!dedos.has(e.pointerId)) return; const id = bajo(e.clientX, e.clientY); if (id !== dedos.get(e.pointerId)) { dedos.set(e.pointerId, id); recalcular(); } });
+        const fin = e => { if (dedos.delete(e.pointerId)) recalcular(); };
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => el.addEventListener(t, fin));
+        el.addEventListener('contextmenu', e => e.preventDefault());
+        return el;
+      },
+      // Teclado de la compu: {ArrowLeft: 'izq', ' ': 'saltar'}
+      teclado(mapa) {
+        const k = e => mapa[e.key] || mapa[e.key.toLowerCase()];
+        window.addEventListener('keydown', e => { const id = k(e); if (id) { e.preventDefault(); if (!e.repeat) this._set(id, true); } });
+        window.addEventListener('keyup', e => { const id = k(e); if (id) this._set(id, false); });
+      },
+      // Arrastre relativo: el objeto se mueve lo mismo que el dedo (×sens) desde donde estaba,
+      // así el dedo nunca tapa la nave. Sirve tocar en cualquier parte de la zona.
+      arrastre(el, lienzo, { pos, mover, sens = 1.35, alTocar, soltar }) {
+        let id = null, ini = null, obj = null, t0 = 0, recorrido = 0;
+        el.style.touchAction = 'none';
+        el.addEventListener('pointerdown', e => {
+          if (id !== null) return;
+          id = e.pointerId; t0 = performance.now(); recorrido = 0;
+          ini = lienzo.punto(e.clientX, e.clientY); obj = Object.assign({}, pos());
+          try { el.setPointerCapture(id); } catch (_) {}
+        });
+        el.addEventListener('pointermove', e => {
+          if (e.pointerId !== id) return;
+          const p = lienzo.punto(e.clientX, e.clientY);
+          recorrido = Math.max(recorrido, Math.hypot(p.x - ini.x, p.y - ini.y));
+          mover(obj.x + (p.x - ini.x) * sens, obj.y + (p.y - ini.y) * sens);
+        });
+        const fin = e => {
+          if (e.pointerId !== id) return;
+          id = null;
+          if (soltar) soltar();
+          // Toque corto y quieto: acción extra (embestida, bomba…)
+          if (alTocar && performance.now() - t0 < 220 && recorrido < 8) alTocar();
+        };
+        ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, fin));
+      },
+      // Toques directos sobre el lienzo en coordenadas del juego (multitouch)
+      toques(el, lienzo, { abajo, mover, arriba }) {
+        el.style.touchAction = 'none';
+        el.addEventListener('pointerdown', e => { e.preventDefault(); const p = lienzo.punto(e.clientX, e.clientY); if (abajo) abajo(p.x, p.y, e.pointerId); });
+        if (mover) el.addEventListener('pointermove', e => { const p = lienzo.punto(e.clientX, e.clientY); mover(p.x, p.y, e.pointerId); });
+        ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, e => { if (arriba) arriba(e.pointerId); }));
+      }
+    };
+
+    // ── AVJuego: marco común (menú, duelo Ranked, fin, tienda, bucle) ────────────
+    const AVJuego = {
+      cfg: null, modo: null, corriendo: false, _bucle: null, _items: [], _monedas: null,
+      duelo: null,
+
+      iniciar(cfg) {
+        this.cfg = Object.assign({ modos: null, duelo: { segundos: 120 } }, cfg);
+        this._armarDOM();
+        AltoVicioSDK.applySkin(this._skinInicial());
+        // Cosméticos desde el portal (vista previa del panel "Personalizar")
+        window.addEventListener('message', e => {
+          const d = e.data;
+          if (!d || typeof d !== 'object' || e.source !== window.parent) return;
+          if (d.type === 'AV_EQUIP_SKIN') AltoVicioSDK.applySkin(d.skinId);
+          else if (d.type === 'bg-hello-ack') { this._items = Array.isArray(d.items) ? d.items : []; this._monedas = d.coins; this._validarSkin(); }
+          else if (d.type === 'bg-buy-result') this._compra(d);
+        });
+        if (EN_PORTAL) window.parent.postMessage({ type: 'bg-hello' }, '*');
+        AVRoom.on('AV_REMOTE_SCORE', d => this._scoreRival(d));
+        AVRoom.onPeer = (seat, online, left) => this._peer(seat, online, left);
+        if (IS_PREVIEW) this.empezar('preview');
+        else if (ES_DESAFIO) this.empezar('ranked');
+        else this.menu();
+      },
+
+      _armarDOM() {
+        const c = this.cfg;
+        const top = document.createElement('header');
+        top.className = 'top-bar av-top';
+        top.innerHTML = `<button class="av-tb" id="avSalir">← Salir</button>
+          <div class="av-titulo"><b>${c.titulo}</b><span id="avChip"></span></div>
+          <button class="av-tb" id="avSonido" aria-label="Sonido">🔊</button>`;
+        // V23: adentro del visor el nombre ya está arriba (o la barra de jugadores): no se repite
+        if (EN_PORTAL) top.classList.add('av-en-portal');
+        document.body.prepend(top);
+        const modos = c.modos || [
+          { id: 'solo', icono: '🕹️', titulo: '1P Clásico', desc: c.metaTexto ? 'Meta: ' + c.metaTexto : 'Superá tu récord' },
+          { id: 'ranked', icono: '🏆', titulo: 'Duelo Ranked', desc: `Elo y ligas · misma partida para los dos · ${Math.round(c.duelo.segundos / 60 * 10) / 10} min` },
+          { id: 'casual', icono: '🌐', titulo: 'Duelo Casual', desc: 'Rival al azar · no cambia tu Elo · récord semanal' }
+        ];
+        const menu = document.createElement('div');
+        menu.id = 'avMenu'; menu.className = 'av-capa';
+        menu.innerHTML = `<div class="av-card">
+            <div class="av-logo">${c.icono || '🎮'}</div>
+            <h1>${c.titulo}</h1>
+            <p class="av-sub">${c.subtitulo || ''}</p>
+            <p class="av-record">Tu récord: <b id="avMejor">0</b></p>
+            ${modos.map(m => `<button class="av-modo ${m.id === 'ranked' ? 'rk' : ''}" data-modo="${m.id}"><i>${m.icono}</i><div><strong>${m.titulo}</strong><span>${m.desc}</span></div></button>`).join('')}
+            <div class="av-fila">
+              <button class="av-sec" id="avBtnSkins">🎨 Skins</button>
+              <button class="av-sec" id="avBtnAyuda">❔ Cómo se juega</button>
+            </div>
+            <p class="av-ayuda" id="avAyuda" hidden>${c.ayuda || ''}</p>
+          </div>`;
+        document.body.appendChild(menu);
+        const fin = document.createElement('div');
+        fin.id = 'avFin'; fin.className = 'av-capa';
+        fin.innerHTML = `<div class="av-card av-fin">
+            <div class="av-fin-spin" id="avFinSpin" hidden></div>
+            <h2 id="avFinTit"></h2>
+            <div class="av-fin-pts" id="avFinPts"></div>
+            <p id="avFinDesc"></p>
+            <button class="av-prim" id="avOtra">Jugar de nuevo</button>
+            <button class="av-sec" id="avAlMenu">Cambiar modo</button>
+          </div>`;
+        document.body.appendChild(fin);
+        const sk = document.createElement('div');
+        sk.id = 'avSkins'; sk.className = 'av-capa';
+        sk.innerHTML = `<div class="av-card"><h2>🎨 Skins</h2><p class="av-sub" id="avSkinsSub">Tocá una para probarla.</p><div class="av-skins" id="avSkinsLista"></div><button class="av-prim" id="avSkinsListo">Listo</button></div>`;
+        document.body.appendChild(sk);
+
+        menu.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => { AltoVicioSDK.sfx('select'); this.empezar(b.dataset.modo); });
+        document.getElementById('avBtnAyuda').onclick = () => { const a = document.getElementById('avAyuda'); a.hidden = !a.hidden; };
+        document.getElementById('avBtnSkins').onclick = () => this._abrirSkins();
+        document.getElementById('avSkinsListo').onclick = () => this._cerrarSkins();
+        document.getElementById('avOtra').onclick = () => this.empezar(this.modo === 'preview' ? 'solo' : (this.modo === 'ranked' && AVRoom.casual ? 'casual' : this.modo));
+        document.getElementById('avAlMenu').onclick = () => this.menu();
+        document.getElementById('avSalir').onclick = () => this.salir();
+        document.getElementById('avSonido').onclick = e => {
+          AltoVicioSDK.soundEnabled = !AltoVicioSDK.soundEnabled;
+          e.currentTarget.textContent = AltoVicioSDK.soundEnabled ? '🔊' : '🔇';
+          if (this.cfg.alSonido) this.cfg.alSonido(AltoVicioSDK.soundEnabled);
+        };
+      },
+
+      _capa(id) { ['avMenu', 'avFin', 'avSkins'].forEach(x => document.getElementById(x).classList.toggle('show', x === id)); },
+      mejor() { try { return Number(localStorage.getItem('av_best_' + AV_CONFIG.gameId)) || 0; } catch (_) { return 0; } },
+      _guardarMejor(n) { try { if (n > this.mejor()) localStorage.setItem('av_best_' + AV_CONFIG.gameId, String(n)); } catch (_) {} },
+
+      menu() {
+        this._parar(); this._pararDuelo();
+        AVRoom.salir();
+        this.modo = null;
+        document.getElementById('avMejor').textContent = this.mejor().toLocaleString('es-AR');
+        this._chip('');
+        this._capa('avMenu');
+        if (this.cfg.alMenu) this.cfg.alMenu();
+      },
+
+      salir() {
+        if (this.corriendo && this.modo !== 'preview' && !confirm('¿Abandonar la partida?')) return;
+        this._parar(); this._pararDuelo();
+        if (EN_PORTAL) window.parent.postMessage({ type: 'AV_EXIT_GAME' }, '*');
+        else this.menu();
+      },
+
+      empezar(modo) {
+        // V23: 'casual' es el mismo duelo online, por la cola casual (el portal no toca el Elo)
+        if ((modo === 'ranked' || modo === 'casual') && !IS_PREVIEW) {
+          AVRoom.casual = modo === 'casual'; modo = 'ranked';
+          if (this.cfg.empezarRanked) { this.modo = 'ranked'; return this.cfg.empezarRanked(); }   // juego con su propio Ranked (el menú queda hasta que aparece el rival)
+          AVRoom.buscar(2, () => this._cuentaRegresiva(() => this._arrancar('ranked', avRandom(AVRoom.seed || 1))));
+          return;
+        }
+        if (this.cfg.empezarModo && this.cfg.empezarModo(modo) === true) { this._capa(null); this.modo = modo; return; }
+        this._arrancar(modo, modo === 'preview' ? Math.random : avRandom((Math.random() * 4294967296) >>> 0));
+      },
+
+      _cuentaRegresiva(listo) {
+        this._capa(null);
+        let n = 3;
+        const paso = () => {
+          if (n > 0) { avCartel(String(n), '#38bdf8'); AltoVicioSDK.sfx('count'); n--; setTimeout(paso, 700); }
+          else { avCartel('¡YA!', '#22c55e'); AltoVicioSDK.sfx('go'); listo(); }
+        };
+        paso();
+      },
+
+      _arrancar(modo, rnd) {
+        this._parar(); this._pararDuelo();
+        this.modo = modo;
+        this.corriendo = true;
+        this._puntos = 0;
+        this._capa(null);
+        AltoVicioGamepad.reset();
+        if (modo === 'ranked') {
+          this.duelo = { rival: 0, rivalDone: false, yoDone: false, rivalSeFue: false, t0: performance.now(), envio: 0, envioT: null, esperaT: null, cerrado: false };
+          this._relojDuelo();
+          if (AVRoom.bot) this._botDuelo();
+        } else this.duelo = null;
+        avEvento('start', { mode: modo === 'ia' ? 'solo' : modo });
+        this.cfg.empezar(modo, rnd);
+      },
+
+      // Bucle fijo de 60 pasos por segundo (igual en celulares de 60 y de 120 Hz)
+      bucle(actualizar, dibujar) {
+        const paso = 1000 / 60;
+        let ant = performance.now(), acum = 0, vivo = true;
+        const cuadro = (t) => {
+          if (!vivo) return;
+          acum += Math.min(250, t - ant); ant = t;
+          let n = 0;
+          while (acum >= paso && n < 5) { if (this.corriendo) actualizar(); acum -= paso; n++; }
+          if (n === 5) acum = 0;
+          dibujar();
+          requestAnimationFrame(cuadro);
+        };
+        requestAnimationFrame(cuadro);
+        this._bucle = { parar() { vivo = false; } };
+      },
+
+      // Frena el juego (bucle y sonidos). El duelo sigue esperando al rival si hace falta.
+      _parar() {
+        this.corriendo = false;
+        if (this._bucle) { this._bucle.parar(); this._bucle = null; }
+        if (this.cfg && this.cfg.detener) this.cfg.detener();
+      },
+      _pararDuelo() {
+        const d = this.duelo;
+        if (!d) return;
+        d.cerrado = true;
+        clearInterval(d.reloj); clearInterval(d.botT); clearTimeout(d.envioT); clearTimeout(d.esperaT);
+      },
+      // V21: rival simulado (bot del Ranked). Toma tu ritmo de puntos y le suma o resta hasta un 18%:
+      // a veces gana, a veces pierde. Si terminás antes, completa su tiempo de golpe (como haría un rival real).
+      _botDuelo() {
+        const d = this.duelo, total = this.cfg.duelo.segundos, f = 0.82 + Math.random() * 0.36;
+        let ritmo = 0, fin = 0;
+        d.botT = setInterval(() => {
+          if (d.cerrado) return clearInterval(d.botT);
+          const t = (performance.now() - d.t0) / 1000;
+          if (!d.yoDone && t > 2) ritmo = ritmo ? ritmo * 0.7 + (this._puntos / t) * 0.3 : this._puntos / t;
+          const proy = Math.round(Math.max(ritmo, 0.5) * f * Math.min(t, total) * (0.96 + Math.random() * 0.08));
+          if (d.yoDone && !fin) fin = performance.now() + 1500 + Math.random() * 1500;
+          const listo = t >= total || (fin && performance.now() >= fin);
+          const score = listo && d.yoDone ? Math.round(Math.max(ritmo, 0.5) * f * total) : proy;
+          this._scoreRival({ seat: AVRoom.seat === 0 ? 1 : 0, score, done: !!listo });
+          if (listo) clearInterval(d.botT);
+        }, 1000);
+      },
+
+      _chip(html) { document.getElementById('avChip').innerHTML = html; },
+
+      // ── Duelo por puntaje: mismo mundo (semilla de la sala) y mismo tiempo para los dos ──
+      _relojDuelo() {
+        const d = this.duelo, total = this.cfg.duelo.segundos;
+        const pintar = () => {
+          const resta = Math.max(0, Math.ceil(total - (performance.now() - d.t0) / 1000));
+          this._chip(`<em class="${resta <= 10 ? 'urg' : ''}">⏱ ${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, '0')}</em><em class="rv">${esc(AVRoom.nombre(1 - AVRoom.seat))}: ${d.rival.toLocaleString('es-AR')}</em>`);
+          if (resta <= 0 && this.corriendo) { this._parar(); this.termino({ score: this._puntos, motivo: 'tiempo' }); }
+        };
+        d.pintar = pintar;
+        pintar();
+        d.reloj = setInterval(pintar, 500);
+      },
+      puntos(n) {
+        this._puntos = Math.max(0, Math.floor(n));
+        const d = this.duelo;
+        if (this.modo !== 'ranked' || !d || d.yoDone) return;
+        const ahora = Date.now();
+        if (ahora - d.envio > 1500) { d.envio = ahora; AVRoom.send('AV_SEND_SCORE', { score: this._puntos, done: false }); }
+        else if (!d.envioT) d.envioT = setTimeout(() => { d.envioT = null; d.envio = Date.now(); if (!d.yoDone) AVRoom.send('AV_SEND_SCORE', { score: this._puntos, done: false }); }, 1500);
+      },
+      _scoreRival(m) {
+        const d = this.duelo;
+        if (this.modo !== 'ranked' || !d || d.cerrado || m.seat === AVRoom.seat) return;
+        d.rival = Math.max(d.rival, Math.floor(Number(m.score) || 0));
+        if (m.done && !d.rivalDone) { d.rivalDone = true; if (!d.yoDone) avToast(`${AVRoom.nombre(1 - AVRoom.seat)} terminó con ${d.rival.toLocaleString('es-AR')} puntos`); }
+        if (d.pintar && !d.yoDone) d.pintar();
+        this._esperaRival();
+        if (d.yoDone && d.rivalDone) this._cerrarDuelo();
+      },
+      _peer(seat, online, left) {
+        const d = this.duelo;
+        if (this.modo !== 'ranked' || !d || d.cerrado || seat === AVRoom.seat) return;
+        if (left) { d.rivalSeFue = true; if (!d.yoDone) { this._parar(); d.yoDone = true; AVRoom.send('AV_SEND_SCORE', { score: this._puntos, done: true }); } this._cerrarDuelo(); }
+        else if (!online) avToast('Tu rival perdió la conexión…');
+      },
+
+      // El juego avisa que la partida terminó (murió, se acabó la canción, etc.)
+      // { score, gano (solo: llegó a la meta), detalle }
+      termino({ score, gano = false, detalle = '', motivo = '' }) {
+        if (this.modo === null) return;
+        score = Math.max(0, Math.floor(score || 0));
+        this._puntos = score;
+        const yaParado = !this.corriendo;
+        this.corriendo = false;
+        if (!yaParado) setTimeout(() => this._parar(), 0);
+        if (this.modo === 'preview') { setTimeout(() => { if (this.modo === 'preview') this._arrancar('preview', Math.random); }, 1500); return; }
+        const nuevoRecord = score > this.mejor();
+        this._guardarMejor(score);
+        if (this.modo === 'ranked') {
+          const d = this.duelo;
+          if (!d || d.yoDone) return;
+          d.yoDone = true; d.detalle = detalle;
+          clearTimeout(d.envioT);
+          AVRoom.send('AV_SEND_SCORE', { score, done: true });
+          if (motivo !== 'tiempo') avCartel('¡FIN!', '#f472b6');
+          if (d.rivalDone || d.rivalSeFue) return this._cerrarDuelo();
+          this._esperaRival(true);
+          // Si el rival no termina (se colgó), cuenta su último puntaje
+          const resta = Math.max(0, this.cfg.duelo.segundos - (performance.now() - d.t0) / 1000);
+          d.esperaT = setTimeout(() => this._cerrarDuelo(true), (resta + 20) * 1000);
+          return;
+        }
+        const result = gano ? 'win' : 'loss';
+        this._mostrarFin({
+          tit: gano ? '¡Meta cumplida!' : (nuevoRecord ? '¡Nuevo récord!' : 'Fin de la partida'),
+          pts: score, desc: (detalle ? detalle + ' · ' : '') + (this.cfg.metaTexto ? (gano ? 'Llegaste a la meta: ' : 'Meta: ') + this.cfg.metaTexto : ''),
+          result: nuevoRecord && !gano ? 'record' : result
+        });
+        avFinal(gano || nuevoRecord ? 'win' : 'loss');
+        AltoVicioSDK.reportMatchEnd({ mode: 'solo', playersCount: 1, result, score });
+      },
+
+      _esperaRival(mostrar) {
+        const d = this.duelo;
+        if (!d || !d.yoDone || d.cerrado) return;
+        if (mostrar) {
+          document.getElementById('avFinSpin').hidden = false;
+          document.getElementById('avFinTit').textContent = 'Esperando a tu rival…';
+          document.getElementById('avOtra').hidden = true;
+          document.getElementById('avAlMenu').hidden = true;
+          this._capa('avFin');
+        }
+        document.getElementById('avFinPts').textContent = this._puntos.toLocaleString('es-AR');
+        document.getElementById('avFinDesc').textContent = `${AVRoom.nombre(1 - AVRoom.seat)} va ${d.rival.toLocaleString('es-AR')} puntos`;
+      },
+
+      _cerrarDuelo(porTiempo) {
+        const d = this.duelo;
+        if (!d || d.cerrado) return;
+        this._pararDuelo();
+        const yo = this._puntos, nom = AVRoom.nombre(1 - AVRoom.seat);
+        const result = d.rivalSeFue ? 'win' : yo > d.rival ? 'win' : yo < d.rival ? 'loss' : 'draw';
+        this._mostrarFin({
+          tit: d.rivalSeFue ? '¡Ganaste! Tu rival abandonó' : result === 'win' ? '¡Ganaste el duelo!' : result === 'loss' ? `Ganó ${nom}` : '¡Empate!',
+          pts: yo,
+          desc: d.rivalSeFue ? '' : `Vos ${yo.toLocaleString('es-AR')} · ${nom} ${d.rival.toLocaleString('es-AR')}` + (porTiempo ? ' (sin respuesta del rival: cuenta su último puntaje)' : ''),
+          result
+        });
+        avFinal(result);
+        // Contra el bot del Ranked se paga como Solo (sin el ×1,5 ni victorias Ranked)
+        AltoVicioSDK.reportMatchEnd({ mode: AVRoom.bot ? 'solo' : 'ranked', playersCount: 2, result, score: yo });
+      },
+
+      // Fin de partida de un juego con su propio Ranked (Chip-Tune Battle)
+      _mostrarFin({ tit, pts, desc, result }) {
+        document.getElementById('avFinSpin').hidden = true;
+        document.getElementById('avOtra').hidden = false;
+        document.getElementById('avAlMenu').hidden = false;
+        document.getElementById('avFinTit').textContent = tit;
+        document.getElementById('avFinPts').textContent = pts == null ? '' : Number(pts).toLocaleString('es-AR');
+        document.getElementById('avFinDesc').textContent = desc || '';
+        const card = document.querySelector('#avFin .av-card');
+        card.dataset.res = result || '';
+        this._chip('');
+        this._capa('avFin');
+      },
+
+      // ── Skins: vista previa, compra con bg-buy (VicioCoins del portal) y equipado ──
+      _skinInicial() {
+        const url = URLQ.get('skin');
+        if (url && AltoVicioSDK.themes[url]) return url;
+        try { const g = localStorage.getItem('av_skin_' + AV_CONFIG.gameId); if (g && this._tengo(g)) return g; } catch (_) {}
+        return AV_CONFIG.skins[0].id;
+      },
+      _tengo(id) {
+        const s = AV_CONFIG.skins.find(x => x.id === id);
+        return !!s && (s.precio === 0 || this._items.includes('skin_' + id) || this._items.includes(id));
+      },
+      _validarSkin() { if (!this._tengo(AltoVicioSDK.skinActual) && !URLQ.get('skin')) AltoVicioSDK.applySkin(AV_CONFIG.skins[0].id); if (document.getElementById('avSkins').classList.contains('show')) this._pintarSkins(); },
+      _skinAplicada(id) { this._colores = {}; if (this.cfg && this.cfg.alCambiarSkin) this.cfg.alCambiarSkin(id); },
+      _equipada: null, _probando: null,
+      _abrirSkins() {
+        this._equipada = AltoVicioSDK.skinActual; this._probando = null;
+        this._pintarSkins();
+        this._capa('avSkins');
+      },
+      _pintarSkins() {
+        const lista = document.getElementById('avSkinsLista');
+        document.getElementById('avSkinsSub').textContent = EN_PORTAL
+          ? (this._monedas != null ? `Tenés ${Number(this._monedas).toLocaleString('es-AR')} 🪙 · Tocá una para probarla` : 'Tocá una para probarla')
+          : 'Probalas acá; se compran jugando desde AltoVicio.';
+        lista.innerHTML = '';
+        AV_CONFIG.skins.forEach(s => {
+          const b = document.createElement('button');
+          const tengo = this._tengo(s.id), puesta = this._equipada === s.id, prob = this._probando === s.id;
+          b.className = 'av-skin' + (puesta ? ' eq' : '') + (prob ? ' prob' : '');
+          b.innerHTML = `<div class="av-skin-mues">${s.colores.map(c => `<i style="background:${c}"></i>`).join('')}</div><b></b><span></span>`;
+          b.querySelector('b').textContent = s.nombre;
+          b.querySelector('span').textContent = puesta ? 'Puesta' : tengo ? 'Usar' : prob ? `Comprar 🪙 ${s.precio}` : `🪙 ${s.precio}`;
+          b.onclick = () => this._tocarSkin(s);
+          lista.appendChild(b);
+        });
+      },
+      _tocarSkin(s) {
+        AltoVicioSDK.sfx('select');
+        AltoVicioSDK.applySkin(s.id);
+        if (this._tengo(s.id)) { this._equipar(s.id); return this._pintarSkins(); }
+        if (this._probando !== s.id) { this._probando = s.id; return this._pintarSkins(); }
+        if (!EN_PORTAL) { avToast('Las skins se compran con VicioCoins desde AltoVicio'); return; }
+        window.parent.postMessage({ type: 'bg-buy', item: 'skin_' + s.id, price: s.precio }, '*');
+      },
+      _compra(d) {
+        if (Array.isArray(d.items)) this._items = d.items;
+        if (d.coins != null) this._monedas = d.coins;
+        const id = String(d.item || '').replace(/^skin_/, '');
+        if (d.ok) { AltoVicioSDK.sfx('power'); avToast('¡Skin comprada!'); this._equipar(id); AltoVicioSDK.applySkin(id); }
+        else { AltoVicioSDK.sfx('error'); avToast(d.error || 'No se pudo comprar'); }
+        this._pintarSkins();
+      },
+      _equipar(id) {
+        this._equipada = id; this._probando = null;
+        try { localStorage.setItem('av_skin_' + AV_CONFIG.gameId, id); } catch (_) {}
+        if (EN_PORTAL) window.parent.postMessage({ type: 'AV_EQUIP_ITEM', tipo: 'skin', id }, '*');
+      },
+      _cerrarSkins() {
+        if (AltoVicioSDK.skinActual !== this._equipada) AltoVicioSDK.applySkin(this._equipada);   // lo probado y no comprado vuelve atrás
+        this._capa('avMenu');
+      },
+
+      // Color de una variable CSS del tema (para dibujar en el canvas)
+      _colores: {},
+      color(v, def) {
+        if (!(v in this._colores)) this._colores[v] = getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+        return this._colores[v] || def || '#fff';
+      }
+    };
+    /*AVKIT:JS:FIN*/
+
+    /* ===================== REGLAS (sin dibujo) =====================
+       Tablero de 8×8: arreglo de 64 lugares con { t, e }.
+       t: color 0-5 · -1 prisma · -2 roca.   e: null | 'h' (rayo de fila) | 'v' (rayo de columna) | 'b' (bomba) | 'p' (prisma) */
+    const N = 8, NC = N * N, TIPOS = 6;
+    const cel = (t, e) => ({ t, e: e || null, ox: 0, oy: 0, vy: 0, esc: 1 });
+    const fila = i => (i / N) | 0, col = i => i % N;
+    const vecinas = (a, b) => Math.abs(fila(a) - fila(b)) + Math.abs(col(a) - col(b)) === 1;
+
+    // Filas y columnas de 3 o más del mismo color
+    function lineas(g) {
+      const out = [];
+      for (const dir of ['h', 'v']) for (let k = 0; k < N; k++) {
+        let ini = 0;
+        for (let j = 1; j <= N; j++) {
+          const id = x => dir === 'h' ? k * N + x : x * N + k;
+          const a = g[id(ini)], b = j < N ? g[id(j)] : null;
+          if (a && b && a.t >= 0 && a.t === b.t) continue;
+          if (a && a.t >= 0 && j - ini >= 3) { const c = []; for (let x = ini; x < j; x++) c.push(id(x)); out.push({ dir, c, t: a.t }); }
+          ini = j;
+        }
+      }
+      return out;
+    }
+    function hayLinea(g, i) {
+      const t = g[i] ? g[i].t : -9;
+      if (t < 0) return false;
+      const cuenta = (df, dc) => { let n = 0, f = fila(i) + df, c = col(i) + dc; while (f >= 0 && f < N && c >= 0 && c < N && g[f * N + c] && g[f * N + c].t === t) { n++; f += df; c += dc; } return n; };
+      return cuenta(0, 1) + cuenta(0, -1) >= 2 || cuenta(1, 0) + cuenta(-1, 0) >= 2;
+    }
+    const cambiar = (g, a, b) => { const x = g[a]; g[a] = g[b]; g[b] = x; };
+    const esCombo = (x, y) => x.e === 'p' || y.e === 'p' || (x.e && y.e);
+    function valida(g, a, b) {
+      const x = g[a], y = g[b];
+      if (!x || !y || x.t === -2 || y.t === -2 || !vecinas(a, b)) return false;
+      if (esCombo(x, y)) return true;
+      if (x.t === y.t) return false;
+      cambiar(g, a, b);
+      const ok = hayLinea(g, a) || hayLinea(g, b);
+      cambiar(g, a, b);
+      return ok;
+    }
+    function jugadas(g) {
+      const out = [];
+      for (let i = 0; i < NC; i++) {
+        if (col(i) < N - 1 && valida(g, i, i + 1)) out.push([i, i + 1]);
+        if (fila(i) < N - 1 && valida(g, i, i + N)) out.push([i, i + N]);
+      }
+      return out;
+    }
+    function masComun(g, salvo) {
+      const n = Array(TIPOS).fill(0);
+      g.forEach((x, i) => { if (x && x.t >= 0 && !salvo.has(i)) n[x.t]++; });
+      return n.indexOf(Math.max(...n));
+    }
+    const zona = (i, r) => { const o = []; for (let f = fila(i) - r; f <= fila(i) + r; f++) for (let c = col(i) - r; c <= col(i) + r; c++) if (f >= 0 && f < N && c >= 0 && c < N) o.push(f * N + c); return o; };
+    const todaFila = f => f < 0 || f >= N ? [] : Array.from({ length: N }, (_, c) => f * N + c);
+    const todaCol = c => c < 0 || c >= N ? [] : Array.from({ length: N }, (_, f) => f * N + c);
+
+    // Qué se rompe en esta ola. par = [destino, origen] del cambio recién hecho (o null en las cascadas).
+    // → null si no se rompe nada · { quitar:Set, crear:Map(i → {t,e}), disparos:[{i,e,t,filas,cols}], pts, grande }
+    function plan(g, par, cad) {
+      const quitar = new Set(), crear = new Map(), disparos = [], hechos = new Set();
+      const x = par && g[par[0]], y = par && g[par[1]];
+      let pts = 0;
+      if (x && y && esCombo(x, y)) {
+        const c = par[0];
+        hechos.add(par[0]); hechos.add(par[1]); quitar.add(par[0]); quitar.add(par[1]);
+        if (x.e === 'p' && y.e === 'p') { for (let i = 0; i < NC; i++) quitar.add(i); disparos.push({ i: c, e: 'todo' }); }
+        else if (x.e === 'p' || y.e === 'p') {
+          const otro = x.e === 'p' ? y : x;
+          // Prisma + especial: todos los de ese color se vuelven especiales y disparan
+          g.forEach((k, i) => { if (k && k.t === otro.t && !hechos.has(i)) { quitar.add(i); if (otro.e && !k.e) k.e = otro.e === 'b' ? 'b' : (i % 2 ? 'h' : 'v'); } });
+          if (otro.e) hechos.delete(x === otro ? par[0] : par[1]);
+          disparos.push({ i: c, e: 'p', t: otro.t, a: [...quitar] });
+        } else if (x.e === 'b' && y.e === 'b') { zona(c, 2).forEach(i => quitar.add(i)); disparos.push({ i: c, e: 'B' }); }
+        else {
+          const r = x.e === 'b' || y.e === 'b' ? 1 : 0;
+          for (let d = -r; d <= r; d++) { todaFila(fila(c) + d).forEach(i => quitar.add(i)); todaCol(col(c) + d).forEach(i => quitar.add(i)); if (fila(c) + d >= 0 && fila(c) + d < N) disparos.push({ i: (fila(c) + d) * N + col(c), e: 'h' }); if (col(c) + d >= 0 && col(c) + d < N) disparos.push({ i: fila(c) * N + col(c) + d, e: 'v' }); }
+        }
+        pts += 60;
+      }
+      const ls = lineas(g), usada = new Set();
+      ls.forEach(l => l.c.forEach(i => quitar.add(i)));
+      if (!quitar.size) return null;
+      const lugar = l => par && l.c.includes(par[0]) ? par[0] : par && l.c.includes(par[1]) ? par[1] : l.c[(l.c.length / 2) | 0];
+      ls.forEach(l => { if (l.c.length >= 5) { usada.add(l); crear.set(lugar(l), { t: -1, e: 'p' }); pts += 100; } });
+      ls.filter(l => l.dir === 'h').forEach(h => ls.filter(l => l.dir === 'v').forEach(v => {
+        if (usada.has(h) || usada.has(v)) return;
+        const cruce = h.c.find(i => v.c.includes(i));
+        if (cruce != null) { usada.add(h); usada.add(v); crear.set(cruce, { t: h.t, e: 'b' }); pts += 60; }
+      }));
+      ls.forEach(l => { if (l.c.length === 4 && !usada.has(l)) { crear.set(lugar(l), { t: l.t, e: l.dir === 'h' ? 'v' : 'h' }); pts += 40; } });
+      // Las especiales alcanzadas disparan, y pueden alcanzar a otras
+      const pila = [...quitar];
+      while (pila.length) {
+        const i = pila.pop(), k = g[i];
+        if (!k || !k.e || hechos.has(i)) continue;
+        hechos.add(i);
+        let area = [], d = { i, e: k.e, t: k.t };
+        if (k.e === 'h') area = todaFila(fila(i));
+        else if (k.e === 'v') area = todaCol(col(i));
+        else if (k.e === 'b') area = zona(i, 1);
+        else { const t = masComun(g, quitar); g.forEach((q, j) => { if (q && q.t === t) area.push(j); }); d.t = t; d.a = area.slice(); }
+        disparos.push(d);
+        area.forEach(j => { if (g[j] && !quitar.has(j)) { quitar.add(j); pila.push(j); } });
+      }
+      // Rocas pegadas a algo que se rompe
+      const rocas = new Set();
+      quitar.forEach(i => [i - N, i + N, col(i) > 0 ? i - 1 : -1, col(i) < N - 1 ? i + 1 : -1].forEach(j => { if (j >= 0 && j < NC && g[j] && g[j].t === -2) rocas.add(j); }));
+      rocas.forEach(j => quitar.add(j));
+      quitar.forEach(i => { if (!g[i]) quitar.delete(i); else pts += g[i].t === -2 ? 30 : 10; });
+      return { quitar, crear, disparos, pts: pts * cad, grande: ls.some(l => l.c.length >= 4) || (disparos.length && par) };
+    }
+    function quitarYCrear(g, p) {
+      p.quitar.forEach(i => { g[i] = null; });
+      p.crear.forEach((n, i) => { g[i] = cel(n.t, n.e); });
+    }
+    // Los cristales caen; nueva(c) da el que entra por arriba en esa columna (sin nueva quedan huecos)
+    function caer(g, nueva) {
+      for (let c = 0; c < N; c++) {
+        let des = N - 1;
+        for (let f = N - 1; f >= 0; f--) {
+          const k = g[f * N + c];
+          if (!k) continue;
+          if (des !== f) { g[des * N + c] = k; g[f * N + c] = null; k.oy -= des - f; }
+          des--;
+        }
+        if (nueva) for (let f = des; f >= 0; f--) { const k = nueva(c); k.oy = -(des + 1); g[f * N + c] = k; }
+      }
+    }
+    function tableroNuevo(rnd, nueva) {
+      for (;;) {
+        const g = Array(NC).fill(null);
+        for (let i = 0; i < NC; i++) { do g[i] = nueva(col(i)); while (hayLinea(g, i)); }
+        if (jugadas(g).length > 2) return g;
+      }
+    }
+    // Puntos que daría una jugada (con las cascadas de lo que ya está en el tablero)
+    function valor(g, a, b) {
+      const s = g.map(k => k && { t: k.t, e: k.e, oy: 0 });
+      cambiar(s, a, b);
+      let par = [b, a], cad = 1, tot = 0, grande = false;
+      for (;;) {
+        const p = plan(s, par, cad);
+        if (!p) break;
+        if (cad === 1) grande = p.grande;
+        tot += p.pts; quitarYCrear(s, p); caer(s, null); par = null; cad++;
+      }
+      return { pts: tot, grande };
+    }
+    function mejorJugada(g, error) {
+      let m = null, mv = -1;
+      for (const j of jugadas(g)) { const r = valor(g, j[0], j[1]), v = (r.pts + (r.grande ? 60 : 0)) * (1 - Math.random() * error); if (v > mv) { mv = v; m = j; } }
+      return m;
+    }
+
+    /* ===================== PARTIDA ===================== */
+    const W = 360, H = 520, T = 43, BX = 8, BY = 122;
+    const L = avLienzo(document.getElementById('cv'), W, H);
+    const ctx = L.ctx, GP = AltoVicioGamepad;
+    const MOVS = 20, TURNOS = 10, SEG_TIEMPO = 90, META_NIVEL = 5;
+    const COL_J = ['#38bdf8', '#fb7185'];
+    const metaDe = n => 1500 + (n - 1) * 350;
+    const rocasDe = n => n < 3 ? 0 : Math.min(10, 2 + (n - 3) * 2);
+    let S = null;
+
+    function nueva(modo, rnd) {
+      // Un sorteo por columna: en el Duelo los dos reciben los mismos cristales en cada columna
+      const sorteos = Array.from({ length: N }, () => avRandom((rnd() * 4294967296) >>> 0));
+      S = {
+        modo, rnd, sorteos, g: null, fase: 'quieto', t: 0, k: 0, par: null, plan: null, cad: 1, pts: 0, verPts: 0,
+        nivel: 1, movs: MOVS, enNivel: 0, turno: 0, marc: [0, 0], restan: [TURNOS, TURNOS], extra: false, extraUsado: false,
+        sel: -1, desde: null, cola: null, quieto: 0, pista: null, part: [], textos: [], efectos: [], temblor: 0,
+        resta: SEG_TIEMPO * 60, mejorCad: 1, terminado: false, espera: 0
+      };
+      S.g = tableroNuevo(rnd, nuevoCristal);
+      S.g.forEach((k, i) => { k.oy = -N - (N - fila(i)) * 0.25 - col(i) * 0.15; });
+      S.fase = 'cae'; S.cad = 0;
+      AVJuego.cfg.metaTexto = modo === 'tiempo' ? `hacer ${META_TIEMPO.toLocaleString('es-AR')} puntos` : `llegar al nivel ${META_NIVEL}`;
+      AltoVicioSDK.sfx('deal');
+      if (porTurnos()) avisarTurno();
+      AVJuego.bucle(actualizar, dibujar);
+    }
+    const nuevoCristal = c => cel((S.sorteos[c]() * TIPOS) | 0);
+    const porTurnos = () => S.modo === 'local' || S.modo === 'ia';
+    const nombres = () => S.modo === 'ia' ? ['Vos', 'IA'] : ['Jugador 1', 'Jugador 2'];
+    const turnoHumano = () => S.modo !== 'preview' && !(S.modo === 'ia' && S.turno === 1);
+    function avisarTurno() {
+      if (S.modo === 'local') avBanner(`Turno de ${nombres()[S.turno]}`, COL_J[S.turno]);
+      else avBanner(S.turno === 0 ? 'Tu turno' : 'Juega la IA', COL_J[S.turno]);
+    }
+
+    function intentar(a, b) {
+      if (!S || S.terminado || !vecinas(a, b)) return;
+      if (S.fase !== 'quieto') { S.cola = [a, b]; return; }      // se guarda y sale apenas para la cascada
+      S.sel = -1; S.pista = null; S.quieto = 0; S.cola = null;
+      const x = S.g[a], y = S.g[b];
+      if (x.t === -2 || y.t === -2) { AltoVicioSDK.sfx('error'); return; }
+      S.vale = valida(S.g, a, b);
+      cambiar(S.g, a, b);
+      const dx = col(b) - col(a), dy = fila(b) - fila(a);
+      x.ox = -dx; x.oy = -dy; y.ox = dx; y.oy = dy;
+      S.par = [b, a]; S.fase = 'cambio'; S.k = 0; S.cad = 1;
+      AltoVicioSDK.sfx('slide');
+    }
+
+    function actualizar() {
+      if (!S) return;
+      S.t++;
+      animarEfectos();
+      if (S.terminado) return;
+      if (S.modo === 'tiempo') {
+        S.resta = Math.max(0, S.resta - 1);
+        if (S.resta <= 600 && S.resta > 0 && S.resta % 60 === 0) AltoVicioSDK.sfx('tick');
+        if (S.resta === 0 && S.fase === 'quieto') return terminar();
+      }
+      S.k++;
+      if (S.fase === 'cambio' || S.fase === 'vuelta') {
+        const k = Math.min(1, S.k / 8), dx = col(S.par[0]) - col(S.par[1]), dy = fila(S.par[0]) - fila(S.par[1]), r = 1 - k * k * (3 - 2 * k);
+        const x = S.g[S.par[0]], y = S.g[S.par[1]], s = S.fase === 'cambio' ? 1 : -1;
+        x.ox = -dx * r * s; x.oy = -dy * r * s; y.ox = dx * r * s; y.oy = dy * r * s;
+        if (k < 1) return;
+        if (S.fase === 'vuelta') { S.fase = 'quieto'; return; }
+        if (S.vale) { if (S.modo === 'solo') S.movs--; if (porTurnos()) S.restan[S.turno]--; romper(S.par); }
+        else { cambiar(S.g, S.par[0], S.par[1]); S.fase = 'vuelta'; S.k = 0; AltoVicioSDK.sfx('error'); }
+      } else if (S.fase === 'rompe') {
+        const k = S.k / 13;
+        S.plan.quitar.forEach(i => { if (S.g[i]) S.g[i].esc = k < 0.3 ? 1 + k * 0.5 : Math.max(0, 1.15 * (1 - (k - 0.3) / 0.7)); });
+        if (S.k < 13) return;
+        quitarYCrear(S.g, S.plan);
+        S.plan.crear.forEach((n, i) => { S.g[i].esc = 0.2; aro(i, colorDe(n.t)); });
+        caer(S.g, nuevoCristal);
+        S.fase = 'cae'; S.k = 0;
+      } else if (S.fase === 'cae') {
+        let listo = true, golpe = false;
+        S.g.forEach(k => {
+          if (k.esc < 1) k.esc = Math.min(1, k.esc + 0.12);
+          if (k.oy < 0) { k.vy = Math.min(0.5, k.vy + 0.026); k.oy += k.vy; if (k.oy >= 0) { k.oy = 0; k.vy = 0; golpe = true; } else listo = false; }
+        });
+        if (golpe && S.t % 3 === 0) AltoVicioSDK.sfx('step');
+        if (!listo) return;
+        S.cad++;
+        if (!romper(null)) reposo();
+      } else if (S.fase === 'mezcla') {
+        const k = S.k / 30;
+        S.g.forEach(c => { c.esc = Math.abs(1 - k * 2); });
+        if (S.k === 15) { const v = S.g.map(c => c); do { for (let i = NC - 1; i > 0; i--) { const j = (S.rnd() * (i + 1)) | 0; const x = v[i]; v[i] = v[j]; v[j] = x; } } while (lineas(v).length || !jugadas(v).length); S.g = v; }
+        if (S.k >= 30) { S.g.forEach(c => { c.esc = 1; }); S.fase = 'quieto'; }
+      } else quieto();
+    }
+
+    // Tablero quieto: jugada guardada, IA, vista previa y ayuda si no se te ocurre nada
+    function quieto() {
+      if (S.espera > 0) { S.espera--; return; }
+      if (S.cola && turnoHumano()) { const q = S.cola; S.cola = null; return intentar(q[0], q[1]); }
+      S.cola = null; S.quieto++;
+      if (S.modo === 'preview') { if (S.quieto > 18) { const m = mejorJugada(S.g, 0.6); if (m) intentar(m[0], m[1]); } return; }
+      if (S.modo === 'ia' && S.turno === 1) {
+        if (S.quieto === 40) { const js = jugadas(S.g); S.ia = Math.random() < 0.35 ? js[(Math.random() * js.length) | 0] : mejorJugada(S.g, 0.45); }   // a veces se distrae, si no gana casi siempre
+        if (S.quieto === 41) S.sel = S.ia[0];
+        if (S.quieto === 62) intentar(S.ia[0], S.ia[1]);
+        return;
+      }
+      if (S.quieto === 360 && S.sel < 0) S.pista = mejorJugada(S.g, 0.9);
+    }
+
+    function romper(par) {
+      const p = plan(S.g, par, S.cad);
+      if (!p) return false;
+      S.plan = p; S.fase = 'rompe'; S.k = 0;
+      if (S.cad > S.mejorCad) S.mejorCad = S.cad;
+      if (par && p.grande && porTurnos() && !S.extraUsado) S.extra = true;
+      sumar(p.pts);
+      // [CLAUDE-HOOK] chispas del color de cada cristal, rayos, ondas y temblor
+      let mx = 0, my = 0;
+      p.quitar.forEach(i => { const [x, y] = centro(i); mx += x; my += y; chispas(x, y, colorDe(S.g[i].t), p.quitar.size > 20 ? 3 : 6); });
+      mx /= p.quitar.size; my /= p.quitar.size;
+      S.textos.push({ x: Math.max(40, Math.min(W - 40, mx)), y: my, txt: '+' + p.pts, color: '#fff', tam: Math.min(30, 15 + p.pts / 40), v: 50 });
+      if (S.cad >= 2) S.textos.push({ x: W / 2, y: BY - 14, txt: `¡Cadena x${S.cad}!`, color: '#facc15', tam: 18, v: 45 });
+      p.disparos.forEach(d => S.efectos.push(Object.assign({ v: 24 }, d)));
+      AltoVicioSDK.sfx('note', 392 * Math.pow(1.122, Math.min(12, S.cad * 2 - 2)));
+      if (p.disparos.length) {
+        const f = p.disparos.some(d => 'bB'.includes(d.e)) ? 'explosion' : p.disparos.some(d => d.e === 'p' || d.e === 'todo') ? 'special' : 'laser';
+        AltoVicioSDK.sfx(f); S.temblor = f === 'laser' ? 5 : 10; avVibrar(f === 'laser' ? 20 : [30, 20, 40]);
+      } else if (p.crear.size) AltoVicioSDK.sfx('power');
+      if (S.cad === 5) avCartel('¡Cadena x5!', '#facc15');
+      if (p.quitar.size >= 40) avCartel('¡Derrumbe!', AVJuego.color('--m-marco'));
+      return true;
+    }
+
+    function sumar(n) {
+      if (porTurnos()) { S.marc[S.turno] += n; return; }
+      S.pts += n; S.enNivel += n; AVJuego.puntos(S.pts);
+    }
+
+    // Terminó la cascada: nivel, jugadas, turno
+    function reposo() {
+      S.fase = 'quieto'; S.quieto = 0;
+      const arranque = !S.par;
+      S.par = null; S.cad = 1;
+      if (S.modo === 'solo' && S.enNivel >= metaDe(S.nivel)) {
+        const bono = S.movs * 50;
+        S.pts += bono; AVJuego.puntos(S.pts);
+        if (bono) S.textos.push({ x: W / 2, y: BY + T * 5.4, txt: `+${bono} por ${S.movs} ${S.movs === 1 ? 'jugada' : 'jugadas'} de sobra`, color: '#86efac', tam: 17, v: 90 });
+        S.nivel++; S.enNivel = 0; S.movs = MOVS; S.espera = 45; S.cola = null;
+        ponerRocas(rocasDe(S.nivel));
+        avCartel(`¡Nivel ${S.nivel}!`, '#facc15'); AltoVicioSDK.sfx('big'); avConfeti(24);
+        if (S.nivel === META_NIVEL) avToast('¡Meta cumplida! Seguí sumando');
+        if (S.nivel === 3) avToast('¡Aparecieron rocas! Se rompen uniendo cristales al lado');
+      } else if (S.modo === 'solo' && S.movs <= 0) return terminar();
+      else if (porTurnos() && !arranque) {
+        if (S.extra) { S.extra = false; S.extraUsado = true; S.restan[S.turno]++; avCartel('¡Otro turno!', COL_J[S.turno]); AltoVicioSDK.sfx('six'); }
+        else {
+          S.extraUsado = false;
+          if (S.restan[0] + S.restan[1] <= 0) return terminar();
+          S.turno = 1 - S.turno; S.cola = null; S.sel = -1; avisarTurno();
+        }
+      }
+      if (!jugadas(S.g).length) { S.fase = 'mezcla'; S.k = 0; avToast('No quedan jugadas: se mezcla la mina'); AltoVicioSDK.sfx('spin'); }
+    }
+    function ponerRocas(n) {
+      n -= S.g.filter(k => k.t === -2).length;
+      for (let q = 0; q < 200 && n > 0; q++) {
+        const i = (S.rnd() * NC) | 0;
+        if (S.g[i].t < 0 || S.g[i].e) continue;
+        const antes = S.g[i]; S.g[i] = cel(-2); S.g[i].esc = 1;
+        if (jugadas(S.g).length < 3) { S.g[i] = antes; continue; }
+        aro(i, '#a8a29e'); n--;
+      }
+    }
+
+    function terminar() {
+      if (S.terminado) return;
+      S.terminado = true; S.sel = -1; S.pista = null;
+      if (!porTurnos()) {
+        const cad = `mejor cadena x${S.mejorCad}`;
+        AVJuego.termino(S.modo === 'solo'
+          ? { score: S.pts, gano: S.nivel >= META_NIVEL, detalle: `Llegaste al nivel ${S.nivel} · ${cad}` }
+          : { score: S.pts, gano: S.pts >= META_TIEMPO, detalle: `Contrarreloj · ${cad}` });
+        return;
+      }
+      const [a, b] = S.marc, gana = a > b ? 0 : b > a ? 1 : -1, nom = nombres(), modo = S.modo;
+      const res = gana < 0 ? 'draw' : modo === 'local' || gana === 0 ? 'win' : 'loss';
+      AVJuego.corriendo = false;
+      setTimeout(() => {
+        if (AVJuego.modo !== modo || AVJuego.corriendo) return;      // ya volvió al menú o arrancó otra
+        AVJuego._mostrarFin({
+          tit: gana < 0 ? '¡Empate!' : modo === 'ia' ? (gana === 0 ? '¡Le ganaste a la IA!' : 'Ganó la IA') : `¡Ganó ${nom[gana]}!`,
+          pts: modo === 'ia' ? a : Math.max(a, b),
+          desc: `${nom[0]} ${a.toLocaleString('es-AR')} · ${nom[1]} ${b.toLocaleString('es-AR')}`, result: res
+        });
+        avFinal(res);
+        AltoVicioSDK.reportMatchEnd({ mode: modo === 'ia' ? 'solo' : 'local', playersCount: 2, result: res });
+      }, 700);
+    }
+
+    /* ===================== TOQUES ===================== */
+    function celdaEn(x, y) { const c = Math.floor((x - BX) / T), f = Math.floor((y - BY) / T); return c < 0 || c >= N || f < 0 || f >= N ? -1 : f * N + c; }
+    GP.toques(document.getElementById('cv'), L, {
+      abajo(x, y, id) {
+        if (!S || !AVJuego.corriendo || S.terminado || !turnoHumano()) return;
+        const i = celdaEn(x, y);
+        if (i < 0) { S.sel = -1; return; }
+        if (S.sel >= 0 && vecinas(S.sel, i)) { const a = S.sel; S.sel = -1; S.desde = null; return intentar(a, i); }
+        if (S.g[i] && S.g[i].t === -2) { AltoVicioSDK.sfx('error'); avToast('Las rocas no se mueven: uní cristales al lado'); return; }
+        S.toque = S.sel === i ? 'suelta' : 'elige';
+        S.sel = i; S.desde = { i, x, y, id };
+        AltoVicioSDK.sfx('select');
+      },
+      mover(x, y, id) {
+        if (!S || !S.desde || S.desde.id !== id) return;
+        const dx = x - S.desde.x, dy = y - S.desde.y;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < T * 0.42) return;
+        const a = S.desde.i, h = Math.abs(dx) > Math.abs(dy);
+        const f = fila(a) + (h ? 0 : Math.sign(dy)), c = col(a) + (h ? Math.sign(dx) : 0);
+        S.desde = null; S.sel = -1;
+        if (f >= 0 && f < N && c >= 0 && c < N) intentar(a, f * N + c);
+      },
+      arriba() { if (S && S.desde) { if (S.toque === 'suelta') S.sel = -1; S.desde = null; } }
+    });
+
+    /* ===================== DIBUJO ===================== */
+    const centro = i => [BX + (col(i) + 0.5) * T, BY + (fila(i) + 0.5) * T];
+    const colorDe = t => t === -2 ? '#a8a29e' : t < 0 ? '#ffffff' : AVJuego.color('--m-' + t);
+    function chispas(x, y, color, n) { if (S.part.length < 260) for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 1 + Math.random() * 3; S.part.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, v: 24 + Math.random() * 12, color, r: 1.5 + Math.random() * 2.5 }); } }
+    function aro(i, color) { S.efectos.push({ i, e: 'aro', color, v: 24 }); }
+    function animarEfectos() {
+      S.verPts += (S.pts - S.verPts) * 0.18; if (Math.abs(S.pts - S.verPts) < 1) S.verPts = S.pts;
+      if (S.temblor > 0) S.temblor--;
+      for (const p of S.part) { p.x += p.vx; p.y += p.vy; p.vy += 0.16; p.v--; }
+      for (const t of S.textos) { t.y -= 0.5; t.v--; }
+      for (const e of S.efectos) e.v--;
+      S.part = S.part.filter(p => p.v > 0); S.textos = S.textos.filter(t => t.v > 0); S.efectos = S.efectos.filter(e => e.v > 0);
+    }
+
+    const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+    // k > 0 aclara, k < 0 oscurece
+    const tono = (h, k) => { const c = rgb(h).map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k))); return `rgb(${c})`; };
+    const poli = (n, rx, ry, giro) => Array.from({ length: n }, (_, i) => { const a = giro + i * 2 * Math.PI / n; return [Math.cos(a) * rx, Math.sin(a) * ry]; });
+    // Una talla por color: también se distinguen sin ver los colores
+    const TALLAS = [
+      poli(6, 15, 18, -Math.PI / 2),                                              // 0 hexágono alto
+      [[-12, -12], [12, -12], [17, -3], [0, 17], [-17, -3]],                      // 1 brillante
+      poli(4, 18, 18, -Math.PI / 2),                                              // 2 rombo
+      [[-9, -16], [9, -16], [16, -9], [16, 9], [9, 16], [-9, 16], [-16, 9], [-16, -9]], // 3 esmeralda
+      poli(12, 16.5, 16.5, 0),                                                    // 4 redondo
+      [[0, -18], [17, 13], [-17, 13]].flatMap(([x, y], i, v) => { const [a, b] = v[(i + 1) % 3]; return [[x + (a - x) * 0.12, y + (b - y) * 0.12], [x + (a - x) * 0.88, y + (b - y) * 0.88]]; })  // 5 triángulo
+    ];
+    const camino = (c, p) => { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); };
+    let sprites = {}, spritesDe = '';
+    function sprite(t) {
+      const tema = AltoVicioSDK.skinActual;
+      if (spritesDe !== tema) { sprites = {}; spritesDe = tema; fondoCv = null; }
+      if (sprites[t]) return sprites[t];
+      const Q = 4, cv = document.createElement('canvas'); cv.width = cv.height = T * Q;
+      const c = cv.getContext('2d'); c.scale(Q, Q); c.translate(T / 2, T / 2); c.lineJoin = 'round';
+      if (t === -2) {
+        const p = [[-15, -8], [-6, -16], [8, -15], [17, -4], [14, 10], [3, 16], [-11, 14], [-17, 4]];
+        camino(c, p); const gr = c.createLinearGradient(-12, -16, 10, 16); gr.addColorStop(0, '#a8a29e'); gr.addColorStop(1, '#44403c'); c.fillStyle = gr; c.fill();
+        c.strokeStyle = '#292524'; c.lineWidth = 2; c.stroke();
+        c.lineWidth = 1.4; c.beginPath(); c.moveTo(-6, -16); c.lineTo(-2, -4); c.lineTo(-12, 3); c.moveTo(-2, -4); c.lineTo(8, 3); c.lineTo(5, 15); c.moveTo(8, 3); c.lineTo(17, -4); c.stroke();
+      } else if (t === -1) {
+        for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 - Math.PI / 2; c.fillStyle = colorDe(i); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 17.5, a, a + Math.PI / 3 + 0.02); c.closePath(); c.fill(); }
+        const gr = c.createRadialGradient(-4, -5, 1, 0, 0, 13); gr.addColorStop(0, '#fff'); gr.addColorStop(0.5, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = gr; c.beginPath(); c.arc(0, 0, 13, 0, 7); c.fill();
+        c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, 17.5, 0, 7); c.stroke();
+      } else {
+        const p = TALLAS[t], base = colorDe(t), int = p.map(([x, y]) => [x * 0.56, y * 0.56 + (t === 1 ? -2 : t === 5 ? 1.5 : 0)]);
+        c.save(); c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 3 * Q; c.shadowOffsetY = 1.5 * Q; camino(c, p); c.fillStyle = tono(base, -0.4); c.fill(); c.restore();
+        // Facetas: cada lado se ilumina según hacia dónde mira (luz de arriba a la izquierda)
+        p.forEach((a, i) => {
+          const b = p[(i + 1) % p.length], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, m = Math.hypot(mx, my) || 1;
+          const luz = (-mx * 0.55 - my * 0.83) / m;
+          camino(c, [a, b, int[(i + 1) % p.length], int[i]]);
+          c.fillStyle = tono(base, luz > 0 ? luz * 0.55 : luz * 0.5); c.fill(); c.strokeStyle = c.fillStyle; c.lineWidth = 0.4; c.stroke();
+        });
+        camino(c, int); const gr = c.createLinearGradient(-6, -10, 7, 10); gr.addColorStop(0, tono(base, 0.5)); gr.addColorStop(0.55, tono(base, 0.08)); gr.addColorStop(1, tono(base, -0.12)); c.fillStyle = gr; c.fill();
+        camino(c, p); c.strokeStyle = tono(base, -0.55); c.lineWidth = 1.3; c.stroke();
+        c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.ellipse(-4.5, -6, 3.2, 1.5, -0.6, 0, 7); c.fill();
+      }
+      return (sprites[t] = cv);
+    }
+
+    // Paredes de la mina: vetas de cristal arriba y abajo de toda la pantalla (fondo CSS del escenario)
+    function pared(abajo) {
+      const w = 390, h = abajo ? 80 : 96, cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2;
+      const c = cv.getContext('2d'), r = avRandom(abajo ? 77 : 90), M = AVJuego.color('--m-marco'), A = AVJuego.color('--m-a'), y = abajo ? h : 0, s = abajo ? -1 : 1;
+      c.scale(2, 2);
+      for (let i = 0; i < 22; i++) {
+        const x = r() * w, l = 20 + r() * (h - 24), a = 7 + r() * 12, px = x + (r() - 0.5) * 12;
+        c.globalAlpha = 0.2 + r() * 0.3; c.fillStyle = r() < 0.5 ? M : tono(A, 0.25);
+        c.beginPath(); c.moveTo(x - a, y); c.lineTo(x + a, y); c.lineTo(px, y + s * l); c.fill();
+        c.globalAlpha *= 0.5; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x - a, y); c.lineTo(x - a * 0.3, y); c.lineTo(px, y + s * l); c.fill();
+      }
+      return `url(${cv.toDataURL()})`;
+    }
+    // Marco y casillas: se dibujan una vez por tema
+    let fondoCv = null;
+    function fondo() {
+      if (fondoCv) return fondoCv;
+      const Q = 2; fondoCv = document.createElement('canvas'); fondoCv.width = W * Q; fondoCv.height = H * Q;
+      const c = fondoCv.getContext('2d'); c.scale(Q, Q);
+      const B = AVJuego.color('--m-b'), M = AVJuego.color('--m-marco'), C = AVJuego.color('--m-celda');
+      const st = document.getElementById('stage').style; st.setProperty('--pared-a', pared(false)); st.setProperty('--pared-b', pared(true));
+      c.save(); c.shadowColor = M; c.shadowBlur = 22; c.fillStyle = B; c.beginPath(); c.roundRect(BX - 5, BY - 5, N * T + 10, N * T + 10, 14); c.fill(); c.restore();
+      c.strokeStyle = M; c.lineWidth = 2; c.beginPath(); c.roundRect(BX - 5, BY - 5, N * T + 10, N * T + 10, 14); c.stroke();
+      for (let i = 0; i < NC; i++) { c.fillStyle = (fila(i) + col(i)) % 2 ? C : tono(C, 0.06); c.beginPath(); c.roundRect(BX + col(i) * T + 1, BY + fila(i) * T + 1, T - 2, T - 2, 7); c.fill(); }
+      return fondoCv;
+    }
+
+    const letra = (tam, peso) => { ctx.font = `${peso || 900} ${tam}px Outfit, system-ui, sans-serif`; };
+    function texto(t, x, y, tam, color, al, peso) { letra(tam, peso); ctx.textAlign = al || 'center'; ctx.fillStyle = color; ctx.fillText(t, x, y); }
+    function barra(x, y, w, h, k, color) {
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
+      if (k > 0) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, Math.max(h, w * Math.min(1, k)), h, h / 2); ctx.fill(); }
+    }
+    function dato(x, tit, val, color) {
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.roundRect(x, 12, 78, 56, 14); ctx.fill();
+      texto(tit, x + 39, 28, 10, 'rgba(255,255,255,.65)', 'center', 700);
+      texto(val, x + 39, 57, 27, color || '#fff');
+    }
+    function panel() {
+      const M = AVJuego.color('--m-marco'), num = n => Math.round(n).toLocaleString('es-AR');
+      if (porTurnos()) {
+        nombres().forEach((n, q) => {
+          const x = q ? 184 : 8, on = S.turno === q && !S.terminado;
+          ctx.globalAlpha = on ? 1 : 0.6;
+          ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.roundRect(x, 14, 168, 82, 16); ctx.fill();
+          if (on) { ctx.strokeStyle = COL_J[q]; ctx.lineWidth = 2.5; ctx.stroke(); }
+          texto(n, x + 84, 34, 14, COL_J[q]);
+          texto(num(S.marc[q]), x + 84, 66, 28, '#fff');
+          for (let i = 0; i < TURNOS; i++) { ctx.fillStyle = i < S.restan[q] ? COL_J[q] : 'rgba(255,255,255,.15)'; ctx.beginPath(); ctx.arc(x + 84 + (i - (TURNOS - 1) / 2) * 14, 82, 4, 0, 7); ctx.fill(); }
+          ctx.globalAlpha = 1;
+        });
+        return;
+      }
+      texto('PUNTOS', W / 2, 24, 10, 'rgba(255,255,255,.65)', 'center', 700);
+      texto(num(S.verPts), W / 2, 58, S.pts > 99999 ? 28 : 34, '#fff');
+      if (S.modo === 'solo') {
+        dato(8, 'NIVEL', S.nivel, M);
+        dato(W - 86, 'JUGADAS', S.movs, S.movs <= 5 ? '#f87171' : '#fff');
+        barra(8, 80, W - 16, 14, S.enNivel / metaDe(S.nivel), M);
+        texto(`${num(Math.min(S.enNivel, metaDe(S.nivel)))} / ${num(metaDe(S.nivel))}`, W / 2, 91, 11, '#fff', 'center', 800);
+      } else if (S.modo === 'tiempo') {
+        const s = Math.ceil(S.resta / 60);
+        dato(8, 'TIEMPO', s, s <= 10 ? '#f87171' : '#fff'); dato(W - 86, 'CADENA', 'x' + S.mejorCad, M);
+        barra(8, 80, W - 16, 14, S.resta / (SEG_TIEMPO * 60), s <= 10 ? '#f87171' : M);
+      } else if (S.modo === 'ranked') {
+        const r = AVJuego.duelo ? AVJuego.duelo.rival : 0, tot = S.pts + r;
+        barra(8, 80, W - 16, 14, 1, COL_J[1]); ctx.fillStyle = COL_J[0]; ctx.beginPath(); ctx.roundRect(8, 80, Math.max(14, (W - 16) * (tot ? S.pts / tot : 0.5)), 14, 7); ctx.fill();
+        texto('Vos', 18, 91, 10, '#082f49', 'left'); texto('Rival', W - 18, 91, 10, '#4c0519', 'right');
+      }
+    }
+
+    function cristal(k, i) {
+      let [x, y] = centro(i);
+      x += k.ox * T; y += k.oy * T;
+      if (y < BY - T * 0.7 || k.esc <= 0) return;
+      let e = k.esc, giro = 0;
+      if (S.sel === i) e *= 1.08 + 0.05 * Math.sin(S.t / 5);
+      if (S.pista && S.pista.includes(i)) giro = Math.sin(S.t / 4) * 0.16;
+      if (k.t === -1) giro += S.t / 45;
+      ctx.save(); ctx.translate(x, y); ctx.scale(e, e);
+      if (k.e && k.e !== 'p') {
+        const g = ctx.createRadialGradient(0, 0, 6, 0, 0, 24); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.globalAlpha = 0.55 + 0.35 * Math.sin(S.t / 9 + i); ctx.fillStyle = g; ctx.fillRect(-T / 2, -T / 2, T, T); ctx.globalAlpha = 1;
+      }
+      if (giro) ctx.rotate(giro);
+      ctx.drawImage(sprite(k.t), -T / 2, -T / 2, T, T);
+      if (giro) ctx.rotate(-giro);
+      if (k.e === 'h' || k.e === 'v') {
+        if (k.e === 'v') ctx.rotate(Math.PI / 2);
+        const d = Math.sin(S.t / 7) * 1.5;
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1.2;
+        [1, -1].forEach(s => { ctx.beginPath(); ctx.moveTo(s * (19 + d), 0); ctx.lineTo(s * (11 + d), -6); ctx.lineTo(s * (11 + d), 6); ctx.closePath(); ctx.stroke(); ctx.fill(); });
+        ctx.fillRect(-11, -1.7, 22, 3.4);
+      } else if (k.e === 'b') {
+        ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 9, 0, 7); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.6; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 3 + Math.sin(S.t / 6), 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function efecto(e) {
+      const k = 1 - e.v / 24, [x, y] = centro(e.i), a = 1 - k;
+      ctx.globalAlpha = a; ctx.lineCap = 'round';
+      if (e.e === 'h' || e.e === 'v') {
+        const g = 16 * a, l = Math.min(1, k * 3) * N * T;
+        for (const [c, m] of [[colorDe(e.t == null ? -1 : e.t), 1], ['#fff', 0.4]]) {
+          ctx.fillStyle = c;
+          if (e.e === 'h') ctx.fillRect(Math.max(BX, x - l), y - g * m, Math.min(BX + N * T, x + l) - Math.max(BX, x - l), g * 2 * m);
+          else ctx.fillRect(x - g * m, Math.max(BY, y - l), g * 2 * m, Math.min(BY + N * T, y + l) - Math.max(BY, y - l));
+        }
+      } else if (e.e === 'p') {
+        ctx.strokeStyle = colorDe(e.t); ctx.lineWidth = 3 * a + 0.5;
+        (e.a || []).forEach(j => { const [u, v] = centro(j), q = Math.min(1, k * 2.5); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo((x + u) / 2 + Math.sin(j + S.t / 2) * 14, (y + v) / 2 + Math.cos(j) * 14, x + (u - x) * q, y + (v - y) * q); ctx.stroke(); });
+      } else {
+        const r = { aro: 26, b: 1.7 * T, B: 2.9 * T, todo: 6 * T }[e.e];
+        ctx.strokeStyle = e.color || '#fff'; ctx.lineWidth = 7 * a + 1; ctx.beginPath(); ctx.arc(x, y, r * (1 - a * a), 0, 7); ctx.stroke();
+        if (e.e !== 'aro') { ctx.globalAlpha = a * 0.45; ctx.fillStyle = colorDe(e.t == null ? -1 : e.t); ctx.fill(); }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function dibujar() {
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      sprite(0);                                  // si cambió la skin, rehace cristales y fondo
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(fondo(), 0, 0, W, H);
+      if (!S) return;
+      panel();
+      ctx.save();
+      if (S.temblor) ctx.translate((Math.random() - 0.5) * S.temblor * 0.6, (Math.random() - 0.5) * S.temblor * 0.6);
+      ctx.save(); ctx.beginPath(); ctx.rect(BX - 3, BY - 3, N * T + 6, N * T + 6); ctx.clip();
+      if (S.sel >= 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(BX + col(S.sel) * T + 1.5, BY + fila(S.sel) * T + 1.5, T - 3, T - 3, 8); ctx.stroke(); }
+      S.g.forEach((k, i) => { if (k) cristal(k, i); });
+      S.efectos.forEach(efecto);
+      ctx.restore();
+      for (const p of S.part) { ctx.globalAlpha = Math.min(1, p.v / 18); ctx.fillStyle = p.color; ctx.beginPath(); ctx.moveTo(p.x, p.y - p.r * 1.5); ctx.lineTo(p.x + p.r, p.y); ctx.lineTo(p.x, p.y + p.r * 1.5); ctx.lineTo(p.x - p.r, p.y); ctx.fill(); }
+      ctx.lineJoin = 'round';
+      for (const t of S.textos) { ctx.globalAlpha = Math.min(1, t.v / 16); letra(t.tam); ctx.textAlign = 'center'; ctx.strokeStyle = 'rgba(10,5,25,.85)'; ctx.lineWidth = 5; ctx.strokeText(t.txt, t.x, t.y); ctx.fillStyle = t.color; ctx.fillText(t.txt, t.x, t.y); }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+      // Lo que hace cada pieza especial, siempre a la vista
+      if (S.modo !== 'preview') texto('4 en línea: rayo  ·  L o T: bomba  ·  5 en línea: prisma', W / 2, H - 21, 12, 'rgba(255,255,255,.6)', 'center', 700);
+    }
+
+    const META_TIEMPO = 6000;
+    AVJuego.iniciar({
+      titulo: 'Mina de Cristales',
+      icono: '<svg viewBox="0 0 110 100" aria-hidden="true"><g stroke-linejoin="round" stroke-width="2.5"><path d="M20 90 10 52 25 34 40 54 38 90z" fill="#38bdf8" stroke="#0c4a6e"/><path d="M25 34 27 90H20L10 52z" fill="#bae6fd" opacity=".7" stroke="none"/><path d="M72 90 70 58 86 40 101 58 91 90z" fill="#f43f5e" stroke="#6b0f26"/><path d="M86 40 83 90H72L70 58z" fill="#fecdd3" opacity=".6" stroke="none"/><path d="M36 94 30 34 55 5 80 34 73 94z" fill="#a855f7" stroke="#3b0764"/><path d="M55 5 50 94H36L30 34z" fill="#e9d5ff" opacity=".7" stroke="none"/><path d="M30 34 52 44 80 34" fill="none" stroke="#3b0764" opacity=".5"/></g></svg>',
+      subtitulo: 'Uní 3 o más cristales iguales y armá cadenas de explosiones.',
+      metaTexto: `llegar al nivel ${META_NIVEL}`,
+      duelo: { segundos: 120 },
+      modos: [
+        { id: 'solo', icono: '⛏️', titulo: 'Niveles', desc: `${MOVS} jugadas por nivel · meta: llegar al nivel ${META_NIVEL}` },
+        { id: 'tiempo', icono: '⏱️', titulo: 'Contrarreloj', desc: `${SEG_TIEMPO} segundos, jugadas sin límite` },
+        { id: 'ranked', icono: '🏆', titulo: 'Duelo Ranked', desc: 'Elo y ligas · la misma mina para los dos · 2 min' },
+        { id: 'casual', icono: '🌐', titulo: 'Duelo Casual', desc: 'Rival al azar · no cambia tu Elo' },
+        { id: 'local', icono: '📱', titulo: '2 en el Mismo Celu', desc: `Por turnos en el mismo tablero · ${TURNOS} cada uno` },
+        { id: 'ia', icono: '🤖', titulo: 'Contra la IA', desc: 'Por turnos en el mismo tablero' }
+      ],
+      ayuda: 'Deslizá un cristal hacia el de al lado (o tocá uno y después el otro) para unir 3 o más iguales. <b>4 en línea</b>: rayo que limpia una fila o una columna. <b>L o T</b>: bomba. <b>5 en línea</b>: prisma, que rompe todos los de un color. Cambiá dos especiales entre sí y mirá qué pasa. Cada cadena multiplica los puntos. Las rocas se rompen uniendo cristales al lado. Por turnos: con 4 o más, o con una especial, jugás otra vez (una vez por turno).',
+      empezar: (modo, rnd) => nueva(modo, rnd),
+      detener: () => GP.reset()
+    });
+    L.alAjustar = () => dibujar();
+  </script>
+</body>
+</html>

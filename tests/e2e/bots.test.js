@@ -27,7 +27,7 @@ async function rankedSinRival(id, archivo, iniciar) {
   return { P, fr, nombre: m && m.bot && m.bot.name };
 }
 
-const MESA = { 'game-060': 'cuatro-en-linea', 'game-061': 'ludo', 'game-062': 'generala', 'game-063': 'ocho-loco', 'game-064': 'batalla-naval', 'game-065': 'damas', 'game-066': 'tutti-frutti' };
+const MESA = { 'game-060': 'cuatro-en-linea', 'game-061': 'ludo', 'game-062': 'generala', 'game-063': 'ocho-loco', 'game-064': 'batalla-naval', 'game-065': 'damas', 'game-066': 'tutti-frutti', 'game-076': 'reaccion-en-cadena' };
 for (const [id, archivo] of Object.entries(MESA)) {
   test(`${archivo}: el bot usa su nombre y un Solo común lo borra`, async () => {
     const { P, fr, nombre } = await rankedSinRival(id, archivo);
