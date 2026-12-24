@@ -250,6 +250,16 @@ const juegos = [
       { id:"taller",   nombre:"Taller",           precio:250, colores:["#2a1609","#a5652f","#4a2a14"] },
       { id:"plano",    nombre:"Plano azul",       precio:300, colores:["#0a3a6b","#5b9bd3","#e0f2fe"] },
       { id:"circuito", nombre:"Plaqueta dorada",  precio:450, colores:["#04231a","#177a56","#d4af37"] } ] } },
+  // V26: run & gun propio. apaisado: el visor también ocupa toda la pantalla con el celu acostado.
+  { id:"game-081", nombre:"Operación 87", categoria:"accion", tags:["run and gun","disparos","retro","8 bits","jefes","plataformas","cooperativo","arcade","online"], thumbnail:"assets/thumbs/cap-game-081.webp?v=28", embed_url:"games/operacion-87.html", descripcion:"1987: una señal pirata despertó a los electrodomésticos. Corré, saltá y disparale a La Estática en 8 direcciones: 4 misiones con jefe, 5 armas que se mejoran, cooperativo en el mismo aparato y duelos online con Casual y Ranked separados.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true, rankingSemanal:true, apaisado:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticosNombres:{ skin:"Uniforme" },
+    cosmeticos:{ skin:[
+      { id:"brigada", nombre:"Brigada 87",         precio:0,   colores:["#2f7fd6","#ff5a36","#ffe66b"] },
+      { id:"neon",    nombre:"Neón ácido",         precio:250, colores:["#e0319b","#7a1670","#27f5c8"] },
+      { id:"sombra",  nombre:"Comando sombra",     precio:300, colores:["#4a5268","#c81e3a","#ff7a5c"] },
+      { id:"dorado",  nombre:"Armadura dorada",    precio:450, colores:["#e8b030","#ffffff","#6be6ff"] },
+      { id:"fosforo", nombre:"Monitor de fósforo", precio:500, colores:["#031a0a","#0f8a37","#19e65c"] } ] } },
 ];
 
 if (typeof module !== "undefined") module.exports = { juegos };

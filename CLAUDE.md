@@ -8,7 +8,7 @@ AltoVicio SDK. Ejemplos completos: `pages/games/cuatro-en-linea.html`, `ludo.htm
 Ahorcado (`juego-local-40.html`, BG Kit) y Ajedrez HD (`juego-local-37.html`) también usan el SDK desde V17:
 sirven de ejemplo para migrar un juego que ya existe (ver §9).
 
-## 0. Catálogo de juegos con AltoVicio SDK (V25: 23 juegos)
+## 0. Catálogo de juegos con AltoVicio SDK (V26: 24 juegos)
 Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar desde Social y abren sin conexión (`PRECARGA`).
 
 | id | Juego | Archivo | Categoría | Jugadores | Online (mensajes) | Cosméticos (`skin` / otros) |
@@ -36,6 +36,7 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
 | game-078 | Maratón de Cuentas | `maraton-de-cuentas.html` | puzzle | 1P (maratón, contrarreloj, IA), 2P Local cara a cara, Online | `SCORE` | circuitos; `rankingSemanal` |
 | game-079 | Gran Ola | `gran-ola.html` | arcade | 1P (tsunami, contrarreloj, IA), 2P Local cara a cara, Online | `SCORE` | mares; `rankingSemanal` |
 | game-080 | Enchufados | `enchufados.html` | puzzle | 1P (apagón, sin reloj, IA), 2P Local cara a cara, Online | `SCORE` | tableros; `rankingSemanal` |
+| game-081 | Operación 87 | `operacion-87.html` | accion | 1P (campaña de 4 misiones), 2P Local cooperativo, Online | `SCORE` | uniformes; `rankingSemanal`, `apaisado` |
 
 - `categoria` de los juegos de mesa y casuales: `mesa`, `cartas`, `palabras`, `puzzle`, `arcade`, `accion` ("Acción & RPG") o `estrategia` (botones del lobby en `index.html`,
   nombres en `ETIQUETAS_CATEGORIA` de `js/main.js`). `jugadores: ["1P", "2P Local" | "2-4P", "Online"]` se muestra en la tarjeta.
@@ -62,6 +63,10 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
     si se tocan los números (`G_LIVIANA`, `G_PESADA`, `velTsunami`).
   - **Enchufados**: AVKit (§10). `armarTablero(n, k, rnd)` corta en `k` cables un recorrido que pasa por todas las casillas, así siempre hay
     solución (`sol`); el tablero número i sale de `avRandom(semilla + i)`. `agarrar` / `avanzar` / `contar` son las reglas, sin dibujar.
+  - **Operación 87** (V26): AVKit cargado con `<script src="kit/avkit.js?v=N">` (no pegado: `inyectar-avkit.py` no lo toca). **Al subir el `?v=N`
+    hay que cambiarlo también en este archivo** (lo revisa `catalogo.test.js`). Los niveles se arman con `TRAMOS` (altura del suelo por columna,
+    plataformas, rayos y enemigos) y `MISIONES`; el duelo baraja tramos con la semilla de la sala. `piloto(p)` juega solo (`?preview=1` y `S.auto = true`
+    para simular). `AV_MATCH_END` lleva además `tiempo` y `nivel`. En el duelo morir cuesta tiempo y arma, nunca puntos (el puntaje no puede bajar).
   - **2048 Duelo**: misma semilla para las fichas, 2 minutos. `SCORE {score, done}` cada 1,5 s y al terminar; se decide cuando los dos
     mandan `done`, si el rival abandona, o 20 s después del reloj con su último puntaje.
 
@@ -108,7 +113,8 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
 - Tercer tipo de cosmético (V19): `card_back` (dorsos de cartas), con la misma forma que `skin` y `dice`. Se compra como
   `card_back_<id>` y se equipa con `Storage.equiparItemJuego(juegoId, "card_back", id)`.
 - `cosmeticosNombres: { skin: "Escenario" }` cambia el título de la sección en el panel (por defecto "Tablero" y "Dados").
-- Miniatura en `assets/thumbs/hd-game-0NN.svg` (400×225).
+- Miniatura en `assets/thumbs/hd-game-0NN.svg` (400×225) o `cap-game-0NN.webp` (640×360).
+- `apaisado: true` (V26): el visor también ocupa toda la pantalla con el celular acostado (`body.av-apaisado` en `css/styles.css`).
 
 ## 3. Protocolo `postMessage` (juego ↔ portal)
 Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window.parent`.
@@ -226,7 +232,7 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 ```bash
 python3 -m http.server 8765
 ```
-- Abrí `http://localhost:8765/pages/juego.html?id=game-060` (o de 061 a 080). Solo y Mismo Celular andan sin Firebase.
+- Abrí `http://localhost:8765/pages/juego.html?id=game-060` (o de 061 a 081). Solo y Mismo Celular andan sin Firebase.
 - Ranked: emuladores (AGENTS.md §6) y dos navegadores; los dos tocan "Online Ranked".
 - Sin conexión: cargá el lobby una vez, poné el navegador offline (DevTools → Network → Offline) y abrí un juego.
 - Desafíos: dos cuentas de Google de prueba en los emuladores, amigos entre sí; una toca "Desafiar" en Social y la
@@ -283,7 +289,7 @@ Los 8 juegos de V20 (game-068 a 075, adaptados de 90s-games, licencia MIT: cada 
   `http://IP-de-la-compu:8765/pages/games/retro-racer.html`; sin el portal no hay Ranked ni compras, pero sí 1P y las skins de prueba).
 
 ## 11. Capa social y competitiva (V21, `js/av-portal.js`)
-Todo vive en el visor, así funciona igual en los 23 juegos sin tocar sus reglas.
+Todo vive en el visor, así funciona igual en los 24 juegos sin tocar sus reglas.
 - **Barra de jugadores** (`#av-hud` dentro de `.jp-top`): avatar con `renderAvatar` (incluye el **marco**), nombre (con `textContent`) y 🤖 para el bot.
   En el celu reemplaza al título mientras dura la partida. Cada jugador escribe `players/{uid}/look = {e, m, t, s, l}` (avatar, marco,
   título, sombrero, lentes); al leerlo se validan los ids (`ID_OK`) y el catálogo ignora los que no existen.
@@ -327,7 +333,7 @@ cd tests && npm ci && npm test
 - `npm run e2e`: Chromium con el sitio servido por `lib/servidor.js` y Firebase apuntando a los emuladores (`lib/navegador.js` sirve el SDK
   de `node_modules` con `useEmulator`, corta fuentes y Firestore y carga las reglas del repo). Archivos:
   `salas.test.js` (Ranked real, trampas, bot, sala con código), `salas-viejas.test.js` (Gartic, Gartic Phone, Impostor, ajedrez),
-  `bots.test.js` (nombre del bot), `elo.test.js` (Casual / Ranked / IA del ajedrez y el Elo), `premios.test.js` (un `bg-score` por partida) y `paginas.test.js` (todas las páginas: sin errores de JS
+  `operacion-87.test.js` (táctil, skins, modos y sin conexión), `bots.test.js` (nombre del bot), `elo.test.js` (Casual / Ranked / IA del ajedrez y el Elo), `premios.test.js` (un `bg-score` por partida) y `paginas.test.js` (todas las páginas: sin errores de JS
   ni scroll horizontal en 390×844).
 - Juego nuevo: si es del SDK, sumalo a `MESA` en `bots.test.js`; las páginas nuevas de `pages/games/` entran solas en `paginas.test.js`.
 - Firestore no tiene emulador en estas pruebas (el ranking y los perfiles se cortan): lo que dependa de Firestore se prueba a mano.

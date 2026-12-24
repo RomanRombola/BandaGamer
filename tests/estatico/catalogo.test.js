@@ -87,18 +87,31 @@ test('AVKit: las skins del juego coinciden con el catálogo y el kit está al d�
   const conKit = fs.readdirSync(path.join(RAIZ, 'pages/games')).filter(f => f.endsWith('.html'))
     .filter(f => leer('pages/games/' + f).includes('/*AVKIT:JS*/'));
   assert.ok(conKit.length >= 8, 'no se encontraron los juegos con AVKit');
+  const skinsIguales = (f, bloque) => {
+    const j = JUEGOS.find(x => x.embed_url === 'games/' + f);
+    assert.ok(j, `${f} no está en el catálogo`);
+    const enJuego = [...bloque.matchAll(/\{\s*id:\s*'([\w-]+)',\s*nombre:\s*'[^']*',\s*precio:\s*(\d+)/g)].map(m => m[1] + ':' + m[2]);
+    assert.deepEqual(enJuego, j.cosmeticos.skin.map(s => s.id + ':' + s.precio), `${f}: AV_CONFIG.skins (id y precio) distinto de cosmeticos.skin`);
+  };
+  // V26: juegos que cargan el kit con <script src="kit/avkit.js"> (sin pegarlo): el ?v= es el de sw.js
+  const { V, PRECARGA } = sw();
+  const enlazados = fs.readdirSync(path.join(RAIZ, 'pages/games')).filter(f => f.endsWith('.html') && /src="kit\/avkit\.js/.test(leer('pages/games/' + f)));
+  assert.ok(enlazados.includes('operacion-87.html'));
+  for (const f of enlazados) {
+    const src = leer('pages/games/' + f);
+    for (const k of ['kit/avkit.js', 'kit/avkit.css']) {
+      assert.ok(src.includes(`"${k}${V}"`), `${f}: ${k} tiene que ir con ${V}, como en sw.js`);
+      assert.ok(PRECARGA.includes(`pages/games/${k}${V}`), `falta ${k}${V} en PRECARGA`);
+    }
+    skinsIguales(f, src.slice(src.indexOf('const AV_CONFIG'), src.indexOf('src="kit/avkit.js')));
+  }
   for (const f of conKit) {
     const src = leer('pages/games/' + f);
     const js = src.split('/*AVKIT:JS*/')[1].split('/*AVKIT:JS:FIN*/')[0];
     const css = src.split('/*AVKIT:CSS*/')[1].split('/*AVKIT:CSS:FIN*/')[0];
     assert.equal(js.trim(), kitJs.trim(), `${f}: el AVKit pegado no es el de pages/games/kit/avkit.js (correr inyectar-avkit.py)`);
     assert.equal(css.trim(), kitCss.trim(), `${f}: el CSS del AVKit no es el de avkit.css (correr inyectar-avkit.py)`);
-    const j = JUEGOS.find(x => x.embed_url === 'games/' + f);
-    assert.ok(j, `${f} no está en el catálogo`);
-    const bloque = src.slice(src.indexOf('const AV_CONFIG'), src.indexOf('/*AVKIT:JS*/'));
-    const enJuego = [...bloque.matchAll(/\{\s*id:\s*'([\w-]+)',\s*nombre:\s*'[^']*',\s*precio:\s*(\d+)/g)].map(m => m[1] + ':' + m[2]);
-    const enCatalogo = j.cosmeticos.skin.map(s => s.id + ':' + s.precio);
-    assert.deepEqual(enJuego, enCatalogo, `${f}: AV_CONFIG.skins (id y precio) distinto de cosmeticos.skin`);
+    skinsIguales(f, src.slice(src.indexOf('const AV_CONFIG'), src.indexOf('/*AVKIT:JS*/')));
   }
 });
 
@@ -112,7 +125,9 @@ test('el ?v= de JS/CSS es el mismo en index, visor, Social y sw.js', () => {
   }
 });
 
-test('todo lo de PRECARGA existe', () => {
+test('todo lo de PRECARGA existe y las portadas guardadas son las del catálogo', () => {
+  const portadas = new Set(JUEGOS.map(j => j.thumbnail));
+  for (const u of sw().PRECARGA) if (/thumbs\/cap-/.test(u)) assert.ok(portadas.has(u), `sw.js guarda ${u}, pero el catálogo pide otro ?v=`);
   for (const u of sw().PRECARGA) assert.ok(existe(u), `sw.js precarga algo que no existe: ${u}`);
 });
 

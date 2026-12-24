@@ -34,6 +34,7 @@
   AV.preparar = async function (j) {
     juego = j;
     document.body.classList.add("av-juego");
+    if (juego.apaisado) document.body.classList.add("av-apaisado");   // V26: visor a pantalla completa también acostado
     try {
       const u = await Storage.getUsuario();
       equipo = Object.assign({}, ((u.equipo_juegos || {})[j.id]) || {});
