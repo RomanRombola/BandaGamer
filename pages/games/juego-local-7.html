@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tetris</title>
+<title>Lluvia de Bloques</title>
 <link rel="stylesheet" href="kit/bg-kit.css">
 </head>
 <body>
 <script src="kit/bg-kit.js"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
-//  TETRIS — AltoVicio
+//  LLUVIA DE BLOQUES — AltoVicio
 //  Rotación SRS con wall-kicks · bolsa de 7 · hold · 5 siguientes · lock delay
 //  T-spins · combos · back-to-back · modos Maratón / Sprint 40 / Ultra 2:00
 // ═══════════════════════════════════════════════════════════════════════════
@@ -24,7 +24,7 @@ const MODES = {
   sprint:   { name: 'SPRINT 40', rec: 'sprint', order: 'asc' },
   ultra:    { name: 'ULTRA 2:00', rec: 'ultra', order: 'desc' },
 };
-const COLORS = { I: '#00e5ff', O: '#ffd400', T: '#c04dff', S: '#33f26b', Z: '#ff3d5a', J: '#3d7bff', L: '#ff9a1f', G: '#4a4a63' };
+const COLORS = { I: '#ff6f59', O: '#8ee35a', T: '#ffd23f', S: '#5ab8ff', Z: '#c77dff', J: '#ff5fa2', L: '#2fd6b5', G: '#4a4a63' };
 const SHAPES = {
   I: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
   J: [[1,0,0],[1,1,1],[0,0,0]],
@@ -56,8 +56,8 @@ const KI = {
 
 BG.init({
   post: { bloom: .45, vignette: .3, thumbFx: true },
-  id: 'tetris', title: 'TETRIS', icon: '🧱', accent: '#00b7ff', accent2: '#b44dff', music: true,
-  subtitle: 'Rotación SRS, hold, T-spins y 3 modos de juego.',
+  id: 'tetris', title: 'LLUVIA DE BLOQUES', icon: '🧱', accent: '#00b7ff', accent2: '#b44dff', music: true,
+  subtitle: 'Guardá una pieza, encadená combos y elegí entre 3 modos.',
   hud: [
     { id: 'score', label: 'Puntos' },
     { id: 'level', label: 'Nivel', color: '#ffd400' },
@@ -184,7 +184,7 @@ function lock(fromHard) {
   void type;
 }
 
-const NAMES = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', 'TETRIS'];
+const NAMES = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', '¡CUÁDRUPLE!'];
 function scoreClear(n, ts) {
   const lv = mode === 'sprint' ? 1 : level;
   let base = 0, label = '';
@@ -276,7 +276,7 @@ function finish(completed) {
       recordText: r && r.first ? '★ ¡PRIMER RÉCORD! ★' : null,
       stats: [
         { label: 'Récord', value: best == null ? '—' : (mode === 'sprint' ? fmtMs(best) : U.fmt(best)) },
-        { label: 'Líneas', value: lines }, { label: 'Tetris', value: stats.tetris },
+        { label: 'Líneas', value: lines }, { label: 'Cuádruples', value: stats.tetris },
         { label: 'T-Spins', value: stats.tspin }, { label: 'Combo máx', value: Math.max(0, stats.maxCombo + 1) },
         { label: 'Tiempo', value: U.fmtTime(timer) },
       ],
@@ -470,7 +470,7 @@ function render() {
     forCells(cur, (bx, by) => { if (by >= HID) block(BX + bx * CS, BY + (by - HID) * CS, COLORS[cur.type], CS, lockFade); });
     ctx.restore();
   }
-  // texto de acción (TETRIS, T-SPIN, COMBO…)
+  // texto de acción (CUÁDRUPLE, T-SPIN, COMBO…)
   if (actionText) {
     const k = actionText.t, a = k < 1.2 ? 1 : 1 - (k - 1.2) / .4, s = k < .15 ? .6 + k / .15 * .4 : 1;
     D.text(ctx, actionText.main, BX + bw / 2, BY + bh / 2 - 6, { size: 26 * s, color: '#fff', glow: '#00b7ff', blur: 20, alpha: a, stroke: 'rgba(0,0,0,.5)' });
@@ -527,7 +527,7 @@ if (BG.thumb) {     // escena de muestra para la miniatura
   const demo = ['ZZ.TTTLLL.', 'ZSSTIIIIJJ', 'SSOOLLTJJJ', 'IOOJLTTTZZ', 'IJJJLSSZZO', 'ILLLSSOOOO'];
   demo.forEach((row, i) => [...row].forEach((ch, c) => { if (ch !== '.') board[TOT - 6 + i][c] = ch; }));
   cur = { type: "T", rot: 2, m: ROT.T[2], x: 4, y: 12 }; lockT = 0; hold = "I"; score = 12840; level = 4; lines = 31; combo = 2; b2b = true;
-  stats.pieces = 88; actionText = { main: 'TETRIS', sub: 'COMBO ×3', pts: 3200, t: .5 };
+  stats.pieces = 88; actionText = { main: '¡CUÁDRUPLE!', sub: 'COMBO ×3', pts: 3200, t: .5 };
 } else {
   score = 0; level = 1; lines = 0; combo = -1; b2b = false;
   BG.ready.then(showMenu);

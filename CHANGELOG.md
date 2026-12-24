@@ -1,5 +1,18 @@
 # AltoVicio — Changelog
 
+## 🎖️ V26.1 — Operación 87 estilo 1987, nombres propios y Geometry Dash afuera
+
+- **Operación 87** (`operacion-87.html`): arte nuevo con el clima de los run & gun de 8 bits. Comandos con vincha, soldados con casco, cañones,
+  tanquetas y arañas mecánicas; selva nocturna con palmeras y agua, puerto, fundición y cuartel. Jefes: búnker, tanque caminante, helicóptero
+  y cráneo de acero. Todo dibujado por código y propio. No cambian controles, reglas, dificultad ni skins (mismos ids y precios).
+- **Nombres propios** en vez de marcas ajenas (mismos `id`, récords y links; el nombre viejo queda solo como etiqueta de búsqueda):
+  Tetris → Lluvia de Bloques, Wordle ES → Cinco Letras, Pong → Duelo de Paletas, Asteroids → Rocas Espaciales, Galaga → Enjambre Estelar,
+  Arkanoid → Rompeladrillos, Pac-Man → Ratón a la Fuga, Curve Fever → Curvas Locas, Bubble Shooter → Explota Burbujas,
+  8 Ball Pool → Billar 8, Bodeguero (Sokoban) → Bodeguero. Portadas rehechas.
+- **Ratón a la Fuga** cambia también de aspecto: ratón, cuatro gatos, miguitas y quesos. **Lluvia de Bloques** usa colores propios.
+- **Geometry Dash** retirado del catálogo (`retirado: true`).
+- Caché en `?v=29` / `altovicio-v29`. No cambian las reglas de Firebase.
+
 ## 🧹 V26 — Limpieza del catálogo: 14 juegos retirados
 
 - Salen de listados, buscador, destacados e invitaciones: Infinite Runner, Piano Tiles, Cartas: Guerra y Mayor o Menor, Fruit Catch,

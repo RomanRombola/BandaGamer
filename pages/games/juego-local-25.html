@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pac-Man</title>
+<title>Ratón a la Fuga</title>
 <link rel="stylesheet" href="kit/bg-kit.css">
 </head>
 <body>
 <script src="kit/bg-kit.js"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
-//  PAC-MAN — AltoVicio
+//  RATÓN A LA FUGA — AltoVicio
 //  Laberintos propios (se alternan cada 2 niveles) · movimiento suave por tiles
-//  4 fantasmas con personalidad (persigue / embosca / flanquea / merodea)
-//  Modos dispersión ↔ persecución · fantasmas asustados · ojos que vuelven a casa
+//  4 gatos con personalidad (persigue / embosca / flanquea / merodea)
+//  Modos dispersión ↔ persecución · gatos asustados · ojos que vuelven a la canasta
 //  Frutas · vida extra a los 10.000 · niveles cada vez más rápidos
 // ═══════════════════════════════════════════════════════════════════════════
 const { util: U, draw: D, fx: FX, sfx: SFX } = BG;
@@ -92,17 +92,17 @@ const FRUITS = [['🍒', 100], ['🍓', 300], ['🍊', 500], ['🍊', 500], ['�
 const FRIGHT = [6, 5, 4, 3, 2, 5, 2, 2, 1, 5, 2, 1, 1, 3, 1, 1, 0, 1];
 const SCHEDULE = [7, 20, 7, 20, 5, 20, 5, Infinity];   // dispersión, persecución, …
 const GHOST_DEF = [
-  { name: 'ROJO', color: '#ff2a4f', corner: { x: 25, y: -2 } },
-  { name: 'ROSA', color: '#ff7ad9', corner: { x: 2, y: -2 } },
-  { name: 'CIAN', color: '#2ef2ff', corner: { x: 27, y: 31 } },
-  { name: 'NARANJA', color: '#ffab2e', corner: { x: 0, y: 31 } },
+  { name: 'NARANJA', color: '#f08a3c', corner: { x: 25, y: -2 } },
+  { name: 'GRIS', color: '#9aa7b8', corner: { x: 2, y: -2 } },
+  { name: 'CREMA', color: '#f0dcb0', corner: { x: 27, y: 31 } },
+  { name: 'NEGRO', color: '#6b5a8c', corner: { x: 0, y: 31 } },
 ];
 
 BG.init({
-  id: 'pacman', title: 'PAC-MAN', icon: '🟡', accent: '#ffd400', accent2: '#ff7a00', music: true, post: { bloom: .55, vignette: .4, scan: .05, thumbFx: true },
-  subtitle: 'Comé todos los puntos y escapá de los fantasmas.',
+  id: 'pacman', title: 'RATÓN A LA FUGA', icon: '🐭', accent: '#ffd400', accent2: '#ff7a00', music: true, post: { bloom: .55, vignette: .4, scan: .05, thumbFx: true },
+  subtitle: 'Comé todas las miguitas y escapá de los gatos.',
   hud: [{ id: 'score', label: 'Puntos' }, { id: 'level', label: 'Nivel', color: '#2ef2ff' }, { id: 'lives', label: 'Vidas', color: '#ff2a4f', value: '❤❤❤' }],
-  help: '<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> o <kbd>WASD</kbd> mover · <kbd>P</kbd> pausa<br>Las pastillas grandes asustan a los fantasmas: ¡comételos!',
+  help: '<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> o <kbd>WASD</kbd> mover · <kbd>P</kbd> pausa<br>Con un queso grande te animás a todo: ¡corré a los gatos!',
   helpTouch: 'Deslizá el dedo sobre el laberinto (o usá las flechas) para doblar.',
   touch: { dpad: 'full', buttons: [] },
   onRestart: () => newGame(), onMenu: () => showMenu(),
@@ -175,7 +175,7 @@ function travel(e, speed, dt, onTile) {
 }
 const opposite = (a, b) => a.x === -b.x && a.y === -b.y && (a.x || a.y);
 
-// ── Pac-Man ───────────────────────────────────────────────────────────────
+// ── Ratón ───────────────────────────────────────────────────────────────
 function updatePac(dt) {
   const sp = levelSpeeds(level);
   // Girar en el lugar (marcha atrás) es instantáneo, como en el arcade
@@ -224,7 +224,7 @@ function spawnFruit() {
   fruitSpawns++;
 }
 
-// ── Fantasmas ─────────────────────────────────────────────────────────────
+// ── Gatos ─────────────────────────────────────────────────────────────
 function startFright() {
   const dur = level <= FRIGHT.length ? FRIGHT[level - 1] : 0;
   ghostCombo = 0;
@@ -318,7 +318,7 @@ function collisions() {
       frozenT = 0.55;
       SFX.seq([300, 600, 900, 1200], .03, { dur: .06, vol: .14 });
       FX.burst(g.x * TS + TS / 2, g.y * TS + TS / 2, { n: 18, color: ['#2b4bff', '#fff'], speed: 180, life: .5 });
-      if (ghostCombo === 4) BG.ui.toast('¡LOS 4 FANTASMAS!', '#2ef2ff');
+      if (ghostCombo === 4) BG.ui.toast('¡LOS 4 GATOS!', '#2ef2ff');
     } else {
       die(); return;
     }
@@ -439,10 +439,10 @@ function buildMazeCache() {
   g.setTransform(view.scale, 0, 0, view.scale, 0, 0);
   // relleno de las paredes
   const bg = g.createLinearGradient(0, 0, 0, ROWS * TS);
-  bg.addColorStop(0, flashWhite ? '#c9d4ff' : '#0b0f3a'); bg.addColorStop(1, flashWhite ? '#e8ecff' : '#060826');
+  bg.addColorStop(0, flashWhite ? '#ffe9c4' : '#3a2014'); bg.addColorStop(1, flashWhite ? '#fff6e4' : '#22120c');
   g.fillStyle = bg; g.fillRect(0, 0, W, ROWS * TS);
   // patrón sutil
-  if (!flashWhite) { g.fillStyle = 'rgba(80,110,255,.06)'; for (let y = 0; y < ROWS * TS; y += 8) for (let x = (y / 8) % 2 * 4; x < W; x += 8) g.fillRect(x, y, 1.5, 1.5); }
+  if (!flashWhite) { g.fillStyle = 'rgba(255,190,110,.08)'; for (let y = 0; y < ROWS * TS; y += 8) for (let x = (y / 8) % 2 * 4; x < W; x += 8) g.fillRect(x, y, 1.5, 1.5); }
   // pasillos: trazos gruesos con bordes de neón (las esquinas quedan redondeadas solas)
   const segs = [];
   for (let r = 0; r < ROWS; r++) for (let cc = 0; cc < COLS; cc++) {
@@ -454,79 +454,81 @@ function buildMazeCache() {
   segs.push([-2, 13, 0, 13], [COLS - 1, 13, COLS + 1, 13]);   // túneles
   const path = () => { g.beginPath(); for (const [a, b, c2, d] of segs) { g.moveTo(a * TS + TS / 2, b * TS + TS / 2); g.lineTo(c2 * TS + TS / 2, d * TS + TS / 2); } };
   g.lineCap = 'round'; g.lineJoin = 'round';
-  path(); g.strokeStyle = flashWhite ? '#ffffff' : '#3d5cff'; g.lineWidth = TS * 1.5; g.shadowColor = flashWhite ? '#fff' : '#3d5cff'; g.shadowBlur = 14; g.stroke();
+  path(); g.strokeStyle = flashWhite ? '#ffffff' : '#d98a3a'; g.lineWidth = TS * 1.5; g.shadowColor = flashWhite ? '#fff' : '#d98a3a'; g.shadowBlur = 14; g.stroke();
   g.shadowBlur = 0;
-  path(); g.strokeStyle = flashWhite ? '#9fb0ff' : '#1b2a9e'; g.lineWidth = TS * 1.38; g.stroke();
-  path(); g.strokeStyle = '#03040f'; g.lineWidth = TS * 1.26; g.stroke();
-  // casa de los fantasmas
+  path(); g.strokeStyle = flashWhite ? '#ffcf8a' : '#7a431c'; g.lineWidth = TS * 1.38; g.stroke();
+  path(); g.strokeStyle = '#120b08'; g.lineWidth = TS * 1.26; g.stroke();
+  // canasta de los gatos
   const hx = 10 * TS + 3, hy = 11 * TS + 3, hw = 8 * TS - 6, hh = 5 * TS - 6;
-  g.fillStyle = '#03040f'; D.rr(g, hx, hy, hw, hh, 8); g.fill();
-  g.strokeStyle = flashWhite ? '#fff' : '#3d5cff'; g.lineWidth = 3; g.shadowColor = '#3d5cff'; g.shadowBlur = 10; D.rr(g, hx, hy, hw, hh, 8); g.stroke();
+  g.fillStyle = '#120b08'; D.rr(g, hx, hy, hw, hh, 8); g.fill();
+  g.strokeStyle = flashWhite ? '#fff' : '#d98a3a'; g.lineWidth = 3; g.shadowColor = '#d98a3a'; g.shadowBlur = 10; D.rr(g, hx, hy, hw, hh, 8); g.stroke();
   g.shadowBlur = 0;
   g.fillStyle = '#ff7ad9'; g.fillRect(13 * TS, 11 * TS + 1, 2 * TS, 4);
 }
 
+// Ratón visto de arriba: gira hacia donde corre
+function raton(c, r, paso) {
+  c.strokeStyle = '#f2a0b0'; c.lineWidth = r * .16; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-r * .8, 0); c.quadraticCurveTo(-r * 1.3, Math.sin(paso) * r * .7, -r * 1.75, -Math.sin(paso) * r * .4); c.stroke();
+  c.fillStyle = '#f2a0b0'; for (const s of [-1, 1]) for (const q of [-.45, .4]) { c.beginPath(); c.ellipse(r * q + Math.sin(paso * 1.4 + s * q * 9) * r * .2, s * r * .62, r * .2, r * .13, 0, 0, 7); c.fill(); }
+  const g = c.createRadialGradient(-r * .1, -r * .25, r * .1, 0, 0, r * 1.1); g.addColorStop(0, '#f4f6fb'); g.addColorStop(1, '#a9b4c6');
+  c.fillStyle = g; c.beginPath(); c.ellipse(-r * .2, 0, r * .8, r * .62, 0, 0, 7); c.fill();
+  c.beginPath(); c.moveTo(r * .1, -r * .52); c.quadraticCurveTo(r * .9, -r * .4, r * 1.12, 0); c.quadraticCurveTo(r * .9, r * .4, r * .1, r * .52); c.closePath(); c.fill();
+  for (const s of [-1, 1]) { c.fillStyle = '#c3ccda'; c.beginPath(); c.arc(r * .16, s * r * .54, r * .36, 0, 7); c.fill(); c.fillStyle = '#f2a0b0'; c.beginPath(); c.arc(r * .2, s * r * .54, r * .21, 0, 7); c.fill(); c.fillStyle = '#1a1420'; c.beginPath(); c.arc(r * .68, s * r * .22, r * .11, 0, 7); c.fill(); }
+  c.fillStyle = '#ff5f86'; c.beginPath(); c.arc(r * 1.1, 0, r * .14, 0, 7); c.fill();
+}
 function drawPac() {
-  const x = pac.x * TS + TS / 2, y = pac.y * TS + TS / 2, r = TS * 0.68;
+  const x = pac.x * TS + TS / 2, y = pac.y * TS + TS / 2, r = TS * 0.62;
   ctx.save(); ctx.translate(x, y);
   const d = pac.dir === DIRS.none ? DIRS.left : pac.dir;
   ctx.rotate(Math.atan2(d.y, d.x));
-  let open;
-  if (pac.dead) {
+  if (pac.dead) {   // da vueltas y se achica
     const k = Math.min(1, phaseT / 1.4);
-    open = 0.2 + k * Math.PI * 0.95;
-    if (phaseT > 1.4) { ctx.restore(); if (phaseT < 1.6) FX.burst(x, y, { n: 3, color: ['#ffd400', '#fff'], speed: 120, life: .5 }); return; }
-  } else open = 0.08 + Math.abs(Math.sin(pac.mouth)) * 0.62;
-  const grad = ctx.createRadialGradient(-r * .3, -r * .35, r * .1, 0, 0, r);
-  grad.addColorStop(0, '#fff6a0'); grad.addColorStop(.5, '#ffd400'); grad.addColorStop(1, '#ff9d00');
-  ctx.shadowColor = '#ffd400'; ctx.shadowBlur = 16;
-  ctx.fillStyle = grad;
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, open, Math.PI * 2 - open); ctx.closePath(); ctx.fill();
-  ctx.shadowBlur = 0;
-  if (!pac.dead) { ctx.fillStyle = '#1a1200'; ctx.beginPath(); ctx.arc(r * .15, -r * .5, r * .12, 0, Math.PI * 2); ctx.fill(); }
+    if (phaseT > 1.4) { ctx.restore(); if (phaseT < 1.6) FX.burst(x, y, { n: 3, color: ['#ffd76b', '#fff'], speed: 120, life: .5 }); return; }
+    ctx.rotate(k * 14); ctx.scale(1 - k * .9, 1 - k * .9);
+  }
+  if (frightT > 0) { ctx.shadowColor = '#ffd400'; ctx.shadowBlur = 18; }
+  raton(ctx, r, pac.mouth * 1.6);
   ctx.restore();
 }
 
 function drawGhost(g) {
-  const x = g.x * TS + TS / 2, y = g.y * TS + TS / 2, r = TS * 0.7;
+  const x = g.x * TS + TS / 2, y = g.y * TS + TS / 2 + Math.sin(g.bob * 1.6) * 1.2, r = TS * 0.68;
   const flashing = g.fright && frightT < 2 && Math.floor(frightT * 5) % 2 === 0;
+  const d = g.dir === DIRS.none ? DIRS.down : g.dir;
   if (g.state !== 'eaten' && g.state !== 'entering') {
-    let col = g.color;
-    if (g.fright) col = flashing ? '#f0f0ff' : '#2b4bff';
-    ctx.save();
-    ctx.shadowColor = col; ctx.shadowBlur = 14;
+    const col = g.fright ? (flashing ? '#ffffff' : '#5a78a8') : g.color, osc = g.fright ? '#22304c' : 'rgba(40,20,20,.55)';
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - d.x * r * .5, y + r * .5); ctx.quadraticCurveTo(x - d.x * r * 1.5 - r * .5, y + r * .6, x - d.x * r * 1.2 - r * .7, y - r * .3 + Math.sin(g.bob) * 4); ctx.stroke();   // cola
     ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.arc(x, y - r * .15, r, Math.PI, 0);
-    const base = y + r * .85, wv = Math.sin(g.bob * 1.6) * 2.2;
-    ctx.lineTo(x + r, base);
-    for (let i = 0; i < 4; i++) {
-      const x1 = x + r - (i + .5) * (r / 2), x2 = x + r - (i + 1) * (r / 2);
-      ctx.quadraticCurveTo(x1, base - 5 + (i % 2 ? wv : -wv), x2, base);
-    }
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
-    if (g.fright) {   // cara asustada
-      ctx.fillStyle = flashing ? '#ff2a4f' : '#ffe0f0';
-      ctx.fillRect(x - r * .4, y - r * .35, 3.5, 3.5); ctx.fillRect(x + r * .25, y - r * .35, 3.5, 3.5);
-      ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1.6; ctx.beginPath();
-      for (let i = 0; i <= 6; i++) { const px = x - r * .55 + i * (r * 1.1 / 6), py = y + r * .25 + (i % 2 ? -2.5 : 2.5); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-      ctx.stroke();
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + s * r * .95, y - r * .1); ctx.lineTo(x + s * r * .86, y - r * (g.fright ? .8 : 1.15)); ctx.lineTo(x + s * r * .2, y - r * .72); ctx.closePath(); ctx.fill(); }
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * .86, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f2a0b0'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + s * r * .8, y - r * .4); ctx.lineTo(x + s * r * .78, y - r * (g.fright ? .68 : .95)); ctx.lineTo(x + s * r * .42, y - r * .68); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle = osc; for (const s of [-.28, 0, .28]) ctx.fillRect(x + s * r - 1, y - r * .84, 2, r * .3);   // rayas
+    ctx.strokeStyle = osc; ctx.lineWidth = 1.2; ctx.beginPath(); for (const s of [-1, 1]) for (const q of [.2, .4]) { ctx.moveTo(x + s * r * .45, y + r * q); ctx.lineTo(x + s * r * 1.15, y + r * (q * 1.5 - .15)); } ctx.stroke();
+    ctx.fillStyle = '#ff7a96'; ctx.beginPath(); ctx.moveTo(x - 2.5, y + r * .2); ctx.lineTo(x + 2.5, y + r * .2); ctx.lineTo(x, y + r * .38); ctx.closePath(); ctx.fill();
+    if (g.fright) {   // pelos de punta y ojos cerrados
+      ctx.strokeStyle = '#101828'; ctx.lineWidth = 2; ctx.beginPath(); for (const s of [-1, 1]) { ctx.moveTo(x + s * r * .55, y - r * .35); ctx.lineTo(x + s * r * .25, y - r * .15); ctx.lineTo(x + s * r * .55, y + r * .02); } ctx.stroke(); ctx.restore();
       return;
     }
+    ctx.restore();
   }
   // ojos (miran hacia donde van)
-  const d = g.dir === DIRS.none ? DIRS.down : g.dir;
   for (const sx of [-1, 1]) {
-    const ex = x + sx * r * .38, ey = y - r * .25;
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(ex, ey, r * .26, r * .32, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#1a2bff'; ctx.beginPath(); ctx.arc(ex + d.x * r * .12, ey + d.y * r * .14, r * .14, 0, Math.PI * 2); ctx.fill();
+    const ex = x + sx * r * .4, ey = y - r * .16;
+    ctx.fillStyle = '#d8ff7a'; ctx.beginPath(); ctx.ellipse(ex, ey, r * .25, r * .27, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#101010'; ctx.beginPath(); ctx.ellipse(ex + d.x * r * .1, ey + d.y * r * .1, r * .08, r * .22, 0, 0, Math.PI * 2); ctx.fill();
   }
+}
+// Queso grande
+function queso(x, y, r) {
+  ctx.save(); ctx.shadowColor = '#ffd400'; ctx.shadowBlur = 14; ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(x - r, y + r * .1); ctx.lineTo(x + r * .8, y - r * .8); ctx.lineTo(x + r, y + r * .1); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.fillStyle = '#f0a91c'; ctx.fillRect(x - r, y + r * .1, r * 2, r * .75); ctx.fillStyle = '#b8740c'; for (const [a, b, q] of [[-.5, .45, .2], [.35, .5, .24], [.4, -.2, .16]]) { ctx.beginPath(); ctx.arc(x + a * r, y + b * r, q * r, 0, 7); ctx.fill(); } ctx.restore();
 }
 
 function render() {
   const t = performance.now() / 1000;
-  ctx.fillStyle = '#03040f'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#120b08'; ctx.fillRect(0, 0, W, H);
   ctx.save();
   FX.applyShake(ctx);
   if (grid) {
@@ -536,7 +538,7 @@ function render() {
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const tl = grid[r][c];
       if (tl === '.') { ctx.fillStyle = '#ffd9b0'; ctx.fillRect(c * TS + TS / 2 - 2, r * TS + TS / 2 - 2, 4, 4); }
-      else if (tl === 'o' && Math.sin(t * 8) > -0.4) D.glowCircle(ctx, c * TS + TS / 2, r * TS + TS / 2, 6.5, '#ffd9b0', 16);
+      else if (tl === 'o' && Math.sin(t * 8) > -0.4) queso(c * TS + TS / 2, r * TS + TS / 2, 9);
     }
     if (fruit && (fruit.t > 2 || Math.floor(fruit.t * 6) % 2)) D.text(ctx, fruit.emoji, fruit.x * TS + TS / 2, fruit.y * TS + TS / 2 + 1, { size: 20, family: 'body' });
     // personajes (recortados en los túneles)
@@ -553,8 +555,7 @@ function render() {
   // franja inferior: vidas y frutas del nivel
   const by = ROWS * TS + 17;
   for (let i = 0; i < Math.min((lives || 0) - (phase === 'play' || phase === 'ready' ? 1 : 0), 5); i++) {
-    ctx.save(); ctx.translate(20 + i * 26, by); ctx.fillStyle = '#ffd400';
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 8, Math.PI + .6, Math.PI * 3 - .6); ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(20 + i * 30, by); raton(ctx, 8, 1); ctx.restore();
   }
   const lv = level || 1;
   for (let i = 0; i < Math.min(lv, 7); i++) {

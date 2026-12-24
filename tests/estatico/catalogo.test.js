@@ -70,7 +70,7 @@ test('V23: los archivados apuntan a su versión nueva y nada usa la portada gen�
 
 test('V26: los retirados no son del SDK ni reemplazan a un archivado', () => {
   const ret = JUEGOS.filter(j => j.retirado);
-  assert.equal(ret.length, 14);
+  assert.equal(ret.length, 15);
   for (const j of ret) {
     assert.ok(!j.av, `${j.id}: un juego con Ranked no se puede retirar así (sigue en desafíos)`);
     assert.ok(!JUEGOS.some(x => x.archivado === j.id), `${j.id} es la versión nueva de un archivado`);

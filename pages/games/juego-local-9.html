@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Wordle ES</title>
+<title>Cinco Letras</title>
 <link rel="stylesheet" href="kit/bg-kit.css">
 <style>
 #wrap { display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100%; width: 100%; max-width: 520px; padding: 10px 8px; gap: 10px; }
@@ -53,7 +53,7 @@
 <script src="kit/bg-kit.js"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
-//  WORDLE ES — AltoVicio
+//  CINCO LETRAS — AltoVicio
 //  Palabra del día (la misma para todos) + modo libre ilimitado · Ñ incluida
 //  Las tildes no importan · estadísticas, rachas y distribución · compartir
 // ═══════════════════════════════════════════════════════════════════════════
@@ -89,7 +89,7 @@ const SOL = [...new Set(RAW.split(/\s+/).map(norm).filter(w => /^[a-zñ]{5}$/.te
 const VALID = new Set([...SOL, ...EXTRA.split(/\s+/).map(norm).filter(w => /^[a-zñ]{5}$/.test(w))]);
 
 BG.init({
-  id: 'wordle', title: 'WORDLE ES', icon: '🟩', accent: '#22c55e', accent2: '#f5b400', scroll: true, pausable: false, muteKey: false,
+  id: 'wordle', title: 'CINCO LETRAS', icon: '🟩', accent: '#22c55e', accent2: '#f5b400', scroll: true, pausable: false, muteKey: false,
   subtitle: 'Adiviná la palabra de 5 letras en 6 intentos. Verde: letra en su lugar · Amarillo: está en otro lugar.',
   hud: [{ id: 'streak', label: 'Racha', color: '#22c55e' }, { id: 'best', label: 'Mejor racha', color: '#f5b400' }, { id: 'mode', label: 'Modo', color: '#2ef2ff', value: 'DÍA' }],
   help: 'Escribí con el teclado y apretá <kbd>Enter</kbd>. Las tildes no cuentan. La Ñ es una letra más.',
@@ -208,7 +208,7 @@ const PRAISE = ['¡GENIAL!', '¡MAGNÍFICO!', '¡IMPRESIONANTE!', '¡MUY BIEN!',
 function shareText() {
   const rows = guesses.map(g => score(g).map(x => x === 'ok' ? '🟩' : x === 'near' ? '🟨' : '⬛').join('')).join('\n');
   const won = guesses.length && score(guesses[guesses.length - 1]).every(x => x === 'ok');
-  return `AltoVicio Wordle ${mode === 'daily' ? '#' + dayIndex() : '(libre)'} ${won ? guesses.length : 'X'}/6\n${rows}`;
+  return `AltoVicio Cinco Letras ${mode === 'daily' ? '#' + dayIndex() : '(libre)'} ${won ? guesses.length : 'X'}/6\n${rows}`;
 }
 function statsHtml(hl) {
   const max = Math.max(1, ...stats.dist);
@@ -257,7 +257,7 @@ if (BG.thumb) {
   document.getElementById('modebar').style.visibility = 'hidden';
 } else {
   newGame('daily');
-  if (!BG.load('seenHelp', false)) { BG.save('seenHelp', true); setTimeout(() => BG.ui.show({ icon: '🟩', title: 'WORDLE ES', sub: BG.game.subtitle, help: BG.game.help, buttons: [{ label: '¡A JUGAR!', primary: true, onClick: () => BG.ui.hide() }] }), 300); }
+  if (!BG.load('seenHelp', false)) { BG.save('seenHelp', true); setTimeout(() => BG.ui.show({ icon: '🟩', title: 'CINCO LETRAS', sub: BG.game.subtitle, help: BG.game.help, buttons: [{ label: '¡A JUGAR!', primary: true, onClick: () => BG.ui.hide() }] }), 300); }
 }
 </script>
 </body>
