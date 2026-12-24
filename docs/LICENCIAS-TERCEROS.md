@@ -46,6 +46,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Mate o Muerte — Alan Buscaglia (MIT)
+
+**Operación 87** (`pages/games/operacion-87.html`) es un juego propio: código, dibujos, música, historia y niveles se hicieron de cero.
+De *Mate o Muerte* (<https://github.com/Gentleman-Programming/mate-o-muerte>, MIT, Copyright (c) 2026 Alan Buscaglia) se tomaron solo
+ideas de reglas: dos armas a la vez, repetir un arma la mejora y un especial que se carga. No se copió código ni arte.
+No se usó nada de los desensamblados de juegos comerciales (no tienen licencia para reutilizarse).
+
 ## Nombres de juegos clásicos
 
 "Frogger", "Sokoban", "Tetris", "Pac-Man", "Space Invaders" y otros son marcas de

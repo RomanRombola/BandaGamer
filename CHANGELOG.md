@@ -1,5 +1,26 @@
 # AltoVicio — Changelog
 
+## 🧹 V26 — Limpieza del catálogo: 14 juegos retirados
+
+- Salen de listados, buscador, destacados e invitaciones: Infinite Runner, Piano Tiles, Cartas: Guerra y Mayor o Menor, Fruit Catch,
+  Torre Apilable, Whack-a-Mole, Simon Says, 15 Puzzle, Memory Match, Typing Speed, Color Flood, Maze Runner, Flappy Bird y Doodle Jump.
+- No se borró nada: campo nuevo `retirado: true` en `js/games-data.js`. Los links, récords, favoritos y recientes siguen andando.
+  Para que uno vuelva, se borra ese campo.
+- La cantidad de juegos del lobby ahora cuenta solo los que se muestran.
+
+## 📺 V26 — Juego nuevo: Operación 87 (run & gun propio)
+
+- **Operación 87** (`pages/games/operacion-87.html`, game-081, Acción): 1987, una señal pirata despierta a los electrodomésticos.
+  Nombre, historia, enemigos, niveles, dibujos, música y código propios; todo se dibuja y suena por código.
+  - 8 direcciones, salto giratorio, cuerpo a tierra, bajar de plataformas, dos armas a la vez, 5 armas con 3 niveles y especial con carga.
+  - Campaña de 4 misiones con jefe (guarda la misión para "Continuar"), 2 jugadores cooperativo, Online Casual y Ranked (2,5 min, mismo recorrido).
+  - Palanca de 8 direcciones, 4 botones y tiro automático; parado, acostado, teclado y joystick (Gamepad API).
+  - 5 uniformes: Brigada 87 (gratis), Neón ácido, Comando sombra, Armadura dorada y Monitor de fósforo (filtro de pantalla).
+- Primer juego que carga el AVKit desde `kit/` en vez de llevarlo pegado: los dos archivos están en `PRECARGA`.
+- Visor: `apaisado: true` en el catálogo lo pone a pantalla completa también con el celular acostado (solo ese juego).
+- `AV_MATCH_END` de este juego suma `tiempo` (segundos) y `nivel`. No cambian las reglas de Firebase, la economía ni el kit.
+- Pruebas: `tests/e2e/operacion-87.test.js` y controles nuevos en `catalogo.test.js`. Caché `v28`.
+
 ## 💡 V25 — Juego nuevo: Enchufados (90s Games, 5 de 5)
 
 - **Enchufados** (`pages/games/enchufados.html`, game-080, puzzle), con AVKit. Idea tomada de `flow-state` de 90s Games

@@ -102,7 +102,7 @@ function iniciarInterfaz(usuario) {
   configurarFavoritosDelegado();
   actualizarPerfil();
   renderizarHeroYMisiones();
-  renderizarGrid(juegos.filter(j => !j.archivado));
+  renderizarGrid(juegos.filter(enCatalogo));
   renderizarDestacados();
   renderizarSidebar();
   renderizarRecientes();
@@ -118,7 +118,7 @@ async function renderizarDestacados() {
   if (!contenedor) return;
   // Antes eran los primeros 6 del catálogo (los mismos que aparecen arriba de todo en
   // "Todos los juegos"). Ahora: primero los online con amigos y después los renovados.
-  const locales = juegos.filter(j => j.tipo === "local" && !j.archivado);
+  const locales = juegos.filter(j => j.tipo === "local" && enCatalogo(j));
   const online  = locales.filter(j => j.multi);
   const nuevos  = locales.filter(j => !j.multi && j.nuevo);
   const destacados = [...online, ...nuevos.slice(6), ...nuevos].filter((j, i, arr) => arr.indexOf(j) === i).slice(0, 6);
@@ -368,9 +368,9 @@ async function filtrarPorBusqueda(termino) {
 
 function buscar(termino) {
   const t = termino.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  if (!t) return juegos.filter(j => !j.archivado);
+  if (!t) return juegos.filter(enCatalogo);
   return juegos.filter(j => {
-    if (j.archivado) return false;   // V23: versiones viejas, siguen andando por link directo
+    if (!enCatalogo(j)) return false;   // archivados y retirados: siguen andando por link directo
     const nombre = j.nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     const sinTilde = x => String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     return nombre.includes(t) || sinTilde(j.categoria).includes(t) || (j.tags || []).some(tag => sinTilde(tag).includes(t));
@@ -384,7 +384,7 @@ const ETIQUETAS_CATEGORIA = {
 };
 
 function categoriasConJuegos() {
-  const usadas = new Set(juegos.filter(j => !j.archivado).map(j => j.categoria));
+  const usadas = new Set(juegos.filter(enCatalogo).map(j => j.categoria));
   return Object.keys(ETIQUETAS_CATEGORIA).filter(id => id === "todos" || usadas.has(id));
 }
 
@@ -1073,7 +1073,7 @@ async function renderizarHeroYMisiones() {
   // El estado diario vive en la cuenta (Firestore) o en el perfil del invitado,
   // ya no en claves sueltas del navegador.
   const { bonusReclamado, misiones, economia } = await Storage.getEstadoDiario();
-  const totalJuegos = juegos.length;
+  const totalJuegos = juegos.filter(enCatalogo).length;
 
   heroEl.innerHTML = `
     <div class="av-hero">
@@ -1119,7 +1119,7 @@ function widgetEconomia(e) {
   const boost = e.modo === "LAUNCH_BOOST";
   const tit = boost ? "Bono de lanzamiento" : "Victorias Ranked del día";
   const desc = boost
-    ? `Cada partida de los 18 juegos AltoVicio (Ludo, Damas, 2048, Retro Racer, Chip-Tune Battle…) da VicioCoins (en cualquier modo; Ranked da ×1,5). Hoy: ${e.actual}/${e.meta} partidas con premio.`
+    ? `Cada partida de los ${juegos.filter(j => j.av).length} juegos AltoVicio (Ludo, Damas, 2048, Retro Racer, Chip-Tune Battle…) da VicioCoins (en cualquier modo; Ranked da ×1,5). Hoy: ${e.actual}/${e.meta} partidas con premio.`
     : `Ganá partidas Ranked: cada victoria da +${e.premio} VicioCoins, hasta ${e.meta} por día. Solo y Mismo Celular suman XP.`;
   return `<a class="av-eco" href="pages/juego.html?id=game-060" style="text-decoration:none">
       <div class="av-eco-ico">${boost ? "🚀" : "🏆"}</div>
