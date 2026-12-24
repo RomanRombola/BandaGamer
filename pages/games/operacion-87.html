@@ -14,7 +14,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Operación 87 - AltoVicio</title>
-  <link rel="stylesheet" href="kit/avkit.css?v=29" />
+  <link rel="stylesheet" href="kit/avkit.css?v=30" />
   <style>
     :root { --av-bg: #0a0d18; --av-acc: #ffb020; --gp-h: 196px; }
     #app { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) var(--gp-h); }
@@ -63,6 +63,8 @@
     #bJoy .joy i { background: rgba(56,189,248,.3); border-color: rgba(56,189,248,.8); }
     /* Compu: con teclado o joystick no hacen falta los botones */
     @media (pointer: fine) and (min-width: 900px) { #app, body.dos #app { grid-template-rows: minmax(0, 1fr) !important; } body .ctl, body #auto { display: none !important; } }
+    /* V26.2: con el celu parado los controles de a dos no entran a lo ancho y corrían el cartel "Girá el celu" fuera de la pantalla */
+    @media (orientation: portrait) and (max-width: 699px) { body.dos.jugando .ctl { display: none; } }
     #aviso { position: absolute; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; background: rgba(3,6,14,.88); }
     #aviso.show { display: flex; }
     #aviso b { font: 900 24px 'Outfit', system-ui, sans-serif; } #aviso span { color: var(--av-mut); font-size: 14px; max-width: 300px; }
@@ -102,7 +104,7 @@
       ]
     };
   </script>
-  <script src="kit/avkit.js?v=29"></script>
+  <script src="kit/avkit.js?v=30"></script>
   <script>
     'use strict';
     // ═══ 1. Datos ═══════════════════════════════════════════════════════════

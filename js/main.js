@@ -50,7 +50,10 @@ function loginComoInvitado() {
     if (input) input.focus();
     return;
   }
-  const u = { ...Storage.USUARIO_DEFAULT, nombre, uid: "", esInvitado: true };
+  // V26.2: si ya jugó sin nombre (entró por un enlace a un juego), conserva monedas, XP, récords y compras
+  let previo = {};
+  try { previo = JSON.parse(localStorage.getItem("bandagamer_usuario_v2") || "null") || {}; } catch (e) {}
+  const u = { ...Storage.USUARIO_DEFAULT, ...(typeof previo === "object" ? previo : {}), nombre, uid: "", esInvitado: true };
   localStorage.setItem("bandagamer_usuario_v2", JSON.stringify(u));
   ocultarPantallaLogin();
   iniciarInterfaz(u);
@@ -60,6 +63,8 @@ function loginComoInvitado() {
 
 async function cerrarSesion() {
   const user = Storage.auth.currentUser;
+  // El invitado no tiene cuenta: cerrar sesión borra su progreso de este dispositivo y no se recupera
+  if (!user && !confirm("Estás jugando como invitado.\n\nSi cerrás sesión se borran tus VicioCoins, XP, récords y compras de este dispositivo, y no se pueden recuperar.\n\nPara conservarlos, entrá con Google.\n\n¿Borrar todo y salir?")) return;
   try { if (typeof Social !== "undefined") Social.goOffline(); } catch (e) {}
   if (user) {
     await Storage.auth.signOut();
@@ -69,6 +74,17 @@ async function cerrarSesion() {
   }
   mostrarToast("Sesión cerrada", "👋");
   setTimeout(() => location.reload(), 800);
+}
+
+// V26.2: un Ranked que quedó a medias (se cerró la app) cuenta como derrota al volver
+function avisarRankedPendiente() {
+  if (!Storage.aplicarRankedPendiente) return;
+  Storage.aplicarRankedPendiente().then(r => {
+    if (!r) return;
+    const j = juegos.find(x => x.id === r.juegoId);
+    mostrarToast(`Abandonaste un Ranked${j ? " de " + j.nombre : ""}: Elo ${r.elo} (${r.delta})`, "🏳️");
+    actualizarPerfil();
+  }).catch(() => {});
 }
 
 async function iniciarApp() {
@@ -111,6 +127,7 @@ function iniciarInterfaz(usuario) {
   configurarFiltrosCategorias();
   configurarNavMenu();
   mostrarSeccion("inicio");
+  avisarRankedPendiente();
 }
 
 async function renderizarDestacados() {

@@ -5,9 +5,9 @@
   "scripts": {
     "test": "npm run estatico && npm run emu",
     "estatico": "node --test \"estatico/*.test.js\"",
-    "emu": "firebase emulators:exec --only database,auth --project demo-av \"node --test --test-concurrency=1 reglas/*.test.js e2e/*.test.js\"",
-    "reglas": "firebase emulators:exec --only database,auth --project demo-av \"node --test reglas/*.test.js\"",
-    "e2e": "firebase emulators:exec --only database,auth --project demo-av \"node --test --test-concurrency=1 e2e/*.test.js\""
+    "emu": "firebase emulators:exec --only database,auth,firestore --project demo-av \"node --test --test-concurrency=1 reglas/*.test.js e2e/*.test.js\"",
+    "reglas": "firebase emulators:exec --only database,auth,firestore --project demo-av \"node --test reglas/*.test.js\"",
+    "e2e": "firebase emulators:exec --only database,auth,firestore --project demo-av \"node --test --test-concurrency=1 e2e/*.test.js\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^3.0.4",

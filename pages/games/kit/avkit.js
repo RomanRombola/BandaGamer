@@ -574,7 +574,7 @@
         if ((modo === 'ranked' || modo === 'casual') && !IS_PREVIEW) {
           AVRoom.casual = modo === 'casual'; modo = 'ranked';
           if (this.cfg.empezarRanked) { this.modo = 'ranked'; return this.cfg.empezarRanked(); }   // juego con su propio Ranked (el menú queda hasta que aparece el rival)
-          AVRoom.buscar(2, () => this._cuentaRegresiva(() => this._arrancar('ranked', avRandom(AVRoom.seed || 1))));
+          AVRoom.buscar(2, () => { this._rivalSeFue = false; this._enCuenta = true; this._cuentaRegresiva(() => { this._enCuenta = false; this._arrancar('ranked', avRandom(AVRoom.seed || 1)); if (this._rivalSeFue) this._peer(1 - AVRoom.seat, false, true); }); });
           return;
         }
         if (this.cfg.empezarModo && this.cfg.empezarModo(modo) === true) { this._capa(null); this.modo = modo; return; }
@@ -686,6 +686,8 @@
         if (d.yoDone && d.rivalDone) this._cerrarDuelo();
       },
       _peer(seat, online, left) {
+        // V26.2: se fue durante la cuenta regresiva (el duelo todavía no existe): se cierra apenas arranca
+        if (left && this._enCuenta && seat !== AVRoom.seat) { this._rivalSeFue = true; return; }
         const d = this.duelo;
         if (this.modo !== 'ranked' || !d || d.cerrado || seat === AVRoom.seat) return;
         if (left) { d.rivalSeFue = true; if (!d.yoDone) { this._parar(); d.yoDone = true; AVRoom.send('AV_SEND_SCORE', { score: this._puntos, done: true }); } this._cerrarDuelo(); }

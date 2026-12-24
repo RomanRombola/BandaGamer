@@ -45,9 +45,18 @@ service cloud.firestore {
                                 && exists(/databases/$(database)/documents/friendRequests/$(friendUid)/incoming/$(uid)));
       allow delete: if isMe(uid) || isMe(friendUid);
     }
-    match /friendRequests/{uid}/{direction}/{otherUid} {
+    // V26.2: la solicitud recibida (incoming) la escribe SOLO quien la manda. Antes el dueño podía inventarse una
+    // de cualquiera y, con eso, la regla de friends de arriba lo dejaba meterse en la lista de amigos ajena.
+    // El dueño la lee y la borra (aceptar o rechazar); quien la mandó también la puede borrar (cancelarla).
+    match /friendRequests/{uid}/incoming/{otherUid} {
       allow read: if isMe(uid);
-      allow write: if isMe(uid) || isMe(otherUid);
+      allow delete: if isMe(uid) || isMe(otherUid);
+      allow create, update: if isMe(otherUid) && otherUid != uid && request.resource.data.uid == otherUid
+                            && (!('nombre' in request.resource.data) || (request.resource.data.nombre is string && request.resource.data.nombre.size() <= 60));
+    }
+    match /friendRequests/{uid}/outgoing/{otherUid} {
+      allow read, create, update: if isMe(uid);
+      allow delete: if isMe(uid) || isMe(otherUid);
     }
 
     // ── Chat 1 a 1: chatId = uidA_uidB (ordenados) ────────────────────────

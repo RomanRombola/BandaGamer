@@ -52,14 +52,14 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 14px;
+      padding: 4px 10px;
       background: var(--bg-panel);
       border-bottom: 1px solid rgba(255,255,255,0.08);
       flex-shrink: 0;
     }
 
     .btn-icon {
-      background: rgba(255,255,255,0.08);
+      min-height: 48px; min-width: 48px; background: rgba(255,255,255,0.08);
       border: none;
       color: var(--text-main);
       padding: 8px 12px;
@@ -580,8 +580,8 @@
           if (!e.data || typeof e.data !== 'object') return;
           if (e.data.type === 'AV_EQUIP_SKIN') this.applyTheme(e.data.skinId);
           if (e.data.type === 'AV_EQUIP_DICE') this.applyDice(e.data.diceId);
-          if (e.data.type === 'AV_REMOTE_ROLL' && typeof onRemoteRoll === 'function') onRemoteRoll(e.data.value);
-          if (e.data.type === 'AV_REMOTE_MOVE' && typeof onRemoteTokenMove === 'function') onRemoteTokenMove(e.data.tokenIdx);
+          if (e.data.type === 'AV_REMOTE_ROLL' && typeof onRemoteRoll === 'function') onRemoteRoll(e.data.value, e.data.seat, e.data.hace);
+          if (e.data.type === 'AV_REMOTE_MOVE' && typeof onRemoteTokenMove === 'function') onRemoteTokenMove(e.data.tokenIdx, e.data.seat, e.data.hace);
         });
       },
 
@@ -817,12 +817,84 @@
           } else if (d.type === 'AV_MATCH_STATUS') {
             document.getElementById('waitText').textContent = String(d.text || '');
           } else if (d.type === 'AV_PEER_STATUS' && d.left) {
-            avToast('Un rival abandonó la partida');
+            onRemoteLeft(Number(d.seat) || 0);
           }
         });
         document.getElementById('btnCancelWait').onclick = () => this.cancelar();
       }
     };
+    /*AVRELOJ*/
+    // V26.2 · Reloj de turno de las partidas online (el mismo bloque en Cuatro en Línea, Ludo, Generala y Ocho Loco).
+    // El plazo se mide con la hora de la última jugada (d.hace, del servidor), no contando segundos: con la app en segundo
+    // plano los temporizadores se frenan. Si se acaba el tiempo juega solo, siempre igual en todos los celulares (sin
+    // azar propio): 1) quien tiene el turno hace la jugada automática y la manda; 2) si su celular está congelado, a los
+    // GRACIA ms los demás hacen esa misma jugada por él; al volver, él la hace sin mandarla y queda al día.
+    // Dos plazos seguidos así = abandonó.
+    const AVReloj = {
+      SEG: 30, GRACIA: 8000, desde: 0, prox: 0, seat: -1, mio: false, vencer: null, abandono: null, ocupado: null, pintar: null,
+      seed: 1, red: true, redDesde: 0, tic: null, ult: 0, esperar: 0, faltas: {},
+      // Empieza el plazo de `seat`. vencer(enviar): hacer la jugada automática. abandono(seat): se fue.
+      armar(seat, mio) {
+        if (this.tic && Date.now() - this.ult > 3000) this.esperar = Date.now() + 5000;
+        clearInterval(this.tic);
+        this.seat = seat; this.mio = mio; this.desde = this.prox || Date.now(); this.prox = 0; this.ult = Date.now();
+        this.tic = setInterval(() => this.ver(), 250);
+        this.mostrar();
+      },
+      parar() { clearInterval(this.tic); this.tic = null; this.prox = 0; if (this.pintar) this.pintar(null); },
+      // Hubo una jugada de verdad de `seat` hace `hace` ms: el próximo plazo sale de ahí
+      jugo(seat, hace) {
+        hace = Math.min(Math.max(0, Number(hace) || 0), 3600000);
+        this.faltas[seat] = 0; this.prox = Date.now() - hace;
+        if (hace > 3000) this.esperar = Date.now() + 5000;     // llegó atrasada: puede haber más en camino
+      },
+      queda() { return this.desde + this.SEG * 1000 - Date.now(); },
+      // ¿Puedo jugar a mano? No con el plazo vencido ni sin conexión: los demás ya resolvieron o van a resolver ese turno
+      puedo() { return !this.tic || (this.red && this.queda() > 0); },
+      aTiempo() { return !this.tic || (this.red && this.queda() > -5000); },
+      azar(k) { let x = (this.seed ^ Math.imul(k + 1, 2654435761)) >>> 0; x = Math.imul(x ^ x >>> 15, 1 | x); x ^= x + Math.imul(x ^ x >>> 7, 61 | x); return ((x ^ x >>> 14) >>> 0) / 4294967296; },
+      mostrar() { if (this.pintar) this.pintar(Math.max(0, Math.ceil(this.queda() / 1000))); },
+      ver() {
+        const a = Date.now();
+        if (a - this.ult > 3000) this.esperar = a + 5000;      // esta pantalla estuvo congelada: primero, que lleguen las jugadas pendientes
+        this.ult = a;
+        this.mostrar();
+        if (this.ocupado && this.ocupado()) return;
+        const q = this.queda();
+        if (this.mio) {
+          if (q > 0) return;
+          this.resolver(this.aTiempo());
+        } else if (q <= -this.GRACIA && this.red && a >= this.esperar && a - this.redDesde > 4000 && !document.hidden) this.resolver(false);
+      },
+      resolver(enviar) {
+        clearInterval(this.tic); this.tic = null;
+        const s = this.seat;
+        if (enviar) { this.jugo(s, 0); return this.vencer(true); }
+        this.faltas[s] = (this.faltas[s] || 0) + 1;
+        this.prox = this.desde + this.SEG * 1000 + this.GRACIA;
+        if (this.faltas[s] >= 2) this.abandono(s); else this.vencer(false);
+      }
+    };
+    window.addEventListener('message', (e) => {
+      const d = e.data;
+      if (!d || typeof d !== 'object' || e.source !== window.parent || window.parent === window) return;
+      if (d.type === 'AV_ROOM_READY') { AVReloj.seed = Number(d.seed) >>> 0 || 1; AVReloj.faltas = {}; AVReloj.prox = 0; AVReloj.red = true; AVReloj.redDesde = 0; }
+      else if (d.type === 'AV_NET_STATUS') { AVReloj.red = d.online !== false; if (AVReloj.red) AVReloj.redDesde = Date.now(); }
+    });
+    // Pastilla con los segundos, al lado del nombre de quien juega
+    function avPildoraReloj(ancla) {
+      const s = document.createElement('span');
+      s.className = 'av-reloj'; s.id = 'avReloj'; s.hidden = true;
+      s.style.cssText = "display:inline-block;min-width:44px;margin-left:8px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.1);font:800 13px 'Outfit',system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums";
+      s.style.display = 'none';
+      ancla.insertAdjacentElement('afterend', s);
+      AVReloj.pintar = (seg) => {
+        s.hidden = seg == null; s.style.display = seg == null ? 'none' : 'inline-block';
+        s.textContent = seg == null ? '' : seg + 's'; s.style.color = seg != null && seg <= 5 ? '#f87171' : '';
+      };
+    }
+    /*AVRELOJ:FIN*/
+
     let toastTimer = null;
     function avToast(text) {
       const t = document.getElementById('toast');
@@ -885,6 +957,7 @@
     let phase = 'ROLL'; // 'ROLL' | 'SELECT' | 'BUSY' | 'OVER'
     let mySeat = 0;
     let matchId = 0;   // los temporizadores de una partida vieja no tocan la nueva
+    let tiradas = 0;   // cuántas veces se tiró en la partida (para el dado automático, igual en todos)
     const remoteQueue = [];
 
     const gridEl = document.getElementById('ludoGrid');
@@ -979,6 +1052,8 @@
       matchId++;
       mySeat = mode === 'ranked' ? AVRoom.seat : 0;
       remoteQueue.length = 0;
+      tiradas = 0;
+      AVReloj.parar();
       // Si son 2 jugadores, cruzados (Rojo vs Amarillo) queda más equilibrado
       activeOrder = selectedPlayers === 2 ? [0, 2] : (selectedPlayers === 3 ? [0, 1, 2] : [0, 1, 2, 3]);
       turnPtr = 0;
@@ -993,7 +1068,9 @@
         colorVar: PLAYER_META[pId].colorVar,
         isBot: (mode === 'solo' && idx > 0) || mode === 'preview',
         isRemote: mode === 'ranked' && idx !== mySeat,
-        tokens: Array(tokensPerPlayer).fill(-1) // -1 = base, 0..50 = camino, 51..55 = recta final, 56 = meta
+        out: false,   // abandonó: sus fichas quedan en el tablero y su turno se saltea
+        // Online siempre 2 fichas: si cada uno elegía otra cantidad, los tableros quedaban distintos
+        tokens: Array(mode === 'ranked' ? 2 : tokensPerPlayer).fill(-1) // -1 = base, 0..50 = camino, 51..55 = recta final, 56 = meta
       }));
 
       document.getElementById('modeBadge').textContent = mode === 'preview' ? 'DEMO' : mode.toUpperCase();
@@ -1013,6 +1090,7 @@
     function prepareTurn() {
       phase = 'ROLL';
       const p = currentPlayerObj();
+      if (gameMode === 'ranked') AVReloj.armar(turnPtr, turnPtr === mySeat);
       document.getElementById('turnDot').style.background = p.colorVar;
       document.getElementById('turnName').textContent = p.name;
       diceBtn.classList.remove('listo');
@@ -1032,6 +1110,7 @@
         diceBtn.disabled = false;
         diceBtn.classList.add('listo');
         document.getElementById('turnHint').textContent = gameMode === 'local' ? `Le toca a ${p.name}: tocá el dado` : 'Tocá el dado para tirar';
+        drainRemote();
       }
     }
 
@@ -1039,7 +1118,9 @@
       if (phase !== 'ROLL') return;
       const p = currentPlayerObj();
       if (p.isBot || p.isRemote) return;
+      if (gameMode === 'ranked' && !AVReloj.puedo()) { if (!AVReloj.red) avToast('Sin conexión: esperá a que vuelva'); return; }
       const rolled = Math.floor(Math.random() * 6) + 1;
+      if (gameMode === 'ranked') AVReloj.jugo(mySeat, 0);
       if (gameMode === 'ranked' && window.parent !== window) {
         window.parent.postMessage({ type: 'AV_SEND_ROLL', value: rolled }, '*');
       }
@@ -1048,23 +1129,59 @@
 
     // Las jugadas del rival se encolan y se aplican cuando el juego está listo para recibirlas
     // (por ejemplo, si llega la ficha mientras todavía gira el dado).
-    function onRemoteRoll(val) { remoteQueue.push({ k: 'roll', v: Number(val) }); drainRemote(); }
-    function onRemoteTokenMove(tokenIdx) { remoteQueue.push({ k: 'move', v: Number(tokenIdx) }); drainRemote(); }
+    // Cada una lleva su asiento y su hora: solo se aplica cuando le toca a ese jugador.
+    function encolar(k, v, seat, hace) { remoteQueue.push({ k, v: Number(v), seat: Number(seat) || 0, t: Date.now() - (Number(hace) || 0) }); drainRemote(); }
+    function onRemoteRoll(val, seat, hace) { encolar('roll', val, seat, hace); }
+    function onRemoteTokenMove(tokenIdx, seat, hace) { encolar('move', tokenIdx, seat, hace); }
+    function onRemoteLeft(seat) { if (gameMode === 'ranked' && phase !== 'OVER') encolar('out', 0, seat, 0); }
     function drainRemote() {
-      if (!remoteQueue.length || phase === 'OVER' || gameMode !== 'ranked') return;
-      const p = currentPlayerObj();
-      if (!p || !p.isRemote) return;
-      const ev = remoteQueue[0];
-      if (ev.k === 'roll' && phase === 'ROLL') { remoteQueue.shift(); executeDiceRoll(ev.v); }
-      else if (ev.k === 'move' && phase === 'SELECT') {
-        remoteQueue.shift();
-        if (getValidTokenIndices(p, diceValue).includes(ev.v)) moveToken(ev.v);
+      while (remoteQueue.length && gameMode === 'ranked' && phase !== 'OVER' && phase !== 'BUSY') {
+        const ev = remoteQueue[0];
+        if (ev.k === 'out') { remoteQueue.shift(); jugadorFuera(ev.seat); continue; }
+        if (!players[ev.seat] || players[ev.seat].out) { remoteQueue.shift(); continue; }
+        const p = currentPlayerObj();
+        if (!p.isRemote || ev.seat !== turnPtr) return;
+        if (ev.k === 'roll' && phase === 'ROLL') { remoteQueue.shift(); AVReloj.jugo(ev.seat, Date.now() - ev.t); executeDiceRoll(ev.v); }
+        else if (ev.k === 'move' && phase === 'SELECT') {
+          remoteQueue.shift();
+          if (getValidTokenIndices(p, diceValue).includes(ev.v)) { AVReloj.jugo(ev.seat, Date.now() - ev.t); moveToken(ev.v); }
+        } else return;
       }
     }
+
+    // V26.2: alguien abandonó. Si queda uno solo, gana; si quedan más, su turno se saltea.
+    function jugadorFuera(seat) {
+      const p = players[seat];
+      if (!p || p.out || phase === 'OVER') return;
+      p.out = true;
+      avToast(`${p.name} abandonó la partida`);
+      const quedan = players.filter(x => !x.out);
+      if (quedan.length <= 1) { finishMatch(quedan[0] || p, 'Tus rivales abandonaron: la victoria es tuya.'); return; }
+      if (seat === turnPtr && (phase === 'ROLL' || phase === 'SELECT')) nextTurn(false);
+    }
+    AVReloj.ocupado = () => phase === 'BUSY';
+    AVReloj.vencer = (enviar) => {
+      if (phase === 'OVER') return;
+      const p = currentPlayerObj();
+      for (let i = remoteQueue.length - 1; i >= 0; i--) if (remoteQueue[i].seat === turnPtr && remoteQueue[i].k !== 'out') remoteQueue.splice(i, 1);
+      if (phase === 'ROLL') {
+        const v = 1 + Math.floor(AVReloj.azar(tiradas) * 6);
+        if (enviar && window.parent !== window) window.parent.postMessage({ type: 'AV_SEND_ROLL', value: v }, '*');
+        executeDiceRoll(v);
+      } else if (phase === 'SELECT') moveToken(chooseBotToken(p, getValidTokenIndices(p, diceValue), diceValue), enviar);
+    };
+    AVReloj.abandono = (seat) => {
+      if (phase === 'OVER') return;
+      if (seat === mySeat) {
+        players[seat].out = true;
+        finishMatch(players.find(x => !x.out), 'Se te acabó el tiempo dos veces seguidas.');
+      } else { AVReloj.prox = 0; jugadorFuera(seat); }
+    };
 
     function executeDiceRoll(forcedVal = null) {
       if (phase === 'OVER') return;
       const id = matchId;
+      const tirada = ++tiradas;
       phase = 'BUSY';
       diceBtn.disabled = true;
       diceBtn.classList.remove('listo');
@@ -1099,13 +1216,22 @@
         } else if (p.isRemote) {
           phase = 'SELECT';
           document.getElementById('turnHint').textContent = `Rival sacó ${diceValue}...`;
+          if (p.out) { nextTurn(false); return; }
+          AVReloj.armar(turnPtr, false);
           drainRemote();
         } else if (validMoves.length === 1) {
           // Movimiento automático si hay una única ficha posible (agiliza mucho en móvil)
           document.getElementById('turnHint').textContent = `Sacaste ${diceValue}`;
-          setTimeout(() => { if (id === matchId) moveToken(validMoves[0]); }, 300);
+          phase = 'SELECT';
+          if (gameMode === 'ranked') AVReloj.armar(turnPtr, true);
+          setTimeout(() => {
+            if (id !== matchId || tirada !== tiradas || phase !== 'SELECT') return;
+            const aTiempo = gameMode !== 'ranked' || AVReloj.aTiempo();
+            if (aTiempo) { if (gameMode === 'ranked') AVReloj.jugo(mySeat, 0); moveToken(validMoves[0]); }   // si no, lo resuelve el reloj
+          }, 300);
         } else {
           phase = 'SELECT';
+          if (gameMode === 'ranked') AVReloj.armar(turnPtr, true);
           document.getElementById('turnHint').textContent = `Sacaste ${diceValue}: elegí una ficha`;
           renderTokens(validMoves);
         }
@@ -1122,12 +1248,12 @@
       return valid;
     }
 
-    function moveToken(tokenIdx) {
-      if (phase === 'OVER') return;
+    function moveToken(tokenIdx, enviar = true) {
+      if (phase !== 'SELECT' && phase !== 'BUSY') return;
       phase = 'BUSY';
       const p = currentPlayerObj();
 
-      if (gameMode === 'ranked' && !p.isRemote && window.parent !== window) {
+      if (gameMode === 'ranked' && enviar && !p.isRemote && window.parent !== window) {
         window.parent.postMessage({ type: 'AV_SEND_MOVE', tokenIdx }, '*');
       }
 
@@ -1221,6 +1347,7 @@
       if (!bonusTurn) {
         turnPtr = (turnPtr + 1) % players.length;
       }
+      for (let i = 0; i < players.length && currentPlayerObj().out; i++) turnPtr = (turnPtr + 1) % players.length;
       prepareTurn();
     }
 
@@ -1259,7 +1386,13 @@
           const el = document.createElement('div');
           el.className = `token p${item.playerId} ${item.canMove ? 'movable' : ''} ${item.hop ? 'hop' : ''}`;
           if (item.canMove) {
-            el.onclick = () => { if (navigator.vibrate) navigator.vibrate(10); moveToken(item.tokenIdx); };
+            el.onclick = () => {
+              if (gameMode === 'ranked') {
+                if (!AVReloj.puedo()) { if (!AVReloj.red) avToast('Sin conexión: esperá a que vuelva'); return; }
+                AVReloj.jugo(mySeat, 0);
+              }
+              if (navigator.vibrate) navigator.vibrate(10); moveToken(item.tokenIdx);
+            };
           }
           layer.appendChild(el);
         });
@@ -1303,8 +1436,10 @@
       return bestIdx;
     }
 
-    function finishMatch(winner) {
+    function finishMatch(winner, motivo) {
+      if (phase === 'OVER') return;
       phase = 'OVER';
+      AVReloj.parar();
       if (gameMode === 'preview') { setTimeout(() => beginMatch('preview'), 1500); return; }
       const titleEl = document.getElementById('resultTitle');
       const descEl = document.getElementById('resultDesc');
@@ -1324,6 +1459,8 @@
         resultStatus = 'loss';
       }
 
+      if (motivo) descEl.textContent = motivo;
+
       avFinal(resultStatus);
       AltoVicioSDK.reportMatchEnd({
         mode: gameMode,
@@ -1337,6 +1474,7 @@
     /* CONTROLES UI */
     document.getElementById('btnRematch').onclick = () => startGame(gameMode);
     document.getElementById('btnMenu').onclick = () => {
+      AVReloj.parar();
       phase = 'OVER';
       document.getElementById('resultOverlay').classList.remove('show');
       document.getElementById('gameScreen').classList.remove('active');
@@ -1355,6 +1493,7 @@
     };
 
     drawDice(0);
+    avPildoraReloj(document.getElementById('turnName'));
     AltoVicioSDK.init();
     AVRoom.init();
 

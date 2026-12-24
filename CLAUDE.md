@@ -152,8 +152,14 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 - **Asientos absolutos:** todos ven el mismo tablero. El jugador del asiento N usa el color / la columna N;
   los demás son `isRemote`. Así las jugadas se aplican igual en todos los celulares.
 - Las jugadas que llegan mientras el juego está animando se encolan (ver `drainRemote()` en Ludo).
-- `AV_PEER_STATUS` con `left: true` después de empezar: el que queda gana (Ajedrez y Ahorcado lo hacen; si el rival
-  ya había terminado su duelo, no cuenta como abandono).
+- `AV_PEER_STATUS` con `left: true` después de empezar: el que queda gana **siempre**, aunque el rival ya hubiera terminado su duelo; de a 3 o 4 se
+  saltea su turno (`out`). El visor lo manda al salir y también tras 45 s sin conexión (`Rooms.AUSENCIA_MS`, medido con `players/{uid}/offAt`).
+- V26.2: todos los `AV_REMOTE_*` traen `hace` (ms desde que se jugó, hora del servidor) y el visor manda `AV_NET_STATUS {online}` cuando se corta la conexión propia.
+- **Reloj de turno (`AVReloj`, V26.2)**: el mismo bloque `/*AVRELOJ*/ … /*AVRELOJ:FIN*/` en Cuatro en Línea, Ludo, Generala y Ocho Loco (una prueba revisa que sean
+  iguales). El juego llama `armar(seat, esMio)` al empezar un turno, `jugo(seat, hace)` con cada jugada, `parar()` al terminar, y define `vencer(enviar)`
+  y `abandono(seat)`. `vencer` tiene que ser **determinista** (sin `Math.random`; usar `AVReloj.azar(k)`): si el celular de quien juega está congelado, los demás hacen esa misma jugada a los 8 s.
+- `payload.gameId` tiene que ser el id del catálogo, el nombre del archivo o el campo `sdk` del catálogo: si no, `finDePartida()` lo ignora.
+- Tutti Frutti impugna con `AV_SEND_MOVE {move:{fr: asiento, fc: categoría, tr: ronda, tc: 0}}`; `tc: 1` = "listo" en la última ronda.
 
 ## 3.1 Online Casual y Ranked (V23)
 - Cada juego tiene dos botones online: **🏆 Ranked** y **🌐 Online Casual**. Los dos usan el mismo flujo; el Casual manda `casual: true`
@@ -199,6 +205,10 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
   `firebase/database.rules.json` (`avMatch`, `rooms`): cada uno escribe solo su jugador y sus eventos.
 - `onDisconnect()` marca `online:false`; al reconectar (`.info/connected`, o al volver a abrir la app) vuelve a `true`
   y los eventos pendientes llegan solos.
+- V26.2: `players/{uid}/fin` (`win|loss|draw`, no se cambia) = lo que reportó cada uno. Una victoria espera hasta 8 s el `fin` del rival; si los dos dicen `win`, no se paga.
+- V26.2: Ranked en curso → `localStorage.altovicio_ranked_pendiente`. Al salir o al volver después de cerrar la app se aplica la derrota una sola vez (`actualizarElo` con `clave` = sala).
+- V26.2: `/avMatch` solo acepta crear la entrada propia (con sala propia en espera), tomar un lugar, devolver el propio, o borrar la propia, la última o una vencida (90 s).
+  Al cancelar, primero se devuelve la cola y después el asiento (las reglas lo piden en ese orden).
 - Revancha: después de `AV_MATCH_END` la sala queda `done`; el próximo `AV_FIND_MATCH` la suelta y busca otra.
 
 ### 6.1 Desafíos desde Social (estilo Plato)
@@ -338,4 +348,5 @@ cd tests && npm ci && npm test
   `catalogo-visible.test.js` (juegos retirados), `operacion-87.test.js` (táctil, skins, modos y sin conexión), `bots.test.js` (nombre del bot), `elo.test.js` (Casual / Ranked / IA del ajedrez y el Elo), `premios.test.js` (un `bg-score` por partida) y `paginas.test.js` (todas las páginas: sin errores de JS
   ni scroll horizontal en 390×844).
 - Juego nuevo: si es del SDK, sumalo a `MESA` en `bots.test.js`; las páginas nuevas de `pages/games/` entran solas en `paginas.test.js`.
-- Firestore no tiene emulador en estas pruebas (el ranking y los perfiles se cortan): lo que dependa de Firestore se prueba a mano.
+- V26.2: `reglas/firestore.test.js` prueba `firestore.rules`. En los e2e Firestore sigue cortado (ranking y perfiles se prueban a mano).
+- V26.2: `abandono-juegos.test.js` (los 24 juegos con un visor simulado, `conJuego()`), `abandono-visor.test.js` (salir, cerrar la app, cola, hora), `arreglos-juegos.test.js` y `cuentas.test.js`.

@@ -157,3 +157,19 @@ test('las claves de localStorage de las cuentas no cambiaron', () => {
   const s = leer('js/storage.js');
   assert.ok(s.includes('bandagamer_usuario_v2') && s.includes('bandagamer_visitas_v2'), 'se renombró una clave de localStorage (se perderían cuentas)');
 });
+
+test('V26.2: el gameId de cada juego del SDK es el suyo en el catálogo (si no, el visor no premia)', () => {
+  const plano = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const mal = [];
+  for (const j of JUEGOS.filter(x => x.av)) {
+    const m = leer('pages/' + j.embed_url).match(/gameId:\s*['"]([\w-]+)['"]/);
+    const archivo = j.embed_url.split('/').pop().replace(/\.html.*$/, '');
+    if (!m || ![j.id, archivo, j.sdk].filter(Boolean).some(x => plano(x) === plano(m[1]))) mal.push(`${j.id}: ${m && m[1]}`);
+  }
+  assert.deepEqual(mal, []);
+});
+
+test('V26.2: la portada de cada juego que abre sin conexión también está guardada', () => {
+  const { PRECARGA } = sw();
+  assert.deepEqual(JUEGOS.filter(j => j.av && !PRECARGA.includes(j.thumbnail)).map(j => j.thumbnail), []);
+});

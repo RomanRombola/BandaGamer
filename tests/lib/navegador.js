@@ -71,4 +71,22 @@ async function espiar(frame) {
 }
 const mensajes = (frame, tipo) => frame.evaluate(t => window.__m.filter(m => m && m.type === t), tipo);
 
-module.exports = { abrir, prepararBase, leer, escribir, esperar, espiar, mensajes, NS };
+// Abre un juego dentro de una página que hace de visor: anota lo que manda el juego y le puede mandar AV_*.
+// Sirve para probar las reglas de cada juego sin emparejar de verdad. params: "?desafio=1", etc.
+async function conJuego(nav, archivo, params = '') {
+  const p = await nav.pagina(archivo);
+  await p.route('**/__visor__.html', r => r.fulfill({ contentType: 'text/html', body: `<!doctype html><body style="margin:0"><script>window.__r=[];addEventListener('message',e=>__r.push(e.data));</script>
+    <iframe id="j" style="border:0;width:100vw;height:100vh" src="/pages/games/${archivo}${params}"></iframe>` }));
+  p.on('dialog', d => d.accept().catch(() => {}));
+  await p.goto(new URL('/__visor__.html', nav.base).href);
+  const f = await (await p.waitForSelector('#j')).contentFrame();
+  await f.waitForLoadState('load');
+  return {
+    p, f,
+    mandar: d => p.evaluate(m => document.getElementById('j').contentWindow.postMessage(m, '*'), d),
+    recibidos: tipo => p.evaluate(t => __r.filter(m => m && m.type === t), tipo),
+    esperarMensaje: async (tipo, ms = 8000) => { await p.waitForFunction(t => __r.some(m => m && m.type === t), tipo, { timeout: ms }); return p.evaluate(t => __r.filter(m => m && m.type === t), tipo); },
+  };
+}
+
+module.exports = { conJuego, abrir, prepararBase, leer, escribir, esperar, espiar, mensajes, NS };
