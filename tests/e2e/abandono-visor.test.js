@@ -142,6 +142,20 @@ test('V26.4 · La victoria se acredita cuando el rival manda su resultado, aunqu
   await A.context().close(); await B.context().close();
 });
 
+test('V28 · Decir que ganó y salir con la partida abierta: pasado el plazo gana el que queda', async () => {
+  const { A, B } = await pareja('gana-y-sale');
+  await A.evaluate(() => { AVPortal.rooms.AUSENCIA_MS = 6000; });
+  await dice(B, 'win');
+  await esperar(500);
+  await B.close();
+  await esperar(3000);
+  assert.ok(!(await mensajes(fr(A), 'AV_PEER_STATUS')).some(m => m.left), 'todavía no: puede ser cierto');
+  assert.equal(await elo(A), null);
+  const r = await hasta(() => elo(A), 15000, 'victoria del que queda');
+  assert.ok(r.elo > 1000); assert.equal(r.partidas, 1);
+  await A.context().close();
+});
+
 test('V26.4 · Rival con la app en segundo plano: se paga recién cuando pasa el plazo sin conexión', async () => {
   const { A, B } = await pareja('fondo');
   await B.evaluate(() => { AVPortal.rooms.AUSENCIA_MS = 6000; });

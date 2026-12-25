@@ -1139,7 +1139,13 @@
         const p = this.jugadores.find(x => x.uid === uid);
         const seat = this.asientos[uid], nombre = this.nombres[uid] || "Tu rival";
         let ahora = !p || p.left ? "fuera" : (p.online ? "on" : "off");
-        if (ahora === "off") {
+        // V28: salió después de avisar que ganó o empató. Puede ser cierto y que acá falte procesar la última jugada: si se
+        // diera por abandono, los dos dirían "gané" y no cobraría nadie. Se espera el mismo plazo que a una desconexión.
+        const conResultado = ahora === "fuera" && p && !this.terminada && (p.fin === "win" || p.fin === "draw");
+        if (conResultado) {
+          this.offVisto[uid] = this.offVisto[uid] || this.hora();
+          if (this.hora() - this.offVisto[uid] < this.AUSENCIA_MS) ahora = "off";
+        } else if (ahora === "off") {
           const desde = p.offAt || (this.offVisto[uid] = this.offVisto[uid] || this.hora());
           // Si el que no tiene señal soy yo, no puedo saber si el otro volvió. Los 1,5 s de más son para que
           // quien vuelve justo en el límite se entere él primero.
@@ -1147,7 +1153,7 @@
         } else delete this.offVisto[uid];
         if (ahora === this.ultimos[uid]) continue;
         this.ultimos[uid] = ahora;
-        if (ahora === "off") toast(`${nombre} perdió la conexión. Esperando que vuelva…`);
+        if (ahora === "off") toast(conResultado ? `${nombre} salió de la partida. Confirmando el resultado…` : `${nombre} perdió la conexión. Esperando que vuelva…`);
         else if (ahora === "on") toast(`${nombre} volvió a la partida`);
         else toast(`${nombre} abandonó la partida`);
         post({ type: "AV_PEER_STATUS", seat, online: ahora === "on", left: ahora === "fuera" });

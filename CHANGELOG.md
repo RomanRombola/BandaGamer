@@ -19,6 +19,7 @@
 **Online**
 - Cerrar la app en plena partida a veces dejaba al jugador "conectado" para siempre y el rival no ganaba nunca. Ahora el aviso de desconexión queda activo
   hasta que "abandonó" está escrito en la sala.
+- Si quien ganó sale enseguida, el celular del rival termina de procesar la partida antes de darla por abandonada. Antes los dos podían quedar como ganadores y no cobraba ninguno.
 
 **Reglas de Firebase**: sin cambios. Pruebas nuevas: `tienda.test.js` y un caso en `estatico`. Caché en `?v=34` / `altovicio-v34`.
 

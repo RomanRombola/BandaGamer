@@ -218,6 +218,8 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 - `players/{uid}/fin` (`win|loss|draw`, no se cambia) = lo que reportó cada uno. V26.4: una victoria o empate va a `localStorage.altovicio_victorias_pendientes` y `AV.victorias` la paga
   cuando **todos** los rivales tienen `fin`, `left` o pasaron `AUSENCIA_MS` sin conexión; nunca por plazo. Si un rival también dice `win`, no se paga, salvo que su aviso sea falso a la vista
   (`Rooms.finesFalsos`: después de avisar siguió la partida). Se revisan al abrir cualquier juego.
+- V28: al salir de una partida, primero se escribe `left` y recién después se anula el `onDisconnect` (al revés, cerrar la app podía dejar al jugador "conectado" para siempre).
+  Si quien salió ya tenía `fin` `win` o `draw`, el rival espera `AUSENCIA_MS` antes de darlo por abandono: puede faltarle procesar la última jugada.
 - V26.2: Ranked en curso → `localStorage.altovicio_ranked_pendiente`. Al salir o al volver después de cerrar la app se aplica la derrota una sola vez (`actualizarElo` con `clave` = sala).
 - V26.2: `/avMatch` solo acepta crear la entrada propia (con sala propia en espera), tomar un lugar, devolver el propio, o borrar la propia, una vencida (90 s) o,
   con `libres == 1`, la de una sala donde ya tenés asiento (V26.4: primero `sentarse`, después la cola).
