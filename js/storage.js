@@ -368,56 +368,6 @@ function juegoDelDia(fecha) {
   return l.length && Number.isFinite(dia) ? l[(dia * 7) % l.length] : null;      // de a 7: dos días seguidos no tocan juegos vecinos
 }
 
-// ── V28: cosméticos compartidos y ofertas ──
-// COMPARTIDOS (js/games-data.js): los dados y los mazos se compran una vez y valen en todos los juegos del grupo. Cada compra
-// sigue guardada en items_juegos del juego donde se hizo; "lo tengo" mira la unión de los juegos del grupo.
-const _grupos = () => typeof COMPARTIDOS === "undefined" ? {} : COMPARTIDOS;
-const _tipoDe = item => (/^(skin|dice|card_back)_([\w-]+)$/.exec(String(item)) || []);
-function _grupoDe(juegoId, tipo) { const g = _grupos()[tipo]; return g && g.juegos.includes(juegoId) ? g : null; }
-function itemsDeJuego(u, juegoId) {
-  const todos = (u && u.items_juegos) || {}, l = id => Array.isArray(todos[id]) ? todos[id] : [];
-  const r = new Set(l(juegoId));
-  for (const [tipo, g] of Object.entries(_grupos())) {
-    if (g.juegos.includes(juegoId)) for (const id of g.juegos) for (const it of l(id)) if (_tipoDe(it)[1] === tipo) r.add(it);
-  }
-  return [...r];
-}
-
-// Ofertas de la semana: salen de la fecha (el lunes, hora local), así son las mismas para todos sin guardar nada.
-// La clave es el id del accesorio (avatar.js) o "dice_<id>" / "card_back_<id>".
-// Los tableros quedan afuera: varios juegos los venden también adentro, con el precio de lista a la vista.
-const OFERTAS_POR_SEMANA = 6;
-function semanaTienda(d = new Date()) {
-  const l = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
-  return `${l.getFullYear()}-${String(l.getMonth() + 1).padStart(2, "0")}-${String(l.getDate()).padStart(2, "0")}`;
-}
-let _ofertas = { semana: "", lista: [] };
-function ofertas(semana = semanaTienda()) {
-  if (_ofertas.semana === semana) return _ofertas.lista;
-  const pool = [];
-  for (const [lista, items] of Object.entries((typeof window !== "undefined" && window.ACCESORIOS) || {})) {
-    if (Array.isArray(items)) for (const it of items) if (!it.legacy && it.precio >= 100) pool.push({ clave: it.id, tipo: lista, base: it.precio, nivel: it.reqNivel || 1 });
-  }
-  if (!pool.length) return [];                        // sin avatar.js todavía: no se guarda una lista a medias
-  for (const [tipo, g] of Object.entries(_grupos())) for (const it of g.items) if (it.precio >= 100) pool.push({ clave: tipo + "_" + it.id, tipo, base: it.precio, nivel: 1 });
-  let s = 7; for (const c of semana) s = (Math.imul(s, 31) + c.charCodeAt(0)) >>> 0;
-  const azar = n => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) % n; };
-  const r = [];
-  while (r.length < OFERTAS_POR_SEMANA) {
-    // Las tres primeras, al alcance de una cuenta nueva (nivel 1 o 2). Nunca dos del mismo tipo.
-    const l = pool.filter(p => !r.some(o => o.tipo === p.tipo) && (r.length >= 3 || p.nivel <= 2));
-    if (!l.length) break;
-    const it = l[azar(l.length)], desc = [20, 30, 40][azar(3)];
-    r.push({ clave: it.clave, tipo: it.tipo, base: it.base, desc, precio: Math.floor(it.base * (100 - desc) / 1000) * 10 });
-  }
-  _ofertas = { semana, lista: r };
-  return r;
-}
-// Precio de hoy: { precio, base, desc }. Es el que se muestra y el que se cobra.
-function precioTienda(clave, base) {
-  return ofertas().find(o => o.clave === clave) || { clave, precio: base, base, desc: 0 };
-}
-
 // ── V27: nivel y rango por juego ──
 // Se calcula siempre desde usuario.stats_juegos (cualquier modo), no se guarda: vale también para lo jugado antes.
 // No tiene nada que ver con el Elo Ranked ni con el nivel general de la cuenta.
@@ -889,6 +839,56 @@ const Storage = (() => {
     const cur = rankedPendiente();
     if (cur && cur.room === p.room) guardarRankedPendiente(null);
     return r.ok ? Object.assign({ juegoId: p.juegoId }, r) : null;
+  }
+
+  // ── V28: cosméticos compartidos y ofertas ──
+  // COMPARTIDOS (js/games-data.js): los dados y los mazos se compran una vez y valen en todos los juegos del grupo. Cada compra
+  // sigue guardada en items_juegos del juego donde se hizo; "lo tengo" mira la unión de los juegos del grupo.
+  const _grupos = () => typeof COMPARTIDOS === "undefined" ? {} : COMPARTIDOS;
+  const _tipoDe = item => (/^(skin|dice|card_back)_([\w-]+)$/.exec(String(item)) || []);
+  function _grupoDe(juegoId, tipo) { const g = _grupos()[tipo]; return g && g.juegos.includes(juegoId) ? g : null; }
+  function itemsDeJuego(u, juegoId) {
+    const todos = (u && u.items_juegos) || {}, l = id => Array.isArray(todos[id]) ? todos[id] : [];
+    const r = new Set(l(juegoId));
+    for (const [tipo, g] of Object.entries(_grupos())) {
+      if (g.juegos.includes(juegoId)) for (const id of g.juegos) for (const it of l(id)) if (_tipoDe(it)[1] === tipo) r.add(it);
+    }
+    return [...r];
+  }
+
+  // Ofertas de la semana: salen de la fecha (el lunes, hora local), así son las mismas para todos sin guardar nada.
+  // La clave es el id del accesorio (avatar.js) o "dice_<id>" / "card_back_<id>".
+  // Los tableros quedan afuera: varios juegos los venden también adentro, con el precio de lista a la vista.
+  const OFERTAS_POR_SEMANA = 6;
+  function semanaTienda(d = new Date()) {
+    const l = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
+    return `${l.getFullYear()}-${String(l.getMonth() + 1).padStart(2, "0")}-${String(l.getDate()).padStart(2, "0")}`;
+  }
+  let _ofertas = { semana: "", lista: [] };
+  function ofertas(semana = semanaTienda()) {
+    if (_ofertas.semana === semana) return _ofertas.lista;
+    const pool = [];
+    for (const [lista, items] of Object.entries((typeof window !== "undefined" && window.ACCESORIOS) || {})) {
+      if (Array.isArray(items)) for (const it of items) if (!it.legacy && it.precio >= 100) pool.push({ clave: it.id, tipo: lista, base: it.precio, nivel: it.reqNivel || 1 });
+    }
+    if (!pool.length) return [];                        // sin avatar.js todavía: no se guarda una lista a medias
+    for (const [tipo, g] of Object.entries(_grupos())) for (const it of g.items) if (it.precio >= 100) pool.push({ clave: tipo + "_" + it.id, tipo, base: it.precio, nivel: 1 });
+    let s = 7; for (const c of semana) s = (Math.imul(s, 31) + c.charCodeAt(0)) >>> 0;
+    const azar = n => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) % n; };
+    const r = [];
+    while (r.length < OFERTAS_POR_SEMANA) {
+      // Las tres primeras, al alcance de una cuenta nueva (nivel 1 o 2). Nunca dos del mismo tipo.
+      const l = pool.filter(p => !r.some(o => o.tipo === p.tipo) && (r.length >= 3 || p.nivel <= 2));
+      if (!l.length) break;
+      const it = l[azar(l.length)], desc = [20, 30, 40][azar(3)];
+      r.push({ clave: it.clave, tipo: it.tipo, base: it.base, desc, precio: Math.floor(it.base * (100 - desc) / 1000) * 10 });
+    }
+    _ofertas = { semana, lista: r };
+    return r;
+  }
+  // Precio de hoy: { precio, base, desc }. Es el que se muestra y el que se cobra.
+  function precioTienda(clave, base) {
+    return ofertas().find(o => o.clave === clave) || { clave, precio: base, base, desc: 0 };
   }
 
   // Cosmético equipado de un juego (tablero/dados). Solo si ya es tuyo o es gratis (precio 0).

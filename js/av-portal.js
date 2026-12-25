@@ -1061,8 +1061,7 @@
         if (mio && mio.online === false && mio.offAt > 0) faltaba = this.hora() - mio.offAt;
         if (faltaba >= this.AUSENCIA_MS) return this.meFui();
       }
-      yo.child("offAt").onDisconnect().set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
-      yo.child("online").onDisconnect().set(false).catch(() => {});
+      yo.onDisconnect().update({ online: false, offAt: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});   // los dos juntos
       yo.update({ online: true, offAt: null }).catch(() => {});
     },
 
@@ -1291,9 +1290,10 @@
       hub("red")(true);
       if (!ref) return;
       ref.child("status").off(); ref.child("players").off("value", this._cbJugadores); ref.child("ev").off(); ref.child("emotes").off();
-      // Si no, onDisconnect volvería a crear players/{uid} = {online:false} en una sala vacía
-      try { for (const k of ["online", "offAt"]) ref.child("players/" + this.uid + "/" + k).onDisconnect().cancel().catch(() => {}); } catch (e) {}
       const yo = ref.child("players/" + this.uid);
+      const sinAviso = () => { yo.onDisconnect().cancel().catch(() => {}); };
+      // En la espera, primero se anula: si no, onDisconnect volvería a crear players/{uid} = {online:false} en una sala vacía
+      if (estado === "esperando") sinAviso();
       if (estado === "esperando" && this.seat === 0 && !this.privada) {
         this.soltarCola(this.key, ref.key);
         ref.remove().catch(() => {});
@@ -1317,7 +1317,9 @@
           }).then(soltar, soltar);
         }
       } else {
-        yo.update({ left: true, online: false }).catch(() => {});
+        // V28: el aviso de desconexión se anula recién cuando "abandoné" quedó escrito. Al revés, si la app se cerraba en el
+        // medio no quedaba ninguno de los dos: el rival me veía conectado para siempre y no ganaba nunca.
+        yo.update({ left: true, online: false }).then(sinAviso, () => {});
         // Salir de un Ranked en curso es una derrota, salvo que ya se hubieran ido todos los demás
         if (abandona && this.tipoPartida === "ranked") {
           const quedaAlguien = Object.keys(this.ultimos).some(u => u !== this.uid && this.ultimos[u] !== "fuera");

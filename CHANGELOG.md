@@ -16,6 +16,10 @@
 - Si no te alcanza, el botón dice cuánto te falta. En el celu el avatar es compacto y las ofertas se ven sin bajar.
 - La muestra de los dados se ve con su color (el dado blanco parecía negro).
 
+**Online**
+- Cerrar la app en plena partida a veces dejaba al jugador "conectado" para siempre y el rival no ganaba nunca. Ahora el aviso de desconexión queda activo
+  hasta que "abandonó" está escrito en la sala.
+
 **Reglas de Firebase**: sin cambios. Pruebas nuevas: `tienda.test.js` y un caso en `estatico`. Caché en `?v=34` / `altovicio-v34`.
 
 ## 🎮 V27 — Ficha de cada juego, nivel por juego y premios apilados
