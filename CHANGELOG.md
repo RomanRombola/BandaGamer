@@ -1,5 +1,28 @@
 # AltoVicio — Changelog
 
+## 🛒 V28 — Tienda: dados y mazos compartidos, ofertas, colecciones y buscador
+
+**Se compra una vez, sirve en todos**
+- Los dados valen en Ludo y Generala, y los mazos en Ocho Loco y **Blackjack** (que ahora muestra el dorso equipado).
+- Quien había pagado el mismo dado en los dos juegos recupera la segunda compra (300 🪙) al entrar, con un aviso. Pasa una sola vez.
+- Desde la tienda se equipan en todos sus juegos a la vez; desde la ficha de un juego, solo en ese.
+
+**Tienda del inicio** (ahora en `js/tienda.js` y `css/tienda.css`)
+- **Ofertas de la semana**: 6 ítems con 20, 30 o 40% menos, iguales para todos, que cambian cada lunes. Tres están siempre al alcance de los niveles 1 y 2.
+  El precio rebajado vale también en la ficha del juego. Si la oferta termina con la página abierta, no se cobra y avisa.
+- **Colecciones**: 9 temas (Neón, Oro y realeza, Fuego, Espacio…) con cuántos ítems tenés de cada uno.
+- **Dados y mazos** y **Tableros** de los 24 juegos, que antes solo se compraban dentro de cada juego.
+- **Buscador** por nombre, rareza, tipo o juego, sin importar tildes.
+- Si no te alcanza, el botón dice cuánto te falta. En el celu el avatar es compacto y las ofertas se ven sin bajar.
+- La muestra de los dados se ve con su color (el dado blanco parecía negro).
+
+**Online**
+- Cerrar la app en plena partida a veces dejaba al jugador "conectado" para siempre y el rival no ganaba nunca. Ahora el aviso de desconexión queda activo
+  hasta que "abandonó" está escrito en la sala.
+- Si quien ganó sale enseguida, el celular del rival termina de procesar la partida antes de darla por abandonada. Antes los dos podían quedar como ganadores y no cobraba ninguno.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `tienda.test.js` y un caso en `estatico`. Caché en `?v=34` / `altovicio-v34`.
+
 ## 🎮 V27 — Ficha de cada juego, nivel por juego y premios apilados
 
 **Ficha del juego (los 24 con AltoVicio SDK)**

@@ -1,0 +1,47 @@
+/* Tienda del inicio (V28, js/tienda.js). Lo de siempre (.tienda-card, .plato-*, .rareza-*) sigue en styles.css */
+#tienda-grid .av-btn, #tienda-grid .plato-tab-btn { min-height: 48px; font-size: 13px; }
+#tienda-grid .tienda-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+#tienda-grid .tienda-card { min-width: 0; justify-content: flex-start; }
+#tienda-grid .tienda-card .av-btn { padding: 8px 6px; }
+#tienda-grid .tienda-card .td-precio, #tienda-grid .tienda-card:not(:has(.td-precio)) .av-btn:first-of-type { margin-top: auto; }
+.av-btn.av-sin-fondos { background: rgba(255, 255, 255, 0.06); color: var(--color-muted); cursor: not-allowed; }
+.td-muestra { width: 100%; height: 84px; }
+.td-texto { min-height: 72px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 12px; }
+.td-burbuja { padding: 6px 12px; border-radius: 12px; font-size: 12px; }
+.td-donde { font-size: 12px; color: var(--color-muted); line-height: 1.35; }
+.td-nombre { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 16px; color: #fff; }
+.td-precio { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 14px; color: var(--color-accent); }
+.td-precio s, .av-cos-est s { color: var(--color-muted); font-weight: 600; font-size: 12px; }
+.td-precio b { color: #34d399; font-size: 12px; }
+#studio-avatar-stage { padding: 44px 46px 30px; }
+#td-buscar {
+  width: 100%; height: 50px; margin-bottom: 14px; padding: 0 18px; border-radius: 16px; font: 600 16px 'Plus Jakarta Sans', system-ui, sans-serif;
+  color: #fff; background: var(--color-surface); border: 1px solid rgba(255, 255, 255, 0.12); outline: none;
+}
+#td-buscar:focus { border-color: var(--color-primary); }
+.td-sec { margin-bottom: 26px; }
+.td-sec h3, .td-col summary { font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 800; color: #fff; }
+.td-sec h3 { margin: 0 0 4px; }
+.td-sec p { margin: 0; font-size: 13px; color: var(--color-muted); }
+.td-sec .tienda-grid { margin-top: 12px; }
+.td-col { background: var(--color-surface); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 18px; margin-bottom: 10px; padding: 0 14px; }
+.td-col summary, .td-ajustes summary { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
+.td-col summary::-webkit-details-marker, .td-ajustes summary::-webkit-details-marker { display: none; }
+.td-col summary b { font-size: 13px; color: var(--color-accent); white-space: nowrap; }
+.td-col .tienda-grid { padding-bottom: 14px; }
+.td-col .tienda-card { background: rgba(255, 255, 255, 0.04); }
+.td-ajustes summary { min-height: 48px; font-weight: 700; font-size: 13px; color: #38bdf8; }
+.td-ajustes summary::after { content: "▾"; }
+.td-ajustes[open] summary::after { content: "▴"; }
+.td-ajustes .plato-sliders { margin-bottom: 8px; }
+.td-ajustes input[type="range"] { height: 48px; }
+@media (max-width: 480px) {
+  #tienda-grid .tienda-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #tienda-grid .tienda-card { padding: 12px 10px; }
+  /* El estudio, compacto: que se vean las ofertas sin bajar */
+  #tienda-grid .plato-studio { grid-template-columns: 132px minmax(0, 1fr); padding: 12px; gap: 12px; margin-bottom: 14px; text-align: left; }
+  #tienda-grid .plato-stage-box { min-width: 0; padding: 4px 4px 12px; gap: 6px; text-align: center; }
+  #tienda-grid .plato-controls-box { gap: 6px; }
+  #studio-avatar-stage { padding: 26px 10px 14px; }
+  .plato-sliders { padding: 10px; }
+}

@@ -841,13 +841,63 @@ const Storage = (() => {
     return r.ok ? Object.assign({ juegoId: p.juegoId }, r) : null;
   }
 
+  // ── V28: cosméticos compartidos y ofertas ──
+  // COMPARTIDOS (js/games-data.js): los dados y los mazos se compran una vez y valen en todos los juegos del grupo. Cada compra
+  // sigue guardada en items_juegos del juego donde se hizo; "lo tengo" mira la unión de los juegos del grupo.
+  const _grupos = () => typeof COMPARTIDOS === "undefined" ? {} : COMPARTIDOS;
+  const _tipoDe = item => (/^(skin|dice|card_back)_([\w-]+)$/.exec(String(item)) || []);
+  function _grupoDe(juegoId, tipo) { const g = _grupos()[tipo]; return g && g.juegos.includes(juegoId) ? g : null; }
+  function itemsDeJuego(u, juegoId) {
+    const todos = (u && u.items_juegos) || {}, l = id => Array.isArray(todos[id]) ? todos[id] : [];
+    const r = new Set(l(juegoId));
+    for (const [tipo, g] of Object.entries(_grupos())) {
+      if (g.juegos.includes(juegoId)) for (const id of g.juegos) for (const it of l(id)) if (_tipoDe(it)[1] === tipo) r.add(it);
+    }
+    return [...r];
+  }
+
+  // Ofertas de la semana: salen de la fecha (el lunes, hora local), así son las mismas para todos sin guardar nada.
+  // La clave es el id del accesorio (avatar.js) o "dice_<id>" / "card_back_<id>".
+  // Los tableros quedan afuera: varios juegos los venden también adentro, con el precio de lista a la vista.
+  const OFERTAS_POR_SEMANA = 6;
+  function semanaTienda(d = new Date()) {
+    const l = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
+    return `${l.getFullYear()}-${String(l.getMonth() + 1).padStart(2, "0")}-${String(l.getDate()).padStart(2, "0")}`;
+  }
+  let _ofertas = { semana: "", lista: [] };
+  function ofertas(semana = semanaTienda()) {
+    if (_ofertas.semana === semana) return _ofertas.lista;
+    const pool = [];
+    for (const [lista, items] of Object.entries((typeof window !== "undefined" && window.ACCESORIOS) || {})) {
+      if (Array.isArray(items)) for (const it of items) if (!it.legacy && it.precio >= 100) pool.push({ clave: it.id, tipo: lista, base: it.precio, nivel: it.reqNivel || 1 });
+    }
+    if (!pool.length) return [];                        // sin avatar.js todavía: no se guarda una lista a medias
+    for (const [tipo, g] of Object.entries(_grupos())) for (const it of g.items) if (it.precio >= 100) pool.push({ clave: tipo + "_" + it.id, tipo, base: it.precio, nivel: 1 });
+    let s = 7; for (const c of semana) s = (Math.imul(s, 31) + c.charCodeAt(0)) >>> 0;
+    const azar = n => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) % n; };
+    const r = [];
+    while (r.length < OFERTAS_POR_SEMANA) {
+      // Las tres primeras, al alcance de una cuenta nueva (nivel 1 o 2). Nunca dos del mismo tipo.
+      const l = pool.filter(p => !r.some(o => o.tipo === p.tipo) && (r.length >= 3 || p.nivel <= 2));
+      if (!l.length) break;
+      const it = l[azar(l.length)], desc = [20, 30, 40][azar(3)];
+      r.push({ clave: it.clave, tipo: it.tipo, base: it.base, desc, precio: Math.floor(it.base * (100 - desc) / 1000) * 10 });
+    }
+    _ofertas = { semana, lista: r };
+    return r;
+  }
+  // Precio de hoy: { precio, base, desc }. Es el que se muestra y el que se cobra.
+  function precioTienda(clave, base) {
+    return ofertas().find(o => o.clave === clave) || { clave, precio: base, base, desc: 0 };
+  }
+
   // Cosmético equipado de un juego (tablero/dados). Solo si ya es tuyo o es gratis (precio 0).
   async function equiparItemJuego(juegoId, tipo, itemId, gratis = false) {
     if (!/^[\w-]{1,40}$/.test(String(juegoId)) || !/^[\w-]{1,40}$/.test(String(itemId)) || !["skin", "dice", "card_back"].includes(tipo)) return { ok: false, error: "Ítem inválido" };
     let error = null;
     const usuario = await actualizarUsuario(u => {
       error = null;
-      const lista = ((u.items_juegos || {})[juegoId]) || [];
+      const lista = itemsDeJuego(u, juegoId);
       // Ajedrez y Ahorcado guardan sus compras sin prefijo ("neon" en vez de "skin_neon")
       if (!gratis && !lista.includes(tipo + "_" + itemId) && !lista.includes(itemId)) { error = "Todavía no lo compraste"; return; }
       const eq = u.equipo_juegos = (u.equipo_juegos && typeof u.equipo_juegos === "object") ? u.equipo_juegos : {};
@@ -859,22 +909,67 @@ const Storage = (() => {
   // Compra de un cosmético propio de un juego (tacos del pool, piezas del ajedrez...).
   // El juego lo pide por postMessage {type:"bg-buy"}; acá se cobra en VicioCoins y se guarda en
   // usuario.items_juegos[juegoId]. El juego nunca toca las monedas.
+  // Si el ítem está en el catálogo del portal, se cobra el precio de hoy del catálogo (con la oferta), no el que mande quien
+  // pide la compra. "precio" es el que vio el jugador: si el de hoy es mayor (terminó la oferta), no se cobra.
+  function _itemDelCatalogo(juegoId, itemId) {
+    const [, tipo, id] = _tipoDe(itemId);
+    if (!tipo) return null;
+    const g = _grupoDe(juegoId, tipo), j = typeof juegos === "undefined" ? null : juegos.find(x => x.id === juegoId);
+    const it = (g ? g.items : ((j && j.cosmeticos) || {})[tipo] || []).find(x => x.id === id);
+    return it ? (g ? precioTienda(itemId, it.precio) : { precio: it.precio }) : null;
+  }
+  const PRECIO_CAMBIO = "La oferta terminó y el precio cambió. Mirá el precio nuevo antes de comprar";
   async function comprarItemJuego(juegoId, itemId, precio) {
     precio = Math.round(Number(precio));
     if (!/^[\w-]{1,40}$/.test(String(juegoId)) || !/^[\w-]{1,40}$/.test(String(itemId))) return { ok: false, error: "Ítem inválido" };
     if (!Number.isFinite(precio) || precio < 0 || precio > 5000) return { ok: false, error: "Precio inválido" };
+    const cat = _itemDelCatalogo(juegoId, itemId);
     let error = null, ya = false;
     const usuario = await actualizarUsuario(u => {
       error = null; ya = false;
       const todos = u.items_juegos = (u.items_juegos && typeof u.items_juegos === "object") ? u.items_juegos : {};
       const lista = todos[juegoId] = Array.isArray(todos[juegoId]) ? todos[juegoId] : [];
-      if (lista.includes(itemId)) { ya = true; return; }
+      if (itemsDeJuego(u, juegoId).includes(itemId)) { ya = true; return; }
       if (lista.length >= 200) { error = "Demasiados ítems"; return; }
-      if ((u.monedas || 0) < precio) { error = "No tenés suficientes VicioCoins"; return; }
-      u.monedas = (u.monedas || 0) - precio;
+      if (cat && precio < cat.precio) { error = PRECIO_CAMBIO; return; }
+      const cobrar = cat ? cat.precio : precio;
+      if ((u.monedas || 0) < cobrar) { error = "No tenés suficientes VicioCoins"; return; }
+      u.monedas = (u.monedas || 0) - cobrar;
       lista.push(itemId);
     });
-    return { ok: !error, error, yaLoTenia: ya, monedas: usuario.monedas || 0, items: (usuario.items_juegos || {})[juegoId] || [] };
+    return { ok: !error, error, yaLoTenia: ya, monedas: usuario.monedas || 0, items: itemsDeJuego(usuario, juegoId) };
+  }
+
+  // V28: equipa un dado o un mazo en todos los juegos del grupo (tienda del inicio)
+  async function equiparCompartido(tipo, id) {
+    const g = _grupos()[tipo], it = g && g.items.find(x => x.id === id);
+    if (!it) return { ok: false, error: "Ítem inválido" };
+    let error = null;
+    const usuario = await actualizarUsuario(u => {
+      error = null;
+      if (it.precio !== 0 && !itemsDeJuego(u, g.juegos[0]).includes(tipo + "_" + id)) { error = "Todavía no lo compraste"; return; }
+      const eq = u.equipo_juegos = (u.equipo_juegos && typeof u.equipo_juegos === "object") ? u.equipo_juegos : {};
+      for (const j of g.juegos) eq[j] = Object.assign({}, eq[j] || {}, { [tipo]: id });
+    });
+    return { ok: !error, error, usuario };
+  }
+
+  // Antes de V28 el mismo dado se pagaba en cada juego. Deja una sola compra y devuelve el precio de lista de las otras.
+  // Al sacar la repetida no se puede cobrar dos veces: vale igual si se corre de nuevo o en dos pestañas.
+  function _sacarRepetidos(u) {
+    let monedas = 0; const nombres = [], todos = u.items_juegos || {};
+    for (const [tipo, g] of Object.entries(_grupos())) for (const it of g.items) {
+      const con = g.juegos.filter(j => Array.isArray(todos[j]) && todos[j].includes(tipo + "_" + it.id));
+      for (const j of con.slice(1)) { todos[j] = todos[j].filter(x => x !== tipo + "_" + it.id); monedas += it.precio; if (!nombres.includes(it.nombre)) nombres.push(it.nombre); }
+    }
+    u.monedas = (u.monedas || 0) + monedas;
+    return { monedas, nombres };
+  }
+  async function devolverRepetidos() {
+    await _authReady;
+    let r = _sacarRepetidos(_clone(await getUsuario()));
+    if (r.monedas) await actualizarUsuario(u => { r = _sacarRepetidos(u); });
+    return r;
   }
 
   // V21: accesorios del perfil (marcos, banners, títulos…) comprados desde el visor de un juego
@@ -892,10 +987,11 @@ const Storage = (() => {
     }
     return null;
   }
-  async function comprarAccesorio(id, equipar = true) {
+  // visto: precio que vio el jugador (opcional). Si el de hoy es mayor, no se cobra.
+  async function comprarAccesorio(id, equipar = true, visto = null) {
     const r = accesorioDelCatalogo(String(id || ""));
     if (!r) return { ok: false, error: "Accesorio inválido" };
-    const { it, slot } = r;
+    const { it, slot } = r, { precio } = precioTienda(it.id, it.precio);
     if (it.legacy) return { ok: false, error: "Ese ítem ya no está a la venta" };
     let error = null, ya = false;
     const usuario = await actualizarUsuario(u => {
@@ -904,8 +1000,9 @@ const Storage = (() => {
       if (it.precio === 0 || u.accesorios_comprados.includes(it.id)) ya = true;
       else {
         if ((u.nivel || 1) < (it.reqNivel || 1)) { error = `Requiere nivel ${it.reqNivel}`; return; }
-        if ((u.monedas || 0) < it.precio) { error = "No tenés suficientes VicioCoins"; return; }
-        u.monedas = (u.monedas || 0) - it.precio;
+        if (visto !== null && visto < precio) { error = PRECIO_CAMBIO; return; }
+        if ((u.monedas || 0) < precio) { error = "No tenés suficientes VicioCoins"; return; }
+        u.monedas = (u.monedas || 0) - precio;
         u.accesorios_comprados.push(it.id);
       }
       if (equipar) u.accesorios = Object.assign({}, window.ACCESORIOS_DEFAULT || {}, u.accesorios || {}, { [slot]: it.id });
@@ -1154,6 +1251,12 @@ const Storage = (() => {
     ELO_INICIAL,
     comprarItemJuego,
     equiparItemJuego,
+    itemsDeJuego,
+    equiparCompartido,
+    devolverRepetidos,
+    ofertas,
+    precioTienda,
+    semanaTienda,
     comprarAccesorio,
     equiparAccesorio,
     accesorioDelCatalogo,

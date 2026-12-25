@@ -173,3 +173,26 @@ test('V26.2: la portada de cada juego que abre sin conexión también está guar
   const { PRECARGA } = sw();
   assert.deepEqual(JUEGOS.filter(j => j.av && !PRECARGA.includes(j.thumbnail)).map(j => j.thumbnail), []);
 });
+
+test('V28: dados, mazos y colecciones apuntan a cosas que existen', () => {
+  const { COMPARTIDOS, enCatalogo, juegos } = require('../../js/games-data.js');
+  const claves = new Set();
+  for (const [tipo, g] of Object.entries(COMPARTIDOS)) {
+    assert.equal(g.items[0].precio, 0, `${tipo}: el primero tiene que ser gratis`);
+    g.items.forEach(it => claves.add(tipo + '_' + it.id));
+    for (const id of g.juegos) {
+      const j = juegos.find(x => x.id === id);
+      assert.ok(j && enCatalogo(j), `${tipo}: ${id} no está en el catálogo`);
+      if (j.av) assert.deepEqual(j.cosmeticos[tipo], g.items, `${id}: tiene que usar la lista compartida`);
+      const src = leer('pages/' + j.embed_url);
+      for (const it of g.items.slice(1)) assert.match(src, new RegExp(`\\b${it.id}\\b`), `${j.embed_url} no tiene el tema ${it.id}`);
+    }
+    for (const j of juegos.filter(x => (x.cosmeticos || {})[tipo])) assert.ok(g.juegos.includes(j.id), `${j.id} vende ${tipo} pero no está en COMPARTIDOS`);
+  }
+  const ctx = { document: {}, URL, console }; ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(leer('js/avatar.js') + ';' + leer('js/tienda.js'), ctx);
+  for (const l of Object.values(ctx.ACCESORIOS)) if (Array.isArray(l)) l.forEach(it => { if (!it.legacy) claves.add(it.id); });
+  assert.ok(ctx.TIENDA_COLECCIONES.length >= 5);
+  for (const c of ctx.TIENDA_COLECCIONES) for (const k of c.items) assert.ok(claves.has(k), `colección ${c.nombre}: ${k} no existe o ya no se vende`);
+});

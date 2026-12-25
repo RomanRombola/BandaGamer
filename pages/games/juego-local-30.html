@@ -180,6 +180,9 @@ function settle() {
 }
 function newRound() { phase = 'bet'; hands = []; dealer = []; buildCtl(); hud(); }
 
+// V28: dorso equipado en la tienda (?card_back=, los mismos ids que MAZOS en js/games-data.js). Sin mazo, el bordó de la casa.
+const DORSO = { gold_vip: ['#1c1917', '#facc15'], neon_pink: ['#2e1065', '#f472b6'] }[new URLSearchParams(location.search).get('card_back')] || ['#7a1d3a', '#ffd400'];
+
 // ── Dibujo ────────────────────────────────────────────────────────────────
 function cardAt(c, x, y) {
   c.t = Math.min(1, (c.t || 0) + .08);
@@ -187,15 +190,15 @@ function cardAt(c, x, y) {
   const px = U.lerp(sx, x, k), py = U.lerp(sy, y, k);
   ctx.save(); ctx.translate(px, py);
   ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
-  D.rr(ctx, -CW / 2, -CH / 2, CW, CH, 9); ctx.fillStyle = c.up ? '#fbfbff' : '#7a1d3a'; ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  D.rr(ctx, -CW / 2, -CH / 2, CW, CH, 9); ctx.fillStyle = c.up ? '#fbfbff' : DORSO[0]; ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   if (c.up) {
     const s = SUITS[c.si], r = RANKS[c.r];
     D.text(ctx, r, -CW / 2 + 14, -CH / 2 + 16, { size: 17, color: s.c, family: 'body' });
     D.text(ctx, s.s, -CW / 2 + 14, -CH / 2 + 34, { size: 14, color: s.c, family: 'body' });
     D.text(ctx, c.r >= 10 ? ['🤴', '👸', '👑'][c.r - 10] : s.s, 0, 6, { size: c.r >= 10 ? 36 : 40, color: s.c, family: 'body' });
   } else {
-    ctx.strokeStyle = 'rgba(255,212,0,.6)'; ctx.lineWidth = 2; D.rr(ctx, -CW / 2 + 7, -CH / 2 + 7, CW - 14, CH - 14, 6); ctx.stroke();
-    D.text(ctx, '♦', 0, 2, { size: 30, color: 'rgba(255,212,0,.7)', family: 'body' });
+    ctx.globalAlpha = .7; ctx.strokeStyle = DORSO[1]; ctx.lineWidth = 2; D.rr(ctx, -CW / 2 + 7, -CH / 2 + 7, CW - 14, CH - 14, 6); ctx.stroke();
+    D.text(ctx, '♦', 0, 2, { size: 30, color: DORSO[1], alpha: .7, family: 'body' });
   }
   ctx.restore();
 }
@@ -205,7 +208,7 @@ function render() {
   ctx.strokeStyle = 'rgba(255,212,0,.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(W / 2, -60, W * .58, H * .82, 0, .15 * Math.PI, .85 * Math.PI); ctx.stroke();
   D.text(ctx, 'BLACKJACK PAGA 3 A 2 · EL CRUPIER SE PLANTA EN 17', W / 2, H - 50, { size: 12, color: 'rgba(255,212,0,.55)' });
   // zapato
-  ctx.fillStyle = '#3a1d0f'; D.rr(ctx, W - 110, 30, 90, 80, 10); ctx.fill(); ctx.fillStyle = '#7a1d3a'; D.rr(ctx, W - 100, 38, 70, 60, 6); ctx.fill();
+  ctx.fillStyle = '#3a1d0f'; D.rr(ctx, W - 110, 30, 90, 80, 10); ctx.fill(); ctx.fillStyle = DORSO[0]; D.rr(ctx, W - 100, 38, 70, 60, 6); ctx.fill();
   ctx.save(); FX.applyShake(ctx);
   // crupier
   dealer.forEach((c, i) => cardAt(c, W / 2 - (dealer.length - 1) * 34 + i * 68, 120));

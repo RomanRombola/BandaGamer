@@ -11,6 +11,21 @@
 //   retirado: true   → fuera del catálogo, el buscador y las invitaciones (V26). Sigue andando por link, favoritos y recientes; para que vuelva, borrar el campo
 //   rankingSemanal   → guarda el mejor puntaje de la semana (AV_MATCH_END con score) y muestra el podio de amigos
 
+// V28: cosméticos que se compran UNA vez y valen en todos los juegos del grupo. Lo usan js/storage.js (dueño, precio,
+// devolución de repetidos), js/tienda.js y el panel del visor. Juego nuevo con dados o cartas: sumalo a "juegos" y, si es
+// del SDK, poné DADOS o MAZOS en sus cosmeticos. Los ids tienen que existir en los temas de cada juego.
+const DADOS = [
+  { id:"default", nombre:"Dados blancos", precio:0,   colores:["#ffffff","#0f172a"] },
+  { id:"gold",    nombre:"Dados dorados", precio:300, colores:["#fef08a","#713f12"] } ];
+const MAZOS = [
+  { id:"default",   nombre:"AltoVicio", precio:0,   colores:["#0f172a","#38bdf8"] },
+  { id:"gold_vip",  nombre:"Oro VIP",   precio:400, colores:["#1c1917","#facc15"] },
+  { id:"neon_pink", nombre:"Neón rosa", precio:300, colores:["#2e1065","#f472b6"] } ];
+const COMPARTIDOS = {
+  dice:      { nombre:"Dados", juegos:["game-061","game-062"], items:DADOS },
+  card_back: { nombre:"Mazos", juegos:["game-063","game-044"], items:MAZOS },
+};
+
 const juegos = [
   // ── LOCALES (siempre funcionan) ──────────────────────────────────────────
   { id:"game-011", nombre:"Snake",         categoria:"arcade",       tags:["serpiente","clasico","musica"],         thumbnail:"assets/thumbs/cap-game-011.webp?v=23", embed_url:"games/juego-local-1.html",  descripcion:"Snake renovado: frutas especiales (picante, fantasma, reloj), combos, 5 skins y 3 modos: Clásico, Sin bordes y Laberinto de 8 niveles.",                tipo:"local", nuevo:true, movil:true, modos:[{id:"classic",nombre:"Clásico"},{id:"wrap",nombre:"Sin bordes"},{id:"maze",nombre:"Laberinto"}] },
@@ -105,18 +120,14 @@ const juegos = [
     cosmeticos:{ skin:[
       { id:"classic", nombre:"Clásico", precio:0,   colores:["#f8fafc","#ef4444","#22c55e","#eab308","#3b82f6"] },
       { id:"neon",    nombre:"Neón",    precio:450, colores:["#1e1b4b","#f43f5e","#10b981","#f59e0b","#06b6d4"] } ],
-      dice:[
-      { id:"default", nombre:"Dado blanco", precio:0,   colores:["#ffffff","#0f172a"] },
-      { id:"gold",    nombre:"Dado dorado", precio:300, colores:["#fef08a","#713f12"] } ] } },
+      dice:DADOS } },
   { id:"game-062", nombre:"Generala",         categoria:"mesa", tags:["generala","dados","yahtzee","poker","full","online"], thumbnail:"assets/thumbs/hd-game-062.svg?v=20", embed_url:"games/generala.html", descripcion:"Armá escalera, full, póker y generala en 3 tiros. De 2 a 4 jugadores: Ranked online, en el mismo celular o contra el bot.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
     cosmeticos:{ skin:[
       { id:"classic",    nombre:"Paño verde",  precio:0,   colores:["#064e3b","#047857"] },
       { id:"casino_red", nombre:"Casino rojo", precio:300, colores:["#7f1d1d","#b91c1c"] },
       { id:"midnight",   nombre:"Medianoche",  precio:450, colores:["#1e1b4b","#4338ca"] } ],
-      dice:[
-      { id:"default", nombre:"Dados blancos", precio:0,   colores:["#ffffff","#0f172a"] },
-      { id:"gold",    nombre:"Dados dorados", precio:300, colores:["#fef08a","#713f12"] } ] } },
+      dice:DADOS } },
   // ── V19: 5 juegos nuevos con AltoVicio SDK (Ranked por /rooms, Mismo Celu y Solo sin internet) ──
   { id:"game-063", nombre:"Ocho Loco", categoria:"cartas", tags:["cartas","uno","ocho loco","comodin","online","2 a 4 jugadores"], thumbnail:"assets/thumbs/hd-game-063.svg?v=20", embed_url:"games/ocho-loco.html", descripcion:"Quedate sin cartas antes que el resto: saltos, reversa, +2, comodines y +4. De 2 a 4 jugadores: Ranked online, en el mismo celu o contra bots.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
@@ -125,10 +136,7 @@ const juegos = [
       { id:"classic", nombre:"Pizarra",   precio:0,   colores:["#1e293b","#334155"] },
       { id:"emerald", nombre:"Esmeralda", precio:250, colores:["#064e3b","#059669"] },
       { id:"crimson", nombre:"Carmesí",   precio:300, colores:["#450a0a","#b91c1c"] } ],
-      card_back:[
-      { id:"default",   nombre:"AltoVicio",  precio:0,   colores:["#0f172a","#38bdf8"] },
-      { id:"gold_vip",  nombre:"Oro VIP",    precio:400, colores:["#1c1917","#facc15"] },
-      { id:"neon_pink", nombre:"Neón rosa",  precio:300, colores:["#2e1065","#f472b6"] } ] } },
+      card_back:MAZOS } },
   { id:"game-064", nombre:"Batalla Naval", categoria:"mesa", tags:["batalla naval","barcos","flota","estrategia","online"], thumbnail:"assets/thumbs/hd-game-064.svg?v=20", embed_url:"games/batalla-naval.html", descripcion:"Ubicá tu flota y hundí la del rival antes que él encuentre la tuya. Ranked 1v1, 2 jugadores en el mismo celu con turnos ocultos o contra la IA.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
     cosmeticosNombres:{ skin:"Radar" },
@@ -266,4 +274,4 @@ const juegos = [
 // Los que se muestran: sin versiones viejas (archivado) ni retirados
 const enCatalogo = j => !j.archivado && !j.retirado;
 
-if (typeof module !== "undefined") module.exports = { juegos, enCatalogo };
+if (typeof module !== "undefined") module.exports = { juegos, enCatalogo, COMPARTIDOS };
