@@ -13,14 +13,14 @@
 // · Versionado: al activarse una versión nueva se borran todas las cachés "altovicio-*" viejas.
 //
 // Al publicar cambios de JS/CSS: subir CACHE y el ?v=N de PRECARGA junto con el de los HTML.
-const CACHE = 'altovicio-v33';
-const V = '?v=33';
+const CACHE = 'altovicio-v34';
+const V = '?v=34';
 const VT = '?v=20';   // portadas: el mismo ?v que usa js/games-data.js (si no, nunca coinciden con la caché)
 const BASE = new URL('./', self.location).href;
 const PRECARGA = [
   'index.html', 'pages/juego.html', 'manifest.webmanifest',
   'css/styles.css' + V, 'js/games-data.js' + V, 'js/storage.js' + V, 'js/avatar.js' + V, 'js/main.js' + V,
-  'js/social.js' + V, 'js/notifs.js' + V, 'js/av-portal.js' + V, 'js/hub.js' + V, 'css/hub.css' + V, 'js/pwa.js' + V,
+  'js/social.js' + V, 'js/notifs.js' + V, 'js/av-portal.js' + V, 'js/hub.js' + V, 'css/hub.css' + V, 'js/tienda.js' + V, 'css/tienda.css' + V, 'js/pwa.js' + V,
   'pages/games/kit/bg-kit.js', 'pages/games/kit/bg-kit.css', 'pages/games/kit/bg-comida.js?v=1',
   // V21: marcos de Perfil & Social (el bot de Solo y la barra de jugadores los usan sin conexión)
   'assets/tienda/marcos/neon_ring.svg', 'assets/tienda/marcos/pixel_frame.svg', 'assets/tienda/marcos/fire_aura.svg', 'assets/tienda/marcos/gold_crown.svg',

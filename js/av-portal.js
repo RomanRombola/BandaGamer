@@ -41,7 +41,7 @@
     try {
       const u = await Storage.getUsuario();
       equipo = Object.assign({}, ((u.equipo_juegos || {})[j.id]) || {});
-      comprados = ((u.items_juegos || {})[j.id]) || [];
+      comprados = Storage.itemsDeJuego(u, j.id);
     } catch (e) { equipo = {}; comprados = []; }
     armarBotonPersonalizar();
     armarAtras();
@@ -315,6 +315,13 @@
   // Ajedrez y Ahorcado también venden sus temas en su propia tienda (bg-buy, id sin prefijo)
   function tieneItem(tipo, it) { return it.precio === 0 || comprados.includes(tipo + "_" + it.id) || comprados.includes(it.id); }
   function equipado(tipo) { const l = juego.cosmeticos[tipo] || []; return equipo[tipo] || (l[0] && l[0].id); }
+  // V28: dados y mazos (COMPARTIDOS) valen en varios juegos y pueden estar en oferta
+  const compartido = tipo => { const g = COMPARTIDOS[tipo]; return g && g.juegos.includes(juego.id) ? g : null; };
+  const precioDe = (tipo, it) => compartido(tipo) ? Storage.precioTienda(tipo + "_" + it.id, it.precio) : { precio: it.precio, desc: 0 };
+  function ponerPrecio(est, p) {
+    est.textContent = "🪙 " + p.precio;
+    if (p.desc) { const s = document.createElement("s"); s.textContent = p.base; est.append(" ", s); }
+  }
   function aplicarEnVivo(tipo, id) { const m = EQUIPAR[tipo]; if (m) post({ type: m[0], [m[1]]: id }); }
 
   // El juego equipa una skin desde su propia tienda (después de comprarla con bg-buy)
@@ -324,7 +331,7 @@
     if (!EQUIPAR[tipo] || !it) return;
     try {
       const u = await Storage.getUsuario();
-      comprados = ((u.items_juegos || {})[juego.id]) || comprados;
+      comprados = Storage.itemsDeJuego(u, juego.id);
       if (!tieneItem(tipo, it)) return;
       const r = await Storage.equiparItemJuego(juego.id, tipo, id, it.precio === 0);
       if (r.ok) equipo = r.equipo; else toast(r.error || "No se pudo equipar");
@@ -375,12 +382,17 @@
         it.colores.forEach((c, i) => { const s = document.createElement("i"); s.style.background = c; if (i === 0) s.className = "base"; mues.appendChild(s); });
         const nom = document.createElement("div"); nom.className = "av-cos-nom"; nom.textContent = it.nombre;
         const est = document.createElement("div"); est.className = "av-cos-est";
-        est.textContent = esEq ? "Equipado" : (tiene ? "Equipar" : `🪙 ${it.precio}`);
+        if (!esEq && !tiene) ponerPrecio(est, precioDe(tipo, it)); else est.textContent = esEq ? "Equipado" : "Equipar";
         card.append(mues, nom, est);
         card.addEventListener("click", () => elegir(tipo, it, card));
         grid.appendChild(card);
       }
-      cuerpo.append(h, grid);
+      const g = compartido(tipo);
+      if (g) {
+        const n = document.createElement("div"); n.className = "av-panel-sub";
+        n.textContent = "Lo comprás una vez y sirve en " + g.juegos.map(id => (juegos.find(j => j.id === id) || {}).nombre).join(" y ") + ".";
+        cuerpo.append(h, n, grid);
+      } else cuerpo.append(h, grid);
     }
     pintarPerfilSocial(cuerpo, probando);
   }
@@ -391,9 +403,10 @@
     if (equipado(tipo) === it.id) return pintarPanel();
     if (!tieneItem(tipo, it)) {
       // Primer toque: lo prueba. Segundo toque sobre el mismo: lo compra.
-      if (!card.classList.contains("prob")) { pintarPanel({ tipo, id: it.id }); toast(`Probando ${it.nombre}. Tocalo de nuevo para comprarlo por ${it.precio} 🪙`); return; }
+      if (!card.classList.contains("prob")) { pintarPanel({ tipo, id: it.id }); toast(`Probando ${it.nombre}. Tocalo de nuevo para comprarlo por ${precioDe(tipo, it).precio} 🪙`); return; }
       _ocupado = true;
-      const r = await Storage.comprarItemJuego(juego.id, tipo + "_" + it.id, it.precio).catch(() => ({ ok: false, error: "No se pudo comprar" }));
+      const visto = precioDe(tipo, it).precio;
+      const r = await Storage.comprarItemJuego(juego.id, tipo + "_" + it.id, visto).catch(() => ({ ok: false, error: "No se pudo comprar" }));
       _ocupado = false;
       if (!r.ok) { toast(r.error || "No se pudo comprar"); pintarPanel({ tipo, id: it.id }); return; }
       comprados = r.items || comprados;
@@ -721,7 +734,9 @@
         else if (window.renderTituloBadge) mues.innerHTML = window.renderTituloBadge({ titulo: it.id });
         const nom = document.createElement("div"); nom.className = "av-cos-nom"; nom.textContent = it.nombre;
         const est = document.createElement("div"); est.className = "av-cos-est";
-        est.textContent = esEq ? "Equipado" : (tiene ? "Equipar" : ((_miUsuario.nivel || 1) < it.reqNivel ? `Nivel ${it.reqNivel}` : `🪙 ${it.precio}`));
+        if (esEq || tiene) est.textContent = esEq ? "Equipado" : "Equipar";
+        else if ((_miUsuario.nivel || 1) < it.reqNivel) est.textContent = `Nivel ${it.reqNivel}`;
+        else ponerPrecio(est, Storage.precioTienda(it.id, it.precio));
         card.append(mues, nom, est);
         card.addEventListener("click", () => elegirPerfil(it, slot, k, card));
         grid.appendChild(card);
@@ -737,7 +752,7 @@
     if (!tiene && !card.classList.contains("prob")) {
       if (k) { HUD.prueba = { k, id: it.id }; HUD.pintar(); }
       pintarPanel({ perfil: it.id });
-      toast(`Probando ${it.nombre}. Tocalo de nuevo para comprarlo por ${it.precio} 🪙`);
+      toast(`Probando ${it.nombre}. Tocalo de nuevo para comprarlo por ${Storage.precioTienda(it.id, it.precio).precio} 🪙`);
       return;
     }
     _ocupado = true;

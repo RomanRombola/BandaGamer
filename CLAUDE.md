@@ -186,6 +186,12 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 
 ## 5. Tienda de tableros y dados
 - Botón "Personalizar" del visor (`js/av-portal.js`): primer toque = vista previa en la partida, segundo = compra.
+- **V28, compartidos**: `COMPARTIDOS` (`js/games-data.js`) dice qué dados (`DADOS`) y mazos (`MAZOS`) valen en qué juegos. La compra queda en `items_juegos` del juego
+  donde se hizo; para saber qué tiene alguien usá siempre `Storage.itemsDeJuego(u, juegoId)`, nunca `items_juegos[id]` directo. Dado o mazo nuevo: sumalo a la lista y a los temas
+  de **todos** los juegos del grupo (lo revisa `catalogo.test.js`). `Storage.devolverRepetidos()` devuelve lo pagado dos veces. Blackjack (sin SDK) lee `?card_back=`.
+- **V28, ofertas**: `Storage.ofertas()` sale de la fecha del lunes (`semanaTienda()`), sin guardar nada. Todo precio de accesorio, dado o mazo se muestra con `Storage.precioTienda(clave, base)`;
+  lo que se cobra lo decide `storage.js`. Los tableros no entran en oferta, porque varios juegos los venden adentro con el precio de lista.
+- **V28, tienda del inicio**: `js/tienda.js` + `css/tienda.css`. Colecciones en `COLECCIONES` (ids de accesorios, `dice_<id>` o `card_back_<id>`).
 - Compra: `Storage.comprarItemJuego(juegoId, "skin_<id>" | "dice_<id>", precio)` → `usuario.items_juegos[juegoId]`
   (lo mismo que `bg-buy`). Equipar: `Storage.equiparItemJuego(juegoId, "skin" | "dice", id)` → `usuario.equipo_juegos[juegoId]`.
 - **Juegos con tienda propia** (Ajedrez, Ahorcado): los `id` de `cosmeticos.skin` son los mismos que vende el juego con
@@ -377,4 +383,5 @@ cd tests && npm ci && npm test
 - V26.2: `reglas/firestore.test.js` prueba `firestore.rules`. En los e2e Firestore sigue cortado (ranking y perfiles se prueban a mano).
 - V26.3: `social.test.js` usa Firestore del emulador (`prepararFirestore()` y `nav.pagina(nombre, { firestore: true })`); en los demás e2e sigue cortado.
 - V26.4: `arreglos-v264.test.js` (relojes, Ocho Loco de a 3, Tutti Frutti, sin conexión).
+- V28: `tienda.test.js` (compartidos, devolución, ofertas, buscador y medidas).
 - V26.2: `abandono-juegos.test.js` (los 24 juegos con un visor simulado, `conJuego()`), `abandono-visor.test.js` (salir, cerrar la app, cola, hora), `arreglos-juegos.test.js` y `cuentas.test.js`.

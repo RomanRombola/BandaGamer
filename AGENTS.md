@@ -39,7 +39,8 @@ Si necesitás tocar un archivo del área de otro agente, hacé el cambio mínimo
   Funciona aunque Firebase no cargue (modo invitado).
   **Toda escritura del usuario va por `Storage.actualizarUsuario(fn)`** (transacción). No escribas el objeto entero.
 - `js/avatar.js` — motor de avatares (`renderAvatar`, `ACCESORIOS`, SVG de la tienda). Lo cargan index, juego y social.
-- `js/main.js` — portal (index): catálogo, tienda, perfil, ranking, misiones.
+- `js/main.js` — portal (index): catálogo, perfil, ranking, misiones.
+- `js/tienda.js` — tienda del inicio (V28): ofertas, colecciones, dados y mazos compartidos, tableros y buscador.
 - `js/social.js` + `js/notifs.js` — amigos, chat, grupos, presencia, notificaciones.
 - `pages/juego.html` — página de cada juego: carga el juego en un iframe, ranking por modo, amigos, chat rápido.
 - `pages/games/kit/bg-kit.js` — motor común de los juegos (BG Kit).

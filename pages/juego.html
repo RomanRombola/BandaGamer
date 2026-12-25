@@ -6,10 +6,10 @@
 <title>AltoVicio — Jugando</title>
 <link rel="icon" type="image/x-icon" href="../favicon.ico">
 <link rel="icon" type="image/svg+xml" href="../assets/logo/logo.svg">
-<link rel="stylesheet" href="../css/styles.css?v=33">
-<link rel="stylesheet" href="../css/hub.css?v=33">
+<link rel="stylesheet" href="../css/styles.css?v=34">
+<link rel="stylesheet" href="../css/hub.css?v=34">
 <link rel="manifest" href="../manifest.webmanifest">
-<script src="../js/pwa.js?v=33"></script>
+<script src="../js/pwa.js?v=34"></script>
 <link rel="apple-touch-icon" href="../assets/logo/icon-192.png">
 <meta name="theme-color" content="#0d111a">
 </head>
@@ -27,13 +27,13 @@
 
 <!-- === HEADER === -->
 <header>
-  <a id="logo-container" href="../?v=33" title="AltoVicio">
+  <a id="logo-container" href="../?v=34" title="AltoVicio">
     <div class="logo-icon"><svg viewBox="0 0 48 48" width="24" height="24"><rect x="4" y="12" width="40" height="24" rx="12" fill="#fff"/><circle cx="16" cy="24" r="5" fill="#ff6600"/><circle cx="31" cy="20" r="2.8" fill="#0f172a"/><circle cx="36" cy="26" r="2.8" fill="#ff2a5f"/></svg></div>
     <span class="logo-texto">ALTOVICIO</span>
   </a>
 
   <nav id="nav-menu">
-    <a href="../?v=33" class="nav-btn">Inicio</a>
+    <a href="../?v=34" class="nav-btn">Inicio</a>
     <a href="social.html" class="nav-btn">Social <span class="nav-badge" data-social-badge style="display:none">0</span></a>
   </nav>
 
@@ -65,7 +65,7 @@
     <div style="font-size:60px;margin-bottom:16px">❌</div>
     <h2 style="font-family:'Outfit',sans-serif;color:var(--color-primary);font-size:24px;margin-bottom:8px">JUEGO NO ENCONTRADO</h2>
     <p style="color:var(--color-muted);margin-bottom:20px">El ID del juego no existe o es inválido.</p>
-    <a href="../?v=33" class="btn-volver-inicio">← Volver al Inicio</a>
+    <a href="../?v=34" class="btn-volver-inicio">← Volver al Inicio</a>
   </div>
 
   <div id="juego-contenido" style="display:none">
@@ -93,7 +93,7 @@
           <span class="fallback-icon">⚠️</span>
           <span class="fallback-msg" id="fallback-msg">Este juego no pudo cargarse en el frame.</span>
           <a id="btn-nueva-pestana" href="#" target="_blank" rel="noopener" class="btn-nueva-pestana">Abrir en nueva pestaña →</a>
-          <a href="../?v=33" class="btn-volver-inicio" style="margin-top:8px">← Inicio</a>
+          <a href="../?v=34" class="btn-volver-inicio" style="margin-top:8px">← Inicio</a>
         </div>
         <div id="juego-emulador-container" style="display:none;width:100%;height:100%"></div>
       </div>
@@ -164,13 +164,13 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script src="../js/games-data.js?v=33"></script>
-<script src="../js/storage.js?v=33"></script>
-<script src="../js/social.js?v=33"></script>
-<script src="../js/notifs.js?v=33"></script>
-<script src="../js/avatar.js?v=33"></script>
-<script src="../js/av-portal.js?v=33"></script>
-<script src="../js/hub.js?v=33"></script>
+<script src="../js/games-data.js?v=34"></script>
+<script src="../js/storage.js?v=34"></script>
+<script src="../js/social.js?v=34"></script>
+<script src="../js/notifs.js?v=34"></script>
+<script src="../js/avatar.js?v=34"></script>
+<script src="../js/av-portal.js?v=34"></script>
+<script src="../js/hub.js?v=34"></script>
 <script>
 // ── Página de juego ────────────────────────────────────────────────────────
 const NOMBRES_NIVEL = ["", "Novato", "Jugador", "Veterano", "Experto", "Élite", "Leyenda", "Maestro", "Campeón", "Gran Maestro", "Supremo"];
@@ -343,11 +343,17 @@ function cargarIframe(juego) {
   aviso.style.cssText = "position:absolute;right:12px;bottom:12px;z-index:5;background:rgba(13,17,26,.9);border:1px solid rgba(255,255,255,.15);color:#fff;font-size:12px;font-weight:700;padding:8px 12px;border-radius:10px;text-decoration:none";
   $("juego-frame-wrap").appendChild(aviso);
 }
-function cargarLocal(juego) {
+// V28: los juegos de cartas sin SDK (Blackjack) también abren con el mazo que se equipó en la tienda
+function mazoEquipado(u, juego) {
+  const id = COMPARTIDOS.card_back.juegos.includes(juego.id) && (((u && u.equipo_juegos) || {})[juego.id] || {}).card_back;
+  return COMPARTIDOS.card_back.items.some(x => x.id === id) ? id : null;
+}
+function cargarLocal(juego, mazo) {
   const iframe = $("juego-iframe");
   const room = new URLSearchParams(location.search).get("room");
   let url = juego.embed_url;
   if (juego.av && window.AVPortal) url = AVPortal.agregarParams(url);   // tablero y dados equipados
+  else if (mazo) url += (url.includes("?") ? "&" : "?") + "card_back=" + encodeURIComponent(mazo);
   if (room) url += (url.includes("?") ? "&" : "?") + "room=" + encodeURIComponent(room);
   iframe.src = url;
   iframe.onload = () => { engancharActividadIframe(iframe); setTimeout(() => iframe.focus(), 200); };
@@ -394,7 +400,7 @@ window.addEventListener("message", async (e) => {
       user: { uid: logueado ? u.uid : null, nombre: u.nombre || "Jugador", avatar: u.avatar || "😊", nivel: u.nivel || 1, fotoPerfil: u.fotoPerfil || "", accesorios: u.accesorios || {}, avatarHtml: window.renderAvatar ? window.renderAvatar(u.avatar || "😊", u.accesorios, 30, u.fotoPerfil) : "" },
       records: (u.records && u.records[juegoActual.id]) || {},
       coins: u.monedas || 0,
-      items: (u.items_juegos && u.items_juegos[juegoActual.id]) || [],
+      items: Storage.itemsDeJuego(u, juegoActual.id),
       perfil: (u.accesorios_comprados || []).map(id => "perfil_" + id),   // V21: lo comprado de Perfil & Social
     }, "*");
   } else if (d.type === "bg-buy") {
@@ -668,12 +674,16 @@ async function renderizarJuego(juego) {
       await AVPortal.preparar(juego);
       if (window.AVHub && AVHub.corresponde()) AVHub.iniciar(juego, () => cargarLocal(juego));
       else { if (window.AVHub) AVHub.aro(); cargarLocal(juego); }
-    } else cargarLocal(juego);
+    } else cargarLocal(juego, mazoEquipado(await Storage.getUsuario().catch(() => null), juego));
   }
   else if (juego.tipo === "emulador") cargarEmulador(juego);
 
   Storage.registrarVisita(juego.id).then(async () => { $("stat-visitas").textContent = await Storage.getContadorVisitas(juego.id); });
   iniciarContadorTiempo();
+  Storage.devolverRepetidos().then(r => {
+    if (!r.monedas) return;
+    toastJuego(`Te devolvimos ${r.monedas} 🪙: ${r.nombres.join(" y ")} ahora sirve en todos sus juegos y lo habías pagado más de una vez`); actualizarPerfil();
+  }).catch(() => {});
 
   try { window.Social && Social.setJugando(juego.nombre, juego.id, new URLSearchParams(location.search).get("room") || null); }
   catch (e) { console.warn("[Presence] setJugando falló:", e); }
