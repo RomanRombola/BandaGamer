@@ -337,6 +337,18 @@ Todo vive en el visor, así funciona igual en los 24 juegos sin tocar sus reglas
   partida real con la barra de jugadores; 💬 en uno → burbuja en el otro; 🔑 Sala en uno y el código en el otro.
 
 
+## 11.0 Ficha del juego (V27, `js/hub.js` + `css/hub.css`)
+- En los juegos con `av: true`, `pages/juego.html` muestra la ficha **antes** de cargar el iframe. No aparece con `?avroom=`, `?room=` ni `?directo=1` (este último lo usan las pruebas).
+- Al elegir, `AVPortal.arranque = {modo, n}` agrega `?modo=casual|ranked&jugadores=N` a la URL del juego. **Cada juego tiene que leerlo al arrancar**, al lado de `desafio=1`
+  (en AVKit ya está). Sin `modo`, el juego muestra su menú.
+- `AV_EXIT_GAME`, Atrás (con confirmación) y `AV_CANCEL_MATCH` durante la búsqueda vuelven a la ficha con un iframe nuevo (vaciar el `src` rompería el historial).
+- Juego nuevo: sumá su explicación a `COMO_JUGAR` y, si tiene mesas online de 3 o 4, a `MESAS` (`js/hub.js`). `hub.test.js` recorre los 24.
+- `Storage.nivelJuego(u, juegoId)`: nivel y rango calculados desde `stats_juegos`. No se guarda nada y no toca el Elo.
+- `m_juegodia` (misión): `juegoDelDia(fecha)` elige el juego y `usuario.diario.juegos[juegoId]` cuenta las partidas de hoy. `premiarPartidaAV` devuelve `misiones` (las recién completadas),
+  `nivelJuego` y `subioNivelJuego`.
+- Avisos del visor en el mismo archivo: `aro()`, `red(hay)`, `premios(lista)` y `respuestas()` (los 6 emotes de siempre).
+- Favoritos de Social: campo `fav` en `friends/{yo}/list/{amigo}`. Burbujas: del perfil ajeno solo se usa el id; el CSS sale de `getChatBubbleCSS`.
+
 ## 11.1 Social: amigos, bloqueos y grupos (V26.3, `js/social.js` + `firebase/firestore.rules`)
 - Para escribir (chat, desafío), invitar o agregar a un grupo, la regla mira la lista **del otro**: `friends/{otro}/list/{yo}`. En la propia puede escribir cualquiera, no sirve como prueba.
 - `blocks/{uid}/list/{otherUid} = {uid, nombre, at}`: `Social.bloquear` lo crea y en el mismo lote borra amistad y solicitudes. Solo lo lee quien bloqueó.

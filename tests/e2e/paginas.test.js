@@ -14,7 +14,7 @@ after(async () => { if (nav) await nav.cerrar(); });
 const juegos = fs.readdirSync(path.join(RAIZ, 'pages/games')).filter(f => f.endsWith('.html')).map(f => 'pages/games/' + f);
 const PAGINAS = [
   'index.html', 'pages/social.html', 'pages/impostor/index.html', 'pages/gartic/index.html', 'pages/gartic-phone/index.html',
-  'pages/juego.html?id=game-060', 'pages/juego.html?id=game-051', 'pages/juego.html?id=game-030', 'pages/juego.html?id=game-071',
+  'pages/juego.html?id=game-060', 'pages/juego.html?id=game-060&directo=1', 'pages/juego.html?id=game-071&directo=1', 'pages/juego.html?id=game-051', 'pages/juego.html?id=game-030', 'pages/juego.html?id=game-071',
   ...juegos,
 ];
 

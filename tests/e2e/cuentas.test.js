@@ -49,7 +49,7 @@ test('monedas y XP que no son números se sanean', async () => {
 });
 
 test('abrir un juego no cuenta como partida jugada; terminarla sí', async () => {
-  const p = await conUsuario('visita', { nombre: 'Pepe', xp: 0, nivel: 1, monedas: 0 }, 'pages/juego.html?id=game-060');
+  const p = await conUsuario('visita', { nombre: 'Pepe', xp: 0, nivel: 1, monedas: 0 }, 'pages/juego.html?id=game-060&directo=1');
   assert.equal(((await usuario(p)).diario || {}).partidas || 0, 0);
   await p.evaluate(() => Storage.premiarPartidaAV('game-060', { mode: 'solo', result: 'win' }));
   assert.equal((await usuario(p)).diario.partidas, 1);
@@ -57,7 +57,7 @@ test('abrir un juego no cuenta como partida jugada; terminarla sí', async () =>
 });
 
 test('equipar acepta el ítem con y sin prefijo, y lo que no se tiene muestra el error', async () => {
-  const p = await conUsuario('equipar', { nombre: 'Pepe', xp: 0, nivel: 1, monedas: 0, items_juegos: { 'game-060': ['skin_neon'], 'game-051': ['b_marmol'] } }, 'pages/juego.html?id=game-060');
+  const p = await conUsuario('equipar', { nombre: 'Pepe', xp: 0, nivel: 1, monedas: 0, items_juegos: { 'game-060': ['skin_neon'], 'game-051': ['b_marmol'] } }, 'pages/juego.html?id=game-060&directo=1');
   const r = await p.evaluate(async () => ({
     con: await Storage.equiparItemJuego('game-060', 'skin', 'neon').then(x => x.ok !== false, () => false),
     sin: await Storage.equiparItemJuego('game-051', 'skin', 'b_marmol').then(x => x.ok !== false, () => false),
@@ -71,10 +71,10 @@ test('equipar acepta el ítem con y sin prefijo, y lo que no se tiene muestra el
 });
 
 test('el texto de premios coincide con lo que se paga', async () => {
-  const p = await conUsuario('premios', { nombre: 'Pepe', xp: 0, nivel: 1, monedas: 0 }, 'pages/juego.html?id=game-060');
+  const p = await conUsuario('premios', { nombre: 'Pepe', xp: 0, nivel: 1, monedas: 0 }, 'pages/juego.html?id=game-060&directo=1');
   assert.match(await p.locator('.jp-xpinfo').textContent(), /Ganar: 30 🪙 y 20 XP.*Perder: 10 🪙 y 8 XP.*×1,5/);
   const id = await p.evaluate(() => juegos.find(j => !j.av && j.tipo === 'local' && !j.retirado).id);
-  await p.goto(nav.base + 'pages/juego.html?id=' + id); await esperar(1200);
+  await p.goto(nav.base + 'pages/juego.html?id=' + id + '&directo=1'); await esperar(1200);
   assert.match(await p.locator('.jp-xpinfo').textContent(), /Por partida: \+5 XP y \+5 🪙.*Récord: \+25 XP y \+20 🪙/);
   await p.context().close();
 });

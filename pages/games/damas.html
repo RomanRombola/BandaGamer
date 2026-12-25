@@ -1023,6 +1023,10 @@
     AltoVicioSDK.init();
     if (IS_PREVIEW) startGame('preview');
     else if (ES_DESAFIO) startGame('ranked');
+    else if (EN_PORTAL && /^(casual|ranked)$/.test(URLQ.get('modo'))) {      // V27: ya se eligió en la ficha del juego
+      AV_CASUAL = URLQ.get('modo') === 'casual';
+      startGame('ranked');
+    }
   </script>
 </body>
 </html>

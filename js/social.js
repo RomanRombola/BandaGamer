@@ -234,6 +234,12 @@ async function Social_eliminarAmigo(friendUid) {
   await batch.commit();
 }
 
+// V27: favorito = campo fav en MI lista de amigos (lo leo solo yo). update(): si la amistad ya no existe, falla y no la revive.
+async function Social_favorito(friendUid, si) {
+  if (!_currentUid || !friendUid) return;
+  await _db.collection('friends').doc(_currentUid).collection('list').doc(friendUid).update({ fav: !!si });
+}
+
 // ── Bloquear (V26.3) ──────────────────────────────────────────────────────
 // Borra la amistad y las solicitudes en los dos sentidos. Sin amistad, las reglas no dejan mandar mensajes, desafíos,
 // invitaciones ni agregar a grupos, y mientras dure el bloqueo tampoco una solicitud nueva.
@@ -734,6 +740,7 @@ window.Social = {
   aceptarSolicitud:       Social_aceptarSolicitud,
   rechazarSolicitud:      Social_rechazarSolicitud,
   eliminarAmigo:          Social_eliminarAmigo,
+  favorito:               Social_favorito,
   onAmigos:               Social_onAmigos,
   onSolicitudesEntrantes: Social_onSolicitudesEntrantes,
   onPresenciaAmigos:      Social_onPresenciaAmigos,

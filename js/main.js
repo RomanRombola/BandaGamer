@@ -165,6 +165,7 @@ async function actualizarPerfil() {
   const pct   = (xpAct / 1000) * 100;
   const el    = (id) => document.getElementById(id);
 
+  const cab = document.querySelector(".perfil-header.cargando"); if (cab) cab.classList.remove("cargando");
   if (el("perfil-nombre"))      el("perfil-nombre").textContent      = u.nombre || "—";
   if (el("perfil-nivel"))       el("perfil-nivel").textContent       = `Nv.${u.nivel}`;
   if (el("perfil-monedas"))     el("perfil-monedas").textContent     = (u.monedas || 0).toLocaleString();
@@ -1122,12 +1123,15 @@ async function renderizarHeroYMisiones() {
           ? `<button class="av-mision-btn done" disabled>LISTO</button>`
           : (m.lista
               ? `<button class="av-mision-btn claim" onclick="reclamarMision('${m.id}', this)">RECLAMAR</button>`
-              : `<span style="font-family:'Outfit',sans-serif;font-size:12px;font-weight:800;color:var(--color-muted)">${pct}%</span>`
+              : (m.juegoId ? `<a class="av-mision-btn ir" href="pages/juego.html?id=${esc(m.juegoId)}">Adelante</a>` : `<button class="av-mision-btn ir" onclick="irAlCatalogo()">Adelante</button>`)
             )
         }
       </div>`;
   }).join("") + `</div>`;
 }
+
+// "Adelante" de las misiones que se hacen con cualquier juego: baja hasta el catálogo
+function irAlCatalogo() { document.querySelector("#seccion-inicio .buscador-wrap").scrollIntoView({ behavior: "smooth", block: "start" }); }
 
 // Progreso diario de la economía de los juegos de mesa (ECONOMY_MODE en storage.js)
 function widgetEconomia(e) {

@@ -1309,6 +1309,8 @@ if (BG.thumb) {
   }
 } else if (new URLSearchParams(location.search).get('desafio') === '1' && BG.inPortal) {
   BG.ready.then(() => Duelo.buscar(true));          // desafío de un amigo desde Social
+} else if (/^(casual|ranked)$/.test(new URLSearchParams(location.search).get('modo')) && BG.inPortal) {
+  BG.ready.then(() => Duelo.buscar(new URLSearchParams(location.search).get('modo') === 'casual'));   // V27: elegido en la ficha del juego
 } else {
   BG.ready.then(mostrarMenu);
 }

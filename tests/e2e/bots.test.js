@@ -10,7 +10,7 @@ after(async () => { if (nav) await nav.cerrar(); });
 
 async function rankedSinRival(id, archivo, iniciar) {
   const P = await nav.pagina(archivo);
-  await P.goto(`${nav.base}pages/juego.html?id=${id}`);
+  await P.goto(`${nav.base}pages/juego.html?id=${id}&directo=1`);
   await esperar(2500);
   const fr = P.frame({ url: new RegExp(archivo) });
   await espiar(fr);

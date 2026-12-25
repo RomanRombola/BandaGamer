@@ -9,7 +9,7 @@ after(async () => { if (nav) await nav.cerrar(); });
 
 const fr = p => p.frame({ url: /pages\/games\// });
 async function cargar(p, id) {
-  await p.goto(`${nav.base}pages/juego.html?id=${id}`);
+  await p.goto(`${nav.base}pages/juego.html?id=${id}&directo=1`);
   await p.waitForFunction(() => window.AVPortal && document.querySelector('#juego-iframe'), null, { timeout: 15000 });
   await esperar(1800);
   await espiar(fr(p));
@@ -78,9 +78,9 @@ test('Cerrar la pestaña: una reconexión corta se tolera; pasado el plazo gana 
 
   // Vuelve a abrir el sitio (otro juego cualquiera) más tarde: ahí se le aplica la derrota, una vez
   const B2 = await ctx.newPage();
-  await B2.goto(nav.base + 'pages/juego.html?id=game-060');
+  await B2.goto(nav.base + 'pages/juego.html?id=game-060&directo=1');
   await B2.evaluate(() => { const k = 'altovicio_ranked_pendiente', p = JSON.parse(localStorage.getItem(k) || 'null'); if (p) { p.vivo = Date.now() - 200000; localStorage.setItem(k, JSON.stringify(p)); } });
-  await B2.goto(nav.base + 'pages/juego.html?id=game-061');
+  await B2.goto(nav.base + 'pages/juego.html?id=game-061&directo=1');
   const r = await hasta(() => elo(B2).catch(() => null), 10000, 'derrota pendiente');
   assert.equal(r.partidas, 1); assert.ok(r.elo < 1000);
   await B2.reload(); await esperar(2000);

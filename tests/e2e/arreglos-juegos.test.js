@@ -95,7 +95,7 @@ for (const w of [360, 390]) {
 
 test('los botones del visor y sus campos de texto cumplen 48 px y 16 px', async () => {
   const p = await nav.pagina('visor', { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
-  await p.goto(nav.base + 'pages/juego.html?id=game-060'); await esperar(1500);
+  await p.goto(nav.base + 'pages/juego.html?id=game-060&directo=1'); await esperar(1500);
   const r = await p.evaluate(() => ({
     chicos: [...document.querySelectorAll('.jp-top button')].filter(e => e.offsetParent).filter(e => { const b = e.getBoundingClientRect(); return b.width < 48 || b.height < 48 || b.right > innerWidth + 1; }).map(e => e.id),
     letra: getComputedStyle(document.getElementById('qc-texto')).fontSize,
