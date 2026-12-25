@@ -352,7 +352,7 @@ body.thumb-mode .top-bar, body.thumb-mode .side-panel, body.thumb-mode .player-b
       </div>
       </div>
       <div id="room-status-txt" style="font-size:12px;color:var(--accent);margin-top:8px;font-weight:700"></div>
-      <div style="font-size:11px;color:var(--muted);margin-top:6px">Las partidas online son sin reloj.</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px">Cada jugador tiene 10 minutos en total. Si se te acaban, perdés la partida.</div>
     </div>
 
     <div id="box-time-opts">
@@ -501,7 +501,8 @@ window.addEventListener('message', e => {
   else if (d.type === 'AV_REMOTE_MOVE') {
     if (Net.via !== 'av' || gameOver) return;
     const ok = jugadaLegal(d.move);
-    if (ok) ejecutarMovimiento(ok, true);
+    if (ok) ejecutarMovimiento(ok, true, Crono.hora() - Math.max(0, Number(d.hace) || 0));
+  } else if (d.type === 'AV_NET_STATUS') { if (Net.via === 'av') Crono.conexion(d.online !== false);
   } else if (d.type === 'AV_PEER_STATUS') {
     if (Net.via !== 'av' || gameOver) return;
     Net.rivalConectado = !!d.online && !d.left;
@@ -1141,7 +1142,7 @@ function bannerTurno(texto, claro) {
 function puedoMover() {
   if (gameOver || iaPensando || ES_PREVIEW) return false;
   if (cfg.modo === 'ai' && turn !== miColorIA) return false;
-  if (cfg.modo === 'online' && (!Net.listo || turn !== Net.miColor)) return false;
+  if (cfg.modo === 'online' && (!Net.listo || turn !== Net.miColor || !Crono.puedo())) return false;
   return true;
 }
 
@@ -1213,7 +1214,7 @@ function jugadaLegal(m) {
   return ok.promo ? { ...ok, promo: ['q', 'r', 'b', 'n'].includes(m.promo) ? m.promo : 'q' } : ok;
 }
 
-function ejecutarMovimiento(m, fromOnline = false) {
+function ejecutarMovimiento(m, fromOnline = false, t) {
   history.push({
     board: clonarTablero(board), turn,
     castling: { ...castling }, epSquare: epSquare ? [...epSquare] : null,
@@ -1234,6 +1235,7 @@ function ejecutarMovimiento(m, fromOnline = false) {
 
   epSquare = m.doublePawn ? [(m.fr + m.tr) / 2, m.fc] : null;
   board = aplicarMovEnTablero(board, m);
+  if (cfg.modo === 'online') Crono.jugo(turn, t === undefined ? Crono.hora() : t);
   turn = turn === 'w' ? 'b' : 'w';
   mediasSinAvance = captured || p.toLowerCase() === 'p' ? 0 : mediasSinAvance + 1;
   posiciones.push(clavePosicion());
@@ -1255,7 +1257,7 @@ function ejecutarMovimiento(m, fromOnline = false) {
     if (m.promo) mv.promo = m.promo;
     Portal.enviar({ type: 'AV_SEND_MOVE', move: mv });
   } else if (cfg.modo === 'online' && !fromOnline && Net.ref) {
-    Net.ref.child('moves/' + ply).set({ fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc, promo: m.promo || null, by: Net.uid, ts: Date.now() }).catch(() => {});
+    Net.ref.child('moves/' + ply).set({ fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc, promo: m.promo || null, by: Net.uid, ts: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
   }
 
   if (!legalsNext.length) {
@@ -1372,6 +1374,10 @@ function reiniciarPartida() {
 
 function iniciarReloj(soloPintar) {
   const fmt = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  if (cfg.modo === 'online' && Net.via) {
+    if (!soloPintar) { clearInterval(clockTimer); clockTimer = setInterval(() => Crono.ver(), 250); }
+    return Crono.pintar();
+  }
   const conReloj = cfg.timeSec && cfg.modo !== 'online';
   const pintar = () => {
     const topC = flipped ? 'w' : 'b', botC = flipped ? 'b' : 'w';
@@ -1386,14 +1392,51 @@ function iniciarReloj(soloPintar) {
     if (gameOver) return;
     clocks[turn] = Math.max(0, clocks[turn] - 1);
     pintar();
-    if (clocks[turn] <= 0) {
-      const rival = turn === 'w' ? 'b' : 'w';
-      const soloRey = !board.some(f => f.some(p => p && colorDe(p) === rival && p.toLowerCase() !== 'k'));
-      if (soloRey) finalizarPartida('draw', 'Tablas: tiempo agotado, pero tu rival solo tiene el rey');
-      else finalizarPartida(rival, 'Tiempo agotado');
-    }
+    if (clocks[turn] <= 0) banderaCaida(turn);
   }, 1000);
 }
+function banderaCaida(col) {
+  const rival = col === 'w' ? 'b' : 'w';
+  const soloRey = !board.some(f => f.some(p => p && colorDe(p) === rival && p.toLowerCase() !== 'k'));
+  if (soloRey) finalizarPartida('draw', 'Tablas: tiempo agotado, pero al otro jugador solo le queda el rey');
+  else finalizarPartida(rival, 'Tiempo agotado');
+}
+
+// V26.4 · Reloj online: 10 minutos por jugador, sin jugada automática. Cada jugada descuenta lo que pasó desde la
+// anterior según la hora del servidor (d.hace en Ranked/Casual, `ts` en la sala con código), así los dos celulares
+// llegan a lo mismo aunque uno tenga la app en segundo plano. A cada uno se le termina en su pantalla; la bandera del
+// rival se reclama recién GRACIA ms después y con conexión, por si su jugada está en camino.
+const Crono = {
+  MS: 600000, GRACIA: 8000, resta: { w: 600000, b: 600000 }, desde: null, desfase: 0, red: true, redDesde: 0, ult: 0, esperar: 0,
+  hora() { return Date.now() + (Net.via === 'code' ? this.desfase : 0); },
+  // corre = true: arranca ya. En la sala con código arranca con la primera jugada (el rival puede tardar en entrar).
+  empezar(corre) {
+    this.resta = { w: this.MS, b: this.MS }; this.desde = corre ? this.hora() : null;
+    this.red = true; this.redDesde = 0; this.esperar = 0; this.ult = Date.now();
+  },
+  conexion(si) { if (si && !this.red) this.redDesde = Date.now(); this.red = si; },
+  jugo(col, t) {
+    if (this.hora() - t > 3000) this.esperar = Date.now() + 5000;       // llegó atrasada: puede haber más en camino
+    if (this.desde != null) { t = Math.max(t, this.desde); this.resta[col] = Math.max(0, this.resta[col] - (t - this.desde)); }
+    this.desde = t;
+  },
+  queda(col) { return this.resta[col] - (this.desde != null && col === turn && !gameOver ? Math.max(0, this.hora() - this.desde) : 0); },
+  puedo() { return this.red && this.queda(turn) > 0; },
+  pintar() {
+    const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    document.getElementById('clock-top').textContent = fmt(this.queda(flipped ? 'w' : 'b'));
+    document.getElementById('clock-bot').textContent = fmt(this.queda(flipped ? 'b' : 'w'));
+  },
+  ver() {
+    if (gameOver || cfg.modo !== 'online' || !Net.via) return;
+    const a = Date.now();
+    if (a - this.ult > 3000) this.esperar = a + 5000;                   // esta pantalla estuvo congelada
+    this.ult = a;
+    this.pintar();
+    const q = this.queda(turn);
+    if (turn === Net.miColor ? q <= 0 && a >= this.esperar : q <= -this.GRACIA && this.red && a >= this.esperar && a - this.redDesde > 4000 && !document.hidden) banderaCaida(turn);
+  }
+};
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  6. MENÚ Y COSMÉTICOS
@@ -1574,6 +1617,9 @@ function entrarSala(ref, code, uid, color) {
   document.getElementById('modal-gameover').classList.remove('on');
   document.getElementById('online-chat').classList.add('on');
   document.getElementById('chat-msgs').textContent = '';
+  Net.sub(firebase.database().ref('.info/serverTimeOffset'), 'value', s => { Crono.desfase = Number(s.val()) || 0; });
+  Crono.empezar(false);
+  Net.sub(firebase.database().ref('.info/connected'), 'value', s => Crono.conexion(!!s.val()));
   initBoard(); iniciarReloj(); actualizarBarrasJugadores();
   Portal.enviar({ type: 'bg-room', code });
 
@@ -1591,7 +1637,7 @@ function entrarSala(ref, code, uid, color) {
     if (gameOver || !Number.isInteger(n) || n < history.length) return;   // ya la tengo (por ejemplo, la mía)
     if (n > history.length) { console.warn('jugada fuera de orden', n); return; }
     const ok = jugadaLegal(m);
-    if (ok) ejecutarMovimiento(ok, true);
+    if (ok) ejecutarMovimiento(ok, true, Math.min(Crono.hora(), Number(m.ts) || Crono.hora()));
   });
   Net.sub(ref.child('chat').limitToLast(30), 'child_added', snap => {
     const c = snap.val() || {};
@@ -1647,6 +1693,7 @@ function entrarRankedAV(d) {
   ['modal-menu', 'modal-gameover'].forEach(id => document.getElementById(id).classList.remove('on'));
   document.getElementById('online-chat').classList.remove('on');
   estadoSala('');
+  Crono.empezar(true);
   initBoard(); iniciarReloj(); actualizarBarrasJugadores(); actualizarUI(); dibujarTablero();
 }
 

@@ -408,6 +408,7 @@
   <section class="screen" id="setupScreen">
     <div style="text-align:center;">
       <h2 id="setupTitle" style="font-size:18px;">Ubicá tu flota</h2>
+      <span id="flotaReloj" style="display:none;min-width:44px;margin:4px auto;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.1);font:800 13px 'Outfit',system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums"></span>
       <p style="font-size:12px; color:var(--text-muted);">Tocá una casilla para ubicar o un barco para quitarlo</p>
     </div>
 
@@ -790,6 +791,77 @@
         });
       }
     };
+    /*AVRELOJ*/
+    // V26.2 · Reloj de turno de las partidas online (el mismo bloque en Cuatro en Línea, Ludo, Generala, Ocho Loco, Damas y Batalla Naval).
+    // El plazo se mide con la hora de la última jugada (d.hace, del servidor), no contando segundos: con la app en segundo
+    // plano los temporizadores se frenan. Si se acaba el tiempo juega solo, siempre igual en todos los celulares (sin
+    // azar propio): 1) quien tiene el turno hace la jugada automática y la manda; 2) si su celular está congelado, a los
+    // GRACIA ms los demás hacen esa misma jugada por él; al volver, él la hace sin mandarla y queda al día.
+    // Dos plazos seguidos así = abandonó.
+    const AVReloj = {
+      SEG: 30, GRACIA: 8000, desde: 0, prox: 0, seat: -1, mio: false, vencer: null, abandono: null, ocupado: null, pintar: null,
+      seed: 1, red: true, redDesde: 0, tic: null, ult: 0, esperar: 0, faltas: {},
+      // Empieza el plazo de `seat`. vencer(enviar): hacer la jugada automática. abandono(seat): se fue.
+      armar(seat, mio) {
+        if (this.tic && Date.now() - this.ult > 3000) this.esperar = Date.now() + 5000;
+        clearInterval(this.tic);
+        this.seat = seat; this.mio = mio; this.desde = this.prox || Date.now(); this.prox = 0; this.ult = Date.now();
+        this.tic = setInterval(() => this.ver(), 250);
+        this.mostrar();
+      },
+      parar() { clearInterval(this.tic); this.tic = null; this.prox = 0; if (this.pintar) this.pintar(null); },
+      // Hubo una jugada de verdad de `seat` hace `hace` ms: el próximo plazo sale de ahí
+      jugo(seat, hace) {
+        hace = Math.min(Math.max(0, Number(hace) || 0), 3600000);
+        this.faltas[seat] = 0; this.prox = Date.now() - hace;
+        if (hace > 3000) this.esperar = Date.now() + 5000;     // llegó atrasada: puede haber más en camino
+      },
+      queda() { return this.desde + this.SEG * 1000 - Date.now(); },
+      // ¿Puedo jugar a mano? No con el plazo vencido ni sin conexión: los demás ya resolvieron o van a resolver ese turno
+      puedo() { return !this.tic || (this.red && this.queda() > 0); },
+      aTiempo() { return !this.tic || (this.red && this.queda() > -5000); },
+      azar(k) { let x = (this.seed ^ Math.imul(k + 1, 2654435761)) >>> 0; x = Math.imul(x ^ x >>> 15, 1 | x); x ^= x + Math.imul(x ^ x >>> 7, 61 | x); return ((x ^ x >>> 14) >>> 0) / 4294967296; },
+      mostrar() { if (this.pintar) this.pintar(Math.max(0, Math.ceil(this.queda() / 1000))); },
+      ver() {
+        const a = Date.now();
+        if (a - this.ult > 3000) this.esperar = a + 5000;      // esta pantalla estuvo congelada: primero, que lleguen las jugadas pendientes
+        this.ult = a;
+        this.mostrar();
+        if (this.ocupado && this.ocupado()) return;
+        const q = this.queda();
+        if (this.mio) {
+          if (q > 0) return;
+          this.resolver(this.aTiempo());
+        } else if (q <= -this.GRACIA && this.red && a >= this.esperar && a - this.redDesde > 4000 && !document.hidden) this.resolver(false);
+      },
+      resolver(enviar) {
+        clearInterval(this.tic); this.tic = null;
+        const s = this.seat;
+        if (enviar) { this.jugo(s, 0); return this.vencer(true); }
+        this.faltas[s] = (this.faltas[s] || 0) + 1;
+        this.prox = this.desde + this.SEG * 1000 + this.GRACIA;
+        if (this.faltas[s] >= 2) this.abandono(s); else this.vencer(false);
+      }
+    };
+    window.addEventListener('message', (e) => {
+      const d = e.data;
+      if (!d || typeof d !== 'object' || e.source !== window.parent || window.parent === window) return;
+      if (d.type === 'AV_ROOM_READY') { AVReloj.seed = Number(d.seed) >>> 0 || 1; AVReloj.faltas = {}; AVReloj.prox = 0; AVReloj.red = true; AVReloj.redDesde = 0; }
+      else if (d.type === 'AV_NET_STATUS') { AVReloj.red = d.online !== false; if (AVReloj.red) AVReloj.redDesde = Date.now(); }
+    });
+    // Pastilla con los segundos, al lado del nombre de quien juega
+    function avPildoraReloj(ancla) {
+      const s = document.createElement('span');
+      s.className = 'av-reloj'; s.id = 'avReloj'; s.hidden = true;
+      s.style.cssText = "display:inline-block;min-width:44px;margin-left:8px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.1);font:800 13px 'Outfit',system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums";
+      s.style.display = 'none';
+      ancla.insertAdjacentElement('afterend', s);
+      AVReloj.pintar = (seg) => {
+        s.hidden = seg == null; s.style.display = seg == null ? 'none' : 'inline-block';
+        s.textContent = seg == null ? '' : seg + 's'; s.style.color = seg != null && seg <= 5 ? '#f87171' : '';
+      };
+    }
+    /*AVRELOJ:FIN*/
     AVRoom.init();
     // Generador con semilla (el mismo en todos los celulares de la sala)
     function avRandom(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -826,7 +898,7 @@
     let aiTargets = [[], []];
     let matchId = 0;
     // Ranked
-    const net = { miHash: null, miSal: null, rivalHash: null, listo: false, pendiente: null, respuestas: [], primero: 0, cola: [] };
+    const net = { miHash: null, miSal: null, rivalHash: null, listo: false, pendiente: null, respuestas: [], primero: 0, cola: [], cambiando: false, listoEn: 0 };
 
     function createEmptyGrid() {
       return Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
@@ -854,7 +926,8 @@
       isLocked = false;
       aiTargets = [[], []];
       matchId++;
-      Object.assign(net, { miHash: null, miSal: null, rivalHash: null, listo: false, pendiente: null, respuestas: [], primero: AVRoom.seat === 0 ? 0 : 1, cola: [] });
+      Object.assign(net, { miHash: null, miSal: null, rivalHash: null, listo: false, pendiente: null, respuestas: [], primero: AVRoom.seat === 0 ? 0 : 1, cola: [], cambiando: false, listoEn: 0 });
+      AVReloj.parar(); relojFlota(false);
       fleets = [
         { name: mode === 'local' ? 'Jugador 1' : 'Vos', board: createEmptyGrid(), shots: createEmptyGrid() },
         { name: mode === 'local' ? 'Jugador 2' : (mode === 'solo' ? avBotNombre || 'IA Naval' : AVRoom.nombre(1 - AVRoom.seat)), board: createEmptyGrid(), shots: createEmptyGrid() }
@@ -865,6 +938,7 @@
       document.getElementById('passOverlay').classList.remove('show');
       if (IS_PREVIEW) { fleets[0].board = generateRandomBoard(); fleets[1].board = generateRandomBoard(); fleets[0].name = 'IA Azul'; startBattle(); return; }
       startSetupFor(0);
+      if (mode === 'ranked') relojFlota(true);
     }
 
     /* FASE DE DESPLIEGUE */
@@ -872,6 +946,7 @@
       setupPlayer = pIdx;
       selectedShipId = 1;
       document.getElementById('setupTitle').textContent = `${fleets[pIdx].name === 'Vos' ? 'Ubicá tu flota' : fleets[pIdx].name + ': ubicá tu flota'}`;
+      document.getElementById('btnConfirmFleet').textContent = '¡Listo!';
       showScreen('setupScreen');
       renderSetup();
       if (gameMode === 'local') avBanner(`Flota de ${fleets[pIdx].name}`, pIdx ? '#f472b6' : '#38bdf8');
@@ -922,6 +997,7 @@
     }
 
     function handleSetupCellClick(r, c) {
+      if (net.miSal) return;      // online: la flota ya está confirmada
       const board = fleets[setupPlayer].board;
       const existingId = board[r][c];
 
@@ -987,12 +1063,14 @@
     };
 
     document.getElementById('btnRandom').onclick = () => {
+      if (net.miSal) return;
       fleets[setupPlayer].board = generateRandomBoard();
       AltoVicioSDK.sfx('deal');
       renderSetup();
     };
 
     document.getElementById('btnConfirmFleet').onclick = async () => {
+      if (net.miSal) return;
       if (getPlacedShipIds(fleets[setupPlayer].board).size !== SHIPS_DEF.length) return;
       AltoVicioSDK.sfx('turn');
       if (gameMode === 'local' && setupPlayer === 0) {
@@ -1016,6 +1094,7 @@
         net.miSal = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join('');
         net.miHash = await hashFlota(tableroTexto(fleets[0].board), net.miSal);
         AVRoom.send('AV_SEND_FLEET', { hash: net.miHash });
+        net.listoEn = Math.max(net.listoEn, Date.now());
         if (net.rivalHash) startBattle();
         else {
           btn.textContent = 'Esperando al rival…';
@@ -1038,6 +1117,7 @@
       if (gameMode !== 'ranked') return;
       if (d.hash && !net.rivalHash) {
         net.rivalHash = d.hash;
+        net.listoEn = Math.max(net.listoEn, Date.now() - (Number(d.hace) || 0));
         if (net.miHash && !document.getElementById('battleScreen').classList.contains('active')) startBattle();
       } else if (d.board && d.salt) {
         verificarFlotaRival(d.board, d.salt);
@@ -1050,17 +1130,29 @@
         // El rival me disparó: contesto yo con mi tablero.
         // Puede llegar antes de que acá termine el cambio de turno (650 ms): se encola.
         if (gameOver) return;
-        if (currentTurn !== 1) { net.cola.push(d); return; }
-        if (fleets[1].shots[d.r][d.c] !== 0) return;
+        const llego = d.llego || Date.now(), hace = Date.now() - llego + (Number(d.hace) || 0);
+        if (net.cambiando) { net.cola.push({ ...d, llego }); return; }
+        // Era mi turno y tira él: mi plazo ya había vencido (esta pantalla estaba congelada) y me salteó
+        if (currentTurn === 0 && AVReloj.mio && AVReloj.tic && AVReloj.queda() <= 0) AVReloj.resolver(false);
+        else if (currentTurn === 0 && net.pendiente) {
+          // Se cruzaron dos disparos: vale el último, porque quien lo hizo ya había salteado el turno del otro
+          if (Date.now() - hace < net.pendiente.t) return;
+          net.pendiente = null; pasarTurno();
+        }
+        if (gameOver || currentTurn !== 1 || fleets[1].shots[d.r][d.c] !== 0) return;
+        // Tardé tanto en volver que el rival ya me dio por ido (ver AVReloj.vencer)
+        if (hace > (2 - (AVReloj.faltas[AVRoom.seat] || 0)) * (AVReloj.SEG * 1000 + AVReloj.GRACIA) - 5000) { finishMatch(1, 'tiempo'); return; }
         _marcar(1, d.r, d.c);
         const res = aplicarDisparo(1, d.r, d.c);
         AVRoom.send('AV_SEND_SHOT', { r: d.r, c: d.c, res: res.res, sunk: res.res === 2 ? res.id : undefined });
+        AVReloj.jugo(1 - AVRoom.seat, hace); AVReloj.jugo(AVRoom.seat, 0);
         despuesDelDisparo(1, res);
       } else {
         // Respuesta a mi disparo
         const p = net.pendiente;
         if (!p || p.r !== d.r || p.c !== d.c) return;
         net.pendiente = null;
+        AVReloj.jugo(1 - AVRoom.seat, d.hace);
         net.respuestas.push({ r: d.r, c: d.c, res: d.res });
         fleets[0].shots[d.r][d.c] = d.res > 0 ? 2 : 1;
         despuesDelDisparo(0, { res: d.res, id: d.sunk || 0 });
@@ -1072,6 +1164,69 @@
       avToast(`${fleets[1].name} abandonó la batalla`);
       finishMatch(0, 'abandono');
     };
+
+    // ── V26.4: relojes online ──
+    // Flota: 60 s. Si no la confirmaste, se ubica sola lo que falte al azar y se manda. Si a los 90 s no llegó la del rival, se fue.
+    let _tFlota = null;
+    const FLOTA_SEG = 60, FLOTA_MAX = 90;
+    function relojFlota(si) {
+      clearInterval(_tFlota); _tFlota = null;
+      const pill = document.getElementById('flotaReloj');
+      pill.style.display = si ? 'inline-block' : 'none';
+      if (!si) return;
+      const desde = Date.now(), m = matchId;
+      let ult = desde, esperar = 0;
+      const ver = () => {
+        if (m !== matchId || gameOver || net.listo) return relojFlota(false);
+        const a = Date.now(), seg = (a - desde) / 1000;
+        if (a - ult > 3000) esperar = a + 5000;                    // estuvo congelada: primero, que llegue lo pendiente
+        ult = a;
+        pill.textContent = Math.max(0, Math.ceil(FLOTA_SEG - seg)) + 's';
+        pill.style.color = FLOTA_SEG - seg <= 10 ? '#f87171' : '';
+        if (!net.miSal) {
+          if (seg >= FLOTA_MAX - 5) finishMatch(1, 'tiempo');
+          else if (seg >= FLOTA_SEG) {
+            if (getPlacedShipIds(fleets[0].board).size !== SHIPS_DEF.length) fleets[0].board = generateRandomBoard();
+            renderSetup();
+            avToast('Se acabó el tiempo: ubicamos tu flota');
+            document.getElementById('btnConfirmFleet').onclick();
+          }
+        } else if (!net.rivalHash && seg >= FLOTA_MAX && AVReloj.red && a >= esperar && a - AVReloj.redDesde > 4000 && !document.hidden) finishMatch(0, 'abandono');
+      };
+      _tFlota = setInterval(ver, 250); ver();
+    }
+    // Batalla: 30 s por disparo. Sin jugar a tiempo se tira solo; con el celular congelado, pierde el turno. Mientras
+    // se espera la respuesta a un disparo, el plazo es del que la tiene que mandar (su celular contesta solo).
+    function relojNaval() {
+      if (gameMode !== 'ranked' || gameOver) return;
+      const mio = currentTurn === 0 && !net.pendiente;
+      AVReloj.armar(mio ? AVRoom.seat : 1 - AVRoom.seat, mio);
+    }
+    function pasarTurno() {
+      currentTurn = 1 - currentTurn;
+      isLocked = currentTurn === 1;
+      renderBattle();
+      relojNaval();
+    }
+    AVReloj.ocupado = () => net.cambiando;
+    AVReloj.vencer = (enviar) => {
+      if (gameOver) return;
+      if (net.pendiente) return relojNaval();                      // el rival no contestó: se le da un plazo más
+      if (!enviar) {
+        avToast(currentTurn === 0 ? 'Se acabó tu tiempo: perdiste el turno' : `${fleets[1].name} no disparó a tiempo`);
+        return pasarTurno();
+      }
+      const libres = [];
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (!fleets[0].shots[r][c]) libres.push([r, c]);
+      const [r, c] = libres[Math.floor(Math.random() * libres.length)];
+      avToast('Se acabó tu tiempo: disparamos por vos');
+      isLocked = false;
+      _marcar(0, r, c);
+      handleRadarFire(r, c);
+    };
+    AVReloj.abandono = (seat) => finishMatch(seat === AVRoom.seat ? 1 : 0, seat === AVRoom.seat ? 'tiempo' : 'abandono');
+    avPildoraReloj(document.getElementById('turnBanner'));
+    Object.assign(document.getElementById('avReloj').style, { alignSelf: 'flex-start', margin: '0' });
 
     async function verificarFlotaRival(txt, sal) {
       if (!net.rivalHash || /^0+$/.test(net.rivalHash)) return;
@@ -1090,6 +1245,7 @@
       showScreen('battleScreen');
       document.getElementById('lastShotLog').textContent = 'Tocá una coordenada en el radar';
       renderBattle();
+      if (gameMode === 'ranked') { relojFlota(false); AVReloj.jugo(AVRoom.seat, Date.now() - (net.listoEn || Date.now())); relojNaval(); }
       if (gameMode === 'local') avBanner(`Ataca ${fleets[currentTurn].name}`, currentTurn ? '#f472b6' : '#38bdf8');
       else if (gameMode === 'ranked') avBanner(currentTurn === 0 ? '¡Empezás vos!' : `Empieza ${fleets[1].name}`, currentTurn === 0 ? '#38bdf8' : '#94a3b8');
       if (IS_PREVIEW) { isLocked = true; setTimeout(() => runAiTurn(), 500); }
@@ -1103,11 +1259,13 @@
       if (attacker.shots[r][c] !== 0) return;
 
       if (gameMode === 'ranked') {
+        if (net.pendiente || !AVReloj.puedo()) { if (!AVReloj.red) avToast('Sin conexión: esperá a que vuelva'); return; }
         // El resultado lo contesta el rival (AV_REMOTE_SHOT con res)
         isLocked = true;
-        net.pendiente = { r, c };
+        net.pendiente = { r, c, t: Date.now() };
         AltoVicioSDK.sfx('shot');
         AVRoom.send('AV_SEND_SHOT', { r, c });
+        AVReloj.jugo(AVRoom.seat, 0); relojNaval();
         document.getElementById('lastShotLog').textContent = `🎯 Disparo a ${COL_TXT[c]}${r + 1}…`;
         return;
       }
@@ -1162,6 +1320,7 @@
       // Regla clásica: si acertás, seguís disparando
       if (isHit) {
         isLocked = gameMode === 'ranked' && attackerIdx === 1;   // si acertó el rival, sigue tirando él
+        relojNaval();
         if ((gameMode === 'solo' && attackerIdx === 1) || IS_PREVIEW) {
           isLocked = true;
           setTimeout(() => { if (myMatch === matchId) runAiTurn(); }, IS_PREVIEW ? 380 : 550);
@@ -1170,8 +1329,10 @@
       }
 
       // Cambio de turno tras agua
+      net.cambiando = gameMode === 'ranked';
       setTimeout(() => {
         if (myMatch !== matchId || gameOver) return;
+        net.cambiando = false;
         currentTurn = 1 - currentTurn;
         isLocked = gameMode === 'ranked' && currentTurn === 1;
 
@@ -1184,6 +1345,7 @@
         } else {
           renderBattle();
           if (gameMode === 'ranked' && currentTurn === 0) { AltoVicioSDK.sfx('turn'); }
+          relojNaval();
           if (gameMode === 'ranked' && currentTurn === 1 && net.cola.length) { const d = net.cola.shift(); AVRoom.handlers.AV_REMOTE_SHOT(d); }
           if ((gameMode === 'solo' && currentTurn === 1) || IS_PREVIEW) {
             isLocked = true;
@@ -1341,6 +1503,7 @@
       if (gameOver) return;
       gameOver = true;
       isLocked = true;
+      AVReloj.parar(); relojFlota(false);
       const userWon = winnerIdx === 0;
       // Mismo Celu: 'win' si alguien ganó. Ranked y Solo: desde el punto de vista de este celular.
       const result = gameMode === 'local' ? 'win' : (userWon ? 'win' : 'loss');
@@ -1352,10 +1515,11 @@
 
       document.getElementById('resultTitle').textContent = gameMode === 'local'
         ? `¡Ganó ${fleets[winnerIdx].name}!`
-        : (userWon ? '¡Flota enemiga hundida!' : 'Tu flota fue hundida');
+        : (userWon ? '¡Flota enemiga hundida!' : (motivo === 'tiempo' ? 'Perdiste por tiempo' : 'Tu flota fue hundida'));
 
       document.getElementById('resultDesc').textContent = motivo === 'abandono'
         ? 'Tu rival abandonó: la victoria es tuya.'
+        : motivo === 'tiempo' ? 'Se te acabó el tiempo.'
         : (gameMode === 'local' ? `${fleets[winnerIdx].name} hundió los ${SHIPS_DEF.length} barcos.` : (userWon
           ? 'Victoria registrada en AltoVicio.'
           : '¡Reorganizá tus barcos y pedí revancha!'));
@@ -1370,6 +1534,7 @@
     document.getElementById('btnRematch').onclick = () => initMatch(gameMode);
     document.getElementById('btnMenu').onclick = () => {
       matchId++;
+      AVReloj.parar(); relojFlota(false);
       AVRoom.salir();
       document.getElementById('resultOverlay').classList.remove('show');
       showScreen('menuScreen');

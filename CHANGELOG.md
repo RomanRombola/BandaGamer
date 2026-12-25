@@ -1,5 +1,25 @@
 # AltoVicio — Changelog
 
+## ⏱️ V26.4 — Victorias confirmadas, reloj en Damas, Batalla Naval y Ajedrez
+
+**Online**
+- Una victoria o un empate online se paga recién cuando el rival mandó su resultado, salió o lleva más de 45 s sin conexión. Mientras tanto queda pendiente
+  (aunque se cierre la app) y no hay plazo que la pague sola. Quien dice "gané" al arrancar no cobra, y ya no le quita el premio a quien gana de verdad.
+- Un resultado online sin sala en juego no se paga. Rendirse en Damas y Reacción en Cadena manda el resultado antes de soltar la sala.
+- **Reloj de turno** en Damas (30 s por turno) y Batalla Naval (60 s para ubicar la flota, 30 s por disparo). **Ajedrez**: 10 minutos por jugador, sin jugada automática,
+  también en la sala con código.
+- **Ocho Loco**: por la red viaja la lista de acciones; ya no se mandan las manos ni el mazo.
+- Emparejar: primero se reserva el asiento y después se toca la cola.
+
+**Juegos y app**
+- **Tutti Frutti**: contra el bot, lo que no está en el listado vale 0. El filtro rechaza teclas seguidas (ASDFG) y cuatro consonantes que no existen en español.
+- Sin conexión, Social y las demás páginas sin guardar muestran "Sin conexión" en vez del lobby roto. Las portadas que faltaban se guardan en segundo plano.
+- Grupos: lo que escriben personas bloqueadas no aparece en la charla abierta, en la lista de grupos ni en los avisos.
+
+**Reglas de Firebase (se publican a mano)**: solo `database.rules.json`, `avMatch`: borrar la entrada con `libres == 1` exige un asiento (1 a 3) reservado en esa sala.
+**Publicarla después de que el sitio nuevo esté online**: la versión anterior tocaba la cola antes de sentarse y dejaría de emparejar.
+- Pruebas nuevas: `arreglos-v264` y casos en `abandono-visor`, `abandono-juegos`, `social`, `salas-viejas` y `reglas/database`. Caché en `?v=32` / `altovicio-v32`.
+
 ## 🛡️ V26.3 — Social entre amigos, bloquear personas y arreglos de Blackjack, Ajedrez y Ahorcado
 
 **Juegos**

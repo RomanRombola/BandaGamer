@@ -18,7 +18,7 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
 | game-060 | Cuatro en Línea | `cuatro-en-linea.html` | mesa | 1P, 2P Local, Online | `MOVE` (`col`) | tableros |
 | game-061 | Ludo | `ludo.html` | mesa | 1P, 2-4P, Online | `ROLL` + `MOVE` (`tokenIdx`) | tableros, dados |
 | game-062 | Generala | `generala.html` | mesa | 1P, 2-4P, Online | `ROLL` + `STATE` | tableros, dados |
-| game-063 | Ocho Loco | `ocho-loco.html` | cartas | 1P, 2-4P, Online | `STATE` (estado completo con `seq`) | tapetes, `card_back` |
+| game-063 | Ocho Loco | `ocho-loco.html` | cartas | 1P, 2-4P, Online | `STATE` (registro de acciones) | tapetes, `card_back` |
 | game-064 | Batalla Naval | `batalla-naval.html` | mesa | 1P, 2P Local, Online | `FLEET` + `SHOT` | radares |
 | game-065 | Damas | `damas.html` | mesa | 1P, 2P Local, Online | `MOVE` (un salto por mensaje) | tableros |
 | game-066 | Tutti Frutti | `tutti-frutti.html` | palabras | 1P, 2-4P, Online | `ANSWERS` | planillas |
@@ -41,8 +41,9 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
 - `categoria` de los juegos de mesa y casuales: `mesa`, `cartas`, `palabras`, `puzzle`, `arcade`, `accion` ("Acción & RPG") o `estrategia` (botones del lobby en `index.html`,
   nombres en `ETIQUETAS_CATEGORIA` de `js/main.js`). `jugadores: ["1P", "2P Local" | "2-4P", "Online"]` se muestra en la tarjeta.
 - Detalles de cada juego online:
-  - **Ocho Loco**: el mazo sale de `avRandom(seed)`; quien juega manda el estado entero (`seq` creciente, cartas en código corto)
-    y la carta jugada (`jugada`) para animarla en los demás. Si un jugador abandona queda `out` y su turno se saltea.
+  - **Ocho Loco** (V26.4): el mazo sale de `avRandom(seed)` y viaja `{log, out}`: la lista de acciones públicas en código corto (`J` juega, `R` roba, `P` pasa, `V` sin tiempo;
+    ver `aplicar`). **Nunca mandes manos ni mazo.** Todo cambio de estado pasa por `aplicar()`. Si llega un `log` más largo que no continúa el propio, se repite la partida
+    desde la semilla. Si un jugador abandona queda `out` y su turno se saltea. (Con la semilla y el código a mano se pueden calcular las manos: la solución de fondo es `PLAN-BACKEND.md`.)
   - **Batalla Naval**: al confirmar, `FLEET {hash}` = SHA-256 de `'av-naval|' + tablero(64 dígitos) + '|' + sal`. Cada disparo:
     `SHOT {r, c}` → el defensor contesta `SHOT {r, c, res(0 agua, 1 tocado, 2 hundido), sunk?}`. Al final cada uno manda
     `FLEET {board, salt}` y el otro comprueba el hash y los resultados que recibió.
@@ -136,7 +137,7 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 | `AV_PEER_STATUS` | portal → juego | `seat, online, left` | Un rival se desconectó, volvió o abandonó. |
 | `AV_SEND_MOVE` → `AV_REMOTE_MOVE` | juego → portal → rivales | `col` (0-6), `tokenIdx` (0-3) o `move: {fr, fc, tr, tc, promo?}` (0-7, `promo` `q\|r\|b\|n`) | Jugada (Cuatro en Línea, Ludo, Ajedrez). Chip-Tune Battle: `{accion: 0-2, ronda: 1-500}`. El ajedrez la vuelve a validar contra las jugadas legales. |
 | `AV_SEND_ROLL` → `AV_REMOTE_ROLL` | ídem | `value` (1-6) | Tirada de dado (la tira quien tiene el turno y la manda). |
-| `AV_SEND_STATE` → `AV_REMOTE_STATE` | ídem | `state` (objeto JSON, < 20 KB) | Estado completo (Generala, Ocho Loco) o progreso (duelo de Ahorcado: `{score, res, idx, done}`). |
+| `AV_SEND_STATE` → `AV_REMOTE_STATE` | ídem | `state` (objeto JSON, < 20 KB) | Estado completo (Generala), registro de acciones (Ocho Loco) o progreso (duelo de Ahorcado: `{score, res, idx, done}`). |
 | `AV_SEND_FLEET` → `AV_REMOTE_FLEET` | ídem | `{hash}` (64 hex) o `{board, salt}` (64 dígitos 0-5, sal 8-32 `[0-9a-z]`) | Flota comprometida y revelada (Batalla Naval). |
 | `AV_SEND_SHOT` → `AV_REMOTE_SHOT` | ídem | `r, c` (0-7), `res?` (0-2), `sunk?` (1-5) | Disparo y su respuesta (Batalla Naval). |
 | `AV_SEND_ANSWERS` → `AV_REMOTE_ANSWERS` | ídem | `round` (1-10), `answers` (5 categorías, ≤ 40 letras) | Planilla de una ronda (Tutti Frutti). |
@@ -155,9 +156,12 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 - `AV_PEER_STATUS` con `left: true` después de empezar: el que queda gana **siempre**, aunque el rival ya hubiera terminado su duelo; de a 3 o 4 se
   saltea su turno (`out`). El visor lo manda al salir y también tras 45 s sin conexión (`Rooms.AUSENCIA_MS`, medido con `players/{uid}/offAt`).
 - V26.2: todos los `AV_REMOTE_*` traen `hace` (ms desde que se jugó, hora del servidor) y el visor manda `AV_NET_STATUS {online}` cuando se corta la conexión propia.
-- **Reloj de turno (`AVReloj`, V26.2)**: el mismo bloque `/*AVRELOJ*/ … /*AVRELOJ:FIN*/` en Cuatro en Línea, Ludo, Generala y Ocho Loco (una prueba revisa que sean
+- **Reloj de turno (`AVReloj`, V26.2)**: el mismo bloque `/*AVRELOJ*/ … /*AVRELOJ:FIN*/` en Cuatro en Línea, Ludo, Generala, Ocho Loco, Damas y Batalla Naval (una prueba revisa que sean
   iguales). El juego llama `armar(seat, esMio)` al empezar un turno, `jugo(seat, hace)` con cada jugada, `parar()` al terminar, y define `vencer(enviar)`
   y `abandono(seat)`. `vencer` tiene que ser **determinista** (sin `Math.random`; usar `AVReloj.azar(k)`): si el celular de quien juega está congelado, los demás hacen esa misma jugada a los 8 s.
+- V26.4: Batalla Naval suma `relojFlota` (60 s para ubicar; 90 s sin la flota rival = se fue). Con el celular congelado se pierde el turno, porque el resultado del disparo lo sabe el otro.
+  Ajedrez no usa `AVReloj`: `Crono` descuenta 10 min por jugador con la hora del servidor (`hace` o `ts`) y al rival se le reclama el tiempo 8 s después.
+- Al rendirse o abandonar: primero `reportMatchEnd` y después `AVRoom.salir()`. Sin sala en juego, el visor ignora un resultado `ranked` (V26.4).
 - `payload.gameId` tiene que ser el id del catálogo, el nombre del archivo o el campo `sdk` del catálogo: si no, `finDePartida()` lo ignora.
 - Tutti Frutti impugna con `AV_SEND_MOVE {move:{fr: asiento, fc: categoría, tr: ronda, tc: 0}}`; `tc: 1` = "listo" en la última ronda.
 
@@ -205,9 +209,12 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
   `firebase/database.rules.json` (`avMatch`, `rooms`): cada uno escribe solo su jugador y sus eventos.
 - `onDisconnect()` marca `online:false`; al reconectar (`.info/connected`, o al volver a abrir la app) vuelve a `true`
   y los eventos pendientes llegan solos.
-- V26.2: `players/{uid}/fin` (`win|loss|draw`, no se cambia) = lo que reportó cada uno. Una victoria espera hasta 8 s el `fin` del rival; si los dos dicen `win`, no se paga.
+- `players/{uid}/fin` (`win|loss|draw`, no se cambia) = lo que reportó cada uno. V26.4: una victoria o empate va a `localStorage.altovicio_victorias_pendientes` y `AV.victorias` la paga
+  cuando **todos** los rivales tienen `fin`, `left` o pasaron `AUSENCIA_MS` sin conexión; nunca por plazo. Si un rival también dice `win`, no se paga, salvo que su aviso sea falso a la vista
+  (`Rooms.finesFalsos`: después de avisar siguió la partida). Se revisan al abrir cualquier juego.
 - V26.2: Ranked en curso → `localStorage.altovicio_ranked_pendiente`. Al salir o al volver después de cerrar la app se aplica la derrota una sola vez (`actualizarElo` con `clave` = sala).
-- V26.2: `/avMatch` solo acepta crear la entrada propia (con sala propia en espera), tomar un lugar, devolver el propio, o borrar la propia, la última o una vencida (90 s).
+- V26.2: `/avMatch` solo acepta crear la entrada propia (con sala propia en espera), tomar un lugar, devolver el propio, o borrar la propia, una vencida (90 s) o,
+  con `libres == 1`, la de una sala donde ya tenés asiento (V26.4: primero `sentarse`, después la cola).
   Al cancelar, primero se devuelve la cola y después el asiento (las reglas lo piden en ese orden).
 - Revancha: después de `AV_MATCH_END` la sala queda `done`; el próximo `AV_FIND_MATCH` la suelta y busca otra.
 
@@ -233,6 +240,7 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 ## 7. App (Play Store)
 - `manifest.webmanifest` (standalone, íconos 192/512 y maskable) y `sw.js` (shell y `pages/games/` con
   "primero la caché" y actualización en segundo plano). Para TWA / Capacitor ver `TAREAS.md` (A11).
+- V26.4: `js/pwa.js` manda `"portadas"` al service worker y ahí se guardan de a una las portadas que no están en `PRECARGA`. Una página sin guardar (Social, Impostor…) muestra "Sin conexión"; `index.html` solo reemplaza al lobby.
 - `js/pwa.js` (V22.1) registra el service worker en index, visor y Social, y muestra el cartel "Hay una versión nueva" con Actualizar.
 - `sw.js` (V17):
   - `CACHE = 'altovicio-vN'`; al activarse borra todas las `altovicio-*` viejas.
@@ -356,4 +364,5 @@ cd tests && npm ci && npm test
 - Juego nuevo: si es del SDK, sumalo a `MESA` en `bots.test.js`; las páginas nuevas de `pages/games/` entran solas en `paginas.test.js`.
 - V26.2: `reglas/firestore.test.js` prueba `firestore.rules`. En los e2e Firestore sigue cortado (ranking y perfiles se prueban a mano).
 - V26.3: `social.test.js` usa Firestore del emulador (`prepararFirestore()` y `nav.pagina(nombre, { firestore: true })`); en los demás e2e sigue cortado.
+- V26.4: `arreglos-v264.test.js` (relojes, Ocho Loco de a 3, Tutti Frutti, sin conexión).
 - V26.2: `abandono-juegos.test.js` (los 24 juegos con un visor simulado, `conJuego()`), `abandono-visor.test.js` (salir, cerrar la app, cola, hora), `arreglos-juegos.test.js` y `cuentas.test.js`.

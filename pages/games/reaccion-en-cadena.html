@@ -930,7 +930,7 @@
         vivo[turno] = false; const q = turno;
         if (vivo.filter(Boolean).length <= 1) return finDePartida(vivo.indexOf(true), `Se rindió ${NOMBRE_COLOR[q]}`);
         avToast(`🏳️ ${NOMBRE_COLOR[q]} se rindió`); turno = siguiente(q); empezarTurno();
-      } else { AVRoom.salir(); finDePartida(-1, 'Te rendiste'); }
+      } else { finDePartida(-1, 'Te rendiste'); AVRoom.salir(); }   // primero el resultado: sin sala, el portal no lo cuenta
     };
     function volverAlMenu() {
       matchId++;

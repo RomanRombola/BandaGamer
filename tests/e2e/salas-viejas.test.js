@@ -68,5 +68,16 @@ test('ajedrez: sala con código para dos y el tercero ve "llena"', async () => {
   assert.ok(await A.evaluate(() => Net.rivalConectado), 'el anfitrión ve al rival');
   await C.evaluate(c => unirseSalaOnline(c), cod); await esperar(2000);
   assert.match(await C.evaluate(() => document.getElementById('room-status-txt').textContent), /llena/i);
+  // V26.4: reloj por jugador. Arranca con la primera jugada, y quien recarga lo recupera de la hora de cada jugada
+  assert.equal(await A.evaluate(() => Crono.desde), null);
+  await A.evaluate(() => ejecutarMovimiento(jugadaLegal({ fr: 6, fc: 4, tr: 4, tc: 4 })));
+  await B.waitForFunction(() => turn === 'b'); await esperar(3000);
+  await B.evaluate(() => ejecutarMovimiento(jugadaLegal({ fr: 1, fc: 4, tr: 3, tc: 4 })));
+  await A.waitForFunction(() => turn === 'w');
+  await B.reload(); await esperar(2000);
+  await B.evaluate(c => unirseSalaOnline(c), cod); await B.waitForFunction(() => sanHistory.length === 2);
+  const [ra, rb] = [await A.evaluate(() => Crono.resta), await B.evaluate(() => Crono.resta)];
+  assert.equal(ra.w, 600000); assert.ok(ra.b < 597500 && ra.b > 590000, 'a las negras se les descuenta: ' + ra.b);
+  assert.ok(Math.abs(ra.b - rb.b) < 1500 && Math.abs(ra.w - rb.w) < 1500, JSON.stringify([ra, rb]));
   assert.deepEqual([...A.errores, ...B.errores], []);
 });

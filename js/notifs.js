@@ -64,6 +64,9 @@ const Notifs = (() => {
     detener();
     uid = nuevoUid;
     try {
+      // V26.4: nada de avisos con mensajes de personas bloqueadas
+      let bloqueados = new Set();
+      if (Social.onBloqueados) unsubs.push(Social.onBloqueados(l => { bloqueados = new Set(l.map(b => b.uid)); }));
       // Solicitudes de amistad
       let reqsVistas = null;
       unsubs.push(Social.onSolicitudesEntrantes(reqs => {
@@ -84,7 +87,7 @@ const Notifs = (() => {
         estado.chat = (chats || []).reduce((n, c) => n + Math.min(99, c['unread_' + uid] || 0), 0); pintar();
         if (chatsVistos !== null && !enSocial() && !window.__chatRapidoAbierto) {
           (chats || []).forEach(c => {
-            if (ms(c.lastAt) > (chatsVistos[c.id] || 0) && c.lastSenderUid && c.lastSenderUid !== uid)
+            if (ms(c.lastAt) > (chatsVistos[c.id] || 0) && c.lastSenderUid && c.lastSenderUid !== uid && !bloqueados.has(c.lastSenderUid))
               toast(`💬 ${c.lastSenderNombre || 'Amigo'}: ${String(c.lastMessage || '(mensaje)').slice(0, 80)}`, 'pages/social.html#chat');
           });
         }
@@ -97,7 +100,7 @@ const Notifs = (() => {
           estado.grp = (grupos || []).reduce((n, g) => n + Math.min(99, g['unread_' + uid] || 0), 0); pintar();
           if (grpVistos !== null && !enSocial()) {
             (grupos || []).forEach(g => {
-              if (ms(g.lastAt) > (grpVistos[g.id] || 0) && g.lastSenderUid && g.lastSenderUid !== uid)
+              if (ms(g.lastAt) > (grpVistos[g.id] || 0) && g.lastSenderUid && g.lastSenderUid !== uid && !bloqueados.has(g.lastSenderUid))
                 toast(`${g.emoji || '👥'} ${g.nombre}: ${g.lastSenderNombre || ''}: ${String(g.lastMessage || '').slice(0, 70)}`, 'pages/social.html#grupos');
             });
           }

@@ -93,6 +93,22 @@ test('grupos: agregar, sacar, traspaso al irse la dueña y borrado con el últim
   assert.deepEqual((await doc(`groups/${g.id}/messages`)).documents || [], []);
 });
 
+test('V26.4 · grupos: los mensajes de una persona bloqueada no se ven, tampoco los que ya estaban en pantalla', async () => {
+  await amigar('ana', 'beto').catch(() => {});
+  const gid = (await S('ana', u => Social.crearGrupo('Bloqueos', '👥', [u]), U.beto)).id;
+  await P.beto.waitForFunction(g => _grupos.some(x => x.id === g), gid);
+  await S('beto', g => abrirGrupo(g), gid);
+  await S('ana', g => Social.enviarMensajeGrupo(g, 'hola de ana'), gid);
+  const ve = () => P.beto.waitForFunction(() => /hola de ana/.test(document.getElementById('grp-messages').textContent));
+  await ve();
+  await S('beto', u => Social.bloquear(u, 'ana'), U.ana);
+  await P.beto.waitForFunction(() => !/hola de ana/.test(document.getElementById('grp-messages').textContent));
+  assert.doesNotMatch(await S('beto', () => document.getElementById('grp-list').textContent), /hola de ana/, 'tampoco en la lista de grupos');
+  await S('beto', u => Social.desbloquear(u), U.ana);
+  await ve();
+  await amigar('ana', 'beto');      // bloquear cortó la amistad
+});
+
 test('la ventana de chat y los botones entran en 360 px', async () => {
   await P.beto.setViewportSize({ width: 360, height: 740 });
   await S('beto', () => { switchTab('chat'); document.querySelector('#chat-list .chat-item').click(); });
