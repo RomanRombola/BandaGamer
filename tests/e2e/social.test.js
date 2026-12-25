@@ -66,6 +66,21 @@ test('bloquear y desbloquear desde la página', async () => {
   assert.equal(await escribir('ana', 'beto', 'volvimos'), 'ok');
 });
 
+test('V26.4 · un perfil que llega tarde no devuelve a la lista a quien ya no es amigo', async () => {
+  await S('ana', u => Social.eliminarAmigo(u), U.beto);
+  await P.beto.waitForFunction(() => !_amigos.length);
+  await S('beto', () => { window._perfil = Social.getPerfil; Social.getPerfil = async u => { const p = await _perfil(u); await new Promise(r => setTimeout(r, 1500)); return p; }; });
+  await amigar('ana', 'beto');
+  await P.beto.waitForFunction(() => _amigos.length === 1);
+  await S('beto', u => Social.eliminarAmigo(u), U.ana);
+  await P.beto.waitForFunction(() => !_amigos.length);
+  await esperar(2200);
+  assert.equal(await S('beto', () => _amigos.length), 0);
+  await S('beto', () => { Social.getPerfil = _perfil; });
+  await amigar('ana', 'beto');
+  await P.beto.waitForFunction(() => _amigos.length === 1 && _amigos[0].nombre);
+});
+
 test('grupos: agregar, sacar, traspaso al irse la dueña y borrado con el último', async () => {
   const malo = await S('ana', u => Social.crearGrupo('Barrio', '👥', [u]), U.caro);
   assert.match(malo.error, /amigos/);

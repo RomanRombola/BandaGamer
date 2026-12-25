@@ -9,6 +9,7 @@
 - **Reloj de turno** en Damas (30 s por turno) y Batalla Naval (60 s para ubicar la flota, 30 s por disparo). **Ajedrez**: 10 minutos por jugador, sin jugada automática,
   también en la sala con código.
 - **Ocho Loco**: por la red viaja la lista de acciones; ya no se mandan las manos ni el mazo.
+- Social: si bloqueabas o borrabas a alguien mientras se cargaban los perfiles, podía volver a aparecer como amigo en pantalla hasta recargar.
 - Emparejar: primero se reserva el asiento y después se toca la cola.
 
 **Juegos y app**

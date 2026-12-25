@@ -1084,7 +1084,9 @@ async function init() {
     }
 
     // Listener de amigos
+    let _vueltaAmigos = 0;
     Social.onAmigos(async amigos => {
+      const vuelta = ++_vueltaAmigos;
       _amigos = amigos;
       document.getElementById('mi-amigos').textContent = amigos.length;
 
@@ -1095,6 +1097,7 @@ async function init() {
           return { ...a, nombre: perfil?.nombre || a.uid, avatar: perfil?.avatar || '😊', nivel: perfil?.nivel || 1, accesorios: perfil?.accesorios || null, fotoPerfil: perfil?.fotoPerfil || null };
         } catch { return a; }
       }));
+      if (vuelta !== _vueltaAmigos) return;      // la lista ya cambió mientras llegaban los perfiles: esta quedó vieja
       _amigos = enriched;
       _amigosListos = true;
       pintarPermisoChat();
