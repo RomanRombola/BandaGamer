@@ -107,6 +107,9 @@ test('V26.4 · grupos: los mensajes de una persona bloqueada no se ven, tampoco 
   await S('beto', u => Social.desbloquear(u), U.ana);
   await ve();
   await amigar('ana', 'beto');      // bloquear cortó la amistad
+  await S('beto', () => cerrarGrupo());
+  for (const q of ['beto', 'ana']) assert.ok(!(await S(q, g => Social.salirDelGrupo(g), gid) || {}).error);
+  await P.beto.waitForFunction(() => !_grupos.length);
 });
 
 test('la ventana de chat y los botones entran en 360 px', async () => {
