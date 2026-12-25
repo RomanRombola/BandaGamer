@@ -490,6 +490,77 @@
       }
     };
     AVRoom.init();
+    /*AVRELOJ*/
+    // V26.2 · Reloj de turno de las partidas online (el mismo bloque en Cuatro en Línea, Ludo, Generala y Ocho Loco).
+    // El plazo se mide con la hora de la última jugada (d.hace, del servidor), no contando segundos: con la app en segundo
+    // plano los temporizadores se frenan. Si se acaba el tiempo juega solo, siempre igual en todos los celulares (sin
+    // azar propio): 1) quien tiene el turno hace la jugada automática y la manda; 2) si su celular está congelado, a los
+    // GRACIA ms los demás hacen esa misma jugada por él; al volver, él la hace sin mandarla y queda al día.
+    // Dos plazos seguidos así = abandonó.
+    const AVReloj = {
+      SEG: 30, GRACIA: 8000, desde: 0, prox: 0, seat: -1, mio: false, vencer: null, abandono: null, ocupado: null, pintar: null,
+      seed: 1, red: true, redDesde: 0, tic: null, ult: 0, esperar: 0, faltas: {},
+      // Empieza el plazo de `seat`. vencer(enviar): hacer la jugada automática. abandono(seat): se fue.
+      armar(seat, mio) {
+        if (this.tic && Date.now() - this.ult > 3000) this.esperar = Date.now() + 5000;
+        clearInterval(this.tic);
+        this.seat = seat; this.mio = mio; this.desde = this.prox || Date.now(); this.prox = 0; this.ult = Date.now();
+        this.tic = setInterval(() => this.ver(), 250);
+        this.mostrar();
+      },
+      parar() { clearInterval(this.tic); this.tic = null; this.prox = 0; if (this.pintar) this.pintar(null); },
+      // Hubo una jugada de verdad de `seat` hace `hace` ms: el próximo plazo sale de ahí
+      jugo(seat, hace) {
+        hace = Math.min(Math.max(0, Number(hace) || 0), 3600000);
+        this.faltas[seat] = 0; this.prox = Date.now() - hace;
+        if (hace > 3000) this.esperar = Date.now() + 5000;     // llegó atrasada: puede haber más en camino
+      },
+      queda() { return this.desde + this.SEG * 1000 - Date.now(); },
+      // ¿Puedo jugar a mano? No con el plazo vencido ni sin conexión: los demás ya resolvieron o van a resolver ese turno
+      puedo() { return !this.tic || (this.red && this.queda() > 0); },
+      aTiempo() { return !this.tic || (this.red && this.queda() > -5000); },
+      azar(k) { let x = (this.seed ^ Math.imul(k + 1, 2654435761)) >>> 0; x = Math.imul(x ^ x >>> 15, 1 | x); x ^= x + Math.imul(x ^ x >>> 7, 61 | x); return ((x ^ x >>> 14) >>> 0) / 4294967296; },
+      mostrar() { if (this.pintar) this.pintar(Math.max(0, Math.ceil(this.queda() / 1000))); },
+      ver() {
+        const a = Date.now();
+        if (a - this.ult > 3000) this.esperar = a + 5000;      // esta pantalla estuvo congelada: primero, que lleguen las jugadas pendientes
+        this.ult = a;
+        this.mostrar();
+        if (this.ocupado && this.ocupado()) return;
+        const q = this.queda();
+        if (this.mio) {
+          if (q > 0) return;
+          this.resolver(this.aTiempo());
+        } else if (q <= -this.GRACIA && this.red && a >= this.esperar && a - this.redDesde > 4000 && !document.hidden) this.resolver(false);
+      },
+      resolver(enviar) {
+        clearInterval(this.tic); this.tic = null;
+        const s = this.seat;
+        if (enviar) { this.jugo(s, 0); return this.vencer(true); }
+        this.faltas[s] = (this.faltas[s] || 0) + 1;
+        this.prox = this.desde + this.SEG * 1000 + this.GRACIA;
+        if (this.faltas[s] >= 2) this.abandono(s); else this.vencer(false);
+      }
+    };
+    window.addEventListener('message', (e) => {
+      const d = e.data;
+      if (!d || typeof d !== 'object' || e.source !== window.parent || window.parent === window) return;
+      if (d.type === 'AV_ROOM_READY') { AVReloj.seed = Number(d.seed) >>> 0 || 1; AVReloj.faltas = {}; AVReloj.prox = 0; AVReloj.red = true; AVReloj.redDesde = 0; }
+      else if (d.type === 'AV_NET_STATUS') { AVReloj.red = d.online !== false; if (AVReloj.red) AVReloj.redDesde = Date.now(); }
+    });
+    // Pastilla con los segundos, al lado del nombre de quien juega
+    function avPildoraReloj(ancla) {
+      const s = document.createElement('span');
+      s.className = 'av-reloj'; s.id = 'avReloj'; s.hidden = true;
+      s.style.cssText = "display:inline-block;min-width:44px;margin-left:8px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.1);font:800 13px 'Outfit',system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums";
+      s.style.display = 'none';
+      ancla.insertAdjacentElement('afterend', s);
+      AVReloj.pintar = (seg) => {
+        s.hidden = seg == null; s.style.display = seg == null ? 'none' : 'inline-block';
+        s.textContent = seg == null ? '' : seg + 's'; s.style.color = seg != null && seg <= 5 ? '#f87171' : '';
+      };
+    }
+    /*AVRELOJ:FIN*/
     // Generador con semilla (el mismo en todos los celulares de la sala)
     function avRandom(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -664,6 +735,7 @@
       matchId++;
       board = tableroInicial();
       turn = 'w'; gameOver = false; hop = 0; sel = null; lastMove = null; sinProgreso = 0; animando = false; remotos.length = 0;
+      AVReloj.parar();
       document.getElementById('modeBadge').textContent = { ranked: 'Ranked', local: 'Mismo Celu', solo_easy: 'IA Fácil', solo_hard: 'IA Difícil', preview: 'Damas' }[mode] || 'Damas';
       document.getElementById('resultOverlay').classList.remove('show');
       document.getElementById('menuScreen').classList.remove('active');
@@ -676,6 +748,8 @@
 
     const vista = () => gameMode === 'ranked' && myColor === 'b';      // las negras ven el tablero dado vuelta
     const esHumano = col => gameMode === 'local' || ((gameMode === 'ranked' || gameMode.startsWith('solo')) && col === myColor);
+    const asientoDe = col => col === 'w' ? 0 : 1;
+    function relojTurno() { if (gameMode === 'ranked' && !gameOver) AVReloj.armar(asientoDe(turn), turn === myColor); }
 
     function empezarTurno() {
       seqs = movimientos(board, turn);
@@ -686,6 +760,7 @@
       const origenes = new Set(seqs.map(s => s.path[0].join(',')));
       if (esHumano(turn) && origenes.size === 1) sel = seqs[0].path[0];
       render();
+      relojTurno();
       if (gameMode === 'ranked' && turn === myColor) AltoVicioSDK.sfx('turn');
       const myMatch = matchId;
       if (gameMode === 'preview' || (gameMode.startsWith('solo') && turn !== myColor)) {
@@ -719,10 +794,12 @@
       return opciones().filter(s => s.path[hop][0] === r && s.path[hop][1] === c).map(s => s.path[hop + 1]);
     }
 
-    function hacerSalto(fr, fc, tr, tc, remoto) {
+    function hacerSalto(fr, fc, tr, tc, remoto, enviar = true) {
       const validas = opciones().filter(s => s.path[hop][0] === fr && s.path[hop][1] === fc && s.path[hop + 1][0] === tr && s.path[hop + 1][1] === tc);
       if (!validas.length) return false;
-      if (gameMode === 'ranked' && !remoto) AVRoom.send('AV_SEND_MOVE', { move: { fr, fc, tr, tc } });
+      if (gameMode === 'ranked' && !remoto) {
+        if (enviar) { AVReloj.jugo(asientoDe(turn), 0); AVRoom.send('AV_SEND_MOVE', { move: { fr, fc, tr, tc } }); }
+      }
       const cap = validas[0].caps[hop];
       const p = board[fr][fc];
       board[fr][fc] = '';
@@ -740,9 +817,10 @@
       if (capturada) { AltoVicioSDK.sfx('capture'); if (navigator.vibrate && !IS_PREVIEW) navigator.vibrate(30); }
       else AltoVicioSDK.sfx('drop');
 
-      if (!termino) return true;
+      if (!termino) { relojTurno(); return true; }
 
       // Fin del turno: coronación y tablas
+      AVReloj.parar();
       let corono = false;
       if (p === 'w' && tr === 0) { board[tr][tc] = 'W'; corono = true; }
       if (p === 'b' && tr === N - 1) { board[tr][tc] = 'B'; corono = true; }
@@ -757,9 +835,11 @@
       }
       turn = rival(turn);
       sel = null;
+      animando = true;
       const myMatch = matchId;
       setTimeout(() => {
         if (myMatch !== matchId || gameOver) return;
+        animando = false;
         if (gameMode === 'local' && movimientos(board, turn).length) avBanner(`Turno de las ${NOMBRE_COLOR[turn]}`, turn === 'w' ? '#f8fafc' : '#ef4444');
         empezarTurno();
       }, corono ? 420 : 280);
@@ -843,6 +923,7 @@
 
     function tocar(r, c) {
       if (gameOver || animando || !esHumano(turn) || gameMode === 'preview') return;
+      if (gameMode === 'ranked' && !AVReloj.puedo()) { if (!AVReloj.red) avToast('Sin conexión: esperá a que vuelva'); return; }
       if (sel && destinosDe(sel[0], sel[1]).some(([a, b]) => a === r && b === c)) {
         hacerSalto(sel[0], sel[1], r, c);
         return;
@@ -858,17 +939,47 @@
       }
     }
 
+    // ── V26.4: reloj de turno online (30 s por jugada) ──
+    {
+      const relojEl = document.createElement('span');
+      relojEl.className = 'av-reloj'; relojEl.id = 'avReloj'; relojEl.hidden = true;
+      relojEl.style.cssText = "display:none;min-width:44px;margin-left:auto;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.1);font:800 13px 'Outfit',system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums;flex-shrink:0";
+      AVReloj.pintar = (seg) => {
+        const abajo = vista() ? 'b' : 'w';
+        const pl = document.getElementById(turn === abajo ? 'plBot' : 'plTop');
+        if (pl && relojEl.parentElement !== pl) pl.appendChild(relojEl);
+        relojEl.hidden = seg == null; relojEl.style.display = seg == null ? 'none' : 'inline-block';
+        relojEl.textContent = seg == null ? '' : seg + 's'; relojEl.style.color = seg != null && seg <= 5 ? '#f87171' : '';
+      };
+    }
+    AVReloj.ocupado = () => animando;
+    AVReloj.vencer = (enviar) => {
+      if (gameOver) return;
+      const ops = opciones();
+      if (!ops.length) return;
+      // Primera secuencia en orden del tablero: sale idéntica en los dos celulares
+      const s = ops[0], [fr, fc] = s.path[hop], [tr, tc] = s.path[hop + 1];
+      avToast(turn === myColor ? 'Se acabó tu tiempo: jugada automática' : `${names[turn]} no jugó a tiempo`);
+      hacerSalto(fr, fc, tr, tc, !enviar, enviar);
+    };
+    AVReloj.abandono = (seat) => {
+      if (gameOver) return;
+      if (seat === asientoDe(myColor)) finDePartida(rival(myColor), 'Se te acabó el tiempo dos veces seguidas.');
+      else AVRoom.onPeer(seat, false, true);
+    };
+
     /* RANKED */
     AVRoom.on('AV_REMOTE_MOVE', (d) => {
       if (gameMode !== 'ranked' || !d.move) return;
-      remotos.push(d.move);
+      remotos.push({ move: d.move, hace: d.hace });
       drenarRemotos();
     });
     function drenarRemotos() {
-      while (remotos.length && !gameOver && turn !== myColor) {
-        const m = remotos[0];
+      while (remotos.length && !gameOver && !animando && turn !== myColor) {
+        const { move: m, hace } = remotos[0];
         if (!opciones().length) break;
         remotos.shift();
+        AVReloj.jugo(asientoDe(turn), hace);
         if (!hacerSalto(m.fr, m.fc, m.tr, m.tc, true)) console.warn('[Damas] salto remoto inválido', m);
       }
     }
@@ -881,6 +992,7 @@
     function finDePartida(ganador, motivo) {
       if (gameOver) return;
       gameOver = true;
+      AVReloj.parar();
       pintarJugadores();
       if (gameMode === 'preview') { const m = matchId; setTimeout(() => { if (m === matchId) startGame('preview'); }, 2200); return; }
       let result;
@@ -902,6 +1014,7 @@
     };
     function volverAlMenu() {
       matchId++;
+      AVReloj.parar();
       AVRoom.salir();
       document.getElementById('resultOverlay').classList.remove('show');
       document.getElementById('gameScreen').classList.remove('active');

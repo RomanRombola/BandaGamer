@@ -633,8 +633,21 @@
     // ¿Parece una palabra? (norm ya viene en mayúsculas y sin tildes)
     function pareceValida(norm, letra) {
       if (norm.length < 2 || !norm.startsWith(letra) || !/^[A-Z][A-Z .'-]*$/.test(norm)) return false;
+      if (/(.)\1\1/.test(norm) || /^(..?)\1{2,}/.test(norm) || /[AEIOU]{5}/.test(norm) || /[^AEIOUY .'-]{5}/.test(norm)) return false;
       const p = norm.split(/[ .'-]+/).filter(Boolean);
-      return p[0].length >= 2 && /[AEIOUY]/.test(p[0]) && !/(.)\1\1/.test(norm) && !/[^AEIOUY .'-]{5}/.test(norm) && !/^(..?)\1{2,}/.test(norm) && !/[AEIOU]{5}/.test(norm);
+      if (!p.length || p[0].length < 2) return false;
+      for (const w of p) {
+        if (!/[AEIOUY]/.test(w) && !/^(Y|DE|LA|EL|AL|DEL|LAS|LOS|SAN|MC|ST|JR)$/.test(w)) return false;
+        const c4 = w.match(/[^AEIOUY]{4}/g);
+        if (c4 && c4.some(g => !/[LRHW]$/.test(g) && g !== 'NKFU')) return false;
+        const fin3 = w.match(/[^AEIOUY]{3,}$/);
+        if (fin3 && !/(CH|SH|TH|CK|NG|ST|RT|LT|NT|ND|MP|NK|RK|SK|SP|LF|RF|LM|RM|CHT|LDS|NDS|RTS|NTS|STS)$/.test(fin3[0])) return false;
+        const c3 = w.match(/[^AEIOUY]{3}/g);
+        if (c3 && c3.some(g => !/[SLRHW]/.test(g) && !/^[MN][BCDFGPTK][LRHK]?$/.test(g) && !/^(NGK|NKF|MCD|NDZ|NTZ|CKS|NKS|MPT|NCT)$/.test(g))) return false;
+        const s3 = w.match(/S[^AEIOUY]{2}/g);
+        if (s3 && s3.some(g => !/^S(CH|SH|TH|PH|[PTCK][LRH]|[MNW][LRH]?)$/.test(g))) return false;
+      }
+      return true;
     }
     // Está en el listado: exacta, por su primera palabra ("Arroz con leche"), en plural o en femenino
     function esConocida(cat, norm) {
@@ -998,7 +1011,12 @@
       const h = historial[r];
       const m = players.map(() => ({}));
       CATEGORIES.forEach((cat, ci) => {
-        const pal = players.map((_, i) => { const n = normalizeText((h.resp[i] || {})[cat.id]).replace(/\s+/g, ' '); return pareceValida(n, h.letra) ? n : ''; });
+        const pal = players.map((_, i) => {
+          const n = normalizeText((h.resp[i] || {})[cat.id]).replace(/\s+/g, ' ');
+          if (!pareceValida(n, h.letra)) return '';
+          if (gameMode === 'solo' && !esConocida(cat.id, n)) return '';
+          return n;
+        });
         const fuera = new Set(pal.filter((w, i) => w && anulada(r, i, ci)));   // la misma palabra se anula para todos los que la pusieron
         pal.forEach((w, i) => { m[i][cat.id] = !w || fuera.has(w) ? 0 : (pal.filter(x => x === w).length > 1 ? 50 : 100); });
       });

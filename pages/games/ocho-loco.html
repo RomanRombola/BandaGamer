@@ -702,7 +702,7 @@
       };
     });
 
-    function buildDeck() {
+    function buildRawDeck() {
       const cards = [];
       COLORS.forEach(color => {
         cards.push({ color, value: '0' });
@@ -711,13 +711,17 @@
         }
         ['skip', 'reverse', 'draw2'].forEach(special => {
           cards.push({ color, value: special }, { color, value: special });
-        });
+        } );
       });
       for (let i = 0; i < 4; i++) {
         cards.push({ color: 'wild', value: 'wild' });
         cards.push({ color: 'wild', value: 'wild4' });
       }
-      return shuffle(cards);
+      return cards;
+    }
+
+    function buildDeck() {
+      return shuffle(buildRawDeck());
     }
 
     function shuffle(arr) {
@@ -726,6 +730,52 @@
         [arr[i], arr[j]] = [arr[j], arr[i]];
       }
       return arr;
+    }
+
+    const CARTA_OCULTA = () => ({ color: 'wild', value: '?', hidden: true });
+    function randPrivado(max) {
+      if (max <= 1) return 0;
+      if (window.crypto && crypto.getRandomValues) {
+        const buf = new Uint32Array(1);
+        crypto.getRandomValues(buf);
+        return buf[0] % max;
+      }
+      return Math.floor(Math.random() * max);
+    }
+    // En modo online nadie tiene el mazo ni las manos de los otros: las cartas propias se sortean localmente
+    // entre las 108 menos la mano propia y el descarte visible.
+    function cartaPrivada() {
+      const usadas = {};
+      const descontar = c => {
+        if (!c || c.hidden) return;
+        const k = ((c.value === 'wild' || c.value === 'wild4') ? 'wild' : c.color) + ':' + c.value;
+        usadas[k] = (usadas[k] || 0) + 1;
+      };
+      if (players[mySeat]) players[mySeat].hand.forEach(descontar);
+      discard.forEach(descontar);
+      const pozo = [];
+      for (const c of buildRawDeck()) {
+        const k = c.color + ':' + c.value;
+        if (usadas[k] > 0) usadas[k]--;
+        else pozo.push(c);
+      }
+      if (!pozo.length) {
+        const base = buildRawDeck();
+        return base[randPrivado(base.length)];
+      }
+      return pozo[randPrivado(pozo.length)];
+    }
+
+    function drawForSeat(seat) {
+      if (gameMode !== 'ranked') return drawFromDeck();
+      if (deck.length === 0) {
+        if (discard.length <= 1) return null;
+        const top = discard.pop();
+        deck = Array.from({ length: discard.length }, CARTA_OCULTA);
+        discard = [top];
+      }
+      deck.pop();
+      return seat === mySeat ? cartaPrivada() : CARTA_OCULTA();
     }
 
     function drawFromDeck() {
@@ -756,12 +806,11 @@
     function beginMatch(mode, count) {
       gameMode = mode;
       matchId++;
-      // Ranked: el mismo mazo en todos los celulares (semilla de la sala)
+      // Ranked: la semilla de la sala solo elige la carta inicial común; ni el mazo ni las manos ajenas existen en claro
       rnd = mode === 'ranked' ? avRandom(AVRoom.seed || 1) : Math.random;
       mySeat = mode === 'ranked' ? AVRoom.seat : 0;
       seq = 0;
       gameOver = false;
-      deck = buildDeck();
       discard = [];
       direction = 1;
       currentIdx = 0;
@@ -770,31 +819,47 @@
       pendingWildCard = null;
       AVReloj.parar();
 
-      players = Array.from({ length: count }, (_, idx) => {
-        const hand = [];
-        for (let c = 0; c < 7; c++) hand.push(drawFromDeck());
-        let name;
-        if (mode === 'solo') name = idx === 0 ? 'Vos' : (idx === 1 && avBotNombre) || `Bot ${idx}`;
-        else if (mode === 'preview') name = `Bot ${idx + 1}`;
-        else if (mode === 'ranked') name = idx === mySeat ? 'Vos' : AVRoom.nombre(idx);
-        else name = `Jug. ${idx + 1}`;
-        return {
-          name,
-          isBot: (mode === 'solo' && idx > 0) || mode === 'preview',
-          isRemote: mode === 'ranked' && idx !== mySeat,
+      if (mode === 'ranked') {
+        const numericas = buildRawDeck().filter(c => c.color !== 'wild' && !isNaN(Number(c.value)));
+        const first = numericas[Math.floor(rnd() * numericas.length)];
+        discard.push(first);
+        currentColor = first.color;
+        deck = Array.from({ length: Math.max(0, 108 - 1 - count * 7) }, CARTA_OCULTA);
+        players = Array.from({ length: count }, (_, idx) => ({
+          name: idx === mySeat ? 'Vos' : AVRoom.nombre(idx),
+          isBot: false,
+          isRemote: idx !== mySeat,
           out: false,
-          hand
-        };
-      });
-
-      // Carta inicial numérica
-      let first = drawFromDeck();
-      while (first.color === 'wild' || isNaN(Number(first.value))) {
-        deck.unshift(first);
-        first = drawFromDeck();
+          hand: []
+        }));
+        for (let c = 0; c < 7; c++) players[mySeat].hand.push(cartaPrivada());
+        players.forEach((p, idx) => { if (idx !== mySeat) for (let c = 0; c < 7; c++) p.hand.push(CARTA_OCULTA()); });
+      } else {
+        deck = buildDeck();
+        players = Array.from({ length: count }, (_, idx) => {
+          const hand = [];
+          for (let c = 0; c < 7; c++) hand.push(drawFromDeck());
+          let name;
+          if (mode === 'solo') name = idx === 0 ? 'Vos' : (idx === 1 && avBotNombre) || `Bot ${idx}`;
+          else if (mode === 'preview') name = `Bot ${idx + 1}`;
+          else name = `Jug. ${idx + 1}`;
+          return {
+            name,
+            isBot: (mode === 'solo' && idx > 0) || mode === 'preview',
+            isRemote: false,
+            out: false,
+            hand
+          };
+        });
+        // Carta inicial numérica
+        let first = drawFromDeck();
+        while (first.color === 'wild' || isNaN(Number(first.value))) {
+          deck.unshift(first);
+          first = drawFromDeck();
+        }
+        discard.push(first);
+        currentColor = first.color;
       }
-      discard.push(first);
-      currentColor = first.color;
 
       document.getElementById('modeBadge').textContent = { ranked: 'Ranked', local: 'Mismo Celu', solo: 'Solo', preview: 'Ocho Loco' }[mode] || mode;
       document.getElementById('menuScreen').classList.remove('active');
@@ -810,6 +875,7 @@
     }
 
     function canPlay(card) {
+      if (!card || card.hidden) return false;
       const top = discard[discard.length - 1];
       if (card.color === 'wild') return true;
       return card.color === currentColor || card.value === top.value;
@@ -875,14 +941,14 @@
       } else if (card.value === 'draw2') {
         const target = getNextIndex(1);
         for (let i = 0; i < 2; i++) {
-          const drawn = drawFromDeck();
+          const drawn = drawForSeat(target);
           if (drawn) players[target].hand.push(drawn);
         }
         skipNext = true;
       } else if (card.value === 'wild4') {
         const target = getNextIndex(1);
         for (let i = 0; i < 4; i++) {
-          const drawn = drawFromDeck();
+          const drawn = drawForSeat(target);
           if (drawn) players[target].hand.push(drawn);
         }
         skipNext = true;
@@ -895,7 +961,7 @@
       const p = players[currentIdx];
       if (isLocked || p.isBot || p.isRemote || hasDrawnThisTurn || gameOver || !puedoJugar()) return;
 
-      const drawn = drawFromDeck();
+      const drawn = drawForSeat(currentIdx);
       if (!drawn) {
         advanceTurn(false);
         return;
@@ -925,7 +991,7 @@
     };
 
     // ── V26.2: reloj de turno online ──
-    // Si se acaba el tiempo: roba una carta (si no había robado) y pasa. El mazo es el mismo en todos, así que sale igual.
+    // Si se acaba el tiempo: roba una carta (si no había robado) y pasa.
     function puedoJugar() {
       if (gameMode !== 'ranked' || AVReloj.puedo()) return true;
       if (!AVReloj.red) avToast('Sin conexión: esperá a que vuelva');
@@ -937,7 +1003,10 @@
       if (gameOver) return;
       pendingWildCard = null;
       document.getElementById('colorOverlay').classList.remove('show');
-      if (!hasDrawnThisTurn && deck.length) players[currentIdx].hand.push(deck.pop());
+      if (!hasDrawnThisTurn) {
+        const drawn = drawForSeat(currentIdx);
+        if (drawn) players[currentIdx].hand.push(drawn);
+      }
       avToast(currentIdx === mySeat ? 'Se acabó tu tiempo: robaste una carta y pasó el turno' : `${players[currentIdx].name} no jugó a tiempo`);
       advanceTurn(false, enviar);
     };
@@ -1121,13 +1190,14 @@
       }, 380);
     }
 
-    /* RANKED: estado completo después de cada acción */
+    /* RANKED: estado público después de cada acción (sin mazo ni manos en claro) */
     const COD = { skip: 'S', reverse: 'R', draw2: 'D', wild: 'W', wild4: 'F' };
     const DEC = { S: 'skip', R: 'reverse', D: 'draw2', W: 'wild', F: 'wild4' };
     const COL = { red: 'r', yellow: 'y', green: 'g', blue: 'b', wild: 'w' };
     const UNCOL = { r: 'red', y: 'yellow', g: 'green', b: 'blue', w: 'wild' };
     const cod = c => COL[c.color] + (COD[c.value] || c.value);
     const dec = s => ({ color: UNCOL[s[0]] || 'wild', value: DEC[s[1]] || s[1] });
+    const cartaValida = s => typeof s === 'string' && /^[rygbw][0-9SRDWF]$/.test(s);
 
     function syncOnlineState() {
       if (gameMode !== 'ranked') return;
@@ -1135,8 +1205,15 @@
       AVReloj.jugo(mySeat, 0);
       AVRoom.send('AV_SEND_STATE', {
         state: {
-          seq, deck: deck.map(cod), discard: discard.map(cod), hands: players.map(p => p.hand.map(cod)),
-          out: players.map(p => p.out ? 1 : 0), currentIdx, direction, currentColor, drawn: hasDrawnThisTurn ? 1 : 0,
+          seq,
+          deckLen: deck.length,
+          discard: discard.slice(-40).map(cod),
+          counts: players.map(p => p.hand.length),
+          out: players.map(p => p.out ? 1 : 0),
+          currentIdx,
+          direction,
+          currentColor,
+          drawn: hasDrawnThisTurn ? 1 : 0,
           jugada: ultimaJugada
         }
       });
@@ -1146,20 +1223,32 @@
     AVRoom.on('AV_REMOTE_STATE', (d) => applyRemoteState(d.state, d.seat, d.hace));
 
     function applyRemoteState(state, seat, hace) {
-      if (!state || gameMode !== 'ranked' || gameOver || !Array.isArray(state.hands) || state.hands.length !== players.length) return;
+      if (!state || gameMode !== 'ranked' || gameOver || !Array.isArray(state.counts) || state.counts.length !== players.length) return;
       if (!(Number(state.seq) > seq)) return;
+      const pilas = Array.isArray(state.discard) ? state.discard.filter(cartaValida).map(dec) : [];
+      if (!pilas.length) return;
       seq = Number(state.seq);
       AVReloj.jugo(Number(seat) || 0, hace);
-      deck = (state.deck || []).map(dec);
-      discard = (state.discard || []).map(dec);
-      state.hands.forEach((h, i) => { players[i].hand = (h || []).map(dec); players[i].out = players[i].out || !!(state.out && state.out[i]); });
+      discard = pilas;
+      const dLen = Math.min(108, Math.max(0, Number(state.deckLen) | 0));
+      deck = Array.from({ length: dLen }, CARTA_OCULTA);
+      state.counts.forEach((cnt, i) => {
+        const n = Math.min(108, Math.max(0, Number(cnt) | 0));
+        players[i].out = players[i].out || !!(state.out && state.out[i]);
+        if (i === mySeat) {
+          // Un rival no puede sacarme cartas; si me sumó (+2 / +4 o robo por reloj), robo mis cartas propias en privado
+          while (players[mySeat].hand.length < n) players[mySeat].hand.push(cartaPrivada());
+        } else {
+          players[i].hand = Array.from({ length: n }, CARTA_OCULTA);
+        }
+      });
       currentIdx = Math.min(players.length - 1, Math.max(0, Number(state.currentIdx) || 0));
       direction = state.direction === -1 ? -1 : 1;
       currentColor = COLORS.includes(state.currentColor) ? state.currentColor : currentColor;
       hasDrawnThisTurn = !!state.drawn;
       isLocked = false;
       const j = state.jugada;
-      if (j && typeof j.card === 'string' && players[j.by]) {
+      if (j && cartaValida(j.card) && players[j.by]) {
         AltoVicioSDK.sfx('card');
         efectoJugada(dec(j.card), origenCarta(j.by, 0), currentColor);
       }

@@ -352,7 +352,7 @@ body.thumb-mode .top-bar, body.thumb-mode .side-panel, body.thumb-mode .player-b
       </div>
       </div>
       <div id="room-status-txt" style="font-size:12px;color:var(--accent);margin-top:8px;font-weight:700"></div>
-      <div style="font-size:11px;color:var(--muted);margin-top:6px">Las partidas online son sin reloj.</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px">Partidas online con reloj de 5 min por jugador.</div>
     </div>
 
     <div id="box-time-opts">
@@ -501,12 +501,14 @@ window.addEventListener('message', e => {
   else if (d.type === 'AV_REMOTE_MOVE') {
     if (Net.via !== 'av' || gameOver) return;
     const ok = jugadaLegal(d.move);
-    if (ok) ejecutarMovimiento(ok, true);
+    if (ok) ejecutarMovimiento(ok, true, d.hace);
   } else if (d.type === 'AV_PEER_STATUS') {
     if (Net.via !== 'av' || gameOver) return;
     Net.rivalConectado = !!d.online && !d.left;
     if (d.left) finalizarPartida(Net.miColor, 'Tu rival abandonó la partida');
     else actualizarUI();
+  } else if (d.type === 'AV_NET_STATUS') {
+    Net.red = d.online !== false;
   }
 });
 function miNombre() { return String((Portal.usuario && Portal.usuario.nombre) || 'Jugador').slice(0, 24); }
@@ -650,7 +652,9 @@ let avBotNombre = null, _avBotArranque = false; // V22.2: nombre del bot del vis
 let board = [], turn = 'w', castling = { K: true, Q: true, k: true, q: true }, epSquare = null;
 let history = [], sanHistory = [], lastMove = null, selected = null, legalMovesForSel = [];
 let hintMove = null, flipped = false, gameOver = false, animPiece = null;
-let clocks = { w: 600, b: 600 }, clockTimer = null, iaPensando = false, iaTimer = null;
+const ONLINE_TIME_SEC = 300;
+let clocks = { w: 600, b: 600 }, baseClocks = { w: 600, b: 600 }, turnDesde = 0;
+let clockTimer = null, iaPensando = false, iaTimer = null;
 // V26.3: cfg.myColor es lo que se eligió en el menú ('w', 'b' o 'random') y no se pisa.
 // colorPedido es eso mismo (o 'random' contra el bot del Ranked) y miColorIA, el color de esta partida.
 let colorPedido = 'w', miColorIA = 'w';
@@ -701,7 +705,10 @@ function initBoard() {
   lastMove = null; selected = null; legalMovesForSel = []; hintMove = null;
   mediasSinAvance = 0; posiciones = [clavePosicion()];
   gameOver = false; animPiece = null;
-  clocks = { w: cfg.timeSec || 600, b: cfg.timeSec || 600 };
+  const segs = cfg.modo === 'online' ? ONLINE_TIME_SEC : (cfg.timeSec || 600);
+  clocks = { w: segs, b: segs };
+  baseClocks = { w: segs, b: segs };
+  turnDesde = 0;
   actualizarUI();
   dibujarTablero();
 }
@@ -1213,7 +1220,16 @@ function jugadaLegal(m) {
   return ok.promo ? { ...ok, promo: ['q', 'r', 'b', 'n'].includes(m.promo) ? m.promo : 'q' } : ok;
 }
 
-function ejecutarMovimiento(m, fromOnline = false) {
+function ejecutarMovimiento(m, fromOnline = false, haceMs = 0) {
+  const ahora = Date.now();
+  const atraso = fromOnline ? Math.min(3600000, Math.max(0, Number(haceMs) || 0)) : 0;
+  const jugadaAt = ahora - atraso;
+  if (turnDesde > 0) {
+    const gastado = Math.max(0, (jugadaAt - turnDesde) / 1000);
+    baseClocks[turn] = Math.max(0, baseClocks[turn] - gastado);
+    clocks[turn] = Math.ceil(baseClocks[turn]);
+  }
+  turnDesde = jugadaAt;
   history.push({
     board: clonarTablero(board), turn,
     castling: { ...castling }, epSquare: epSquare ? [...epSquare] : null,
@@ -1255,7 +1271,7 @@ function ejecutarMovimiento(m, fromOnline = false) {
     if (m.promo) mv.promo = m.promo;
     Portal.enviar({ type: 'AV_SEND_MOVE', move: mv });
   } else if (cfg.modo === 'online' && !fromOnline && Net.ref) {
-    Net.ref.child('moves/' + ply).set({ fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc, promo: m.promo || null, by: Net.uid, ts: Date.now() }).catch(() => {});
+    Net.ref.child('moves/' + ply).set({ fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc, promo: m.promo || null, by: Net.uid, ts: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
   }
 
   if (!legalsNext.length) {
@@ -1370,30 +1386,63 @@ function reiniciarPartida() {
   if (cfg.modo === 'ai' && miColorIA === 'b') jugarIA();
 }
 
+// ¿El color dado puede llegar a dar mate? (con solo el rey nunca puede)
+function sinMaterialDeMate(b, col) {
+  return !b.some(f => f.some(p => p && colorDe(p) === col && p.toLowerCase() !== 'k')) || materialInsuficiente(b);
+}
+
+function relojCorriendo() {
+  if (gameOver || ES_PREVIEW) return false;
+  if (cfg.modo === 'online') return Net.via === 'av' ? !!Net.listo : (!!Net.rivalConectado || history.length > 0);
+  return !!cfg.timeSec;
+}
+
 function iniciarReloj(soloPintar) {
   const fmt = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
-  const conReloj = cfg.timeSec && cfg.modo !== 'online';
+  const conReloj = cfg.modo === 'online' || !!cfg.timeSec;
+  const actualizar = () => {
+    const activo = relojCorriendo();
+    if (conReloj && activo) {
+      if (!turnDesde) turnDesde = Date.now();
+      const otro = turn === 'w' ? 'b' : 'w';
+      const rest = baseClocks[turn] - Math.max(0, (Date.now() - turnDesde) / 1000);
+      clocks[turn] = Math.max(0, Math.ceil(rest));
+      clocks[otro] = Math.max(0, Math.ceil(baseClocks[otro]));
+      return rest;
+    }
+    turnDesde = 0;
+    return baseClocks[turn];
+  };
   const pintar = () => {
     const topC = flipped ? 'w' : 'b', botC = flipped ? 'b' : 'w';
     document.getElementById('clock-top').textContent = conReloj ? fmt(clocks[topC]) : '∞';
     document.getElementById('clock-bot').textContent = conReloj ? fmt(clocks[botC]) : '∞';
   };
+  actualizar();
   pintar();
   if (soloPintar) return;
   if (clockTimer) clearInterval(clockTimer);
   if (!conReloj) return;
   clockTimer = setInterval(() => {
     if (gameOver) return;
-    clocks[turn] = Math.max(0, clocks[turn] - 1);
+    const rest = actualizar();
     pintar();
-    if (clocks[turn] <= 0) {
+    if (!relojCorriendo()) return;
+    // Sin jugada automática: al caer la bandera pierde por tiempo (o tablas si el rival solo tiene el rey / sin material).
+    // Para el reloj del rival en online dejamos 2,5 s de margen por si su jugada ya viene viajando, y exigimos tener red.
+    const esRivalOnline = cfg.modo === 'online' && turn !== Net.miColor;
+    if (esRivalOnline && (Net.red === false || navigator.onLine === false)) return;
+    const umbral = esRivalOnline ? -2.5 : 0;
+    if (rest <= umbral) {
+      clocks[turn] = 0;
+      pintar();
       const rival = turn === 'w' ? 'b' : 'w';
-      const soloRey = !board.some(f => f.some(p => p && colorDe(p) === rival && p.toLowerCase() !== 'k'));
-      if (soloRey) finalizarPartida('draw', 'Tablas: tiempo agotado, pero tu rival solo tiene el rey');
+      if (sinMaterialDeMate(board, rival)) finalizarPartida('draw', 'Tablas: tiempo agotado, pero tu rival no tiene material para dar mate');
       else finalizarPartida(rival, 'Tiempo agotado');
     }
-  }, 1000);
+  }, 250);
 }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !gameOver) iniciarReloj(); });
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  6. MENÚ Y COSMÉTICOS
@@ -1521,14 +1570,14 @@ async function asegurarIdentidad() {
 }
 
 const Net = {
-  ref: null, code: '', uid: null, miColor: 'w', listo: false, rivalConectado: false, rivalNombre: '', offs: [], via: null,
+  ref: null, code: '', uid: null, miColor: 'w', listo: false, rivalConectado: false, rivalNombre: '', offs: [], via: null, red: true,
   sub(r, ev, fn) { r.on(ev, fn); this.offs.push(() => r.off(ev, fn)); },
   salir() {
     this.offs.forEach(f => { try { f(); } catch (e) {} }); this.offs = [];
     if (this.ref) Portal.enviar({ type: 'bg-room', code: null });
     if (this.via === 'av' || AVNet.buscando) Portal.enviar({ type: 'AV_CANCEL_MATCH' });
     AVNet.buscando = false; mostrarBuscando(false);
-    this.ref = null; this.code = ''; this.listo = false; this.rivalConectado = false; this.rivalNombre = ''; this.via = null;
+    this.ref = null; this.code = ''; this.listo = false; this.rivalConectado = false; this.rivalNombre = ''; this.via = null; this.red = true;
     document.getElementById('online-chat').classList.remove('on');
   }
 };
@@ -1581,8 +1630,10 @@ function entrarSala(ref, code, uid, color) {
     const d = snap.val();
     if (!d) { if (Net.listo) { document.getElementById('status-sub').textContent = 'La sala se cerró'; } return; }
     const rivalUid = color === 'w' ? d.guest : d.host;
+    const habia = Net.rivalConectado;
     Net.rivalConectado = !!rivalUid;
     Net.rivalNombre = String((color === 'w' ? d.guestNombre : d.hostNombre) || (rivalUid ? 'Rival' : '')).slice(0, 24);
+    if (!habia && Net.rivalConectado) iniciarReloj();
     actualizarBarrasJugadores(); actualizarUI();
   });
   // Jugadas en orden (moves/0, moves/1, ...): al reconectar se reproducen todas
@@ -1591,7 +1642,8 @@ function entrarSala(ref, code, uid, color) {
     if (gameOver || !Number.isInteger(n) || n < history.length) return;   // ya la tengo (por ejemplo, la mía)
     if (n > history.length) { console.warn('jugada fuera de orden', n); return; }
     const ok = jugadaLegal(m);
-    if (ok) ejecutarMovimiento(ok, true);
+    const hace = m && typeof m.ts === 'number' ? Math.max(0, Date.now() - m.ts) : 0;
+    if (ok) ejecutarMovimiento(ok, true, hace);
   });
   Net.sub(ref.child('chat').limitToLast(30), 'child_added', snap => {
     const c = snap.val() || {};
