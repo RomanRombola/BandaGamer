@@ -112,6 +112,9 @@ function Social_goOffline() {
   }
   _presenceRef = null;
   _presenceUid = null;
+  if (_bloqUnsub) { try { _bloqUnsub(); } catch (e) {} _bloqUnsub = null; }
+  _bloqReadyUid = null;
+  _bloqueadosIds = new Set();
 }
 
 // ── Buscar usuarios ───────────────────────────────────────────────────────
@@ -237,9 +240,27 @@ async function Social_eliminarAmigo(friendUid) {
 // ── Bloquear (V26.3) ──────────────────────────────────────────────────────
 // Borra la amistad y las solicitudes en los dos sentidos. Sin amistad, las reglas no dejan mandar mensajes, desafíos,
 // invitaciones ni agregar a grupos, y mientras dure el bloqueo tampoco una solicitud nueva.
+let _bloqueadosIds = new Set();
+let _bloqReadyUid = null, _bloqUnsub = null;
+const _bloqWatchers = new Set();
+
+function _asegurarBloqueados() {
+  if (!_currentUid || typeof _db === 'undefined' || !_db) return;
+  if (_bloqReadyUid === _currentUid && _bloqUnsub) return;
+  if (_bloqUnsub) { try { _bloqUnsub(); } catch (e) {} _bloqUnsub = null; }
+  _bloqReadyUid = _currentUid;
+  _bloqueadosIds = new Set();
+  _bloqUnsub = _db.collection('blocks').doc(_currentUid).collection('list').onSnapshot(snap => {
+    _bloqueadosIds = new Set(snap.docs.map(d => d.id));
+    _bloqWatchers.forEach(fn => { try { fn(); } catch (e) {} });
+  }, _onErr('bloqueados-cache'));
+}
+
 async function Social_bloquear(uid, nombre) {
   if (!_currentUid || !uid || uid === _currentUid) return { error: 'Usuario inválido' };
   const yo = _currentUid;
+  _bloqueadosIds.add(uid);
+  _bloqWatchers.forEach(fn => { try { fn(); } catch (e) {} });
   const batch = _db.batch();
   batch.set(_db.collection('blocks').doc(yo).collection('list').doc(uid),
     { uid, nombre: String(nombre || 'Jugador').slice(0, 60), at: firebase.firestore.FieldValue.serverTimestamp() });
@@ -259,12 +280,18 @@ async function Social_bloquear(uid, nombre) {
 }
 async function Social_desbloquear(uid) {
   if (!_currentUid || !uid) return;
+  _bloqueadosIds.delete(uid);
+  _bloqWatchers.forEach(fn => { try { fn(); } catch (e) {} });
   await _db.collection('blocks').doc(_currentUid).collection('list').doc(uid).delete();
 }
 function Social_onBloqueados(callback) {
   if (!_currentUid) return () => {};
+  _asegurarBloqueados();
   return _db.collection('blocks').doc(_currentUid).collection('list')
-    .onSnapshot(snap => callback(snap.docs.map(d => ({ uid: d.id, nombre: (d.data() || {}).nombre || 'Jugador' }))), _onErr('bloqueados'));
+    .onSnapshot(snap => {
+      _bloqueadosIds = new Set(snap.docs.map(d => d.id));
+      callback(snap.docs.map(d => ({ uid: d.id, nombre: (d.data() || {}).nombre || 'Jugador' })));
+    }, _onErr('bloqueados'));
 }
 
 // ── Listeners de amigos ───────────────────────────────────────────────────
@@ -600,14 +627,26 @@ async function Social_enviarMensajeGrupo(gid, texto, extra) {
 
 function Social_onMensajesGrupo(gid, callback) {
   if (!_currentUid || !gid) return () => {};
-  return _db.collection('groups').doc(gid).collection('messages')
+  _asegurarBloqueados();
+  let crudos = null;
+  const emitir = () => {
+    if (!crudos) return;
+    callback(crudos.filter(m => !_bloqueadosIds.has(m.from)));
+  };
+  _bloqWatchers.add(emitir);
+  const unsub = _db.collection('groups').doc(gid).collection('messages')
     .orderBy('at', 'asc')
     .limitToLast(80)
     .onSnapshot(snap => {
       const msgs = [];
       snap.forEach(doc => msgs.push({ id: doc.id, ...doc.data() }));
-      callback(msgs);
+      crudos = msgs;
+      emitir();
     }, _onErr('mensajes de grupo'));
+  return () => {
+    _bloqWatchers.delete(emitir);
+    unsub();
+  };
 }
 
 async function Social_marcarLeidoGrupo(gid) {
