@@ -104,15 +104,18 @@ function hit() {
   if (phase !== 'play') return;
   const h = hands[hi]; give(h);
   const t = total(h.cards).t;
-  if (t > 21) { h.done = true; h.res = 'bust'; say('¡Te pasaste!'); SFX.play('error'); setTimeout(nextHand, 600); }
-  else if (t === 21) { h.done = true; setTimeout(nextHand, 400); }
+  // V26.3: con la mano terminada la fase pasa a 'espera' en el acto: ni botones ni teclado hasta nextHand()
+  if (t > 21) { h.done = true; h.res = 'bust'; phase = 'espera'; say('¡Te pasaste!'); SFX.play('error'); setTimeout(nextHand, 600); }
+  else if (t === 21) { h.done = true; phase = 'espera'; setTimeout(nextHand, 400); }
   buildCtl();
 }
 function stand() { if (phase !== 'play') return; hands[hi].done = true; SFX.play('click'); nextHand(); }
 function dbl() {
   const h = hands[hi]; if (phase !== 'play' || h.cards.length !== 2 || bank < h.bet) return;
+  phase = 'espera';
   bank -= h.bet; h.bet *= 2; hud(); give(h); h.done = true; h.doubled = true;
   if (total(h.cards).t > 21) { h.res = 'bust'; say('¡Te pasaste!'); SFX.play('error'); }
+  buildCtl();
   setTimeout(nextHand, 600);
 }
 function split() {
@@ -130,11 +133,13 @@ function split() {
   }, 300);
 }
 function nextHand() {
+  if (phase !== 'play' && phase !== 'espera' && phase !== 'deal') return;   // la mano ya pasó al crupier
   while (hi < hands.length && hands[hi].done) hi++;
-  if (hi < hands.length) { buildCtl(); return; }
+  if (hi < hands.length) { phase = 'play'; buildCtl(); return; }
   hi = hands.length - 1; dealerPlay();
 }
 function dealerPlay() {
+  if (phase === 'dealer' || phase === 'result') return;
   phase = 'dealer'; buildCtl();
   dealer[1].up = true; SFX.play('flip');
   const allBust = hands.every(h => h.res === 'bust');
@@ -145,6 +150,7 @@ function dealerPlay() {
   setTimeout(step, 600);
 }
 function settle() {
+  if (phase === 'result' || phase === 'bet') return;   // se paga una sola vez por mano
   phase = 'result';
   const d = total(dealer).t, dBJ = isBJ(dealer);
   let ret = 0; const staked = hands.reduce((s, h) => s + h.bet, 0);

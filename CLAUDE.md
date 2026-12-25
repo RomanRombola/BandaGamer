@@ -329,6 +329,12 @@ Todo vive en el visor, así funciona igual en los 24 juegos sin tocar sus reglas
   partida real con la barra de jugadores; 💬 en uno → burbuja en el otro; 🔑 Sala en uno y el código en el otro.
 
 
+## 11.1 Social: amigos, bloqueos y grupos (V26.3, `js/social.js` + `firebase/firestore.rules`)
+- Para escribir (chat, desafío), invitar o agregar a un grupo, la regla mira la lista **del otro**: `friends/{otro}/list/{yo}`. En la propia puede escribir cualquiera, no sirve como prueba.
+- `blocks/{uid}/list/{otherUid} = {uid, nombre, at}`: `Social.bloquear` lo crea y en el mismo lote borra amistad y solicitudes. Solo lo lee quien bloqueó.
+- Campos y largos de mensajes, invitaciones y grupos están cerrados en las reglas: **si agregás un campo, sumalo ahí y en `reglas/firestore.test.js`**.
+- Grupos: hasta 8 altas por escritura (`ALTAS_POR_VEZ`, tope de `exists()` de Firestore). Si se va quien lo maneja, `owner` pasa a `members[0]`. El último borra mensajes y grupo.
+
 ## 12. Pruebas automáticas (V22.2, `tests/`)
 Corren solas en GitHub con cada pull request a `main` (`.github/workflows/pruebas.yml`, pestaña **Actions** del repo; también a mano
 con "Run workflow"). Usan los emuladores de Firebase (Realtime Database y Auth): **nunca tocan la base real**. Un PR con una prueba en rojo
@@ -349,4 +355,5 @@ cd tests && npm ci && npm test
   ni scroll horizontal en 390×844).
 - Juego nuevo: si es del SDK, sumalo a `MESA` en `bots.test.js`; las páginas nuevas de `pages/games/` entran solas en `paginas.test.js`.
 - V26.2: `reglas/firestore.test.js` prueba `firestore.rules`. En los e2e Firestore sigue cortado (ranking y perfiles se prueban a mano).
+- V26.3: `social.test.js` usa Firestore del emulador (`prepararFirestore()` y `nav.pagina(nombre, { firestore: true })`); en los demás e2e sigue cortado.
 - V26.2: `abandono-juegos.test.js` (los 24 juegos con un visor simulado, `conJuego()`), `abandono-visor.test.js` (salir, cerrar la app, cola, hora), `arreglos-juegos.test.js` y `cuentas.test.js`.

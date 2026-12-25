@@ -11,6 +11,8 @@ const DB_HOST = '127.0.0.1:9000';
 const NS = 'gor2games-657f7-default-rtdb'; // el namespace que usa la página (databaseURL del proyecto)
 const PARCHE = {
   database: `;(function(){var o=firebase.database,h=false;var f=function(){var d=o.apply(this,arguments);if(!h){h=true;d.useEmulator('127.0.0.1',9000);}return d;};Object.keys(o).forEach(function(k){f[k]=o[k];});f.ServerValue=o.ServerValue;firebase.database=f;})();`,
+  // Solo con pagina(nombre, { firestore: true }): en el resto de las pruebas Firestore queda cortado
+  firestore: `;(function(){var o=firebase.firestore,h=false;var f=function(){var d=o.apply(this,arguments);if(!h){h=true;d.useEmulator('127.0.0.1',8080);}return d;};Object.keys(o).forEach(function(k){f[k]=o[k];});f.FieldValue=o.FieldValue;f.Timestamp=o.Timestamp;firebase.firestore=f;})();`,
   auth: `;(function(){var o=firebase.auth,h=false;var f=function(){var a=o.apply(this,arguments);if(!h){h=true;a.useEmulator('http://127.0.0.1:9099',{disableWarnings:true});}return a;};Object.keys(o).forEach(function(k){f[k]=o[k];});f.GoogleAuthProvider=o.GoogleAuthProvider;firebase.auth=f;})();`,
 };
 const ADMIN = { Authorization: 'Bearer owner' };
@@ -31,6 +33,15 @@ async function prepararBase() {
   await fetch(dbUrl(''), { method: 'DELETE', headers: ADMIN });
 }
 
+// Lo mismo con Firestore, en el proyecto que usa la página.
+const FS = 'http://127.0.0.1:8080';
+async function prepararFirestore() {
+  const content = fs.readFileSync(path.join(__dirname, '..', '..', 'firebase', 'firestore.rules'), 'utf8');
+  const r = await fetch(`${FS}/emulator/v1/projects/gor2games-657f7:securityRules`, { method: 'PUT', body: JSON.stringify({ rules: { files: [{ name: 'firestore.rules', content }] } }) });
+  if (!r.ok) throw new Error('No se pudieron cargar las reglas de Firestore: ' + (await r.text()));
+  await fetch(`${FS}/emulator/v1/projects/gor2games-657f7/databases/(default)/documents`, { method: 'DELETE' });
+}
+
 // Errores de consola que no son fallas del sitio (Firestore no tiene emulador en estas pruebas, etc.).
 const RUIDO = /Failed to load resource|firestore|net::|ERR_|Service Worker|favicon|getRanking|insufficient|permission_denied|PERMISSION_DENIED/i;
 
@@ -38,14 +49,14 @@ async function abrir() {
   const servidor = await iniciar();
   const browser = await chromium.launch();
   const contextos = [];
-  async function pagina(nombre, opciones = {}) {
+  async function pagina(nombre, { firestore = false, ...opciones } = {}) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', ...opciones });
     await ctx.route(u => u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/'), r => {
       const f = r.request().url().split('/').pop().split('?')[0];
       const mod = (f.match(/firebase-(\w+)-compat/) || [])[1];
       const archivo = path.join(NM, f);
       let body = fs.existsSync(archivo) ? fs.readFileSync(archivo, 'utf8') : '';
-      if (PARCHE[mod]) body += PARCHE[mod];
+      if (PARCHE[mod] && (mod !== 'firestore' || firestore)) body += PARCHE[mod];
       r.fulfill({ status: 200, contentType: 'application/javascript', body });
     });
     // Nada de red de verdad: fuentes, Firestore y APIs de Google se cortan.
@@ -89,4 +100,4 @@ async function conJuego(nav, archivo, params = '') {
   };
 }
 
-module.exports = { conJuego, abrir, prepararBase, leer, escribir, esperar, espiar, mensajes, NS };
+module.exports = { conJuego, abrir, prepararBase, prepararFirestore, leer, escribir, esperar, espiar, mensajes, NS };

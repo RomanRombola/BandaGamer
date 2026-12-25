@@ -11,11 +11,11 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script src="../js/storage.js?v=30"></script>
-<script src="../js/games-data.js?v=30"></script>
-<script src="../js/social.js?v=30"></script>
-<script src="../js/notifs.js?v=30"></script>
-<script src="../js/avatar.js?v=30"></script>
+<script src="../js/storage.js?v=31"></script>
+<script src="../js/games-data.js?v=31"></script>
+<script src="../js/social.js?v=31"></script>
+<script src="../js/notifs.js?v=31"></script>
+<script src="../js/avatar.js?v=31"></script>
 <style>
 :root{
   --bg:#0a0a15;--surface:#111120;--surface2:#1a1a2e;
@@ -140,8 +140,9 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
 @media(max-width:700px){
   .layout{flex-direction:column;}
   .sidebar{width:100%;}
-  .chat-window{height:320px;}
+  .chat-window{height:380px;}
 }
+@media(max-width:420px){ .header-title{display:none;} }
 
 /* Invite modal */
 .desafio-msg{display:flex;flex-direction:column;gap:8px;min-width:200px;}
@@ -174,14 +175,14 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
 .invite-game-card .emoji{font-size:26px;}
 </style>
 <link rel="manifest" href="../manifest.webmanifest">
-<script src="../js/pwa.js?v=30"></script>
+<script src="../js/pwa.js?v=31"></script>
 <link rel="apple-touch-icon" href="../assets/logo/icon-192.png">
 <meta name="theme-color" content="#0d111a">
 </head>
 <body>
 <header class="header">
-  <a href="../?v=30" class="back-btn">← INICIO</a>
-  <a href="../?v=30" class="header-logo">
+  <a href="../?v=31" class="back-btn">← INICIO</a>
+  <a href="../?v=31" class="header-logo">
     <img src="../assets/logo/logo.svg" alt="AltoVicio">
     ALTOVICIO
   </a>
@@ -242,6 +243,7 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
       <!-- Tab Amigos -->
       <div class="tab-content active" id="tab-amigos">
         <div id="amigos-list"><div class="loader">Cargando amigos...</div></div>
+        <div id="bloqueados-list"></div>
       </div>
 
       <!-- Tab Grupos -->
@@ -259,6 +261,7 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
               <div class="user-actions">
                 <button class="action-btn success" onclick="abrirInvitarGrupo()" title="Invitar al grupo a jugar">🎮 Jugar</button>
                 <button class="action-btn blue" onclick="abrirAgregarAlGrupo()" title="Agregar amigos">➕</button>
+                <button class="action-btn" onclick="abrirMiembros()" title="Ver miembros">👥</button>
                 <button class="action-btn danger" onclick="salirGrupo()" title="Salir del grupo">🚪</button>
               </div>
             </div>
@@ -292,14 +295,17 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
           <!-- Ventana de chat -->
           <div id="chat-window-view" style="display:none;">
             <div class="chat-window">
-              <div class="chat-header">
+              <div class="chat-header" style="flex-wrap:wrap">
                 <button class="action-btn" onclick="closeChatWindow()">← Volver</button>
                 <div class="user-avatar" id="chat-partner-avatar">😊</div>
                 <div><div class="user-name" id="chat-partner-name">-</div><div class="user-sub" id="chat-partner-status">-</div></div>
-                <button class="action-btn primary" style="margin-left:auto" onclick="abrirDesafio(_activeChatUid, _activeChatNombre)" title="Desafiar a una partida">Desafiar</button>
+                <button class="action-btn primary" id="chat-desafiar" style="margin-left:auto" onclick="abrirDesafio(_activeChatUid, _activeChatNombre)" title="Desafiar a una partida">Desafiar</button>
+                <button class="action-btn danger" id="chat-bloquear" onclick="bloquearUsuario(_activeChatUid, _activeChatNombre)" title="Bloquear a esta persona">🚫 Bloquear</button>
               </div>
               <div class="chat-messages" id="chat-messages"></div>
-              <div class="chat-input-row">
+              <div class="empty" id="chat-no-amigos" style="display:none">Solo podés escribirle a tus amigos. La charla anterior queda para leer.
+                <div style="margin-top:8px"><button class="action-btn primary" onclick="enviarSolicitud(_activeChatUid, _activeChatNombre)">+ Mandar solicitud</button></div></div>
+              <div class="chat-input-row" id="chat-input-row">
                 <input type="text" class="chat-input" id="chat-input" placeholder="Escribí un mensaje..." maxlength="300">
                 <button class="send-btn" onclick="sendMessage()">➤</button>
               </div>
@@ -338,6 +344,14 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
   </div>
 </div>
 
+<!-- Modal: miembros del grupo (V26.3) -->
+<div id="miembros-modal" class="invite-modal">
+  <div class="invite-card">
+    <div class="invite-head"><span>👥 Miembros</span><button class="invite-close" onclick="cerrarMiembros()">✕</button></div>
+    <div id="miembros-lista" style="padding:12px 16px;display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow-y:auto"></div>
+  </div>
+</div>
+
 <!-- Modal: crear grupo / agregar amigos al grupo -->
 <div id="grupo-modal" class="invite-modal">
   <div class="invite-card">
@@ -372,6 +386,9 @@ let _chatUnsubscribes = [];
 let _activeChatUid = null;
 let _activeChatNombre = null;
 let _chatsCache = [];
+let _amigosListos = false;
+let _bloqueados = new Map();        // uid → nombre
+const _nombresExtra = new Map();    // nombres de gente con la que hay charla pero ya no es amiga
 
 // ── Toast ───────────────────────────────────────────────────────────────
 let _toastTimer;
@@ -463,10 +480,12 @@ async function doSearch(q) {
     const rows = await Promise.all(results.map(async u => {
       const estado = await Social.estadoAmistad(u.uid);
       let btn = '';
-      if (estado === 'friends')      btn = '<button class="action-btn" disabled>✅ Amigos</button>';
+      if (_bloqueados.has(u.uid))    btn = `<button class="action-btn" data-act="desbloquear" data-uid="${escHtml(u.uid)}">Desbloquear</button>`;
+      else if (estado === 'friends') btn = '<button class="action-btn" disabled>✅ Amigos</button>';
       else if (estado === 'pending_out') btn = '<button class="action-btn" disabled>⏳ Pendiente</button>';
       else if (estado === 'pending_in')  btn = `<button class="action-btn success" data-act="aceptar" data-uid="${escHtml(u.uid)}">✅ Aceptar</button>`;
       else btn = `<button class="action-btn primary" data-act="agregar" data-uid="${escHtml(u.uid)}" data-nombre="${escHtml(u.nombre||u.uid)}">+ Agregar</button>`;
+      if (!_bloqueados.has(u.uid)) btn += `<button class="action-btn danger" data-act="bloquear" data-uid="${escHtml(u.uid)}" data-nombre="${escHtml(u.nombre||'')}" title="Bloquear">🚫</button>`;
       return `<div class="user-row">
         <div class="user-avatar">${escHtml(u.avatar||'😊')}</div>
         <div class="user-info"><div class="user-name">${escHtml(u.nombre||u.uid)}</div><div class="user-sub">Nv.${Number(u.nivel)||1}</div></div>
@@ -484,7 +503,8 @@ async function enviarSolicitud(toUid, nombre) {
   const r = await Social.enviarSolicitud(toUid);
   if (r && r.ok) toast(r.aceptada ? `Ahora sos amigo de ${nombre} 🎉` : `Solicitud enviada a ${nombre}`, 'success');
   else toast('No se pudo: ' + ((r && r.error) || 'error desconocido'), 'error');
-  await doSearch(document.getElementById('search-input').value.trim());
+  const q = document.getElementById('search-input').value.trim();
+  if (q.length >= 2) await doSearch(q);
 }
 
 async function aceptarSolicitud(fromUid) {
@@ -505,6 +525,31 @@ async function eliminarAmigo(uid) {
   if (!confirm('¿Eliminar a este amigo?')) return;
   try { await Social.eliminarAmigo(uid); toast('Amigo eliminado'); }
   catch (e) { console.error(e); toast('No se pudo eliminar', 'error'); }
+}
+
+// ── Bloquear (V26.3) ─────────────────────────────────────────────────────
+async function bloquearUsuario(uid, nombre) {
+  if (!uid) return;
+  if (!confirm(`¿Bloquear a ${nombre || 'esta persona'}? Deja de ser tu amigo y no va a poder escribirte, invitarte, agregarte a grupos ni mandarte solicitudes. No se le avisa.`)) return;
+  try {
+    const r = await Social.bloquear(uid, nombre);
+    if (!r.ok) throw new Error(r.error);
+    if (_activeChatUid === uid) closeChatWindow();
+    toast(`Bloqueaste a ${nombre || 'esa persona'}`, 'success');
+  } catch (e) { console.error(e); toast('No se pudo bloquear', 'error'); }
+}
+async function desbloquearUsuario(uid) {
+  try { await Social.desbloquear(uid); toast('Desbloqueado. Para charlar, vuelvan a agregarse.'); }
+  catch (e) { console.error(e); toast('No se pudo desbloquear', 'error'); }
+}
+function renderBloqueados(lista) {
+  _bloqueados = new Map(lista.map(b => [b.uid, b.nombre]));
+  document.getElementById('bloqueados-list').innerHTML = !lista.length ? '' : `<details style="margin-top:14px"><summary style="cursor:pointer;padding:12px 4px;color:var(--muted);font-weight:700">🚫 Bloqueados (${lista.length})</summary>` +
+    lista.map(b => `<div class="user-row" style="margin-bottom:6px"><div class="user-info"><div class="user-name">${escHtml(b.nombre)}</div></div>
+      <div class="user-actions"><button class="action-btn" data-act="desbloquear" data-uid="${escHtml(b.uid)}">Desbloquear</button></div></div>`).join('') + '</details>';
+  renderChatList(_chatsCache);
+  const q = document.getElementById('search-input').value.trim();
+  if (q.length >= 2) doSearch(q);
 }
 
 // ── Invitar a juego — modal con lista de juegos multi ──────────────────
@@ -603,6 +648,7 @@ function renderSolicitudes(reqs) {
       <div class="user-actions">
         <button class="action-btn success" data-act="aceptar" data-uid="${escHtml(r.uid)}">✅</button>
         <button class="action-btn danger" data-act="rechazar" data-uid="${escHtml(r.uid)}">✕</button>
+        <button class="action-btn danger" data-act="bloquear" data-uid="${escHtml(r.uid)}" data-nombre="${escHtml(r.nombre||'')}" title="Bloquear">🚫</button>
       </div>
     </div>`).join('');
 }
@@ -647,7 +693,19 @@ async function aceptarInvitacion(inviteId, juegoId, fromUid, roomIdViejo) {
 }
 
 // ── Chat ─────────────────────────────────────────────────────────────────
+function nombreDeChat(chat, uid) {
+  const amigo = _amigos.find(a => a.uid === uid);
+  if (amigo && amigo.nombre) return amigo.nombre;
+  if (_nombresExtra.has(uid)) return _nombresExtra.get(uid);
+  const provisorio = chat.lastSenderUid === uid && chat.lastSenderNombre ? chat.lastSenderNombre : 'Jugador';
+  if (_amigosListos && uid) {                    // ya no es amigo: se busca su nombre una sola vez
+    _nombresExtra.set(uid, provisorio);
+    Social.getPerfil(uid).then(p => { if (p && p.nombre) { _nombresExtra.set(uid, p.nombre); renderChatList(_chatsCache); } }).catch(() => {});
+  }
+  return provisorio;
+}
 function renderChatList(chats) {
+  chats = chats.filter(c => !_bloqueados.has((c.participants || []).find(p => p !== _uid)));
   const el = document.getElementById('chat-list');
   if (!chats.length) {
     el.innerHTML = '<div class="empty"><span class="empty-icon">💬</span>Sin conversaciones — hablá con tus amigos</div>';
@@ -660,7 +718,7 @@ function renderChatList(chats) {
     totalUnread += unread;
     // Buscar nombre del amigo en la lista
     const amigo = _amigos.find(a => a.uid === otherUid);
-    const nombre = amigo?.nombre || otherUid;
+    const nombre = nombreDeChat(chat, otherUid);
     const avatar = amigo?.avatar || '😊';
     return `<div class="chat-item" data-act="chat" data-uid="${escHtml(otherUid)}" data-nombre="${escHtml(nombre)}" data-avatar="${escHtml(avatar)}">
       <div class="user-avatar">${escHtml(avatar)}</div>
@@ -676,6 +734,14 @@ function renderChatList(chats) {
   cb.style.display = totalUnread > 0 ? 'inline-block' : 'none';
 }
 
+// Escribir es solo entre amigos: si ya no lo son, la charla queda para leer
+function pintarPermisoChat() {
+  if (!_activeChatUid) return;
+  const puede = !_amigosListos || _amigos.some(a => a.uid === _activeChatUid);
+  document.getElementById('chat-input-row').style.display = puede ? '' : 'none';
+  document.getElementById('chat-desafiar').style.display = puede ? '' : 'none';
+  document.getElementById('chat-no-amigos').style.display = puede ? 'none' : '';
+}
 function openChat(uid, nombre, avatar) {
   _activeChatUid = uid;
   _activeChatNombre = nombre;
@@ -683,6 +749,7 @@ function openChat(uid, nombre, avatar) {
   document.getElementById('chat-window-view').style.display = 'block';
   document.getElementById('chat-partner-name').textContent = nombre;
   document.getElementById('chat-partner-avatar').textContent = avatar || '😊';
+  pintarPermisoChat();
   document.getElementById('chat-messages').innerHTML = '<div class="loader">Cargando mensajes...</div>';
   Social.marcarLeido(uid);
   if (_msgUnsubscribe) _msgUnsubscribe();
@@ -784,7 +851,7 @@ async function sendMessage() {
   try {
     await Social.enviarMensaje(_activeChatUid, texto);
   } catch(e) {
-    toast('Error al enviar el mensaje', 'error');
+    toast(e.message || 'Error al enviar el mensaje', 'error');
     input.value = texto;
   }
 }
@@ -850,6 +917,7 @@ function abrirGrupo(gid) {
 }
 
 function renderMensajesGrupo(msgs) {
+  msgs = msgs.filter(m => !_bloqueados.has(m.from));
   const el = document.getElementById('grp-messages');
   if (!msgs.length) { el.innerHTML = '<div class="empty">Sin mensajes aún — ¡arranquen la charla!</div>'; return; }
   el.innerHTML = msgs.map(m => {
@@ -884,10 +952,32 @@ async function enviarAlGrupo() {
 document.getElementById('grp-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enviarAlGrupo(); } });
 
 async function salirGrupo() {
-  if (!_grupoActivo || !confirm('¿Salir de este grupo?')) return;
-  const gid = _grupoActivo;
+  if (!_grupoActivo) return;
+  const gid = _grupoActivo, g = _grupos.find(x => x.id === gid) || {}, otros = (g.members || []).filter(m => m !== _uid);
+  const aviso = !otros.length ? '¿Salir? Sos la última persona: el grupo y sus mensajes se borran.'
+    : (g.owner === _uid ? `¿Salir de este grupo? Va a quedar a cargo de ${(g.nombres || {})[otros[0]] || 'quien lleva más tiempo'}.` : '¿Salir de este grupo?');
+  if (!confirm(aviso)) return;
   cerrarGrupo();
   try { await Social.salirDelGrupo(gid); toast('Saliste del grupo'); } catch (e) { toast('No se pudo salir', 'error'); }
+}
+
+// Miembros: quien maneja el grupo puede sacar a otros
+function abrirMiembros() {
+  const g = _grupos.find(x => x.id === _grupoActivo); if (!g) return;
+  document.getElementById('miembros-lista').innerHTML = (g.members || []).map(u => {
+    const nombre = u === _uid ? 'Vos' : ((g.nombres || {})[u] || 'Jugador');
+    return `<div class="user-row"><div class="user-info"><div class="user-name">${escHtml(nombre)}</div><div class="user-sub">${u === g.owner ? '👑 Maneja el grupo' : 'Miembro'}</div></div>
+      <div class="user-actions">${g.owner === _uid && u !== _uid ? `<button class="action-btn danger" data-act="sacar-miembro" data-uid="${escHtml(u)}" data-nombre="${escHtml(nombre)}">Sacar</button>` : ''}</div></div>`;
+  }).join('');
+  document.getElementById('miembros-modal').classList.add('show');
+}
+function cerrarMiembros() { document.getElementById('miembros-modal').classList.remove('show'); }
+document.getElementById('miembros-modal').addEventListener('click', e => { if (e.target.id === 'miembros-modal') cerrarMiembros(); });
+async function sacarMiembro(uid, nombre) {
+  if (!_grupoActivo || !confirm(`¿Sacar a ${nombre} del grupo?`)) return;
+  const r = await Social.sacarDelGrupo(_grupoActivo, uid);
+  cerrarMiembros();
+  if (r.ok) toast(`Sacaste a ${nombre}`, 'success'); else toast(r.error, 'error');
 }
 
 // Modal: crear grupo / agregar amigos
@@ -929,12 +1019,12 @@ async function confirmarModalGrupo() {
   try {
     if (_grupoModo === 'nuevo') {
       const r = await Social.crearGrupo(document.getElementById('grupo-nombre').value, _grupoEmoji, sel);
-      if (r.ok) { toast('Grupo creado 🎉', 'success'); cerrarModalGrupo(); setTimeout(() => abrirGrupo(r.id), 700); }
+      if (r.ok) { toast(r.faltan ? `Grupo creado, pero ${r.faltan} no se pudieron agregar` : 'Grupo creado 🎉', 'success'); cerrarModalGrupo(); setTimeout(() => abrirGrupo(r.id), 700); }
       else toast(r.error, 'error');
     } else {
       if (!sel.length) { toast('Elegí al menos un amigo', 'error'); return; }
       const r = await Social.agregarAlGrupo(_grupoActivo, sel);
-      if (r.ok) { toast('Amigos agregados ✅', 'success'); cerrarModalGrupo(); } else toast(r.error, 'error');
+      if (r.ok) { toast(r.faltan ? `${r.faltan} no se pudieron agregar` : 'Amigos agregados ✅', r.faltan ? 'error' : 'success'); cerrarModalGrupo(); } else toast(r.error, 'error');
     }
   } finally { btn.disabled = false; }
 }
@@ -958,7 +1048,7 @@ async function init() {
           <div style="font-size:48px;margin-bottom:16px">🔒</div>
           <div style="font-size:18px;font-weight:700;color:var(--primary);margin-bottom:8px">Necesitás iniciar sesión</div>
           <div style="font-size:14px;color:var(--muted);margin-bottom:20px">Las funciones sociales requieren una cuenta de Google</div>
-          <a href="../?v=30" style="background:rgba(255,102,0,0.15);border:1px solid rgba(255,102,0,0.4);color:var(--primary);padding:10px 24px;border-radius:10px;text-decoration:none;font-weight:700">
+          <a href="../?v=31" style="background:rgba(255,102,0,0.15);border:1px solid rgba(255,102,0,0.4);color:var(--primary);padding:10px 24px;border-radius:10px;text-decoration:none;font-weight:700">
             Ir al inicio a conectarme
           </a>
         </div>`;
@@ -1002,6 +1092,8 @@ async function init() {
         } catch { return a; }
       }));
       _amigos = enriched;
+      _amigosListos = true;
+      pintarPermisoChat();
       renderChatList(_chatsCache);   // los chats pueden haber llegado antes que los nombres
 
       // Escuchar presencia de todos los amigos
@@ -1031,6 +1123,9 @@ async function init() {
         renderAmigos([], {});
       }
     });
+
+    // Listener de bloqueados
+    Social.onBloqueados(renderBloqueados);
 
     // Listener de solicitudes
     Social.onSolicitudesEntrantes(reqs => renderSolicitudes(reqs));
@@ -1074,6 +1169,9 @@ document.addEventListener('click', e => {
     case 'agregar':       enviarSolicitud(d.uid, d.nombre); break;
     case 'aceptar':       aceptarSolicitud(d.uid); break;
     case 'rechazar':      rechazarSolicitud(d.uid); break;
+    case 'bloquear':      bloquearUsuario(d.uid, d.nombre); break;
+    case 'desbloquear':   desbloquearUsuario(d.uid); break;
+    case 'sacar-miembro': sacarMiembro(d.uid, d.nombre); break;
     case 'invite-game':   enviarInvitacion(d.id, d.nombre); break;
     case 'aceptar-inv':   aceptarInvitacion(d.id, d.juego, d.from, d.room); break;
     case 'descartar-inv': Social.borrarInvitacion(d.id); break;

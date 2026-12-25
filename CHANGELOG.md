@@ -1,5 +1,23 @@
 # AltoVicio — Changelog
 
+## 🛡️ V26.3 — Social entre amigos, bloquear personas y arreglos de Blackjack, Ajedrez y Ahorcado
+
+**Juegos**
+- **Blackjack**: al pasarse, llegar a 21 o doblar, los botones y el teclado se bloquean en el acto. La mano pasa al crupier y se paga una sola vez.
+- **Ajedrez**: tablas automáticas por triple repetición, material insuficiente y 50 jugadas, en todos los modos (online, los dos celulares llegan al mismo
+  resultado). Si se acaba el tiempo y al rival solo le queda el rey, también son tablas. "Aleatorio" se sortea en cada partida y no se pierde del menú.
+  La jugada pendiente de la IA se cancela al reiniciar o volver al menú.
+- **Ahorcado**: la pista cuesta 8 segundos en Contrarreloj y hay 3 por partida en Racha (Clásico y duelos: 30 puntos, como antes). La letra regalada no suma puntos ni tiempo.
+
+**Social**
+- Chat, desafíos, invitaciones y alta en grupos, **solo entre amigos**. Las charlas viejas con gente que ya no es amiga se pueden leer, pero no escribir.
+- **Bloquear personas** (chat, solicitudes y buscador) y lista de bloqueados en Amigos.
+- Grupos: cada uno se saca solo a sí mismo y quien maneja el grupo puede sacar a otros (botón 👥). Si se va, queda a cargo quien lleva más tiempo.
+  Cuando sale el último, se borran el grupo y sus mensajes.
+
+**Reglas de Firebase (se publican a mano)**: solo `firestore.rules` (`blocks` nuevo; `chats`, `gameInvites`, `groups`, `friends` y `friendRequests`).
+- Pruebas nuevas: `arreglos-v263`, `social` (Social completo con Firestore en el emulador) y más casos en `reglas/firestore`. Caché en `?v=31` / `altovicio-v31`.
+
 ## 🔧 V26.2 — Abandonos, reloj de turno y arreglos de fondo
 
 **Online**
