@@ -615,7 +615,8 @@
     /* ── V26.2: validación de palabras ──
      * 1) Lo que no parece una palabra (ASDFG, AAAA, "A B") vale 0 solo, igual en todos los celulares.
      * 2) Lo que está en este listado (más BOT_BANK) vale siempre y no se puede impugnar.
-     * 3) Lo demás se acepta, pero los otros jugadores lo pueden impugnar en el resumen de la ronda. */
+     * 3) Lo demás se acepta, pero los otros jugadores lo pueden impugnar en el resumen de la ronda.
+     *    Contra el bot no hay quien impugne (V26.4): ahí lo que no está en el listado vale 0. */
     const LISTADO = {
       nombre: 'abel abigail abril adolfo adrian adriana agustina aitana alan alberta aldana alejandra alejandro alejo alexis alfredo alicia alina alvaro amalia amanda amelia amparo anabel analia andrea andres angel angela angelica antonella antonia antonio ariadna ariel armando arturo augusto aurora axel azul barbara beatriz benicio benjamin benito bernarda bernardo berta blanca brenda brian brisa candela carina carmen carolina catalina cecilia celeste celia cesar chiara clara claudia claudio constanza cristina cristobal damian daniel dario david debora diana dolores dora dylan edgar edith eduardo elias elisa eliana elsa elvira emanuel emiliano emilio emma enrique eric erica ernesto estefania estela ester eugenia eva evelyn ezequiel fabian fabiana fabricio felicitas felipe felix fernanda fernando fidel fiona flavia franco francisca francisco gaston genaro gerardo german giselle gloria graciela gregorio guido guillermina guillermo gustavo hector heidi herminia hilda homero humberto ian ibrahim ilda imanol ines iris irene irma isabel isidoro ismael ivana ivonne jacinto jaime jazmin jeremias jesica jesus joaquina joel jonatan jorge jose josefina josue juana juliana julian julia julio leandro leonardo leonel leticia lidia liliana linda lisandro lola lorena lorenzo lourdes luciana luciano luis luisa luna luz magali magdalena maite malena manuel manuela mara marcela marcelo marcos margarita mariana mariano marina mario marisol marta martina matias mauricio mauro maximo melina melisa mercedes mia micaela miguel miranda monica morena nancy natacha nazareno nelida nelson nestor nicole nina noelia noemi nora norberto norma octavio odette ofelia olga oriol orlando osvaldo otto pamela paloma pascual patricia patricio paulina penelope pia piedad priscila rafael ramon ramona raquel raul rebeca regina renata renzo ricardo rita roberto romina roque rosa rosario roxana ruben ruth sabrina salvador samuel sandra santino sara saul selena sergio silvana silvia silvina simon soledad sonia stella susana tadeo talia teo teodoro teresa tiziana tobias trinidad ubaldo umberto uma valentina vanesa vera veronica vicente vilma violeta virginia viviana vladimir',
       animal: 'abeja abejorro aguara alacran albatros alce almeja alpaca anaconda anguila arana armadillo atun avestruz avispa babuino bacalao bagre bisonte boa buey bufalo caballito cachalote caiman calamar camaleon camaron camello canario cangrejo canguro caracol cardenal carancho carpincho castor cerdo chancho chacal chimpance chinchilla ciempies ciervo cigarra cigüena cisne cobaya cobra coati codorniz colibri comadreja condor cotorra coyote cucaracha cuervo cuis cuy dingo dogo dorado dragon dugongo emu elefante escarabajo escarabajo escorpion estornino estrella erizo faisan flamenco foca frailecillo fosa galgo gallina gallareta gallo ganso garrapata garza gacela gecko gibon golondrina gorrion grillo grulla guacamayo guanaco gusano halcon hamster huemul huron hornero ibis iguana jilguero jote koala langosta langostino lagartija lampalagua lechuza lechon lemur leopardo liebre libelula lince llama lombriz lubina luciernaga macaco mamut manati mandril mantis mapache marmota medusa merluza mosca mosquito mula mulita murcielago nandu nutria ocelote orangutan orangutan oruga ostra oso paloma panda papagayo pavo pavo pejerrey pelicano perezoso perico pez piojo pirana polilla pollo polilla poni pulga pulpo puma quirquincho raton rata raya rinoceronte ruisenor salamandra saltamontes sanguijuela sardina serpiente surubi tapir tarantula tatu tejon ternero tero tilapia topo toro trucha tucan urogallo uron vibora vizcacha vaquita verderon yacare yegua zorro zorrino',
@@ -630,11 +631,17 @@
       LISTADO[c.id].split(' ').forEach(sumar);
       Object.values(BOT_BANK).forEach(b => b[c.id].forEach(sumar));
     });
+    const TECLAS = ['ASDA', 'QWEQ', 'ZXCZ'];
+    ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].forEach(f => [f, [...f].reverse().join('')].forEach(x => { for (let i = 0; i + 4 <= x.length; i++) TECLAS.push(x.slice(i, i + 4)); }));
     // ¿Parece una palabra? (norm ya viene en mayúsculas y sin tildes)
     function pareceValida(norm, letra) {
       if (norm.length < 2 || !norm.startsWith(letra) || !/^[A-Z][A-Z .'-]*$/.test(norm)) return false;
       const p = norm.split(/[ .'-]+/).filter(Boolean);
-      return p[0].length >= 2 && /[AEIOUY]/.test(p[0]) && !/(.)\1\1/.test(norm) && !/[^AEIOUY .'-]{5}/.test(norm) && !/^(..?)\1{2,}/.test(norm) && !/[AEIOU]{5}/.test(norm);
+      // Teclas seguidas del teclado, para un lado o para el otro (ASDF, QWER, POIU)
+      if (TECLAS.some(t => norm.includes(t))) return false;
+      // Cuatro consonantes juntas solo existen con S en el medio (iNSTRumento, traNSPLante, aBSTRacto)
+      const cons = norm.replace(/CH/g, 'C').replace(/[NBRDX]S[TPCGF][RL]/g, 'A');
+      return p[0].length >= 2 && /[AEIOUY]/.test(p[0]) && !/(.)\1\1/.test(norm) && !/[^AEIOUY .'-]{4}/.test(cons) && !/^(..?)\1{2,}/.test(norm) && !/[AEIOU]{5}/.test(norm);
     }
     // Está en el listado: exacta, por su primera palabra ("Arroz con leche"), en plural o en femenino
     function esConocida(cat, norm) {
@@ -994,11 +1001,17 @@
       if (gameMode !== 'ranked') return true;
       return v.size > players.filter((p, i) => i !== seat && !p.out).length / 2;
     }
+    const sinJurado = () => gameMode === 'solo' || gameMode === 'preview';
+    // Parece una palabra, pero contra el bot no cuenta porque no está en el listado
+    function fueraDeLista(seat, ci) {
+      const cat = CATEGORIES[ci].id, n = normalizeText((roundAnswers[seat] || {})[cat]).replace(/\s+/g, ' ');
+      return sinJurado() && pareceValida(n, activeLetter) && !esConocida(cat, n);
+    }
     function puntosRonda(r) {
       const h = historial[r];
       const m = players.map(() => ({}));
       CATEGORIES.forEach((cat, ci) => {
-        const pal = players.map((_, i) => { const n = normalizeText((h.resp[i] || {})[cat.id]).replace(/\s+/g, ' '); return pareceValida(n, h.letra) ? n : ''; });
+        const pal = players.map((_, i) => { const n = normalizeText((h.resp[i] || {})[cat.id]).replace(/\s+/g, ' '); return pareceValida(n, h.letra) && (!sinJurado() || esConocida(cat.id, n)) ? n : ''; });
         const fuera = new Set(pal.filter((w, i) => w && anulada(r, i, ci)));   // la misma palabra se anula para todos los que la pusieron
         pal.forEach((w, i) => { m[i][cat.id] = !w || fuera.has(w) ? 0 : (pal.filter(x => x === w).length > 1 ? 50 : 100); });
       });
@@ -1086,7 +1099,7 @@
           const nula = anulada(currentRound, idx, ci), yaVote = (votos[clave(currentRound, idx, ci)] || new Set()).has(mySeat);
           const boton = impugnable(idx, ci) && !(gameMode === 'ranked' && (yaVote || misImpug >= 2))
             ? `<button class="impug" data-s="${idx}" data-c="${ci}">${gameMode === 'local' ? (nula ? 'Devolver' : 'Anular') : 'Impugnar'}</button>` : '';
-          html += `<td><div${nula ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(word)}</div><div class="${cls}">${nula ? 'Anulada' : '+' + pts}</div>${boton}</td>`;
+          html += `<td><div${nula ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(word)}</div><div class="${cls}">${nula ? 'Anulada' : (fueraDeLista(idx, ci) ? 'No está en la lista' : '+' + pts)}</div>${boton}</td>`;
         });
         html += '</tr>';
       });

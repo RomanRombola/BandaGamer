@@ -107,6 +107,64 @@ test('Si los dos dicen que ganaron, no se paga ni se mueve el Elo', async () => 
   await A.context().close(); await B.context().close();
 });
 
+const dice = (p, result) => fr(p).evaluate(r => parent.postMessage({ type: 'AV_MATCH_END', payload: { gameId: AltoVicioSDK.gameId, mode: 'ranked', playersCount: 2, result: r } }, '*'), result);
+
+test('V26.4 · Decir que ganó al arrancar no paga: el que juega de verdad cobra cuando gana', async () => {
+  const { A, B } = await pareja('falsa');
+  const [ma, mb] = [await monedas(A), await monedas(B)];
+  await dice(B, 'win');
+  await esperar(4500);
+  await fr(A).evaluate(() => handleColumnClick(3));
+  await esperar(7000);
+  assert.equal(await elo(B), null, 'B no sube el Elo'); assert.equal(await monedas(B), mb, 'B no cobra');
+  await dice(A, 'win');
+  const r = await hasta(() => elo(A), 8000, 'A cobra su victoria');
+  assert.equal(r.partidas, 1); assert.ok(r.elo > 1000);
+  await hasta(async () => (await monedas(A)) > ma, 5000, 'monedas de A');
+  await esperar(1500);
+  assert.equal(await elo(B), null); assert.equal(await monedas(B), mb);
+  assert.deepEqual(await B.evaluate(() => Storage.victoriasPendientes()), [], 'la de B se descarta');
+  await A.context().close(); await B.context().close();
+});
+
+test('V26.4 · La victoria se acredita cuando el rival manda su resultado, aunque quien ganó haya recargado', async () => {
+  const { A, B } = await pareja('espera');
+  await dice(B, 'win');
+  await esperar(2000);
+  assert.equal(await elo(B), null, 'todavía no');
+  await cargar(B, 'game-061');                             // otro juego: la pendiente se revisa igual
+  assert.equal((await B.evaluate(() => Storage.victoriasPendientes())).length, 1);
+  await dice(A, 'loss');
+  const [rb, ra] = [await hasta(() => elo(B), 10000, 'Elo de B'), await hasta(() => elo(A), 5000, 'Elo de A')];
+  assert.ok(rb.elo > 1000 && ra.elo < 1000); assert.equal(rb.partidas, 1);
+  await cargar(B, 'game-060');
+  assert.equal((await elo(B)).partidas, 1, 'una sola vez');
+  await A.context().close(); await B.context().close();
+});
+
+test('V26.4 · Rival con la app en segundo plano: se paga recién cuando pasa el plazo sin conexión', async () => {
+  const { A, B } = await pareja('fondo');
+  await B.evaluate(() => { AVPortal.rooms.AUSENCIA_MS = 6000; });
+  await dice(B, 'win');
+  await A.evaluate(() => firebase.database().goOffline());
+  await esperar(4000);
+  assert.equal(await elo(B), null, 'puede volver');
+  await A.evaluate(() => firebase.database().goOnline());
+  await esperar(6000);
+  assert.equal(await elo(B), null, 'volvió: sigue pendiente');
+  await A.evaluate(() => firebase.database().goOffline());
+  await hasta(() => elo(B), 15000, 'pasado el plazo se acredita');
+  await A.context().close(); await B.context().close();
+});
+
+test('V26.4 · Un resultado "ranked" sin sala en juego no se paga', async () => {
+  const P = await entrar('sinsala');
+  const m = await monedas(P);
+  await dice(P, 'win'); await esperar(1500);
+  assert.equal(await monedas(P), m); assert.equal(await elo(P), null);
+  await P.context().close();
+});
+
 test('AV_MATCH_END de otro juego o con resultado inventado se ignora', async () => {
   const P = await entrar('gameId');
   const m = await monedas(P);

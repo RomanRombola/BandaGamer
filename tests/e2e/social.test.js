@@ -66,6 +66,21 @@ test('bloquear y desbloquear desde la página', async () => {
   assert.equal(await escribir('ana', 'beto', 'volvimos'), 'ok');
 });
 
+test('V26.4 · un perfil que llega tarde no devuelve a la lista a quien ya no es amigo', async () => {
+  await S('ana', u => Social.eliminarAmigo(u), U.beto);
+  await P.beto.waitForFunction(() => !_amigos.length);
+  await S('beto', () => { window._perfil = Social.getPerfil; Social.getPerfil = async u => { const p = await _perfil(u); await new Promise(r => setTimeout(r, 1500)); return p; }; });
+  await amigar('ana', 'beto');
+  await P.beto.waitForFunction(() => _amigos.length === 1);
+  await S('beto', u => Social.eliminarAmigo(u), U.ana);
+  await P.beto.waitForFunction(() => !_amigos.length);
+  await esperar(2200);
+  assert.equal(await S('beto', () => _amigos.length), 0);
+  await S('beto', () => { Social.getPerfil = _perfil; });
+  await amigar('ana', 'beto');
+  await P.beto.waitForFunction(() => _amigos.length === 1 && _amigos[0].nombre);
+});
+
 test('grupos: agregar, sacar, traspaso al irse la dueña y borrado con el último', async () => {
   const malo = await S('ana', u => Social.crearGrupo('Barrio', '👥', [u]), U.caro);
   assert.match(malo.error, /amigos/);
@@ -91,6 +106,25 @@ test('grupos: agregar, sacar, traspaso al irse la dueña y borrado con el últim
   const doc = async ruta => (await fetch(`http://127.0.0.1:8080/v1/projects/gor2games-657f7/databases/(default)/documents/${ruta}`, { headers: { Authorization: 'Bearer owner' } })).json();
   assert.equal((await doc('groups/' + g.id)).error.code, 404);
   assert.deepEqual((await doc(`groups/${g.id}/messages`)).documents || [], []);
+});
+
+test('V26.4 · grupos: los mensajes de una persona bloqueada no se ven, tampoco los que ya estaban en pantalla', async () => {
+  await amigar('ana', 'beto').catch(() => {});
+  const gid = (await S('ana', u => Social.crearGrupo('Bloqueos', '👥', [u]), U.beto)).id;
+  await P.beto.waitForFunction(g => _grupos.some(x => x.id === g), gid);
+  await S('beto', g => abrirGrupo(g), gid);
+  await S('ana', g => Social.enviarMensajeGrupo(g, 'hola de ana'), gid);
+  const ve = () => P.beto.waitForFunction(() => /hola de ana/.test(document.getElementById('grp-messages').textContent));
+  await ve();
+  await S('beto', u => Social.bloquear(u, 'ana'), U.ana);
+  await P.beto.waitForFunction(() => !/hola de ana/.test(document.getElementById('grp-messages').textContent));
+  assert.doesNotMatch(await S('beto', () => document.getElementById('grp-list').textContent), /hola de ana/, 'tampoco en la lista de grupos');
+  await S('beto', u => Social.desbloquear(u), U.ana);
+  await ve();
+  await amigar('ana', 'beto');      // bloquear cortó la amistad
+  await S('beto', () => cerrarGrupo());
+  for (const q of ['beto', 'ana']) assert.ok(!(await S(q, g => Social.salirDelGrupo(g), gid) || {}).error);
+  await P.beto.waitForFunction(() => !_grupos.length);
 });
 
 test('la ventana de chat y los botones entran en 360 px', async () => {

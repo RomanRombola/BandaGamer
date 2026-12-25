@@ -11,11 +11,11 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script src="../js/storage.js?v=31"></script>
-<script src="../js/games-data.js?v=31"></script>
-<script src="../js/social.js?v=31"></script>
-<script src="../js/notifs.js?v=31"></script>
-<script src="../js/avatar.js?v=31"></script>
+<script src="../js/storage.js?v=32"></script>
+<script src="../js/games-data.js?v=32"></script>
+<script src="../js/social.js?v=32"></script>
+<script src="../js/notifs.js?v=32"></script>
+<script src="../js/avatar.js?v=32"></script>
 <style>
 :root{
   --bg:#0a0a15;--surface:#111120;--surface2:#1a1a2e;
@@ -175,14 +175,14 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
 .invite-game-card .emoji{font-size:26px;}
 </style>
 <link rel="manifest" href="../manifest.webmanifest">
-<script src="../js/pwa.js?v=31"></script>
+<script src="../js/pwa.js?v=32"></script>
 <link rel="apple-touch-icon" href="../assets/logo/icon-192.png">
 <meta name="theme-color" content="#0d111a">
 </head>
 <body>
 <header class="header">
-  <a href="../?v=31" class="back-btn">← INICIO</a>
-  <a href="../?v=31" class="header-logo">
+  <a href="../?v=32" class="back-btn">← INICIO</a>
+  <a href="../?v=32" class="header-logo">
     <img src="../assets/logo/logo.svg" alt="AltoVicio">
     ALTOVICIO
   </a>
@@ -548,6 +548,8 @@ function renderBloqueados(lista) {
     lista.map(b => `<div class="user-row" style="margin-bottom:6px"><div class="user-info"><div class="user-name">${escHtml(b.nombre)}</div></div>
       <div class="user-actions"><button class="action-btn" data-act="desbloquear" data-uid="${escHtml(b.uid)}">Desbloquear</button></div></div>`).join('') + '</details>';
   renderChatList(_chatsCache);
+  renderGrupos(_grupos);
+  if (_grupoActivo && _msgsGrupo) renderMensajesGrupo(_msgsGrupo);   // la charla abierta se actualiza al bloquear o desbloquear
   const q = document.getElementById('search-input').value.trim();
   if (q.length >= 2) doSearch(q);
 }
@@ -862,6 +864,7 @@ document.getElementById('chat-input').addEventListener('keydown', e => {
 
 
 // ── Grupos ───────────────────────────────────────────────────────────────
+let _msgsGrupo = null;             // mensajes del grupo abierto, sin filtrar
 let _grupos = [], _grupoActivo = null, _grpMsgUnsub = null, _grupoModo = 'nuevo', _grupoEmoji = '👥', _invitandoGrupo = false;
 const GRUPO_EMOJIS = ['👥','🎮','🔥','⚽','🏆','👾','🍕','🎉','🦖','💀','🌙','🚀'];
 
@@ -874,7 +877,7 @@ function renderGrupos(grupos) {
   } else {
     el.innerHTML = grupos.map(g => {
       const unread = g['unread_' + _uid] || 0; total += unread;
-      const ultimo = g.lastSenderNombre ? `${g.lastSenderNombre}: ${g.lastMessage || ''}` : (g.lastMessage || '');
+      const ultimo = _bloqueados.has(g.lastSenderUid) ? 'Mensaje oculto' : g.lastSenderNombre ? `${g.lastSenderNombre}: ${g.lastMessage || ''}` : (g.lastMessage || '');
       return `<div class="chat-item" data-act="abrir-grupo" data-id="${escHtml(g.id)}">
         <div class="user-avatar">${escHtml(g.emoji || '👥')}</div>
         <div class="user-info"><div class="user-name" style="font-size:14px">${escHtml(g.nombre)}</div><div class="chat-last">${escHtml(ultimo)}</div></div>
@@ -900,7 +903,7 @@ function pintarCabeceraGrupo(g) {
 
 function abrirGrupo(gid) {
   const g = _grupos.find(x => x.id === gid); if (!g) return;
-  _grupoActivo = gid;
+  _grupoActivo = gid; _msgsGrupo = null;
   switchTab('grupos');
   document.getElementById('grp-list-view').style.display = 'none';
   document.getElementById('grp-window-view').style.display = 'block';
@@ -917,9 +920,10 @@ function abrirGrupo(gid) {
 }
 
 function renderMensajesGrupo(msgs) {
-  msgs = msgs.filter(m => !_bloqueados.has(m.from));
+  _msgsGrupo = msgs;
+  msgs = msgs.filter(m => !_bloqueados.has(m.from));   // V26.4: lo de personas bloqueadas no se muestra
   const el = document.getElementById('grp-messages');
-  if (!msgs.length) { el.innerHTML = '<div class="empty">Sin mensajes aún — ¡arranquen la charla!</div>'; return; }
+  if (!msgs.length) { el.innerHTML = `<div class="empty">${_msgsGrupo.length ? 'Solo hay mensajes de personas que bloqueaste' : 'Sin mensajes aún — ¡arranquen la charla!'}</div>`; return; }
   el.innerHTML = msgs.map(m => {
     const mine = m.from === _uid;
     const time = m.at?.toDate ? m.at.toDate().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -936,7 +940,7 @@ function renderMensajesGrupo(msgs) {
 
 function cerrarGrupo() {
   if (_grpMsgUnsub) { _grpMsgUnsub(); _grpMsgUnsub = null; }
-  _grupoActivo = null;
+  _grupoActivo = null; _msgsGrupo = null;
   document.getElementById('grp-window-view').style.display = 'none';
   document.getElementById('grp-list-view').style.display = 'block';
 }
@@ -1048,7 +1052,7 @@ async function init() {
           <div style="font-size:48px;margin-bottom:16px">🔒</div>
           <div style="font-size:18px;font-weight:700;color:var(--primary);margin-bottom:8px">Necesitás iniciar sesión</div>
           <div style="font-size:14px;color:var(--muted);margin-bottom:20px">Las funciones sociales requieren una cuenta de Google</div>
-          <a href="../?v=31" style="background:rgba(255,102,0,0.15);border:1px solid rgba(255,102,0,0.4);color:var(--primary);padding:10px 24px;border-radius:10px;text-decoration:none;font-weight:700">
+          <a href="../?v=32" style="background:rgba(255,102,0,0.15);border:1px solid rgba(255,102,0,0.4);color:var(--primary);padding:10px 24px;border-radius:10px;text-decoration:none;font-weight:700">
             Ir al inicio a conectarme
           </a>
         </div>`;
@@ -1080,7 +1084,9 @@ async function init() {
     }
 
     // Listener de amigos
+    let _vueltaAmigos = 0;
     Social.onAmigos(async amigos => {
+      const vuelta = ++_vueltaAmigos;
       _amigos = amigos;
       document.getElementById('mi-amigos').textContent = amigos.length;
 
@@ -1091,6 +1097,7 @@ async function init() {
           return { ...a, nombre: perfil?.nombre || a.uid, avatar: perfil?.avatar || '😊', nivel: perfil?.nivel || 1, accesorios: perfil?.accesorios || null, fotoPerfil: perfil?.fotoPerfil || null };
         } catch { return a; }
       }));
+      if (vuelta !== _vueltaAmigos) return;      // la lista ya cambió mientras llegaban los perfiles: esta quedó vieja
       _amigos = enriched;
       _amigosListos = true;
       pintarPermisoChat();

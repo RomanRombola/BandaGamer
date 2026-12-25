@@ -42,6 +42,12 @@
     navigator.serviceWorker.register(sw).then(r => { registro = r; }).catch(() => {});
   });
 
+  // V26.4: con todo ya cargado, el service worker guarda las portadas que falten para ver el catálogo sin conexión
+  navigator.serviceWorker.ready.then(r => setTimeout(() => {
+    const red = navigator.connection || {};
+    if (navigator.onLine && !red.saveData && r.active) r.active.postMessage("portadas");
+  }, 4000)).catch(() => {});
+
   // La app instalada puede quedar abierta días: al volver a ella se busca versión nueva (como mucho cada 30 min)
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible" || !registro || Date.now() - ultimoChequeo < 30 * 60 * 1000) return;

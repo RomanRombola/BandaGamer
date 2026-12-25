@@ -13,8 +13,8 @@
 // · Versionado: al activarse una versión nueva se borran todas las cachés "altovicio-*" viejas.
 //
 // Al publicar cambios de JS/CSS: subir CACHE y el ?v=N de PRECARGA junto con el de los HTML.
-const CACHE = 'altovicio-v31';
-const V = '?v=31';
+const CACHE = 'altovicio-v32';
+const V = '?v=32';
 const VT = '?v=20';   // portadas: el mismo ?v que usa js/games-data.js (si no, nunca coinciden con la caché)
 const BASE = new URL('./', self.location).href;
 const PRECARGA = [
@@ -55,6 +55,24 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
+// V26.4: las portadas de los juegos sin SDK no van en PRECARGA (harían más lenta la instalación): js/pwa.js manda
+// "portadas" cuando la página ya cargó y acá se bajan de a una las que falten. La lista sale del catálogo guardado.
+async function bajarPortadas() {
+  const c = await caches.open(CACHE), cat = await c.match(BASE + 'js/games-data.js' + V);
+  if (!cat) return;
+  const filas = (await cat.text()).split('\n').filter(l => !/\b(retirado|archivado)\s*:/.test(l));
+  for (const l of filas) {
+    const m = l.match(/thumbnail\s*:\s*"(assets\/thumbs\/[^"]+)"/);
+    if (m && !(await c.match(BASE + m[1]))) await c.add(BASE + m[1]).catch(() => {});
+  }
+}
+let _portadas = null;
+self.addEventListener('message', e => {
+  if (e.data !== 'portadas') return;
+  _portadas = _portadas || bajarPortadas().catch(() => {}).then(() => { _portadas = null; });
+  e.waitUntil(_portadas);
+});
+
 // Nunca se cachea ni se intercepta: Firebase (Realtime Database, Auth, Firestore), APIs de Google
 // y las rutas reservadas de Firebase Hosting (/__/auth/, /__/firebase/) por si el sitio se muda ahí.
 const NUNCA = /(firebaseio\.com|firebasedatabase\.app|googleapis\.com|identitytoolkit|securetoken|firebaseapp\.com|gstatic\.com)|\/__\//;
@@ -69,14 +87,17 @@ const guardar = (req, res, clave) => {
 };
 const sinConexion = () => new Response('Sin conexión', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 
-// Sin copia guardada: el portal abre el lobby, pero un juego adentro del visor (iframe) muestra un aviso.
-// Antes cargaba index.html adentro del marco: el sitio entero metido en el lugar del juego.
-const juegoSinConexion = () => new Response(`<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sin conexión</title>
-<style>body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;box-sizing:border-box;background:#0d111a;color:#fff;font-family:'Plus Jakarta Sans',system-ui,sans-serif;text-align:center}b{font:800 24px 'Outfit',system-ui,sans-serif}p{margin:0;color:#94a3b8;max-width:300px}button{min-height:48px;padding:0 26px;border:0;border-radius:14px;background:#f60;color:#fff;font:800 16px 'Outfit',system-ui,sans-serif}</style>
-<b>Sin conexión</b><p>Este juego todavía no está guardado en tu celular. Abrilo una vez con internet y después lo jugás cuando quieras.</p><button onclick="location.reload()">Reintentar</button></html>`,
+// Sin copia guardada se muestra un aviso, tanto para un juego adentro del visor como para otra página (Social,
+// Impostor…). Con index.html en su lugar los estilos relativos no cargaban: solo vale para el lobby.
+const aviso = (texto, extra = '') => new Response(`<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sin conexión</title>
+<style>body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;box-sizing:border-box;background:#0d111a;color:#fff;font-family:'Plus Jakarta Sans',system-ui,sans-serif;text-align:center}b{font:800 24px 'Outfit',system-ui,sans-serif}p{margin:0;color:#94a3b8;max-width:300px}button{min-height:48px;padding:0 26px;border:0;border-radius:14px;background:#f60;color:#fff;font:800 16px 'Outfit',system-ui,sans-serif}a{color:#cbd5e1;font-weight:700;padding:14px}</style>
+<b>Sin conexión</b><p>${texto}</p><button onclick="location.reload()">Reintentar</button>${extra}</html>`,
   { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+const juegoSinConexion = () => aviso('Este juego todavía no está guardado en tu celular. Abrilo una vez con internet y después lo jugás cuando quieras.');
+const paginaSinConexion = () => aviso('Esta página necesita internet. Mientras tanto, podés jugar Solo o en el Mismo Celu.', `<a href="${BASE}index.html">Ir a los juegos</a>`);
+const esLobby = url => /^(index\.html)?$/.test(url.slice(BASE.length).split(/[?#]/)[0]);
 const esMarco = req => req.destination === 'iframe' || req.destination === 'frame';
-const respaldo = req => esMarco(req) ? juegoSinConexion() : (req.mode === 'navigate' ? caches.match(BASE + 'index.html') : null);
+const respaldo = req => esMarco(req) ? juegoSinConexion() : (req.mode !== 'navigate' ? null : (esLobby(req.url) ? caches.match(BASE + 'index.html') : paginaSinConexion()));
 
 // Shell y juegos: la ruta sin el sitio base
 function esShell(url) {

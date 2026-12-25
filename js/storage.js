@@ -761,6 +761,26 @@ const Storage = (() => {
       localStorage.setItem(RANKED_KEY, JSON.stringify(Object.assign({}, cur && cur.room === p.room ? cur : {}, p, { cuenta: _claveDriver() })));
     } catch (e) {}
   }
+  // V26.4 · Victorias online que esperan el resultado del rival (ver Victorias en js/av-portal.js). Varias a la vez.
+  const VICTORIAS_KEY = "altovicio_victorias_pendientes";
+  function _todasLasVictorias() {
+    try {
+      const l = JSON.parse(localStorage.getItem(VICTORIAS_KEY) || "[]");
+      const semana = Date.now() - 7 * 86400000;
+      return (Array.isArray(l) ? l : []).filter(v => v && /^[\w-]{10,40}$/.test(String(v.room)) && /^[\w-]{1,40}$/.test(String(v.juegoId))
+        && ["win", "draw"].includes(v.result) && ["ranked", "casual"].includes(v.tipo) && v.t > semana);
+    } catch (e) { return []; }
+  }
+  function _escribirVictorias(l) { try { l.length ? localStorage.setItem(VICTORIAS_KEY, JSON.stringify(l.slice(-20))) : localStorage.removeItem(VICTORIAS_KEY); } catch (e) {} }
+  function victoriasPendientes() { return _todasLasVictorias().filter(v => v.cuenta === _claveDriver()); }
+  function guardarVictoria(v) { _escribirVictorias(_todasLasVictorias().filter(x => x.room !== v.room).concat(Object.assign({ t: Date.now() }, v, { cuenta: _claveDriver() }))); }
+  // true si estaba: así, con dos pestañas abiertas, la cobra una sola
+  function sacarVictoria(room) {
+    const l = _todasLasVictorias(), q = l.filter(x => x.room !== room);
+    _escribirVictorias(q);
+    return q.length < l.length;
+  }
+
   // Aplica la derrota pendiente UNA sola vez. No da monedas ni XP. Sin conexión queda guardada para después.
   async function aplicarRankedPendiente() {
     await _authReady;
@@ -1082,6 +1102,9 @@ const Storage = (() => {
     actualizarElo,
     rankedPendiente,
     guardarRankedPendiente,
+    victoriasPendientes,
+    guardarVictoria,
+    sacarVictoria,
     aplicarRankedPendiente,
     eloDe,
     LIGAS,

@@ -68,6 +68,7 @@ const RELOJ = {
   'cuatro-en-linea.html': { foto: () => JSON.stringify([board, currentPlayer]), n: 2 },
   'ludo.html': { foto: () => JSON.stringify([players.map(p => p.tokens), turnPtr, tiradas]), n: 2 },
   'generala.html': { foto: () => JSON.stringify([players.map(p => p.scores), currentIdx]), n: 2 },
+  'damas.html': { foto: () => JSON.stringify([board, turn, turnos]), n: 2 },
   'ocho-loco.html': { foto: () => JSON.stringify([players.map(p => p.hand), currentIdx, deck.length, seq]), n: 2 },
 };
 for (const [archivo, r] of Object.entries(RELOJ)) {
@@ -105,7 +106,7 @@ for (const [archivo, r] of Object.entries(RELOJ)) {
   });
 }
 
-test('el reloj de turno es el mismo bloque en los cuatro juegos', () => {
-  const bloques = Object.keys(RELOJ).map(f => fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'games', f), 'utf8').split('/*AVRELOJ*/')[1].split('/*AVRELOJ:FIN*/')[0]);
+test('el reloj de turno es el mismo bloque en todos los juegos que lo usan', () => {
+  const bloques = [...Object.keys(RELOJ), 'batalla-naval.html'].map(f => fs.readFileSync(path.join(__dirname, '..', '..', 'pages', 'games', f), 'utf8').split('/*AVRELOJ*/')[1].split('/*AVRELOJ:FIN*/')[0]);
   assert.equal(new Set(bloques).size, 1);
 });
