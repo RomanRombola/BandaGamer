@@ -159,7 +159,7 @@ test('V27: amigos favoritos arriba y burbuja del chat visible para el otro', asy
   assert.equal(await escribir('beto', 'ana', 'miren mi burbuja'), 'ok');
   await P.ana.waitForFunction(u => _amigosListos && _amigos.some(a => a.uid === u), U.beto);
   const estilo = async burbuja => {
-    await S('ana', ([u, b]) => { openChatWindow(u, 'beto', '😊'); _amigos.find(a => a.uid === u).accesorios = { burbuja: b }; }, [U.beto, burbuja]);
+    await S('ana', ([u, b]) => { openChat(u, 'beto', '😊'); _amigos.find(a => a.uid === u).accesorios = { burbuja: b }; }, [U.beto, burbuja]);
     await P.ana.waitForFunction(() => /miren mi burbuja/.test(document.getElementById('chat-messages').textContent));
     return S('ana', () => [...document.querySelectorAll('#chat-messages .msg.theirs')].pop().getAttribute('style') || '');
   };
