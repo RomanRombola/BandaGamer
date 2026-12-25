@@ -53,7 +53,7 @@ test('dejar de ser amigos: la charla se lee, pero no se puede escribir', async (
 
 test('bloquear y desbloquear desde la página', async () => {
   await amigar('ana', 'beto');
-  await P.beto.waitForFunction(() => _amigos.length === 1);
+  await P.beto.waitForFunction(() => _amigos.length === 1 && document.querySelector('#chat-list .chat-item'));
   await S('beto', () => { document.querySelector('#chat-list .chat-item').click(); document.getElementById('chat-bloquear').click(); });
   await P.beto.waitForFunction(() => /Bloqueados \(1\)/.test(document.getElementById('bloqueados-list').textContent) && !_amigos.length);
   assert.equal(await S('beto', () => document.querySelectorAll('#chat-list .chat-item').length), 0, 'la charla se oculta');
@@ -107,5 +107,28 @@ test('la ventana de chat y los botones entran en 360 px', async () => {
   await esperar(300);
   assert.deepEqual(await afuera(), []);
   if (process.env.CAPTURA) { await P.beto.screenshot({ path: process.env.CAPTURA + '/grupo.png' }); await S('beto', () => { abrirMiembros(); }); await P.beto.screenshot({ path: process.env.CAPTURA + '/miembros.png' }); await S('beto', () => { cerrarMiembros(); switchTab('chat'); document.querySelector('#chat-list .chat-item').click(); }); await esperar(400); await P.beto.screenshot({ path: process.env.CAPTURA + '/chat.png' }); }
+  for (const n of ['ana', 'beto', 'caro']) assert.deepEqual(P[n].errores, []);
+});
+
+test('grupos: oculta los mensajes y la vista previa de personas bloqueadas', async () => {
+  const gid = await S('beto', () => _grupos[0].id);
+  await S('beto', ([id, u]) => Social.agregarAlGrupo(id, [u]), [gid, U.ana]);
+  await P.ana.waitForFunction(id => _grupos.some(g => g.id === id), gid);
+  await S('caro', id => Social.enviarMensajeGrupo(id, 'mensaje de caro'), gid);
+  await S('ana', id => Social.enviarMensajeGrupo(id, 'mensaje secreto de ana'), gid);
+  await S('beto', id => abrirGrupo(id), gid);
+  await P.beto.waitForFunction(() => /mensaje secreto de ana/.test(document.getElementById('grp-messages').textContent));
+
+  // Beto bloquea a Ana mientras el grupo está abierto: su mensaje desaparece del chat y de la lista de grupos
+  await S('beto', u => Social.bloquear(u, 'Ana'), U.ana);
+  await P.beto.waitForFunction(() => !/mensaje secreto de ana/.test(document.getElementById('grp-messages').textContent));
+  assert.match(await S('beto', () => document.getElementById('grp-messages').textContent), /mensaje de caro/);
+  assert.doesNotMatch(await S('beto', () => document.getElementById('grp-list').textContent), /mensaje secreto de ana/);
+
+  // Si Ana manda otro mensaje al grupo, Beto tampoco lo ve (ni por Social.onMensajesGrupo ni en #grp-messages)
+  await S('ana', id => Social.enviarMensajeGrupo(id, 'segundo de ana'), gid);
+  await esperar(500);
+  assert.doesNotMatch(await S('beto', () => document.getElementById('grp-messages').textContent), /segundo de ana/);
+  assert.doesNotMatch(await S('beto', () => document.getElementById('grp-list').textContent), /segundo de ana/);
   for (const n of ['ana', 'beto', 'caro']) assert.deepEqual(P[n].errores, []);
 });

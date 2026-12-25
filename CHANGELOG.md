@@ -1,5 +1,27 @@
 # AltoVicio — Changelog
 
+## 🔒 V26.4 — Seguridad en Ranked y `avMatch`, relojes online, Ocho Loco privado y mejoras offline/Social
+
+**Online y seguridad**
+- **Ranked (`js/av-portal.js`)**: `confirmarVictoria()` ya no paga ni sube el Elo por vencimiento del plazo si el rival sigue conectado (o con la app en segundo plano dentro de `AUSENCIA_MS`) y todavía no mandó su resultado; la victoria queda pendiente hasta que el rival reporte su resultado o abandone.
+- **`AV_MATCH_END` sin sala activa**: con `mode: "ranked"` y `Rooms.tipoPartida` vacío no se paga ni se toca el Elo (sin afectar al bot de respaldo ni a las salas con código del ajedrez).
+- **Cola `avMatch`**: `Rooms.buscar()` reserva primero el asiento en `/rooms/{id}/seats` y recién después descuenta/borra la entrada de `/avMatch`; en `firebase/database.rules.json` ya no se permite borrar una entrada con `libres == 1` a quien no tenga un asiento reservado en esa sala.
+
+**Juegos**
+- **Relojes de turno online**:
+  - **Damas** (`damas.html`): reloj de turno de 30 s con jugada automática determinista y abandono a la segunda falta.
+  - **Batalla Naval** (`batalla-naval.html`): reloj de 45 s al ubicar la flota y de 30 s por disparo/respuesta en batalla.
+  - **Ajedrez HD** (`juego-local-37.html`): reloj online de 5 min por jugador (sin jugada automática; al caer la bandera pierde por tiempo, o es tablas si el rival no tiene material para dar mate).
+- **Tutti Frutti** (`tutti-frutti.html`): corregido `pareceValida` para rechazar cadenas como `"ASDFG"` sin afectar palabras válidas; contra el bot (`solo`), lo que no está en `LISTADO` / `BOT_BANK` vale 0 en vez de 100 directo.
+- **Ocho Loco** (`ocho-loco.html`): en partidas online ya no se envían ni se guardan en claro las manos ajenas ni el mazo; cada jugador sortea sus propias cartas localmente y por `AV_SEND_STATE` solo viajan cantidades, descarte visible y jugada.
+
+**App (PWA) y Social**
+- **Service Worker (`sw.js`)**: `pages/social.html` sumada a `PRECARGA` y `esShell`; además, cualquier subpágina sin copia guardada muestra una pantalla `"Sin conexión"` propia en lugar de `index.html` (evitando romper rutas relativas). Las portadas faltantes de los juegos sin SDK se guardan en segundo plano (`PORTADAS_FONDO`) tras activar el worker.
+- **Social (`js/social.js`, `pages/social.html`, `js/notifs.js`)**: ocultos en los grupos los mensajes, vistas previas de último mensaje y notificaciones de personas bloqueadas.
+
+**Reglas de Firebase (se publican a mano)**: `firebase/database.rules.json` (`avMatch/$key/.write`).
+- Pruebas nuevas en `tests/e2e/arreglos-v264.test.js`, más cobertura en `abandono-juegos`, `social`, `reglas/database` y `estatico/catalogo`. Caché en `?v=32` / `altovicio-v32`.
+
 ## 🛡️ V26.3 — Social entre amigos, bloquear personas y arreglos de Blackjack, Ajedrez y Ahorcado
 
 **Juegos**

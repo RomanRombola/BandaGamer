@@ -199,7 +199,9 @@ test('V26.2 · avMatch: solo la entrada propia, tomar o devolver un lugar, borra
   await env.withSecurityRulesDisabled(c => c.database().ref('rooms/' + R(1)).update({ 'seats/1': 'B', 'players/B': { seat: 1, name: 'B' } }));
   await t('devolver el lugar propio', q(B).set({ ...act, libres: 2 }), true);
   await t('tomar otra vez', q(B).set({ ...act, libres: 1 }), true);
-  await t('tomar el último lugar (borra la entrada)', q(C).remove(), true);
+  await t('borrar con libres == 1 sin asiento reservado', q(C).remove(), false);
+  await env.withSecurityRulesDisabled(c => c.database().ref('rooms/' + R(1) + '/seats/2').set('C'));
+  await t('tomar el último lugar tras reservar asiento (borra la entrada)', q(C).remove(), true);
   await env.withSecurityRulesDisabled(c => c.database().ref('avMatch/game-061_3').set(e(1, 'A', 2, -120000)));
   await t('reemplazar una vencida', q(B).set(e(2, 'B', 2)), true);
   await t('borrar la propia', q(B).remove(), true);

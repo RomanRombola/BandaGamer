@@ -21,9 +21,10 @@ function sw() {
   const src = leer('sw.js');
   const ctx = { self: { addEventListener() {}, location: 'https://ejemplo.github.io/BandaGamer/sw.js' }, caches: {}, fetch() {}, URL, console };
   vm.createContext(ctx);
-  vm.runInContext(src + ';this.__sw = { CACHE, V, VT, PRECARGA };', ctx);
+  vm.runInContext(src + ';this.__sw = { CACHE, V, VT, PRECARGA, PORTADAS_FONDO };', ctx);
   const r = JSON.parse(JSON.stringify(ctx.__sw));
   r.PRECARGA = r.PRECARGA.map(u => u.replace('https://ejemplo.github.io/BandaGamer/', ''));
+  r.PORTADAS_FONDO = (r.PORTADAS_FONDO || []).map(u => u.replace('https://ejemplo.github.io/BandaGamer/', ''));
   return r;
 }
 
@@ -170,6 +171,10 @@ test('V26.2: el gameId de cada juego del SDK es el suyo en el catálogo (si no, 
 });
 
 test('V26.2: la portada de cada juego que abre sin conexión también está guardada', () => {
-  const { PRECARGA } = sw();
+  const { PRECARGA, PORTADAS_FONDO } = sw();
+  assert.ok(PRECARGA.includes('pages/social.html'), 'pages/social.html tiene que estar en PRECARGA');
   assert.deepEqual(JUEGOS.filter(j => j.av && !PRECARGA.includes(j.thumbnail)).map(j => j.thumbnail), []);
+  for (const u of PORTADAS_FONDO) assert.ok(existe(u), `PORTADAS_FONDO apunta a algo que no existe: ${u}`);
+  const guardadas = new Set([...PRECARGA, ...PORTADAS_FONDO]);
+  assert.deepEqual(JUEGOS.filter(j => !j.av && !guardadas.has(j.thumbnail)).map(j => `${j.id}:${j.thumbnail}`), []);
 });
