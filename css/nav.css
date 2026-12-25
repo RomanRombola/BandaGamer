@@ -1,0 +1,42 @@
+/* V29: barra de abajo (celu), amigos en el inicio y enlace de amigo. Lo usan index.html y pages/social.html. */
+#nav-abajo { display: none; }
+@media (max-width: 768px) {
+  #nav-abajo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 480; display: flex; justify-content: space-around; padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    background: rgba(15, 20, 32, .96); border-top: 1px solid rgba(255,255,255,.08); }
+  #nav-abajo .nb-tab { position: relative; flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    background: none; border: 0; border-radius: 14px; color: #94a3b8; font: 700 11px 'Outfit', system-ui, sans-serif; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #nav-abajo svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #nav-abajo .activo { color: #ff8533; }
+  #nav-abajo .activo svg { fill: rgba(255,102,0,.22); }
+  #nav-abajo .nb-tab:focus-visible { outline: 2px solid #ff8533; outline-offset: -2px; }
+  #nav-abajo .nb-aviso { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: #ff2a5f; color: #fff; font: 800 11px/18px 'Outfit', sans-serif; text-align: center; }
+  body.nav-teclado #nav-abajo { display: none; }
+  body.con-nav .main-content { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  body.con-nav .layout { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  body.con-nav > #toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+
+/* Amigos en el inicio */
+#av-amigos-panel:not(:empty) { margin-bottom: 18px; padding: 12px; border-radius: 18px; background: var(--color-surface); border: 1px solid rgba(255,255,255,.07); }
+.na-cab { display: flex; gap: 6px; align-items: center; }
+.na-tab, .na-invitar { min-height: 48px; padding: 0 14px; border-radius: 99px; border: 0; background: none; color: var(--color-muted); font: 700 14px 'Outfit', sans-serif; white-space: nowrap; }
+.na-tab.on { background: rgba(255,255,255,.08); color: #fff; }
+.na-invitar { margin-left: auto; color: #ff8533; }
+.na-fila { display: flex; align-items: center; min-height: 106px; gap: 4px; overflow-x: auto; margin-top: 8px; scrollbar-width: none; }
+.na-fila::-webkit-scrollbar { display: none; }
+.na-vacio { padding: 10px 6px; color: var(--color-muted); font-size: 14px; line-height: 1.45; }
+.na-amigo { flex: 0 0 82px; min-width: 0; padding: 8px 4px; border: 0; border-radius: 14px; background: none; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.na-amigo:hover { background: rgba(255,255,255,.05); }
+.na-amigo b, .na-amigo small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.na-amigo b { font: 700 13px 'Outfit', sans-serif; margin-top: 4px; }
+.na-amigo small { font-size: 11px; color: var(--color-muted); }
+.na-amigo.e0 .na-avatar { opacity: .55; }
+.na-amigo.e2 small { color: #ff8533; }
+.na-avatar { position: relative; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+.na-punto { position: absolute; right: 0; bottom: 0; width: 13px; height: 13px; border-radius: 50%; border: 3px solid var(--color-surface); background: #64748b; }
+.e1 .na-punto { background: #34d399; }
+.e2 .na-punto { background: #ff6600; }
+.na-hoja { display: flex; flex-direction: column; gap: 8px; }
+.na-cerrar { width: 48px; height: 48px; margin: -8px -10px -8px 0; border: 0; background: none; color: var(--color-muted); font-size: 18px; }
+.na-accion { min-height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #fff; font: 700 15px 'Outfit', sans-serif; text-decoration: none; }
+.na-accion.pri { border: 0; background: #ff6600; }

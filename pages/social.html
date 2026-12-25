@@ -11,11 +11,11 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script src="../js/storage.js?v=34"></script>
-<script src="../js/games-data.js?v=34"></script>
-<script src="../js/social.js?v=34"></script>
-<script src="../js/notifs.js?v=34"></script>
-<script src="../js/avatar.js?v=34"></script>
+<script src="../js/storage.js?v=35"></script>
+<script src="../js/games-data.js?v=35"></script>
+<script src="../js/social.js?v=35"></script>
+<script src="../js/notifs.js?v=35"></script>
+<script src="../js/avatar.js?v=35"></script>
 <style>
 :root{
   --bg:#0a0a15;--surface:#111120;--surface2:#1a1a2e;
@@ -143,6 +143,12 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
 @media(max-width:700px){
   .layout{flex-direction:column;}
   .sidebar{width:100%;}
+  /* V29: en el celu primero lo que hay que responder y los amigos; lo vacío y el perfil van abajo */
+  .sidebar{display:contents;}
+  .main{order:2;}
+  .sidebar .card{order:1;}
+  .sidebar .card:has(.empty){order:3;}
+  #my-profile-card{order:4 !important;}
   .chat-window{height:380px;}
 }
 @media(max-width:420px){ .header-title{display:none;} }
@@ -177,15 +183,16 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
 .invite-game-card .online-tag{position:absolute;top:6px;right:6px;background:var(--secondary);color:#fff;font-size:8px;font-weight:700;padding:1px 5px;border-radius:4px;letter-spacing:0.5px;}
 .invite-game-card .emoji{font-size:26px;}
 </style>
+<link rel="stylesheet" href="../css/nav.css?v=35">
 <link rel="manifest" href="../manifest.webmanifest">
-<script src="../js/pwa.js?v=34"></script>
+<script src="../js/pwa.js?v=35"></script>
 <link rel="apple-touch-icon" href="../assets/logo/icon-192.png">
 <meta name="theme-color" content="#0d111a">
 </head>
 <body>
 <header class="header">
-  <a href="../?v=34" class="back-btn">← INICIO</a>
-  <a href="../?v=34" class="header-logo">
+  <a href="../?v=35" class="back-btn">← INICIO</a>
+  <a href="../?v=35" class="header-logo">
     <img src="../assets/logo/logo.svg" alt="AltoVicio">
     ALTOVICIO
   </a>
@@ -245,6 +252,7 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
 
       <!-- Tab Amigos -->
       <div class="tab-content active" id="tab-amigos">
+        <button class="action-btn primary" id="btn-enlace" style="width:100%;min-height:48px;margin-bottom:10px;font-size:14px" onclick="Nav.compartir()">🔗 Invitar con mi enlace</button>
         <div id="amigos-list"><div class="loader">Cargando amigos...</div></div>
         <div id="bloqueados-list"></div>
       </div>
@@ -321,6 +329,7 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
 </div>
 
 <div id="toast"></div>
+<script src="../js/nav.js?v=35"></script>
 
 <!-- Modal: invitar a juego -->
 <div id="invite-modal" class="invite-modal">
@@ -344,6 +353,14 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
     </div>
     <div class="invite-sub">Elegí el juego. Se crea una sala privada y le llega una tarjeta al chat para unirse.</div>
     <div class="desafio-grid" id="desafio-juegos"></div>
+  </div>
+</div>
+
+<!-- Modal: enlace de amigo (V29) -->
+<div id="enlace-modal" class="invite-modal">
+  <div class="invite-card">
+    <div class="invite-head"><span>Enlace de amigo</span><button class="invite-close" onclick="cerrarEnlace()" aria-label="Cerrar">✕</button></div>
+    <div id="enlace-cuerpo" style="padding:20px 16px;text-align:center"></div>
   </div>
 </div>
 
@@ -415,7 +432,7 @@ function renderAmigos(amigos, presence) {
   const el = document.getElementById('amigos-list');
   document.getElementById('mi-amigos').textContent = amigos.length;
   if (!amigos.length) {
-    el.innerHTML = '<div class="empty"><span class="empty-icon">👥</span>Sin amigos aún — buscá usuarios y agregá</div>';
+    el.innerHTML = '<div class="empty"><span class="empty-icon">👥</span>Todavía no tenés amigos. Mandales tu enlace o buscalos por nombre</div>';
     return;
   }
   // Ordenar: favoritos arriba (V27); después, en juego primero, luego online, luego offline
@@ -447,7 +464,7 @@ function renderAmigos(amigos, presence) {
     return `<div class="user-row amigo" style="margin-bottom:6px">
       <button class="fav-btn${a.fav ? ' on' : ''}" data-act="favorito" data-uid="${escHtml(a.uid)}" data-fav="${a.fav ? 1 : ''}" aria-pressed="${!!a.fav}" title="${a.fav ? 'Quitar de favoritos' : 'Marcar como favorito'}">${a.fav ? '♥' : '♡'}</button>
       <div class="user-avatar">${Social.avatarHTML(a, 36)}${statusDot}</div>
-      <div class="user-info"><div class="user-name">${escHtml(nombre)}</div><div class="user-sub">${statusText}</div></div>
+      <div class="user-info"><div class="user-name">${escHtml(nombre)}</div><div class="user-sub">${statusText}</div><div class="user-sub antiguedad">${escHtml(Social.antiguedad(a.since))}</div></div>
       <div class="user-actions">
         ${joinBtn}
         <button class="action-btn blue" data-act="chat" data-uid="${escHtml(a.uid)}" data-nombre="${escHtml(nombre)}" data-avatar="${escHtml(a.avatar || '😊')}" title="Chatear">💬</button>
@@ -557,6 +574,50 @@ function renderBloqueados(lista) {
   if (_grupoActivo && _msgsGrupo) renderMensajesGrupo(_msgsGrupo);   // la charla abierta se actualiza al bloquear o desbloquear
   const q = document.getElementById('search-input').value.trim();
   if (q.length >= 2) doSearch(q);
+}
+
+// ── Enlace de amigo (V29): social.html?amigo=UID ─────────────────────────
+// Abrir el enlace no manda nada: se muestra quién invita y la solicitud sale recién al tocar el botón.
+const _enlaceUid = new URLSearchParams(location.search).get('amigo');
+function cerrarEnlace() { document.getElementById('enlace-modal').classList.remove('show'); }
+async function abrirEnlace(uid) {
+  history.replaceState(null, '', location.pathname);            // recargar no vuelve a preguntar
+  if (!Nav.ID_OK.test(uid)) return toast('El enlace no es válido', 'error');
+  if (uid === _uid) return toast('Es tu propio enlace: mandáselo a otra persona', 'info');
+  try {
+    const p = await Social.getPerfil(uid);
+    if (!p) return toast('El enlace no es válido o esa cuenta ya no existe', 'error');
+    const bloqueado = await Social.estaBloqueado(uid), estado = bloqueado ? 'bloqueado' : await Social.estadoAmistad(uid);
+    const nombre = String(p.nombre || 'Jugador');
+    const [texto, boton, accion] = {
+      none:        ['te invitó a ser su amigo en AltoVicio.', 'Mandar solicitud', () => enviarSolicitud(uid, nombre)],
+      pending_in:  ['ya te mandó una solicitud.', 'Aceptar', () => aceptarSolicitud(uid)],
+      pending_out: ['todavía no aceptó tu solicitud.'],
+      friends:     ['ya es tu amigo.', 'Chatear', () => openChat(uid, nombre, p.avatar)],
+      bloqueado:   ['está en tu lista de bloqueados. Para agregarle, primero desbloqueá.', 'Desbloquear', () => desbloquearUsuario(uid)],
+    }[estado];
+    const c = document.getElementById('enlace-cuerpo');
+    c.innerHTML = `<div style="display:flex;justify-content:center;margin-bottom:14px">${Social.avatarHTML(p, 72)}</div>`;
+    const t = document.createElement('p'), b = document.createElement('b');
+    b.textContent = nombre; t.append(b, ' ' + texto); t.style.cssText = 'font-size:15px;line-height:1.5;margin-bottom:16px';
+    const ok = document.createElement('button');
+    ok.className = 'action-btn primary'; ok.id = 'enlace-ok'; ok.style.cssText = 'width:100%;min-height:48px;font-size:15px';
+    ok.textContent = boton || 'Entendido';
+    ok.onclick = () => { cerrarEnlace(); if (accion) accion(); };
+    c.append(t, ok);
+    document.getElementById('enlace-modal').classList.add('show');
+  } catch (e) { console.error(e); toast('No se pudo abrir el enlace. Revisá tu conexión.', 'error'); }
+}
+document.getElementById('enlace-modal').addEventListener('click', e => { if (e.target.id === 'enlace-modal') cerrarEnlace(); });
+
+// Desde la fila de amigos del inicio: social.html#chat=UID o #desafiar=UID (solo si es amigo)
+function abrirDesdeHash() {
+  const m = /^#(chat|desafiar)=([\w%-]+)$/.exec(location.hash);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname);
+  const a = _amigos.find(x => x.uid === decodeURIComponent(m[2]));
+  if (!a) return toast('Ya no está en tu lista de amigos', 'error');
+  if (m[1] === 'chat') openChat(a.uid, a.nombre || 'Jugador', a.avatar); else abrirDesafio(a.uid, a.nombre);
 }
 
 // ── Invitar a juego — modal con lista de juegos multi ──────────────────
@@ -1060,13 +1121,14 @@ async function init() {
   // Storage.auth ignora las cuentas anónimas de las salas: lo social es solo con Google
   Storage.auth.onAuthStateChanged(async user => {
     if (!user) {
-      // No autenticado — mostrar aviso
+      // No autenticado — mostrar aviso. Si vino por un enlace de amigo, se retoma al entrar con Google
+      if (_enlaceUid) Nav.guardarPendiente(_enlaceUid);
       document.querySelector('.layout').innerHTML = `
         <div style="width:100%;text-align:center;padding:60px 20px;">
           <div style="font-size:48px;margin-bottom:16px">🔒</div>
           <div style="font-size:18px;font-weight:700;color:var(--primary);margin-bottom:8px">Necesitás iniciar sesión</div>
-          <div style="font-size:14px;color:var(--muted);margin-bottom:20px">Las funciones sociales requieren una cuenta de Google</div>
-          <a href="../?v=34" style="background:rgba(255,102,0,0.15);border:1px solid rgba(255,102,0,0.4);color:var(--primary);padding:10px 24px;border-radius:10px;text-decoration:none;font-weight:700">
+          <div style="font-size:14px;color:var(--muted);margin-bottom:20px">${_enlaceUid ? 'Entrá con tu cuenta de Google y te mostramos quién te invitó' : 'Las funciones sociales requieren una cuenta de Google'}</div>
+          <a href="../?v=35" style="background:rgba(255,102,0,0.15);border:1px solid rgba(255,102,0,0.4);color:var(--primary);padding:10px 24px;border-radius:10px;text-decoration:none;font-weight:700">
             Ir al inicio a conectarme
           </a>
         </div>`;
@@ -1117,6 +1179,7 @@ async function init() {
       pintarPermisoChat();
       if (_activeChatUid && _msgsChat.length) renderMessages(_msgsChat);      // con la burbuja de cada uno
       renderChatList(_chatsCache);   // los chats pueden haber llegado antes que los nombres
+      abrirDesdeHash();
 
       // Escuchar presencia de todos los amigos
       if (_presenceUnsubscribe) _presenceUnsubscribe();
@@ -1163,6 +1226,8 @@ async function init() {
 
     // Contador global en el título de la pestaña
     if (window.Notifs) Notifs.iniciar(_uid);
+
+    if (_enlaceUid) abrirEnlace(_enlaceUid);
 
     // Abrir directo una pestaña desde un toast (social.html#chat / #grupos)
     const tabHash = (location.hash || '').slice(1);

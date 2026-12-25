@@ -115,6 +115,7 @@ async function iniciarApp() {
 }
 
 function iniciarInterfaz(usuario) {
+  Nav.entrar(Storage.auth.currentUser ? Storage.auth.currentUser.uid : null);
   devolverRepetidos();
   configurarFavoritosDelegado();
   actualizarPerfil();
@@ -127,7 +128,7 @@ function iniciarInterfaz(usuario) {
   configurarBuscador();
   configurarFiltrosCategorias();
   configurarNavMenu();
-  mostrarSeccion("inicio");
+  mostrarSeccion(Nav.seccionInicial());
   avisarRankedPendiente();
 }
 
@@ -508,6 +509,7 @@ function mostrarSeccion(seccion) {
   document.querySelectorAll("[data-seccion]").forEach(b => {
     b.classList.toggle("activo", b.dataset.seccion === seccion);
   });
+  Nav.seccion(seccion);
   if (seccion === "favoritos") renderizarFavoritos();
   if (seccion === "ranking")   renderizarRankingGlobal();
   if (seccion === "perfil")    renderizarPerfil();

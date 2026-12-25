@@ -1,5 +1,23 @@
 # AltoVicio — Changelog
 
+## 🧭 V29 — Barra de abajo, amigos en el inicio y enlace de amigo
+
+**Navegación (celu)**
+- **Barra de abajo** con Inicio, Tienda, Social, Ranking y Perfil, en el inicio y en Social, con el número de avisos. Se esconde al escribir. En la compu no cambia nada.
+- El botón **Atrás** del celu vuelve de una sección a Inicio en vez de cerrar la app. Recargar mantiene la sección abierta. El menú ☰ sigue, con Favoritos y Logros.
+
+**Amigos**
+- Fila en el inicio con **En línea** y **Favoritos**. Al tocar a alguien: unirse a su partida, desafiar, chatear o marcarlo como favorito.
+- **Invitar con mi enlace** (menú de compartir del celu, o copiado). Quien lo abre ve quién invita y elige si manda la solicitud: el enlace nunca crea la amistad solo.
+  Respeta los bloqueos en los dos sentidos. Si la persona no tenía cuenta abierta, se retoma al entrar con Google (hasta 24 h).
+- Cada amigo muestra hace cuánto lo es ("Amigos hace 3 meses").
+- Social en el celu: primero lo que hay que responder y los amigos; el perfil y las listas vacías van abajo.
+
+**Billar 8**
+- **▲ y ▼** del ajuste fino ahora son botones: un toque mueve apenas la puntería y mantenerlos apretados la sigue girando.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `navegacion.test.js`. Caché en `?v=35` / `altovicio-v35`.
+
 ## 🛒 V28 — Tienda: dados y mazos compartidos, ofertas, colecciones y buscador
 
 **Se compra una vez, sirve en todos**

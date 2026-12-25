@@ -170,6 +170,7 @@ async function Social_enviarSolicitud(toUid) {
     // Evitar duplicados / estados inconsistentes
     const estado = await Social_estadoAmistad(toUid);
     if (estado === 'friends')     return { error: 'Ya son amigos' };
+    if (await Social_estaBloqueado(toUid)) return { error: 'tenés bloqueada a esta persona' };
     if (estado === 'pending_out') return { error: 'Ya enviaste una solicitud' };
     if (estado === 'pending_in') {
       // La otra persona ya me había enviado una: aceptar directamente
@@ -267,10 +268,29 @@ async function Social_desbloquear(uid) {
   if (!_currentUid || !uid) return;
   await _db.collection('blocks').doc(_currentUid).collection('list').doc(uid).delete();
 }
+async function Social_estaBloqueado(uid) {
+  return !!_currentUid && (await _db.collection('blocks').doc(_currentUid).collection('list').doc(uid).get()).exists;
+}
 function Social_onBloqueados(callback) {
   if (!_currentUid) return () => {};
   return _db.collection('blocks').doc(_currentUid).collection('list')
     .onSnapshot(snap => callback(snap.docs.map(d => ({ uid: d.id, nombre: (d.data() || {}).nombre || 'Jugador' }))), _onErr('bloqueados'));
+}
+
+// ── Enlace de amigo y antigüedad (V29) ────────────────────────────────────
+// El enlace solo dice quién invita: al abrirlo, Social pregunta y manda una solicitud común (con las mismas reglas).
+function Social_enlaceAmigo() {
+  if (!_currentUid) return null;
+  return new URL((location.pathname.includes('/pages/') ? '' : 'pages/') + 'social.html?amigo=' + encodeURIComponent(_currentUid), location.href).href;
+}
+function Social_antiguedad(since, ahora) {
+  const ms = since && typeof since.toMillis === 'function' ? since.toMillis() : 0;
+  if (!ms) return '';
+  const d = Math.floor(((ahora || Date.now()) - ms) / 864e5), hace = (n, uno, varios) => `Amigos hace ${n} ${n === 1 ? uno : varios}`;
+  if (d < 1) return 'Amigos desde hoy';
+  if (d < 30) return hace(d, 'día', 'días');
+  if (d < 365) return hace(Math.min(11, Math.floor(d / 30)), 'mes', 'meses');
+  return hace(Math.floor(d / 365), 'año', 'años');
 }
 
 // ── Listeners de amigos ───────────────────────────────────────────────────
@@ -730,6 +750,9 @@ window.Social = {
   bloquear:               Social_bloquear,
   desbloquear:            Social_desbloquear,
   onBloqueados:           Social_onBloqueados,
+  estaBloqueado:          Social_estaBloqueado,
+  enlaceAmigo:            Social_enlaceAmigo,
+  antiguedad:             Social_antiguedad,
   invitarGrupoAJuego:     Social_invitarGrupoAJuego,
   initPresence:           Social_initPresence,
   goOffline:              Social_goOffline,

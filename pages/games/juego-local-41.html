@@ -78,7 +78,7 @@ button{font-family:inherit;border:none;cursor:pointer;color:inherit;background:n
 /* ── Escenario ───────────────────────────────────────── */
 #stage{flex:1 1 auto;min-height:0;display:flex;align-items:stretch;gap:4px;padding:2px 6px 8px}
 .side{flex:0 0 42px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;position:relative}
-#fineCol{flex:0 0 38px}
+#fineCol{flex:0 0 48px;margin-right:-6px}
 #tableWrap{flex:1;min-width:0;position:relative}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 
@@ -110,9 +110,13 @@ button{font-family:inherit;border:none;cursor:pointer;color:inherit;background:n
   background:repeating-linear-gradient(0deg,rgba(61,212,245,.45) 0 1.5px,transparent 1.5px 6px);background-position-y:var(--off,0px)}
 .fwheel::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#09071a 0%,transparent 28%,transparent 72%,#09071a 100%)}
 .fnotch{position:absolute;left:2px;right:2px;top:50%;height:1.5px;margin-top:-.75px;background:var(--cyan);box-shadow:0 0 6px var(--cyan);z-index:2;pointer-events:none;opacity:.85}
-.farr{font-size:10px;line-height:1;color:var(--cyan);opacity:.8;font-weight:800;user-select:none}
+/* V29: un toque = un ajuste mínimo; mantener apretado = sigue girando */
+.farr{width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;color:var(--cyan);font-weight:800;user-select:none;-webkit-user-select:none;touch-action:none;
+  border-radius:14px;background:rgba(61,212,245,.1);border:1.5px solid rgba(61,212,245,.32)}
+.farr:active{background:rgba(61,212,245,.3)}
+.farr.dis{opacity:.35;border-color:rgba(255,255,255,.12)}
 .fwheel.dis{opacity:.35;border-color:rgba(255,255,255,.12)}
-#fineTip{position:absolute;right:42px;top:50%;transform:translateY(-50%);background:rgba(15,12,36,.94);border:1.5px solid var(--cyan);
+#fineTip{position:absolute;right:54px;top:50%;transform:translateY(-50%);background:rgba(15,12,36,.94);border:1.5px solid var(--cyan);
   color:#fff;font-size:11px;font-weight:700;line-height:1.25;padding:6px 10px;border-radius:12px;width:148px;text-align:left;
   box-shadow:0 6px 20px rgba(0,0,0,.5);z-index:12;pointer-events:none;opacity:0;transition:opacity .25s}
 #fineTip.show{opacity:1}
@@ -297,11 +301,11 @@ button{font-family:inherit;border:none;cursor:pointer;color:inherit;background:n
       <div id="waitTag"></div>
     </div>
     <div class="side" id="fineCol">
-      <div class="farr">▲</div>
+      <button class="farr" tabindex="-1" id="fineUp" aria-label="Girar apenas la puntería hacia arriba">▲</button>
       <div class="fwheel" id="fwheel"><i class="fnotch"></i></div>
-      <div class="farr">▼</div>
+      <button class="farr" tabindex="-1" id="fineDown" aria-label="Girar apenas la puntería hacia abajo">▼</button>
       <div class="plbl">AJUSTE<br>FINO ↕</div>
-      <div id="fineTip">↕ Arrastrá para ajustar la puntería con precisión</div>
+      <div id="fineTip">↕ Arrastrá la rueda o tocá ▲ ▼ para ajustar la puntería</div>
     </div>
   </main>
 </div>
@@ -1977,7 +1981,7 @@ function updatePowerUI() {
   const h = ptrack.getBoundingClientRect().height || 200;
   $('pcue').style.transform = `translate(-50%, ${(pw * h * 0.56).toFixed(1)}px)`;
   ptrack.classList.toggle('dis', !mineAim);
-  $('fwheel').classList.toggle('dis', !mineAim);
+  ['fwheel', 'fineUp', 'fineDown'].forEach(id => $(id).classList.toggle('dis', !mineAim));
 }
 function styleMiniCue() {
   const sk = Profile.cue();
@@ -2014,6 +2018,25 @@ fwheel.addEventListener('pointermove', e => {
 });
 const fEnd = e => { if (fDrag && e.pointerId === fDrag.id) fDrag = null; };
 fwheel.addEventListener('pointerup', fEnd); fwheel.addEventListener('pointercancel', fEnd);
+// V29: ▲/▼. Mismo sentido que arrastrar la rueda. 0.001 rad = 1 mm por metro de tiro
+[['fineUp', -1], ['fineDown', 1]].forEach(([id, s]) => {
+  const b = $(id); let t = 0;
+  const paso = () => {
+    if (!canControl()) return soltar();
+    G.aim.angle += s * 0.001 * (V.portrait ? -1 : 1);
+    wheelOff += s * 2; fwheel.style.setProperty('--off', wheelOff + 'px');
+  };
+  const soltar = () => { clearTimeout(t); clearInterval(t); t = 0; };
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); soltar();
+    const tip = $('fineTip'); if (tip) tip.classList.remove('show');
+    paso();
+    t = setTimeout(() => { t = setInterval(paso, 45); }, 350);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, soltar));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('click', e => { b.blur(); if (!e.detail && !e.pointerType) paso(); });   // teclado o lector de pantalla
+});
 
 // Teclado (escritorio)
 window.addEventListener('keydown', e => {
