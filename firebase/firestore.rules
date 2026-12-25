@@ -5,6 +5,13 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
 
+    // V26.3: "uid me tiene en su lista de amigos". Se mira la lista del OTRO: en esa solo puedo aparecer si aceptó
+    // mi solicitud o si yo acepté la suya (en la mía, en cambio, puedo escribir a cualquiera).
+    function esAmigoMio(uid) { return exists(/databases/$(database)/documents/friends/$(uid)/list/$(request.auth.uid)); }
+    // uid bloqueó a otro
+    function bloqueo(uid, otro) { return exists(/databases/$(database)/documents/blocks/$(uid)/list/$(otro)); }
+    function texto(v, minimo, maximo) { return v is string && v.size() >= minimo && v.size() <= maximo; }
+
     // ── Perfil privado (XP, monedas, récords, accesorios) ─────────────────
     match /usuarios/{uid} { allow read, write: if isMe(uid); }
     match /visitas/{uid}  { allow read, write: if isMe(uid); }
@@ -42,6 +49,7 @@ service cloud.firestore {
       allow read: if isMe(uid);
       allow create, update: if isMe(uid)
                             || (isMe(friendUid)
+                                && !bloqueo(uid, friendUid)
                                 && exists(/databases/$(database)/documents/friendRequests/$(friendUid)/incoming/$(uid)));
       allow delete: if isMe(uid) || isMe(friendUid);
     }
@@ -52,6 +60,7 @@ service cloud.firestore {
       allow read: if isMe(uid);
       allow delete: if isMe(uid) || isMe(otherUid);
       allow create, update: if isMe(otherUid) && otherUid != uid && request.resource.data.uid == otherUid
+                            && !bloqueo(uid, otherUid)
                             && (!('nombre' in request.resource.data) || (request.resource.data.nombre is string && request.resource.data.nombre.size() <= 60));
     }
     match /friendRequests/{uid}/outgoing/{otherUid} {
@@ -59,49 +68,168 @@ service cloud.firestore {
       allow delete: if isMe(uid) || isMe(otherUid);
     }
 
+    // ── Bloqueados: blocks/{uid}/list/{otherUid} (V26.3) ──────────────────
+    // Solo los ve y los maneja quien bloquea. Bloquear borra la amistad y las solicitudes (Social.bloquear), y
+    // mientras dure, la otra persona no puede mandar solicitudes: sin amistad no hay chat, invitaciones ni grupos.
+    match /blocks/{uid}/list/{otherUid} {
+      allow read, delete: if isMe(uid);
+      allow create, update: if isMe(uid) && otherUid != uid
+                            && request.resource.data.keys().hasOnly(['uid', 'nombre', 'at'])
+                            && request.resource.data.uid == otherUid
+                            && texto(request.resource.data.nombre, 0, 60)
+                            && request.resource.data.at == request.time;
+    }
+
     // ── Chat 1 a 1: chatId = uidA_uidB (ordenados) ────────────────────────
+    // V26.3: escribir, solo entre amigos. Los chats que ya existen se siguen pudiendo leer y marcar como leídos
+    // aunque ya no sean amigos; para volver a escribir tienen que agregarse de nuevo.
     match /chats/{chatId} {
+      function parte() { return signedIn() && request.auth.uid in chatId.split('_'); }
+      function otro() { return chatId.split('_')[0] == request.auth.uid ? chatId.split('_')[1] : chatId.split('_')[0]; }
+      function parDeAmigos() { return chatId.split('_').size() == 2 && otro() != request.auth.uid && esAmigoMio(otro()); }
+      function resumenValido(cambios) {
+        let d = request.resource.data;
+        return cambios.hasOnly(['participants', 'lastMessage', 'lastAt', 'lastSenderUid', 'lastSenderNombre', 'unread_' + otro()])
+            && d.participants.size() == 2 && d.participants.hasAll(chatId.split('_'))
+            && texto(d.lastMessage, 1, 60)
+            && texto(d.lastSenderNombre, 0, 60)
+            && d.lastSenderUid == request.auth.uid
+            && d.lastAt == request.time
+            && d['unread_' + otro()] is int;
+      }
       allow read: if signedIn() && request.auth.uid in resource.data.participants;
-      allow create, update: if signedIn()
-                            && request.auth.uid in chatId.split('_')
-                            && request.auth.uid in request.resource.data.participants;
+      allow create: if parte() && resumenValido(request.resource.data.keys().toSet()) && parDeAmigos();
+      allow update: if parte()
+                    && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unread_' + request.auth.uid])
+                        || (resumenValido(request.resource.data.diff(resource.data).affectedKeys()) && parDeAmigos()));
+
       match /messages/{msgId} {
-        allow read: if signedIn() && request.auth.uid in chatId.split('_');
+        function mensajeValido() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['from', 'fromNombre', 'texto', 'at', 'leido', 'tipo', 'juegoId', 'roomId'])
+              && d.from == request.auth.uid
+              && texto(d.fromNombre, 0, 60)
+              && texto(d.texto, 1, 500)
+              && d.at == request.time
+              && d.leido == false
+              && (!d.keys().hasAny(['tipo', 'juegoId', 'roomId'])
+                  || (d.tipo == 'desafio' && d.juegoId.matches('game-[0-9]{1,6}') && d.roomId.matches('[-A-Za-z0-9_]{10,40}')));
+        }
+        allow read: if parte();
         // Solo se puede marcar como leído: antes cualquiera de los dos podía reescribir
         // el texto de los mensajes del otro.
-        allow update: if signedIn() && request.auth.uid in chatId.split('_')
-                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leido']);
-        allow create: if signedIn() && request.auth.uid in chatId.split('_')
-                      && request.resource.data.from == request.auth.uid;
+        allow update: if parte()
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leido'])
+                      && request.resource.data.leido == true;
+        allow create: if parte() && mensajeValido() && parDeAmigos();
       }
     }
 
-    // ── Invitaciones a jugar ──────────────────────────────────────────────
+    // ── Invitaciones a jugar: solo entre amigos (V26.3) ───────────────────
     match /gameInvites/{uid}/pending/{inviteId} {
+      function invitacionValida() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['from', 'fromNombre', 'juegoId', 'juegoNombre', 'roomId', 'at'])
+            && d.from == request.auth.uid
+            && texto(d.fromNombre, 0, 60)
+            && d.juegoId.matches('game-[0-9]{1,6}')
+            && texto(d.juegoNombre, 1, 60)
+            && d.roomId == null
+            && d.at == request.time;
+      }
       allow read, delete: if isMe(uid);
-      allow create: if signedIn() && request.resource.data.from == request.auth.uid;
+      allow create: if signedIn() && uid != request.auth.uid && invitacionValida() && esAmigoMio(uid);
     }
 
     // ── Grupos de amigos ──────────────────────────────────────────────────
+    // V26.3: al grupo se entra solo si sos amigo de quien te agrega (hasta 8 personas por escritura: es el tope de
+    // consultas que permite Firestore). Cada uno se saca solo a sí mismo; a otros los saca la dueña o el dueño.
     match /groups/{gid} {
-      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      function yo() { return request.auth.uid; }
+      function antes() { return resource.data; }
+      function despues() { return request.resource.data; }
+      function cambios() { return despues().diff(antes()).affectedKeys(); }
+
+      // Campos permitidos (unread_ lleva el uid de cada miembro)
+      function camposValidos() {
+        return despues().keys().join('|').matches('((nombre|emoji|owner|members|nombres|createdAt|lastMessage|lastAt|lastSenderUid|lastSenderNombre|unread_[A-Za-z0-9]{1,128})([|]|$))+');
+      }
+      function nuevoOk(lista, nombres, i) {
+        return lista.size() <= i || (texto(nombres[lista[i]], 0, 60) && esAmigoMio(lista[i]));
+      }
+      function todosAmigos(lista, nombres) {
+        return lista.size() <= 8
+            && nuevoOk(lista, nombres, 0) && nuevoOk(lista, nombres, 1) && nuevoOk(lista, nombres, 2) && nuevoOk(lista, nombres, 3)
+            && nuevoOk(lista, nombres, 4) && nuevoOk(lista, nombres, 5) && nuevoOk(lista, nombres, 6) && nuevoOk(lista, nombres, 7);
+      }
+      function mandaMensaje() {
+        return !cambios().hasAny(['nombre', 'emoji', 'owner', 'members', 'nombres', 'createdAt'])
+            && camposValidos()
+            && texto(despues().lastMessage, 1, 60)
+            && texto(despues().lastSenderNombre, 0, 60)
+            && despues().lastSenderUid == yo()
+            && despues().lastAt == request.time;
+      }
+      function agrega() {
+        let nuevos = despues().members.removeAll(antes().members);
+        return cambios().hasOnly(['members', 'nombres'])
+            && despues().members.hasAll(antes().members)
+            && despues().members.size() <= 20
+            && despues().members.size() == antes().members.size() + nuevos.size()
+            && despues().nombres.diff(antes().nombres).affectedKeys().hasOnly(nuevos)
+            && todosAmigos(nuevos, despues().nombres);
+      }
+      // Irse. Si se va la dueña o el dueño, el grupo pasa a quien lleva más tiempo (el primero de la lista).
+      function seVa() {
+        return cambios().hasOnly(['members', 'owner'])
+            && despues().members == antes().members.removeAll([yo()])
+            && despues().members.size() >= 1
+            && despues().owner == (antes().owner in despues().members ? antes().owner : despues().members[0]);
+      }
+      function saca() {
+        return antes().owner == yo()
+            && cambios().hasOnly(['members'])
+            && yo() in despues().members
+            && antes().members.hasAll(despues().members)
+            && despues().members.size() < antes().members.size();
+      }
+      function soloQuedoYo(g) { return g.members.size() == 1 && request.auth.uid in g.members; }
+
+      allow read: if signedIn() && yo() in resource.data.members;
       allow create: if signedIn()
-                    && request.resource.data.owner == request.auth.uid
-                    && request.auth.uid in request.resource.data.members
-                    && request.resource.data.members.size() <= 20;
-      // Un miembro no puede adueñarse del grupo cambiando "owner"
-      allow update: if signedIn()
-                    && request.auth.uid in resource.data.members
-                    && request.resource.data.owner == resource.data.owner
-                    && request.resource.data.members.size() <= 20;
-      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+                    && camposValidos()
+                    && despues().owner == yo()
+                    && yo() in despues().members
+                    && despues().members.toSet().size() == despues().members.size()
+                    && texto(despues().nombre, 2, 30)
+                    && texto(despues().emoji, 1, 16)
+                    && texto(despues().lastMessage, 1, 60)
+                    && despues().lastSenderUid == null
+                    && despues().nombres.keys().toSet() == despues().members.toSet()
+                    && texto(despues().nombres[yo()], 0, 60)
+                    && todosAmigos(despues().members.removeAll([yo()]), despues().nombres);
+      allow update: if signedIn() && yo() in antes().members
+                    && (cambios().hasOnly(['unread_' + yo()]) || mandaMensaje() || seVa() || saca() || agrega());
+      // Lo borra la dueña o el dueño, o el último que queda al salir
+      allow delete: if signedIn() && (resource.data.owner == yo() || soloQuedoYo(resource.data));
 
       match /messages/{mid} {
+        function mensajeValido() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['from', 'fromNombre', 'texto', 'tipo', 'at', 'juegoId'])
+              && d.from == request.auth.uid
+              && texto(d.fromNombre, 0, 60)
+              && texto(d.texto, 1, 500)
+              && d.at == request.time
+              && d.tipo in ['msg', 'sistema', 'invitacion']
+              && (d.tipo == 'invitacion' ? d.juegoId.matches('game-[0-9]{1,6}') : !('juegoId' in d));
+        }
         allow read: if signedIn()
                     && request.auth.uid in get(/databases/$(database)/documents/groups/$(gid)).data.members;
-        allow create: if signedIn()
-                      && request.resource.data.from == request.auth.uid
+        allow create: if signedIn() && mensajeValido()
                       && request.auth.uid in getAfter(/databases/$(database)/documents/groups/$(gid)).data.members;
+        // El último que sale borra los mensajes antes que el grupo (después ya nadie podría)
+        allow delete: if signedIn() && soloQuedoYo(get(/databases/$(database)/documents/groups/$(gid)).data);
       }
     }
   }

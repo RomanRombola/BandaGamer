@@ -650,7 +650,12 @@ let avBotNombre = null, _avBotArranque = false; // V22.2: nombre del bot del vis
 let board = [], turn = 'w', castling = { K: true, Q: true, k: true, q: true }, epSquare = null;
 let history = [], sanHistory = [], lastMove = null, selected = null, legalMovesForSel = [];
 let hintMove = null, flipped = false, gameOver = false, animPiece = null;
-let clocks = { w: 600, b: 600 }, clockTimer = null, iaPensando = false;
+let clocks = { w: 600, b: 600 }, clockTimer = null, iaPensando = false, iaTimer = null;
+// V26.3: cfg.myColor es lo que se eligió en el menú ('w', 'b' o 'random') y no se pisa.
+// colorPedido es eso mismo (o 'random' contra el bot del Ranked) y miColorIA, el color de esta partida.
+let colorPedido = 'w', miColorIA = 'w';
+// Tablas: medias jugadas sin capturas ni peones, y las posiciones que ya se vieron
+let mediasSinAvance = 0, posiciones = [];
 // V23: el Elo es solo del Ranked y lo lleva el portal (Storage.actualizarElo). La IA, el mismo celu y
 // el Online Casual no lo tocan. La clave vieja 'av_chess_elo' (que cambiaba al jugar contra la IA) ya no se usa.
 let myElo = null;
@@ -689,10 +694,12 @@ function initBoard() {
     ['P','P','P','P','P','P','P','P'],
     ['R','N','B','Q','K','B','N','R']
   ];
+  cancelarIA();
   turn = 'w';
   castling = { K: true, Q: true, k: true, q: true };
   epSquare = null; history = []; sanHistory = [];
   lastMove = null; selected = null; legalMovesForSel = []; hintMove = null;
+  mediasSinAvance = 0; posiciones = [clavePosicion()];
   gameOver = false; animPiece = null;
   clocks = { w: cfg.timeSec || 600, b: cfg.timeSec || 600 };
   actualizarUI();
@@ -828,6 +835,33 @@ function aplicarMovEnTablero(b, m) {
 
 function generarMovimientosLegales(b, col, cast, ep) {
   return generarPseudoMovimientos(b, col, cast, ep).filter(m => !estaEnJaque(aplicarMovEnTablero(b, m), col));
+}
+
+// ── Tablas automáticas (V26.3) ──────────────────────────────────────────────
+// Salen solo de las jugadas, así en el modo online los dos celulares llegan al mismo resultado.
+// Misma posición = mismas piezas, turno, enroques y captura al paso (esta última, solo si se puede hacer de verdad).
+function clavePosicion() {
+  const alPaso = epSquare && generarMovimientosLegales(board, turn, castling, epSquare).some(m => m.epCapture) ? epSquare.join('') : '-';
+  return board.map(f => f.map(p => p || '.').join('')).join('/') + ' ' + turn + ' ' +
+    ['K', 'Q', 'k', 'q'].filter(k => castling[k]).join('') + ' ' + alPaso;
+}
+// Nadie puede dar mate: rey solo contra rey, contra rey y una pieza menor, o solo alfiles del mismo color de casilla
+function materialInsuficiente(b) {
+  const piezas = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = b[r][c];
+    if (p && p.toLowerCase() !== 'k') piezas.push({ t: p.toLowerCase(), casilla: (r + c) % 2 });
+  }
+  if (!piezas.length) return true;
+  if (piezas.length === 1) return piezas[0].t === 'b' || piezas[0].t === 'n';
+  return piezas.every(x => x.t === 'b' && x.casilla === piezas[0].casilla);
+}
+function motivoTablas() {
+  if (materialInsuficiente(board)) return 'Tablas por material insuficiente';
+  const actual = posiciones[posiciones.length - 1];
+  if (posiciones.filter(k => k === actual).length >= 3) return 'Tablas por triple repetición';
+  if (mediasSinAvance >= 100) return 'Tablas: 50 jugadas sin capturas ni peones';
+  return null;
 }
 
 // Evaluación estática (positiva = ventaja de las blancas)
@@ -1106,7 +1140,7 @@ function bannerTurno(texto, claro) {
 
 function puedoMover() {
   if (gameOver || iaPensando || ES_PREVIEW) return false;
-  if (cfg.modo === 'ai' && turn !== cfg.myColor) return false;
+  if (cfg.modo === 'ai' && turn !== miColorIA) return false;
   if (cfg.modo === 'online' && (!Net.listo || turn !== Net.miColor)) return false;
   return true;
 }
@@ -1183,7 +1217,7 @@ function ejecutarMovimiento(m, fromOnline = false) {
   history.push({
     board: clonarTablero(board), turn,
     castling: { ...castling }, epSquare: epSquare ? [...epSquare] : null,
-    lastMove: lastMove ? { ...lastMove } : null
+    lastMove: lastMove ? { ...lastMove } : null, mediasSinAvance
   });
   const ply = history.length - 1;
 
@@ -1201,6 +1235,8 @@ function ejecutarMovimiento(m, fromOnline = false) {
   epSquare = m.doublePawn ? [(m.fr + m.tr) / 2, m.fc] : null;
   board = aplicarMovEnTablero(board, m);
   turn = turn === 'w' ? 'b' : 'w';
+  mediasSinAvance = captured || p.toLowerCase() === 'p' ? 0 : mediasSinAvance + 1;
+  posiciones.push(clavePosicion());
   lastMove = m; selected = null; legalMovesForSel = []; hintMove = null;
   animPiece = { fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc, p: board[m.tr][m.tc], t0: performance.now() };
 
@@ -1211,7 +1247,8 @@ function ejecutarMovimiento(m, fromOnline = false) {
   sfx(inCheck ? 'check' : (captured ? 'capture' : 'move'));
   actualizarUI();
   dibujarTablero();
-  if (cfg.modo === 'local' && legalsNext.length) bannerTurno(turn === 'w' ? 'Turno de las Blancas' : 'Turno de las Negras', turn === 'w');
+  const tablas = legalsNext.length ? motivoTablas() : null;      // el jaque mate va primero
+  if (cfg.modo === 'local' && legalsNext.length && !tablas) bannerTurno(turn === 'w' ? 'Turno de las Blancas' : 'Turno de las Negras', turn === 'w');
 
   if (cfg.modo === 'online' && !fromOnline && Net.via === 'av') {
     const mv = { fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc };
@@ -1225,13 +1262,22 @@ function ejecutarMovimiento(m, fromOnline = false) {
     finalizarPartida(inCheck ? (turn === 'w' ? 'b' : 'w') : 'draw', inCheck ? 'Jaque Mate' : 'Tablas por Rey Ahogado');
     return;
   }
-  if (cfg.modo === 'ai' && turn !== cfg.myColor && !gameOver) jugarIA();
+  if (tablas) { finalizarPartida('draw', tablas); return; }
+  if (cfg.modo === 'ai' && turn !== miColorIA && !gameOver) jugarIA();
+}
+
+// La jugada pendiente de la IA no puede caer en la partida siguiente
+function cancelarIA() {
+  if (iaTimer) clearTimeout(iaTimer);
+  iaTimer = null; iaPensando = false;
 }
 
 function jugarIA() {
+  cancelarIA();
   iaPensando = true;
   document.getElementById('status-sub').textContent = 'La IA está pensando...';
-  setTimeout(() => {
+  iaTimer = setTimeout(() => {
+    iaTimer = null;
     if (gameOver || cfg.modo !== 'ai') { iaPensando = false; return; }
     const aiMove = elegirMejorJugadaIA(turn);
     iaPensando = false;
@@ -1271,7 +1317,7 @@ function finalizarPartida(ganador, motivo) {
   if (clockTimer) clearInterval(clockTimer);
   if (ES_PREVIEW) return;
 
-  const miColor = cfg.modo === 'online' ? Net.miColor : cfg.myColor;
+  const miColor = cfg.modo === 'online' ? Net.miColor : miColorIA;
   const ganoJugador = cfg.modo !== 'local' && ganador === miColor;
   // Premio (lo da el portal según ECONOMY_MODE): Ranked/desafío = 'ranked', sala con código o mismo
   // dispositivo = 'local', contra la IA = 'solo' (fácil / difícil según el nivel)
@@ -1298,7 +1344,7 @@ function deshacerJugada() {
   for (let i = 0; i < steps; i++) {
     const prev = history.pop();
     sanHistory.pop();
-    if (prev) { board = prev.board; turn = prev.turn; castling = prev.castling; epSquare = prev.epSquare; lastMove = prev.lastMove; }
+    if (prev) { board = prev.board; turn = prev.turn; castling = prev.castling; epSquare = prev.epSquare; lastMove = prev.lastMove; mediasSinAvance = prev.mediasSinAvance; posiciones.pop(); }
   }
   selected = null; legalMovesForSel = []; hintMove = null;
   actualizarUI(); dibujarTablero();
@@ -1314,9 +1360,14 @@ function darPistaIA() {
 
 function reiniciarPartida() {
   if (cfg.modo === 'online') { abrirMenu(); return; }
+  if (cfg.modo === 'ai') {
+    const antes = miColorIA;
+    miColorIA = colorPedido === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : colorPedido;   // se sortea en cada partida
+    if (miColorIA !== antes) { flipped = miColorIA === 'b'; actualizarBarrasJugadores(); }
+  }
   initBoard();
   iniciarReloj();
-  if (cfg.modo === 'ai' && cfg.myColor === 'b') jugarIA();
+  if (cfg.modo === 'ai' && miColorIA === 'b') jugarIA();
 }
 
 function iniciarReloj(soloPintar) {
@@ -1335,7 +1386,12 @@ function iniciarReloj(soloPintar) {
     if (gameOver) return;
     clocks[turn] = Math.max(0, clocks[turn] - 1);
     pintar();
-    if (clocks[turn] <= 0) finalizarPartida(turn === 'w' ? 'b' : 'w', 'Tiempo agotado');
+    if (clocks[turn] <= 0) {
+      const rival = turn === 'w' ? 'b' : 'w';
+      const soloRey = !board.some(f => f.some(p => p && colorDe(p) === rival && p.toLowerCase() !== 'k'));
+      if (soloRey) finalizarPartida('draw', 'Tablas: tiempo agotado, pero tu rival solo tiene el rey');
+      else finalizarPartida(rival, 'Tiempo agotado');
+    }
   }, 1000);
 }
 
@@ -1363,7 +1419,7 @@ function selOpt(key, val, btn) {
   }
 }
 
-function abrirMenu() { document.getElementById('modal-menu').classList.add('on'); }
+function abrirMenu() { cancelarIA(); document.getElementById('modal-menu').classList.add('on'); }
 function cerrarGameOverYReiniciar() {
   document.getElementById('modal-gameover').classList.remove('on');
   reiniciarPartida();
@@ -1378,12 +1434,8 @@ function iniciarDesdeMenu() {
   document.getElementById('modal-menu').classList.remove('on');
   avEvento('start', { mode: cfg.modo === 'ai' ? 'solo' : cfg.modo });
   Net.salir();
-  if (cfg.modo === 'ai' && cfg.myColor === 'random') {
-    cfg.myColor = Math.random() < 0.5 ? 'w' : 'b';
-    const g = document.getElementById('grid-color');
-    g.querySelectorAll('.opt-btn').forEach(b => b.classList.toggle('sel', b.dataset.val === 'random'));
-  }
-  flipped = (cfg.modo === 'ai' && cfg.myColor === 'b');
+  colorPedido = _avBotArranque ? 'random' : cfg.myColor;
+  miColorIA = 'w'; flipped = false;            // reiniciarPartida() sortea y da vuelta el tablero si toca negras
   actualizarBarrasJugadores();
   reiniciarPartida();
 }
@@ -1536,7 +1588,7 @@ function entrarSala(ref, code, uid, color) {
   // Jugadas en orden (moves/0, moves/1, ...): al reconectar se reproducen todas
   Net.sub(ref.child('moves'), 'child_added', snap => {
     const n = Number(snap.key), m = snap.val();
-    if (!Number.isInteger(n) || n < history.length) return;   // ya la tengo (por ejemplo, la mía)
+    if (gameOver || !Number.isInteger(n) || n < history.length) return;   // ya la tengo (por ejemplo, la mía)
     if (n > history.length) { console.warn('jugada fuera de orden', n); return; }
     const ok = jugadaLegal(m);
     if (ok) ejecutarMovimiento(ok, true);
@@ -1577,7 +1629,7 @@ function cancelarRanked() {
 function rankedContraBot(d) {
   if (!AVNet.buscando) return;
   AVNet.buscando = false; mostrarBuscando(false); estadoSala('');
-  cfg.modo = 'ai'; cfg.aiLevel = 2; cfg.myColor = 'random';
+  cfg.modo = 'ai'; cfg.aiLevel = 2;
   avBotNombre = String((d && d.bot && d.bot.name) || '').slice(0, 24) || null;
   _avBotArranque = true;
   try { iniciarDesdeMenu(); } finally { _avBotArranque = false; }

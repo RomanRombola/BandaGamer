@@ -191,8 +191,8 @@ BG.init({
     { id: 'lives',  label: 'Vidas',  color: '#00b4ff', value: '6/6' },
     { id: 'best',   label: 'Récord', color: '#ffb800' }
   ],
-  help: 'Pulsá las letras en pantalla o en tu <kbd>TECLADO</kbd> · <kbd>1</kbd> revelar letra · <kbd>P</kbd> pausa',
-  helpTouch: 'Tocá las letras del teclado o el botón de Pista para revelar una letra.',
+  help: 'Pulsá las letras en pantalla o en tu <kbd>TECLADO</kbd> · <kbd>1</kbd> revelar letra (30 puntos, 8 s en Contrarreloj, 3 por Racha) · <kbd>P</kbd> pausa',
+  helpTouch: 'Tocá las letras del teclado o el botón de Pista para revelar una letra (cuesta 30 puntos, 8 segundos en Contrarreloj, y hay 3 por Racha).',
   onRestart: () => iniciarPartida(modo),
   onMenu: () => mostrarMenu()
 });
@@ -375,6 +375,9 @@ let usadas = new Set(), errores = 0, puntaje = 0, racha = 0, mejorRacha = 0, res
 let tiempo = 90, t = 0, errorAnimT = 0, winAnimT = 0, transicionT = 0;
 let keyRects = [], hintRect = null, hoverLetra = null;
 let historialPalabras = new Set();
+// Precio de la Pista: Clásico y duelos 30 puntos, Contrarreloj 8 segundos, Racha 3 por partida
+const PISTA_SEGUNDOS = 8, PISTAS_RACHA = 3;
+let pistasUsadas = 0;
 let duelo = null;                 // duelo online en curso (ver Duelo más abajo)
 let dueloLocal = null;            // duelo de 2 jugadores en el mismo celu (ver DueloLocal)
 const estrellas = D.stars(45, 900, 740, 19);
@@ -433,6 +436,7 @@ function iniciarPartida(m) {
   if (duelo) { Duelo.cancelar(); duelo = null; }
   dueloLocal = null;
   modo = m || modo;
+  pistasUsadas = 0;
   BG.save('modo', modo);
   puntaje = 0; racha = 0; mejorRacha = 0; resueltas = 0;
   tiempo = 90; transicionT = 0;
@@ -491,7 +495,8 @@ function mostrarMenu() {
   });
 }
 
-function intentarLetra(l) {
+// regalada: la reveló la Pista. No suma puntos ni tiempo.
+function intentarLetra(l, regalada) {
   if (estado !== 'play' || transicionT > 0) return;
   l = String(l || '').toUpperCase();
   if (!/^[A-ZÑ]$/.test(l) || usadas.has(l)) return;
@@ -504,12 +509,12 @@ function intentarLetra(l) {
   if (palabra.includes(l)) {
     let cant = 0;
     for (const c of palabra) if (c === l) cant++;
-    const ganados = cant * (20 + racha * 4);
+    const ganados = regalada ? 0 : cant * (20 + racha * 4);
     puntaje += ganados;
-    if (modo === 'timed') tiempo = Math.min(120, tiempo + 2);
+    if (modo === 'timed' && !regalada) tiempo = Math.min(120, tiempo + 2);
     SFX.play('coin');
     FX.burst(fxX, fxY, { n: 14, color: ['#10b981', '#38bdf8', '#fff'], speed: 160, life: 0.45 });
-    FX.text(fxX, fxY - 16, `+${ganados}`, { color: '#10b981', size: 15 });
+    if (ganados) FX.text(fxX, fxY - 16, `+${ganados}`, { color: '#10b981', size: 15 });
 
     if ([...palabra].every(c => usadas.has(c))) {
       racha++;
@@ -567,10 +572,22 @@ function usarPistaLetra() {
     BG.ui.toast('Necesitás 30 puntos para revelar una letra', '#ff2a5f');
     return;
   }
+  if (modo === 'timed' && tiempo <= PISTA_SEGUNDOS) {
+    SFX.play('error');
+    BG.ui.toast(`Necesitás más de ${PISTA_SEGUNDOS} segundos para usar la pista`, '#ff2a5f');
+    return;
+  }
+  if (modo === 'streak' && pistasUsadas >= PISTAS_RACHA) {
+    SFX.play('error');
+    BG.ui.toast(`Ya usaste las ${PISTAS_RACHA} pistas de esta racha`, '#ff2a5f');
+    return;
+  }
   if (modo === 'classic') puntaje = Math.max(0, puntaje - 30);
+  if (modo === 'timed') tiempo -= PISTA_SEGUNDOS;
+  pistasUsadas++;
   const letra = U.pick(ocultas);
   SFX.play('power');
-  intentarLetra(letra);
+  intentarLetra(letra, true);
 }
 
 function finDePartida() {
@@ -1164,7 +1181,7 @@ function render() {
   ctx.strokeStyle = '#00b4ff';
   ctx.lineWidth = 1.4;
   ctx.stroke();
-  D.text(ctx, modo === 'classic' ? 'PISTA (-30)' : 'PISTA', hbX + hbW / 2, hbY + hbH / 2 + 1, {
+  D.text(ctx, modo === 'classic' ? 'PISTA (-30)' : (modo === 'timed' ? `PISTA (-${PISTA_SEGUNDOS}s)` : `PISTA (${Math.max(0, PISTAS_RACHA - pistasUsadas)})`), hbX + hbW / 2, hbY + hbH / 2 + 1, {
     size: 10.5, weight: 800, color: '#38bdf8'
   });
 
