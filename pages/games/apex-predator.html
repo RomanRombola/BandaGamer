@@ -662,6 +662,7 @@
         AVRoom.onPeer = (seat, online, left) => this._peer(seat, online, left);
         if (IS_PREVIEW) this.empezar('preview');
         else if (ES_DESAFIO) this.empezar('ranked');
+        else if (EN_PORTAL && /^(casual|ranked)$/.test(URLQ.get('modo'))) this.empezar(URLQ.get('modo'));   // V27: elegido en la ficha del juego
         else this.menu();
       },
 

@@ -9,7 +9,7 @@ after(async () => { if (nav) await nav.cerrar(); });
 
 test('Tower Defense: las oleadas no pagan, salir a mitad de partida paga una vez', async () => {
   const P = await nav.pagina('td');
-  await P.goto(`${nav.base}pages/juego.html?id=game-030`);
+  await P.goto(`${nav.base}pages/juego.html?id=game-030&directo=1`);
   await esperar(3000);
   await P.evaluate(() => { window.__scores = []; addEventListener('message', e => { if (e.data && e.data.type === 'bg-score') window.__scores.push(e.data); }); });
   const fr = P.frame({ url: /juego-local-16/ });

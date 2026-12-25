@@ -11,7 +11,7 @@ after(async () => { if (nav) await nav.cerrar(); });
 const fr4 = p => p.frame({ url: /cuatro-en-linea/ });
 async function entrar(nombre, id = 'game-060') {
   const p = await nav.pagina(nombre);
-  await p.goto(`${nav.base}pages/juego.html?id=${id}`);
+  await p.goto(`${nav.base}pages/juego.html?id=${id}&directo=1`);
   await p.waitForFunction(() => window.AVPortal && document.querySelector('#juego-iframe'), null, { timeout: 15000 });
   await esperar(2000);
   return p;

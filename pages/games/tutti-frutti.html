@@ -1188,6 +1188,12 @@
     AltoVicioSDK.init();
     if (IS_PREVIEW) startGame('preview');
     else if (ES_DESAFIO) startGame('ranked');
+    else if (EN_PORTAL && /^(casual|ranked)$/.test(URLQ.get('modo'))) {      // V27: ya se eligió en la ficha del juego
+      AV_CASUAL = URLQ.get('modo') === 'casual';
+      const n = Number(URLQ.get('jugadores'));
+      if (n >= 2 && n <= 4) { selectedPlayers = n; document.querySelectorAll('#playerCountRow .opt-pill').forEach(b => b.classList.toggle('selected', Number(b.dataset.val) === n)); }
+      startGame('ranked');
+    }
   </script>
 </body>
 </html>

@@ -1,5 +1,26 @@
 # AltoVicio — Changelog
 
+## 🎮 V27 — Ficha de cada juego, nivel por juego y premios apilados
+
+**Ficha del juego (los 24 con AltoVicio SDK)**
+- Al abrir un juego aparece primero su ficha, con **Jugar**, **Comprar**, **Ranking** y **Cómo jugar**. En el celu el ranking no se podía ver: ahora sí.
+- Jugar: **Partida rápida** (Online Casual), **Ranked** (con tu Elo y un botón "i" que lo explica), solo o en el mismo celu, sala con código y desafiar a un amigo.
+  En Ludo, Generala, Ocho Loco y Tutti Frutti se elige si son 2, 3 o 4.
+- Salir del juego, el botón Atrás o cancelar la búsqueda vuelven a la ficha. Cancelar libera la cola. Desafíos y salas con código entran directo, como antes.
+- **Nivel y rango por juego** (Principiante, Aficionado, Hábil, Experto, Maestro): 20 XP por ganar, 12 por empatar y 8 por perder, en cualquier modo. Cuenta lo ya jugado
+  y no tiene relación con el Elo ni con el nivel de la cuenta.
+
+**Portal**
+- Misión diaria nueva, **Juego del día** (30 🪙 y 30 XP). Las misiones sin terminar tienen el botón "Adelante".
+- Los premios salen de a uno (victoria, XP, VicioCoins, Elo, nivel del juego, misión completada). Al terminar contra alguien aparecen respuestas rápidas.
+- Aro "Preparando partida…" mientras carga el juego y aviso "Conectándose al servidor…" si se corta la conexión en una partida.
+- La cabecera ya no muestra "Nv.1", "0/1000 XP" y "0" mientras lee la cuenta. Mirar la ficha no suma tiempo jugado.
+
+**Social**
+- Amigos favoritos (♥), que quedan arriba de la lista. La burbuja de chat comprada ahora la ven también los demás.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `hub.test.js` y un caso en `social`. Las que abren el juego usan `&directo=1`. Caché en `?v=33` / `altovicio-v33`.
+
 ## ⏱️ V26.4 — Victorias confirmadas, reloj en Damas, Batalla Naval y Ajedrez
 
 **Online**

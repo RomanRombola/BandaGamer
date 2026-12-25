@@ -11,7 +11,7 @@ const CELU = { isMobile: true, hasTouch: true };
 const juego = p => p.frame({ url: /operacion-87/ });
 async function entrar(nombre, opciones = CELU, extra = '') {
   const p = await nav.pagina(nombre, opciones);
-  await p.goto(`${nav.base}pages/juego.html?id=game-081${extra}`);
+  await p.goto(`${nav.base}pages/juego.html?id=game-081&directo=1${extra}`);
   await p.waitForFunction(() => window.AVPortal && document.querySelector('#juego-iframe'), null, { timeout: 15000 });
   await esperar(2000);
   await espiar(juego(p)); await espiar(p.mainFrame());

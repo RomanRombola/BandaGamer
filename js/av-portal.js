@@ -29,6 +29,9 @@
   // Desafío de un amigo (Social): pages/juego.html?id=…&avroom={roomId}. La sala privada ya existe.
   const SALA_DESAFIO = (() => { const r = new URLSearchParams(location.search).get("avroom"); return r && /^[\w-]{10,40}$/.test(r) ? r : null; })();
   AV.salaDesafio = SALA_DESAFIO;
+  // V27: lo que se eligió en la ficha del juego (js/hub.js): { modo: "casual" | "ranked", n } o null (menú del juego)
+  AV.arranque = null;
+  const hub = m => { const h = window.AVHub; return h ? h[m].bind(h) : () => {}; };
 
   // ── Arranque ────────────────────────────────────────────────────────────
   AV.preparar = async function (j) {
@@ -53,6 +56,7 @@
     if (equipo.dice && ID_OK.test(equipo.dice)) p.push("dice=" + encodeURIComponent(equipo.dice));
     if (equipo.card_back && ID_OK.test(equipo.card_back)) p.push("card_back=" + encodeURIComponent(equipo.card_back));
     if (SALA_DESAFIO) p.push("desafio=1");          // el juego arranca solo el Ranked de 2
+    else if (AV.arranque) p.push("modo=" + (AV.arranque.modo === "ranked" ? "ranked" : "casual"), "jugadores=" + Math.min(4, Math.max(2, AV.arranque.n | 0)));
     return p.length ? url + (url.includes("?") ? "&" : "?") + p.join("&") : url;
   };
 
@@ -66,9 +70,14 @@
     switch (d.type) {
       case "AV_MATCH_END": finDePartida(d.payload || {}); break;
       case "AV_EXIT_GAME": salir(); break;
-      case "AV_FIND_MATCH": Rooms.buscar(Number(d.playersCount) || 2, 0, d.casual === true); break;
+      case "AV_FIND_MATCH": hub("quitarRespuestas")(); Rooms.buscar(Number(d.playersCount) || 2, 0, d.casual === true); break;
       case "AV_GET_RANKED": enviarInfoRanked(); break;
-      case "AV_CANCEL_MATCH": Rooms.salir(); break;
+      case "AV_CANCEL_MATCH": {
+        const buscaba = Rooms.estado === "buscando" || Rooms.estado === "esperando";
+        Rooms.salir();
+        if (buscaba && AV.arranque) hub("abrir")();        // se buscó desde la ficha: cancelar vuelve ahí
+        break;
+      }
       case "AV_EQUIP_ITEM": equiparDesdeJuego(d); break;
       case "AV_GAME_EVENT": eventoDelJuego(d); break;
       case "AV_SEND_EMOTE": AV.emote(Number(d.e)); break;
@@ -91,6 +100,7 @@
     if (!["win", "loss", "draw"].includes(p.result)) return;
     if (Date.now() - _ultimoFin < 1500) return;        // un solo premio por partida
     _ultimoFin = Date.now();
+    if (HUD.modo === "online" || Bot.enPartida) hub("respuestas")();
     // V23: el juego manda "ranked" para cualquier partida online; el visor sabe si la sala era
     // Ranked pública (cambia el Elo) u Online Casual / sala con código / desafío (no lo toca).
     if (p.mode === "ranked") {
@@ -125,23 +135,22 @@
       Pendiente.borrar(v.room);
       if (!e || !e.ok) return;
       v.eloHecho = true;
-      textoElo = `  ·  Elo ${e.elo} (${e.delta >= 0 ? "+" : ""}${e.delta}) ${e.liga.icono} ${e.liga.nombre}`;
+      textoElo = `📊 Elo ${e.elo} (${e.delta >= 0 ? "+" : ""}${e.delta}) ${e.liga.icono} ${e.liga.nombre}`;
       if (j === juego) post({ type: "AV_RANKED_INFO", elo: e.elo, delta: e.delta, liga: e.liga.nombre, icono: e.liga.icono, partidas: ((e.usuario.ranked || {})[j.id] || {}).partidas || 0 });
       if (e.subioLiga) setTimeout(() => toast(`${e.liga.icono} ¡Subiste a liga ${e.liga.nombre} en ${j.nombre}!`), 2600);
     }
     if (j.rankingSemanal) guardarSemanal(v.score, j.id);
     const r = await Storage.premiarPartidaAV(j.id, { mode: v.tipo, result: v.result });
     if (!r || !r.ok) return;
-    const partes = [];
-    if (r.monedas) partes.push("+" + r.monedas + " 🪙");
-    if (r.xp) partes.push("+" + r.xp + " XP");
     const tit = (v.result === "win" ? "¡Victoria!" : (v.result === "draw" ? "Empate" : "Partida terminada")) + (j === juego ? "" : ` en ${j.nombre}`);
     let extra = "";
     if (r.modoEco === "PLATO_DAILY" && v.tipo === "ranked" && v.result === "win" && !r.monedas) extra = " · ya cobraste las 3 victorias Ranked de hoy";
     if (r.modoEco === "PLATO_DAILY" && v.tipo !== "ranked") extra = " · las VicioCoins se ganan en Ranked";
     // Sin "+0 XP · +0": si ya se cobró el tope del día, se dice eso
-    if (!partes.length && !extra) extra = r.modoEco === "PLATO_DAILY" ? "" : " · ya llegaste al tope de premios de hoy";
-    toast(`${tit} ${partes.join("  ")}${extra}${textoElo}`);
+    if (!r.monedas && !r.xp && !extra) extra = r.modoEco === "PLATO_DAILY" ? "" : " · ya llegaste al tope de premios de hoy";
+    const nj = r.nivelJuego;
+    hub("premios")([tit + extra, r.xp && `⭐ +${r.xp} XP`, r.monedas && `🪙 +${r.monedas} VicioCoins`, textoElo,
+      r.subioNivelJuego && `${nj.icono} Nivel ${nj.nivel} en ${j.nombre}: ${nj.rango}`, ...r.misiones.map(m => `🎯 Misión completada: ${m}. Cobrala en el inicio`)]);
     if (r.subioNivel) { try { mostrarOverlayNivel(NOMBRES_NIVEL[r.nuevoNivel] || ""); } catch (err) {} }
     try { actualizarPerfil(); cargarRanking(); } catch (err) {}
   }
@@ -264,6 +273,7 @@
   let _saliendo = false;
   function salir() {
     if (_saliendo) return;
+    if (window.AVHub && AVHub.enJuego()) { Rooms.salir(); return AVHub.abrir(); }     // V27: del juego se vuelve a su ficha
     _saliendo = true;
     Rooms.salir();
     const vieneDelPortal = document.referrer && new URL(document.referrer).origin === location.origin;
@@ -278,7 +288,9 @@
     window.addEventListener("popstate", () => {
       if (_saliendo) return;
       const enRanked = Rooms.estado === "jugando" && !Rooms.terminada && Rooms.tipoPartida === "ranked";
-      if (confirm(enRanked ? "¿Salir del Ranked? Cuenta como derrota y baja tu Elo." : "¿Salir del juego?")) {
+      const h = window.AVHub, enFicha = h && h.abierto;
+      if (enFicha ? !h.cerrarModal() : confirm(enRanked ? "¿Salir del Ranked? Cuenta como derrota y baja tu Elo." : "¿Salir del juego?")) {
+        if (h && h.enJuego()) { history.pushState({ av: 1 }, ""); return salir(); }
         _saliendo = true; Rooms.salir();
         if (document.referrer && new URL(document.referrer).origin === location.origin) history.back();
         else location.href = "../index.html";
@@ -318,6 +330,14 @@
       if (r.ok) equipo = r.equipo; else toast(r.error || "No se pudo equipar");
     } catch (err) { toast("No se pudo equipar. Revisá tu conexión."); }
   }
+
+  // V27: la misma tienda, adentro de la ficha del juego (pestaña Comprar)
+  AV.pintarTienda = function (caja) {
+    const c = document.createElement("div"); c.id = "av-panel-cuerpo";
+    caja.appendChild(c); pintarPanel();
+  };
+  AV.soltarPrueba = function () { if (HUD.prueba) { HUD.prueba = null; HUD.pintar(); } };
+  AV.limpiarPartida = function () { Bot.enPartida = false; HUD.modo = "menu"; HUD.set([]); HUD.pillCodigo(null); };
 
   function abrirPanel() {
     cerrarPanel();
@@ -537,6 +557,7 @@
   function eventoDelJuego(d) {
     const kind = String(d.kind || "");
     if (kind === "start") {
+      hub("quitarRespuestas")();
       const modo = String(d.mode || "");
       if (modo === "ranked") return;                     // la barra la arma la sala (o el bot del Ranked)
       if (modo.startsWith("solo")) {
@@ -639,6 +660,7 @@
     else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast("Código copiado: " + cod)).catch(() => toast("Código: " + cod));
     else toast("Código: " + cod);
   }
+  AV.abrirSala = abrirSalaCodigo;
   AV.crearSalaCodigo = async function () {
     if (!navigator.onLine) return { error: "Sin conexión: la sala privada necesita internet." };
     const uid = await Rooms.identidad(), db = firebase.database();
@@ -1013,6 +1035,7 @@
     async alCambiarRed(hay, ref, yo) {
       if (this.ref !== ref) return;
       this.conectado = hay;
+      hub("red")(hay);
       if (this.estado === "jugando") post({ type: "AV_NET_STATUS", online: hay });
       if (!hay) { if (!this.desdeSinRed && this.jugadores.length) this.desdeSinRed = Date.now(); return; }
       let faltaba = this.desdeSinRed ? Date.now() - this.desdeSinRed : 0;
@@ -1033,6 +1056,7 @@
       this.salir();
       HUD.modo = "menu"; HUD.set([]);
       toast("Estuviste más de 45 segundos sin conexión: la partida se dio por abandonada.");
+      if (window.AVHub && AVHub.enJuego()) return AVHub.abrir();
       const f = $("juego-iframe");
       if (f) f.src = f.src.replace(/([?&])desafio=1(&|$)/, "$1").replace(/[?&]$/, "");
     },
@@ -1249,6 +1273,7 @@
       const ref = this.ref, estado = this.estado, abandona = estado === "jugando" && !this.terminada;
       this.estado = "libre";
       if (this.conRef) { this.conRef.off(); this.conRef = null; }
+      hub("red")(true);
       if (!ref) return;
       ref.child("status").off(); ref.child("players").off("value", this._cbJugadores); ref.child("ev").off(); ref.child("emotes").off();
       // Si no, onDisconnect volvería a crear players/{uid} = {online:false} en una sala vacía

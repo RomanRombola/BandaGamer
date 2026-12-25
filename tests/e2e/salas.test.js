@@ -14,7 +14,7 @@ async function entrar(nombre) {
   return p;
 }
 
-before(async () => { await prepararBase(); nav = await abrir(); URL_JUEGO = nav.base + 'pages/juego.html?id=game-060'; });
+before(async () => { await prepararBase(); nav = await abrir(); URL_JUEGO = nav.base + 'pages/juego.html?id=game-060&directo=1'; });
 after(async () => { if (nav) await nav.cerrar(); });
 
 test('Ranked real: dos jugadores, jugadas con su asiento y trampas rechazadas', async () => {

@@ -143,3 +143,26 @@ test('la ventana de chat y los botones entran en 360 px', async () => {
   if (process.env.CAPTURA) { await P.beto.screenshot({ path: process.env.CAPTURA + '/grupo.png' }); await S('beto', () => { abrirMiembros(); }); await P.beto.screenshot({ path: process.env.CAPTURA + '/miembros.png' }); await S('beto', () => { cerrarMiembros(); switchTab('chat'); document.querySelector('#chat-list .chat-item').click(); }); await esperar(400); await P.beto.screenshot({ path: process.env.CAPTURA + '/chat.png' }); }
   for (const n of ['ana', 'beto', 'caro']) assert.deepEqual(P[n].errores, []);
 });
+
+test('V27: amigos favoritos arriba y burbuja del chat visible para el otro', async () => {
+  if (!(await S('ana', u => _amigos.some(a => a.uid === u), U.beto))) await amigar('ana', 'beto');
+  if (!(await S('ana', u => _amigos.some(a => a.uid === u), U.caro))) await amigar('ana', 'caro');
+  await P.ana.waitForFunction(() => document.querySelectorAll('.fav-btn').length >= 2);
+  const orden = () => S('ana', () => [...document.querySelectorAll('.fav-btn')].map(b => b.dataset.uid));
+  const ultimo = (await orden()).pop();
+  await S('ana', u => document.querySelector(`.fav-btn[data-uid="${u}"]`).click(), ultimo);
+  await P.ana.waitForFunction(u => { const b = document.querySelector('.fav-btn'); return b && b.dataset.uid === u && b.textContent === '♥'; }, ultimo);
+  await P.ana.reload(); await P.ana.waitForFunction(u => { const b = document.querySelector('.fav-btn'); return b && b.dataset.uid === u && b.textContent === '♥'; }, ultimo);
+  await S('ana', u => document.querySelector(`.fav-btn[data-uid="${u}"]`).click(), ultimo);
+  await P.ana.waitForFunction(() => !document.querySelector('.fav-btn.on'));
+  // Un id inventado en el perfil no mete CSS propio: sale siempre del catálogo
+  assert.equal(await escribir('beto', 'ana', 'miren mi burbuja'), 'ok');
+  await P.ana.waitForFunction(u => _amigosListos && _amigos.some(a => a.uid === u), U.beto);
+  const estilo = async burbuja => {
+    await S('ana', ([u, b]) => { openChat(u, 'beto', '😊'); _amigos.find(a => a.uid === u).accesorios = { burbuja: b }; }, [U.beto, burbuja]);
+    await P.ana.waitForFunction(() => /miren mi burbuja/.test(document.getElementById('chat-messages').textContent));
+    return S('ana', () => [...document.querySelectorAll('#chat-messages .msg.theirs')].pop().getAttribute('style') || '');
+  };
+  assert.match(await estilo('chat_gold'), /#ffb800/);
+  assert.doesNotMatch(await estilo('x;position:fixed"onclick="1'), /fixed|onclick/);
+});

@@ -1443,6 +1443,16 @@
       selectedPlayers = 2;
       startGame('ranked');
     }
+    // V27: ya se eligió cómo jugar en la ficha del juego (?modo=casual|ranked&jugadores=2-4)
+    {
+      const q = new URLSearchParams(location.search), modo = q.get('modo');
+      if (!IS_PREVIEW && window.parent !== window && q.get('desafio') !== '1' && (modo === 'casual' || modo === 'ranked')) {
+        AV_CASUAL = modo === 'casual';
+        const n = Number(q.get('jugadores'));
+        if (n >= 2 && n <= 4) { selectedPlayers = n; document.querySelectorAll('#playerCountRow .opt-pill').forEach(b => b.classList.toggle('selected', Number(b.dataset.val) === n)); }
+        startGame('ranked');
+      }
+    }
 
     // Vista previa del catálogo (?preview=1): dos bots juegan solos, sin sonido
     if (IS_PREVIEW) {

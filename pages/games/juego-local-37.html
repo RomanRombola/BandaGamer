@@ -1723,6 +1723,12 @@ if (urlParams.get('desafio') === '1' && Portal.enPortal && !ES_PREVIEW) {
   abrirMenu();
   selOpt('modo', 'casual', document.querySelector('#grid-modo [data-val="casual"]'));
   buscarRanked(true);
+} else if (/^(casual|ranked)$/.test(urlParams.get('modo')) && Portal.enPortal && !ES_PREVIEW) {
+  // V27: ya se eligió en la ficha del juego
+  const m = urlParams.get('modo');
+  abrirMenu();
+  selOpt('modo', m, document.querySelector(`#grid-modo [data-val="${m}"]`));
+  buscarRanked(m === 'casual');
 } else if (salaInicial) {
   unirseSalaOnline(salaInicial);
 } else if (ES_PREVIEW) {

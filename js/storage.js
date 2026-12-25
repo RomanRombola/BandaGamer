@@ -354,9 +354,40 @@ if (typeof window !== "undefined") window.ALTOVICIO_CONFIG = ALTOVICIO_CONFIG;
 // tipo "diaria": se reinicia cada día y mide lo hecho HOY · tipo "unica": se cobra una sola vez
 const MISIONES = [
   { id: "m_jugar1", tipo: "diaria", titulo: "Calentando motores", desc: "Jugá al menos 1 partida hoy",  meta: 1,   premio: 25, xp: 30, progreso: (u, d) => d.partidas },
+  // V27: un juego del SDK distinto cada día, igual para todos (sale de la fecha). El inicio lo muestra con "Adelante".
+  { id: "m_juegodia", tipo: "diaria", titulo: "Juego del día", juego: juegoDelDia, desc: d => { const j = juegoDelDia(d.fecha); return j ? `Terminá 1 partida de ${j.nombre}` : "Volvé mañana"; },
+    meta: 1, premio: 30, xp: 30, progreso: (u, d) => { const j = juegoDelDia(d.fecha); return j ? Number(d.juegos[j.id]) || 0 : 0; } },
   { id: "m_fav3",   tipo: "unica",  titulo: "Curador del Vicio",  desc: "Marcá 3 juegos favoritos",     meta: 3,   premio: 40, xp: 30, progreso: (u)    => (u.favoritos || []).length },
   { id: "m_xp300",  tipo: "diaria", titulo: "Subiendo de Rango",  desc: "Ganá 300 XP hoy",              meta: 300, premio: 60, xp: 30, progreso: (u, d) => d.xp },
 ];
+
+// Juego del SDK que toca ese día ("YYYY-MM-DD"), o null si el catálogo no está cargado
+function juegoDelDia(fecha) {
+  const l = typeof juegos === "undefined" ? [] : juegos.filter(j => j.av && !j.archivado && !j.retirado);
+  const dia = Math.floor(Date.parse(fecha + "T00:00:00Z") / 86400000);
+  return l.length && Number.isFinite(dia) ? l[(dia * 7) % l.length] : null;      // de a 7: dos días seguidos no tocan juegos vecinos
+}
+
+// ── V27: nivel y rango por juego ──
+// Se calcula siempre desde usuario.stats_juegos (cualquier modo), no se guarda: vale también para lo jugado antes.
+// No tiene nada que ver con el Elo Ranked ni con el nivel general de la cuenta.
+const XP_JUEGO = { win: 20, draw: 12, loss: 8 };
+const RANGOS_JUEGO = [
+  { nombre: "Principiante", icono: "🌱", desde: 1 },
+  { nombre: "Aficionado",   icono: "🎯", desde: 5 },
+  { nombre: "Hábil",        icono: "⚡", desde: 10 },
+  { nombre: "Experto",      icono: "🔥", desde: 15 },
+  { nombre: "Maestro",      icono: "👑", desde: 25 },
+];
+// Pasar del nivel N al N+1 cuesta 40·N XP (2 victorias el primero, 4 el segundo…)
+function nivelJuego(u, juegoId) {
+  const s = ((u && u.stats_juegos) || {})[juegoId] || {}, n = k => Math.max(0, Math.floor(Number(s[k]) || 0));
+  const xp = n("ganadas") * XP_JUEGO.win + n("empatadas") * XP_JUEGO.draw + n("perdidas") * XP_JUEGO.loss;
+  let nivel = 1, resto = xp;
+  while (resto >= 40 * nivel) { resto -= 40 * nivel; nivel++; }
+  const rango = RANGOS_JUEGO.filter(r => nivel >= r.desde).pop();
+  return { xp, nivel, actual: resto, meta: 40 * nivel, rango: rango.nombre, icono: rango.icono, partidas: n("jugadas"), victorias: n("ganadas") };
+}
 
 function _hoyLocal() {
   const d = new Date();
@@ -395,10 +426,11 @@ if (typeof window !== "undefined") { window.LIGAS = LIGAS; window.ligaDeElo = li
 function _diarioDe(u) {
   const hoy = _hoyLocal();
   if (!u.diario || typeof u.diario !== "object" || u.diario.fecha !== hoy) {
-    u.diario = { fecha: hoy, partidas: 0, xp: 0, partidas_premiadas: 0, records_premiados: 0, bonus: false, reclamadas: [], av_partidas: 0, av_con_monedas: 0, av_ranked_ganadas: 0, av_monedas: 0 };
+    u.diario = { fecha: hoy, partidas: 0, xp: 0, partidas_premiadas: 0, records_premiados: 0, bonus: false, reclamadas: [], av_partidas: 0, av_con_monedas: 0, av_ranked_ganadas: 0, av_monedas: 0, juegos: {} };
   }
   const d = u.diario;
   if (!Array.isArray(d.reclamadas)) d.reclamadas = [];
+  if (!d.juegos || typeof d.juegos !== "object") d.juegos = {};      // V27: partidas del SDK terminadas hoy, por juego
   for (const k of ["partidas", "xp", "partidas_premiadas", "records_premiados", "av_partidas", "av_con_monedas", "av_ranked_ganadas", "av_monedas"]) d[k] = Number(d[k]) || 0;
   return d;
 }
@@ -576,7 +608,8 @@ const Storage = (() => {
     const misiones = MISIONES.map(m => {
       const actual = Math.min(Number(m.progreso(u, d)) || 0, m.meta);
       const reclamada = m.tipo === "unica" ? (u.misiones_unicas || []).includes(m.id) : d.reclamadas.includes(m.id);
-      return { id: m.id, tipo: m.tipo, titulo: m.titulo, desc: m.desc, meta: m.meta, premio: m.premio, actual, reclamada, lista: actual >= m.meta && !reclamada };
+      const j = m.juego ? m.juego(d.fecha) : null;
+      return { id: m.id, tipo: m.tipo, titulo: m.titulo, desc: typeof m.desc === "function" ? m.desc(d) : m.desc, juegoId: j ? j.id : null, meta: m.meta, premio: m.premio, actual, reclamada, lista: actual >= m.meta && !reclamada };
     });
     return { usuario: u, bonusReclamado: !!d.bonus, misiones, limites: LIMITES_DIARIOS, diario: d, economia: _resumenEconomia(d) };
   }
@@ -646,17 +679,22 @@ const Storage = (() => {
 
   // Fin de partida de un juego AltoVicio SDK (AV_MATCH_END). Aplica ECONOMY_MODE.
   // juegoId = id del catálogo (game-060...). Devuelve lo ganado y las estadísticas nuevas.
+  // Misiones listas para cobrar en este momento (para avisar la que se completa con una partida)
+  const _misionesListas = (u, d) => MISIONES.filter(m => (Number(m.progreso(u, d)) || 0) >= m.meta
+    && !(m.tipo === "unica" ? (u.misiones_unicas || []) : d.reclamadas).includes(m.id)).map(m => m.id);
   const _MODOS_AV = ["ranked", "casual", "local", "solo", "solo_hard", "solo_easy"];
   async function premiarPartidaAV(juegoId, { mode, result } = {}) {
     if (!/^[\w-]{1,40}$/.test(String(juegoId))) return { ok: false, error: "Juego inválido" };
     if (!_MODOS_AV.includes(mode)) return { ok: false, error: "Modo inválido" };
     if (!["win", "loss", "draw"].includes(result)) return { ok: false, error: "Resultado inválido" };
     const cfg = ALTOVICIO_CONFIG, modoEco = cfg.ECONOMY_MODE === "PLATO_DAILY" ? "PLATO_DAILY" : "LAUNCH_BOOST";
-    let xp = 0, monedas = 0, subioNivel = false, stats = null, victorias = 0;
+    let xp = 0, monedas = 0, subioNivel = false, stats = null, victorias = 0, completadas = [], nivelAntes = null;
     const usuario = await actualizarUsuario(u => {
-      const d = _diarioDe(u);
+      const d = _diarioDe(u), yaListas = _misionesListas(u, d);
+      nivelAntes = nivelJuego(u, juegoId);
       xp = 0; monedas = 0;
       d.partidas++; d.av_partidas++;
+      d.juegos[juegoId] = (Number(d.juegos[juegoId]) || 0) + 1;
       const ranked = mode === "ranked";
       if (modoEco === "LAUNCH_BOOST") {
         const c = cfg.LAUNCH_BOOST, p = c.premio[result];
@@ -686,10 +724,13 @@ const Storage = (() => {
       const recs = u.records = (u.records && typeof u.records === "object") ? u.records : {};
       const rj = recs[juegoId] = (recs[juegoId] && typeof recs[juegoId] === "object") ? recs[juegoId] : {};
       if (victorias > 0) rj.victorias = victorias;
+      completadas = _misionesListas(u, d).filter(id => !yaListas.includes(id));
     });
+    const nj = nivelJuego(usuario, juegoId);
     if (subioNivel) invalidarCacheRanking();
     if (result === "win" && victorias > 0 && _auth.currentUser) enviarPuntajeRanking(juegoId, "victorias", victorias, "desc", usuario).catch(() => {});
-    return { ok: true, xp, monedas, subioNivel, nuevoNivel: usuario.nivel, usuario, stats, modoEco, economia: _resumenEconomia(_diarioDe(_clone(usuario))) };
+    return { ok: true, xp, monedas, subioNivel, nuevoNivel: usuario.nivel, usuario, stats, modoEco, economia: _resumenEconomia(_diarioDe(_clone(usuario))),
+             nivelJuego: nj, subioNivelJuego: nj.nivel > nivelAntes.nivel, misiones: MISIONES.filter(m => completadas.includes(m.id)).map(m => m.titulo) };
   }
 
   // V23: Elo Ranked de un juego tras una partida Ranked pública contra personas.
@@ -1108,6 +1149,7 @@ const Storage = (() => {
     aplicarRankedPendiente,
     eloDe,
     LIGAS,
+    nivelJuego,
     ligaDeElo,
     ELO_INICIAL,
     comprarItemJuego,

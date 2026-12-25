@@ -6,9 +6,10 @@
 <title>AltoVicio — Jugando</title>
 <link rel="icon" type="image/x-icon" href="../favicon.ico">
 <link rel="icon" type="image/svg+xml" href="../assets/logo/logo.svg">
-<link rel="stylesheet" href="../css/styles.css?v=32">
+<link rel="stylesheet" href="../css/styles.css?v=33">
+<link rel="stylesheet" href="../css/hub.css?v=33">
 <link rel="manifest" href="../manifest.webmanifest">
-<script src="../js/pwa.js?v=32"></script>
+<script src="../js/pwa.js?v=33"></script>
 <link rel="apple-touch-icon" href="../assets/logo/icon-192.png">
 <meta name="theme-color" content="#0d111a">
 </head>
@@ -26,30 +27,30 @@
 
 <!-- === HEADER === -->
 <header>
-  <a id="logo-container" href="../?v=32" title="AltoVicio">
+  <a id="logo-container" href="../?v=33" title="AltoVicio">
     <div class="logo-icon"><svg viewBox="0 0 48 48" width="24" height="24"><rect x="4" y="12" width="40" height="24" rx="12" fill="#fff"/><circle cx="16" cy="24" r="5" fill="#ff6600"/><circle cx="31" cy="20" r="2.8" fill="#0f172a"/><circle cx="36" cy="26" r="2.8" fill="#ff2a5f"/></svg></div>
     <span class="logo-texto">ALTOVICIO</span>
   </a>
 
   <nav id="nav-menu">
-    <a href="../?v=32" class="nav-btn">Inicio</a>
+    <a href="../?v=33" class="nav-btn">Inicio</a>
     <a href="social.html" class="nav-btn">Social <span class="nav-badge" data-social-badge style="display:none">0</span></a>
   </nav>
 
-  <div class="perfil-header">
+  <div class="perfil-header cargando">
     <div class="perfil-avatar-mini" id="perfil-avatar">😊</div>
     <div class="perfil-nombre-nivel">
       <span id="perfil-nombre" class="perfil-nombre">—</span>
-      <span id="perfil-nivel-texto" class="perfil-nivel-texto">Novato</span>
+      <span id="perfil-nivel-texto" class="perfil-nivel-texto">—</span>
     </div>
     <div class="perfil-xp-wrap">
       <div class="xp-bar"><div id="xp-bar-fill" class="xp-bar-fill" style="width:0%"></div></div>
-      <span id="xp-texto">0/1000 XP</span>
+      <span id="xp-texto">—</span>
     </div>
-    <span class="perfil-monedas">🪙 <span id="perfil-monedas">0</span></span>
-    <span id="perfil-nivel" style="font-family:'Outfit',sans-serif;font-size:12px;color:var(--color-muted)">Nv.1</span>
+    <span class="perfil-monedas">🪙 <span id="perfil-monedas">—</span></span>
+    <span id="perfil-nivel" style="font-family:'Outfit',sans-serif;font-size:12px;color:var(--color-muted)">—</span>
   </div>
-  <button id="hamburger" aria-label="Menú">☰<span class="nav-badge" data-social-badge style="display:none">0</span></button>
+  <button id="hamburger" aria-label="Menú">☰<span class="nav-badge" data-social-badge style="display:none"></span></button>
 </header>
 
 <!-- === CONTENIDO === -->
@@ -64,7 +65,7 @@
     <div style="font-size:60px;margin-bottom:16px">❌</div>
     <h2 style="font-family:'Outfit',sans-serif;color:var(--color-primary);font-size:24px;margin-bottom:8px">JUEGO NO ENCONTRADO</h2>
     <p style="color:var(--color-muted);margin-bottom:20px">El ID del juego no existe o es inválido.</p>
-    <a href="../?v=32" class="btn-volver-inicio">← Volver al Inicio</a>
+    <a href="../?v=33" class="btn-volver-inicio">← Volver al Inicio</a>
   </div>
 
   <div id="juego-contenido" style="display:none">
@@ -92,7 +93,7 @@
           <span class="fallback-icon">⚠️</span>
           <span class="fallback-msg" id="fallback-msg">Este juego no pudo cargarse en el frame.</span>
           <a id="btn-nueva-pestana" href="#" target="_blank" rel="noopener" class="btn-nueva-pestana">Abrir en nueva pestaña →</a>
-          <a href="../?v=32" class="btn-volver-inicio" style="margin-top:8px">← Inicio</a>
+          <a href="../?v=33" class="btn-volver-inicio" style="margin-top:8px">← Inicio</a>
         </div>
         <div id="juego-emulador-container" style="display:none;width:100%;height:100%"></div>
       </div>
@@ -163,12 +164,13 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script src="../js/games-data.js?v=32"></script>
-<script src="../js/storage.js?v=32"></script>
-<script src="../js/social.js?v=32"></script>
-<script src="../js/notifs.js?v=32"></script>
-<script src="../js/avatar.js?v=32"></script>
-<script src="../js/av-portal.js?v=32"></script>
+<script src="../js/games-data.js?v=33"></script>
+<script src="../js/storage.js?v=33"></script>
+<script src="../js/social.js?v=33"></script>
+<script src="../js/notifs.js?v=33"></script>
+<script src="../js/avatar.js?v=33"></script>
+<script src="../js/av-portal.js?v=33"></script>
+<script src="../js/hub.js?v=33"></script>
 <script>
 // ── Página de juego ────────────────────────────────────────────────────────
 const NOMBRES_NIVEL = ["", "Novato", "Jugador", "Veterano", "Experto", "Élite", "Leyenda", "Maestro", "Campeón", "Gran Maestro", "Supremo"];
@@ -232,6 +234,7 @@ async function actualizarPerfil() {
   }
   const maxNivel = (u.nivel || 1) >= 10;
   const xpActual = maxNivel ? 1000 : (u.xp || 0) % 1000;
+  document.querySelector(".perfil-header").classList.remove("cargando");
   $("perfil-nombre").textContent = u.nombre || "—";
   $("perfil-nivel").textContent = `Nv.${u.nivel || 1}`;
   $("perfil-monedas").textContent = (u.monedas || 0).toLocaleString();
@@ -261,7 +264,7 @@ function pintarPremios(juego) {
 function iniciarContadorTiempo() {
   detenerContadorTiempo();
   intervaloTiempo = setInterval(() => {
-    if (document.visibilityState !== "visible" || !jugadorActivo()) return;
+    if (document.visibilityState !== "visible" || !jugadorActivo() || document.body.classList.contains("hub-abierto")) return;   // en la ficha todavía no se juega
     segundosSesion++; monedaAcum++; segundosSinGuardar++;
     const m = Math.floor(segundosSesion / 60), s = segundosSesion % 60;
     $("stat-tiempo").textContent = `${m}:${String(s).padStart(2, "0")}`;
@@ -348,7 +351,7 @@ function cargarLocal(juego) {
   if (room) url += (url.includes("?") ? "&" : "?") + "room=" + encodeURIComponent(room);
   iframe.src = url;
   iframe.onload = () => { engancharActividadIframe(iframe); setTimeout(() => iframe.focus(), 200); };
-  $("juego-frame-wrap").addEventListener("click", () => iframe.focus());
+  $("juego-frame-wrap").onclick = () => iframe.focus();
 }
 // Emuladores: tipo "emulador" con embed_url a la ROM y core (nes, gba, snes, gb, gbc)
 function cargarEmulador(juego) {
@@ -541,8 +544,8 @@ function iniciarAmigos() {
   Social.onAmigos(async lista => {
     _amigosCache = lista.map(a => a.uid);
     _amigos = await Promise.all(lista.map(async a => {
-      try { const p = await Social.getPerfil(a.uid); return { uid: a.uid, nombre: (p && p.nombre) || "Jugador", avatar: (p && p.avatar) || "😊", accesorios: (p && p.accesorios) || null, fotoPerfil: (p && p.fotoPerfil) || null }; }
-      catch (e) { return { uid: a.uid, nombre: "Jugador", avatar: "😊" }; }
+      try { const p = await Social.getPerfil(a.uid); return { uid: a.uid, fav: !!a.fav, nombre: (p && p.nombre) || "Jugador", avatar: (p && p.avatar) || "😊", accesorios: (p && p.accesorios) || null, fotoPerfil: (p && p.fotoPerfil) || null }; }
+      catch (e) { return { uid: a.uid, fav: !!a.fav, nombre: "Jugador", avatar: "😊" }; }
     }));
     if (_unsubPres) _unsubPres();
     if (_amigos.length) _unsubPres = Social.onPresenciaAmigos(_amigos.map(a => a.uid), p => { _presencia = p; pintarAmigos(); });
@@ -553,7 +556,7 @@ function pintarAmigos() {
   const cont = $("am-lista");
   if (!_amigos.length) { cont.innerHTML = `<div class="jp-vacio">Todavía no tenés amigos agregados.<br><a href="social.html" class="jp-link">Buscar jugadores →</a></div>`; return; }
   const peso = a => { const p = _presencia[a.uid] || {}; return p.juegoId === juegoActual.id ? 4 : p.jugandoA ? 3 : p.online ? 2 : 1; };
-  const orden = [..._amigos].sort((a, b) => peso(b) - peso(a));
+  const orden = [..._amigos].sort((a, b) => (!!b.fav - !!a.fav) || (peso(b) - peso(a)));       // V27: favoritos arriba
   cont.innerHTML = orden.map(a => {
     const p = _presencia[a.uid] || {};
     let estado = '<span class="st off">Offline</span>';
@@ -562,7 +565,7 @@ function pintarAmigos() {
     const unirse = (p.roomId && p.juegoId) ? `<button class="am-b join" data-act="unirse" data-juego="${esc(p.juegoId)}" data-room="${esc(p.roomId)}">▶ Unirse</button>` : "";
     return `<div class="am-fila">
       <div class="am-av">${Social.avatarHTML(a, 30)}</div>
-      <div class="am-info"><div class="am-nom">${esc(a.nombre)}</div>${estado}</div>
+      <div class="am-info"><div class="am-nom">${a.fav ? "♥ " : ""}${esc(a.nombre)}</div>${estado}</div>
       <div class="am-acc">${unirse}
         <button class="am-b" data-act="chat" data-uid="${esc(a.uid)}" title="Chatear">💬</button>
         <button class="am-b" data-act="invitar" data-uid="${esc(a.uid)}" data-nombre="${esc(a.nombre)}" title="Invitar a ${esc(juegoActual.nombre)}">🎮</button>
@@ -570,6 +573,11 @@ function pintarAmigos() {
     </div>`;
   }).join("");
   if (_chatUid) pintarEstadoChat();
+}
+// V27: cada uno con la burbuja que compró. El CSS sale del catálogo (avatar.js), del perfil solo se usa el id.
+function burbujaDe(uid) {
+  const mio = uid === Social.uid, a = mio ? (window._miUsuarioCache || {}).accesorios : (_amigos.find(x => x.uid === uid) || {}).accesorios;
+  return window.getChatBubbleCSS && (mio || (a && a.burbuja && a.burbuja !== "chat_default")) ? window.getChatBubbleCSS(a || {}) : "";
 }
 function abrirChat(uid) {
   const a = _amigos.find(x => x.uid === uid); if (!a) return;
@@ -581,7 +589,7 @@ function abrirChat(uid) {
   if (_unsubMsgs) _unsubMsgs();
   _unsubMsgs = Social.onMensajes(uid, msgs => {
     const box = $("qc-msgs");
-    box.innerHTML = msgs.length ? msgs.map(m => `<div class="qc-msg ${m.from === Social.uid ? "mio" : ""}" style="${m.from === Social.uid && window.getChatBubbleCSS ? window.getChatBubbleCSS((window._miUsuarioCache||{}).accesorios) : ""}">${esc(m.texto)}</div>`).join("") : '<div class="jp-vacio">¡Mandale un saludo! 👋</div>';
+    box.innerHTML = msgs.length ? msgs.map(m => `<div class="qc-msg ${m.from === Social.uid ? "mio" : ""}" style="${burbujaDe(m.from)}">${esc(m.texto)}</div>`).join("") : '<div class="jp-vacio">¡Mandale un saludo! 👋</div>';
     box.scrollTop = box.scrollHeight;
     if (msgs.some(m => m.from === uid && !m.leido)) Social.marcarLeido(uid);
   });
@@ -656,8 +664,11 @@ async function renderizarJuego(juego) {
   pintarPremios(juego);
   if (juego.tipo === "iframe") cargarIframe(juego);
   else if (juego.tipo === "local") {
-    if (juego.av && window.AVPortal) await AVPortal.preparar(juego);   // juegos AltoVicio SDK
-    cargarLocal(juego);
+    if (juego.av && window.AVPortal) {   // juegos AltoVicio SDK: primero la ficha (js/hub.js), salvo desafíos y salas con código
+      await AVPortal.preparar(juego);
+      if (window.AVHub && AVHub.corresponde()) AVHub.iniciar(juego, () => cargarLocal(juego));
+      else { if (window.AVHub) AVHub.aro(); cargarLocal(juego); }
+    } else cargarLocal(juego);
   }
   else if (juego.tipo === "emulador") cargarEmulador(juego);
 
@@ -726,6 +737,7 @@ async function iniciarPaginaJuego() {
   window.addEventListener("keyup", manejarTecla, { capture: true, passive: false });
 
   $("btn-volver").addEventListener("click", () => {
+    if (window.AVHub && AVHub.enJuego()) return history.back();        // popstate pregunta y vuelve a la ficha
     if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) history.back();
     else location.href = "../index.html";
   });

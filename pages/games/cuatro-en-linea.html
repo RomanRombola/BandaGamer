@@ -1188,6 +1188,14 @@
     if (!IS_PREVIEW && window.parent !== window && new URLSearchParams(location.search).get('desafio') === '1') {
       startGame('ranked');
     }
+    // V27: ya se eligió cómo jugar en la ficha del juego (?modo=casual|ranked&jugadores=2-4)
+    {
+      const q = new URLSearchParams(location.search), modo = q.get('modo');
+      if (!IS_PREVIEW && window.parent !== window && q.get('desafio') !== '1' && (modo === 'casual' || modo === 'ranked')) {
+        AV_CASUAL = modo === 'casual';
+        startGame('ranked');
+      }
+    }
 
     // Vista previa del catálogo (?preview=1): dos bots juegan solos, sin sonido
     if (IS_PREVIEW) {

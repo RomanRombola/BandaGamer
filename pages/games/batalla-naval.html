@@ -1554,6 +1554,10 @@
     AltoVicioSDK.init();
     if (IS_PREVIEW) startMatch('solo');
     else if (ES_DESAFIO) initMatch('ranked');      // desafío de un amigo desde Social
+    else if (EN_PORTAL && /^(casual|ranked)$/.test(URLQ.get('modo'))) {      // V27: ya se eligió en la ficha del juego
+      AV_CASUAL = URLQ.get('modo') === 'casual';
+      initMatch('ranked');
+    }
   </script>
 </body>
 </html>

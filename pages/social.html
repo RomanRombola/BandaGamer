@@ -11,11 +11,11 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script src="../js/storage.js?v=32"></script>
-<script src="../js/games-data.js?v=32"></script>
-<script src="../js/social.js?v=32"></script>
-<script src="../js/notifs.js?v=32"></script>
-<script src="../js/avatar.js?v=32"></script>
+<script src="../js/storage.js?v=33"></script>
+<script src="../js/games-data.js?v=33"></script>
+<script src="../js/social.js?v=33"></script>
+<script src="../js/notifs.js?v=33"></script>
+<script src="../js/avatar.js?v=33"></script>
 <style>
 :root{
   --bg:#0a0a15;--surface:#111120;--surface2:#1a1a2e;
@@ -74,6 +74,9 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
 .join-btn{background:linear-gradient(135deg,#ff6600,#cc5500);border:none;color:#fff;font-size:11px;font-weight:700;padding:5px 10px;border-radius:6px;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:all .15s;}
 .join-btn:hover{box-shadow:0 0 10px rgba(255,102,0,0.5);transform:translateY(-1px);}
 .user-info{flex:1;min-width:0;}
+.fav-btn{width:48px;height:48px;margin:-6px -6px -6px -10px;flex-shrink:0;background:none;border:0;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;}
+.fav-btn.on{color:#ff2a5f;}
+@media(max-width:480px){.user-row.amigo{flex-wrap:wrap;}.user-row.amigo .user-actions{width:100%;}.user-row.amigo .user-actions .action-btn{flex:1;min-height:48px;}}
 .user-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .user-sub{font-size:11px;color:var(--muted);}
 .user-actions{display:flex;gap:6px;flex-shrink:0;}
@@ -175,14 +178,14 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
 .invite-game-card .emoji{font-size:26px;}
 </style>
 <link rel="manifest" href="../manifest.webmanifest">
-<script src="../js/pwa.js?v=32"></script>
+<script src="../js/pwa.js?v=33"></script>
 <link rel="apple-touch-icon" href="../assets/logo/icon-192.png">
 <meta name="theme-color" content="#0d111a">
 </head>
 <body>
 <header class="header">
-  <a href="../?v=32" class="back-btn">← INICIO</a>
-  <a href="../?v=32" class="header-logo">
+  <a href="../?v=33" class="back-btn">← INICIO</a>
+  <a href="../?v=33" class="header-logo">
     <img src="../assets/logo/logo.svg" alt="AltoVicio">
     ALTOVICIO
   </a>
@@ -415,8 +418,9 @@ function renderAmigos(amigos, presence) {
     el.innerHTML = '<div class="empty"><span class="empty-icon">👥</span>Sin amigos aún — buscá usuarios y agregá</div>';
     return;
   }
-  // Ordenar: en juego primero, luego online, luego offline
+  // Ordenar: favoritos arriba (V27); después, en juego primero, luego online, luego offline
   const sorted = [...amigos].sort((a,b)=>{
+    if (!a.fav !== !b.fav) return a.fav ? -1 : 1;
     const pa = presence[a.uid]||{}, pb = presence[b.uid]||{};
     const sa = pa.jugandoA ? 3 : (pa.online ? 2 : 1);
     const sb = pb.jugandoA ? 3 : (pb.online ? 2 : 1);
@@ -440,7 +444,8 @@ function renderAmigos(amigos, presence) {
       statusDot = '<span class="offline-dot"></span>';
       statusText = '<span style="color:var(--muted)">Offline</span>';
     }
-    return `<div class="user-row" style="margin-bottom:6px">
+    return `<div class="user-row amigo" style="margin-bottom:6px">
+      <button class="fav-btn${a.fav ? ' on' : ''}" data-act="favorito" data-uid="${escHtml(a.uid)}" data-fav="${a.fav ? 1 : ''}" aria-pressed="${!!a.fav}" title="${a.fav ? 'Quitar de favoritos' : 'Marcar como favorito'}">${a.fav ? '♥' : '♡'}</button>
       <div class="user-avatar">${Social.avatarHTML(a, 36)}${statusDot}</div>
       <div class="user-info"><div class="user-name">${escHtml(nombre)}</div><div class="user-sub">${statusText}</div></div>
       <div class="user-actions">
@@ -752,6 +757,7 @@ function openChat(uid, nombre, avatar) {
   document.getElementById('chat-partner-name').textContent = nombre;
   document.getElementById('chat-partner-avatar').textContent = avatar || '😊';
   pintarPermisoChat();
+  _msgsChat = [];
   document.getElementById('chat-messages').innerHTML = '<div class="loader">Cargando mensajes...</div>';
   Social.marcarLeido(uid);
   if (_msgUnsubscribe) _msgUnsubscribe();
@@ -765,6 +771,7 @@ function openChat(uid, nombre, avatar) {
 }
 
 function closeChatWindow() {
+  _msgsChat = [];
   if (_msgUnsubscribe) { _msgUnsubscribe(); _msgUnsubscribe = null; }
   _activeChatUid = null;
   document.getElementById('chat-window-view').style.display = 'none';
@@ -828,7 +835,14 @@ function tarjetaDesafio(m, isMine) {
     </div>`;
 }
 
+// V27: la burbuja comprada la ven los demás. El CSS sale siempre del catálogo (avatar.js): del perfil solo se usa el id.
+function burbujaDe(uid) {
+  const a = uid === _uid ? (_userData || {}).accesorios : (_amigos.find(x => x.uid === uid) || {}).accesorios;
+  return a && a.burbuja && a.burbuja !== 'chat_default' && window.getChatBubbleCSS ? ` style="${window.getChatBubbleCSS(a)}"` : '';
+}
+let _msgsChat = [];
 function renderMessages(msgs) {
+  _msgsChat = msgs;
   const el = document.getElementById('chat-messages');
   if (!msgs.length) { el.innerHTML = '<div class="empty">Sin mensajes aún — ¡decí hola!</div>'; return; }
   el.innerHTML = msgs.map(m => {
@@ -836,7 +850,7 @@ function renderMessages(msgs) {
     const time = m.at?.toDate ? m.at.toDate().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}) : '';
     const card = m.tipo === 'desafio' ? tarjetaDesafio(m, isMine) : null;
     if (card) return `<div class="msg ${isMine?'mine':'theirs'}">${card}<div class="msg-meta">${time}</div></div>`;
-    return `<div class="msg ${isMine?'mine':'theirs'}">
+    return `<div class="msg ${isMine?'mine':'theirs'}"${burbujaDe(m.from)}>
       ${escHtml(m.texto)}
       <div class="msg-meta">${time}${isMine && m.leido ? ' ✓✓' : ''}</div>
     </div>`;
@@ -930,7 +944,7 @@ function renderMensajesGrupo(msgs) {
     if (m.tipo === 'sistema') return `<div style="align-self:center;font-size:12px;color:var(--muted);padding:2px 8px;text-align:center">${escHtml(mine ? 'Vos' : (m.fromNombre || ''))} ${escHtml(m.texto)}</div>`;
     const juego = (m.tipo === 'invitacion' && m.juegoId && typeof juegos !== 'undefined') ? juegos.find(j => j.id === m.juegoId) : null;
     const btn = juego && !mine ? `<div style="margin-top:6px"><button class="join-btn" data-act="jugar-juego" data-juego="${escHtml(juego.id)}">▶ Jugar ${escHtml(juego.nombre)}</button></div>` : '';
-    return `<div class="msg ${mine ? 'mine' : 'theirs'}">
+    return `<div class="msg ${mine ? 'mine' : 'theirs'}"${burbujaDe(m.from)}>
       ${mine ? '' : `<div style="font-size:11px;font-weight:700;color:var(--secondary);margin-bottom:2px">${escHtml(m.fromNombre || '')}</div>`}
       ${escHtml(m.texto)}${btn}
       <div class="msg-meta">${time}</div></div>`;
@@ -1052,7 +1066,7 @@ async function init() {
           <div style="font-size:48px;margin-bottom:16px">🔒</div>
           <div style="font-size:18px;font-weight:700;color:var(--primary);margin-bottom:8px">Necesitás iniciar sesión</div>
           <div style="font-size:14px;color:var(--muted);margin-bottom:20px">Las funciones sociales requieren una cuenta de Google</div>
-          <a href="../?v=32" style="background:rgba(255,102,0,0.15);border:1px solid rgba(255,102,0,0.4);color:var(--primary);padding:10px 24px;border-radius:10px;text-decoration:none;font-weight:700">
+          <a href="../?v=33" style="background:rgba(255,102,0,0.15);border:1px solid rgba(255,102,0,0.4);color:var(--primary);padding:10px 24px;border-radius:10px;text-decoration:none;font-weight:700">
             Ir al inicio a conectarme
           </a>
         </div>`;
@@ -1101,6 +1115,7 @@ async function init() {
       _amigos = enriched;
       _amigosListos = true;
       pintarPermisoChat();
+      if (_activeChatUid && _msgsChat.length) renderMessages(_msgsChat);      // con la burbuja de cada uno
       renderChatList(_chatsCache);   // los chats pueden haber llegado antes que los nombres
 
       // Escuchar presencia de todos los amigos
@@ -1173,6 +1188,7 @@ document.addEventListener('click', e => {
       if (/^juego\.html\?id=game-\d+&avroom=[\w-]+$/.test(d.url)) window.location.href = d.url;
       break;
     case 'eliminar':      eliminarAmigo(d.uid); break;
+    case 'favorito':      Social.favorito(d.uid, !d.fav).catch(() => toast('No se pudo guardar el favorito', 'error')); break;
     case 'agregar':       enviarSolicitud(d.uid, d.nombre); break;
     case 'aceptar':       aceptarSolicitud(d.uid); break;
     case 'rechazar':      rechazarSolicitud(d.uid); break;
