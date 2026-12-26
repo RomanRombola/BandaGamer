@@ -8,7 +8,7 @@ AltoVicio SDK. Ejemplos completos: `pages/games/cuatro-en-linea.html`, `ludo.htm
 Ahorcado (`juego-local-40.html`, BG Kit) y Ajedrez HD (`juego-local-37.html`) también usan el SDK desde V17:
 sirven de ejemplo para migrar un juego que ya existe (ver §9).
 
-## 0. Catálogo de juegos con AltoVicio SDK (V26: 24 juegos)
+## 0. Catálogo de juegos con AltoVicio SDK (V30: 25 juegos)
 Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar desde Social y abren sin conexión (`PRECARGA`).
 
 | id | Juego | Archivo | Categoría | Jugadores | Online (mensajes) | Cosméticos (`skin` / otros) |
@@ -37,6 +37,7 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
 | game-079 | Gran Ola | `gran-ola.html` | arcade | 1P (tsunami, contrarreloj, IA), 2P Local cara a cara, Online | `SCORE` | mares; `rankingSemanal` |
 | game-080 | Enchufados | `enchufados.html` | puzzle | 1P (apagón, sin reloj, IA), 2P Local cara a cara, Online | `SCORE` | tableros; `rankingSemanal` |
 | game-081 | Operación 87 | `operacion-87.html` | accion | 1P (campaña de 4 misiones), 2P Local cooperativo, Online | `SCORE` | uniformes; `rankingSemanal`, `apaisado` |
+| game-082 | Fútbol de Chapas | `futbol-chapas.html` | deportes | 1P (IA y difícil), 2P Local, Online | `CHAPAS` | canchas |
 
 - `categoria` de los juegos de mesa y casuales: `mesa`, `cartas`, `palabras`, `puzzle`, `arcade`, `accion` ("Acción & RPG") o `estrategia` (botones del lobby en `index.html`,
   nombres en `ETIQUETAS_CATEGORIA` de `js/main.js`). `jugadores: ["1P", "2P Local" | "2-4P", "Online"]` se muestra en la tarjeta.
@@ -68,6 +69,11 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
     hay que cambiarlo también en este archivo** (lo revisa `catalogo.test.js`). Los niveles se arman con `TRAMOS` (altura del suelo por columna,
     plataformas, rayos y enemigos) y `MISIONES`; el duelo baraja tramos con la semilla de la sala. `piloto(p)` juega solo (`?preview=1` y `S.auto = true`
     para simular). `AV_MATCH_END` lleva además `tiempo` y `nivel`. En el duelo morir cuesta tiempo y arma, nunca puntos (el puntaje no puede bajar).
+  - **Fútbol de Chapas** (V30): AVKit (§10) con Ranked propio. Cada ronda (formación o jugada) son dos `CHAPAS`: el sello `{ronda, hash, huella}` y, con los dos sellos,
+    `{ronda, plan, sal}`. `hash = sellar(asiento, ronda, plan, sal)`. **Nunca mandes el plan antes de tener el sello del rival.** Las reglas y la física están entre `/*REGLAS*/` y
+    `/*REGLAS:FIN*/`: solo enteros, nada de `Math.random` ni trigonometría en `Chapas`, y el orden de los choques es parejo para los dos lados. Si cambia cualquier número, subí
+    `Chapas.VERSION` y la huella de `estatico/futbol-chapas.test.js` (dos versiones distintas se detectan en la primera ronda y se anula). La jugada se calcula entera al resolver y
+    después se reproduce por reloj. Sin `AVReloj`, porque no hay turnos: a los 30 s va lo armado; a los 45 s más, quien no jugó pierde solo y a los 60 s gana el que espera.
   - **2048 Duelo**: misma semilla para las fichas, 2 minutos. `SCORE {score, done}` cada 1,5 s y al terminar; se decide cuando los dos
     mandan `done`, si el rival abandona, o 20 s después del reloj con su último puntaje.
 
@@ -142,6 +148,7 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 | `AV_SEND_SHOT` → `AV_REMOTE_SHOT` | ídem | `r, c` (0-7), `res?` (0-2), `sunk?` (1-5) | Disparo y su respuesta (Batalla Naval). |
 | `AV_SEND_ANSWERS` → `AV_REMOTE_ANSWERS` | ídem | `round` (1-10), `answers` (5 categorías, ≤ 40 letras) | Planilla de una ronda (Tutti Frutti). |
 | `AV_SEND_SCORE` → `AV_REMOTE_SCORE` | ídem | `score` (0-10.000.000), `done` | Puntaje en vivo (2048 Duelo). |
+| `AV_SEND_CHAPAS` → `AV_REMOTE_CHAPAS` | ídem | `ronda` (1-99) con `{hash, huella}` o `{plan, sal}` | Sello y jugada de una ronda (Fútbol de Chapas). `plan`: `F0`-`F3` o hasta 3 tiros `ficha,x,y` separados por `;`. |
 | `AV_MATCH_BOT` | portal → juego | `playersCount, bot: {name}, names[]` | V21: nadie entró al Ranked en 6 s. El juego cierra la espera y llama `avContraBot(d)`. Lo que reporte va como `solo`. |
 | `AV_GAME_EVENT` | juego → portal | `kind: 'start' \| 'banner' \| 'cartel'`, `mode` o `text` | V21: `avEvento()`. `start` arma la barra de jugadores (Solo = vos + bot, Local = nada); los carteles hacen reaccionar al bot. |
 | `AV_SEND_EMOTE` | juego → portal | `e` (0-5) | V21: `avEmote(i)`, igual que tocar 💬 en el visor. |
@@ -260,7 +267,7 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 ```bash
 python3 -m http.server 8765
 ```
-- Abrí `http://localhost:8765/pages/juego.html?id=game-060` (o de 061 a 081). Solo y Mismo Celular andan sin Firebase.
+- Abrí `http://localhost:8765/pages/juego.html?id=game-060` (o de 061 a 082). Solo y Mismo Celular andan sin Firebase.
 - Ranked: emuladores (AGENTS.md §6) y dos navegadores; los dos tocan "Online Ranked".
 - Sin conexión: cargá el lobby una vez, poné el navegador offline (DevTools → Network → Offline) y abrí un juego.
 - Desafíos: dos cuentas de Google de prueba en los emuladores, amigos entre sí; una toca "Desafiar" en Social y la
@@ -317,7 +324,7 @@ Los 8 juegos de V20 (game-068 a 075, adaptados de 90s-games, licencia MIT: cada 
   `http://IP-de-la-compu:8765/pages/games/retro-racer.html`; sin el portal no hay Ranked ni compras, pero sí 1P y las skins de prueba).
 
 ## 11. Capa social y competitiva (V21, `js/av-portal.js`)
-Todo vive en el visor, así funciona igual en los 24 juegos sin tocar sus reglas.
+Todo vive en el visor, así funciona igual en los 25 juegos sin tocar sus reglas.
 - **Barra de jugadores** (`#av-hud` dentro de `.jp-top`): avatar con `renderAvatar` (incluye el **marco**), nombre (con `textContent`) y 🤖 para el bot.
   En el celu reemplaza al título mientras dura la partida. Cada jugador escribe `players/{uid}/look = {e, m, t, s, l}` (avatar, marco,
   título, sombrero, lentes); al leerlo se validan los ids (`ID_OK`) y el catálogo ignora los que no existen.
@@ -393,5 +400,6 @@ cd tests && npm ci && npm test
 - V26.3: `social.test.js` usa Firestore del emulador (`prepararFirestore()` y `nav.pagina(nombre, { firestore: true })`); en los demás e2e sigue cortado.
 - V26.4: `arreglos-v264.test.js` (relojes, Ocho Loco de a 3, Tutti Frutti, sin conexión).
 - V29: `navegacion.test.js` (barra, Atrás, amigos en el inicio, enlace de amigo y ▲/▼ del Billar).
+- V30: `futbol-chapas.test.js` (en `estatico/` la física y las reglas; en `e2e/` el online real, trampas y ausencias).
 - V28: `tienda.test.js` (compartidos, devolución, ofertas, buscador y medidas).
 - V26.2: `abandono-juegos.test.js` (los 24 juegos con un visor simulado, `conJuego()`), `abandono-visor.test.js` (salir, cerrar la app, cola, hora), `arreglos-juegos.test.js` y `cuentas.test.js`.

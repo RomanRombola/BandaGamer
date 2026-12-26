@@ -1,4 +1,4 @@
-// V27 · Ficha del juego (js/hub.js): modos, nivel, premios, misiones y avisos, con los 24 juegos del SDK.
+// V27 · Ficha del juego (js/hub.js): modos, nivel, premios, misiones y avisos, con todos los juegos del SDK.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { abrir, conJuego, prepararBase, prepararFirestore, leer, esperar } = require('../lib/navegador');
@@ -24,7 +24,7 @@ const cola = async () => Object.keys(await leer('avMatch') || {});
 const sinDesborde = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const chicos = (p, sel) => p.evaluate(s => [...document.querySelectorAll(s)].filter(e => e.checkVisibility()).map(e => [e.textContent.trim().slice(0, 20), e.getBoundingClientRect()]).filter(([, r]) => r.width < 48 || r.height < 48).map(([t, r]) => `${t} ${Math.round(r.width)}x${Math.round(r.height)}`), sel);
 
-test('los 24 juegos tienen ficha: explicación, tienda, ranking, sin desborde y botones de 48 px (360 y 390)', async () => {
+test('los juegos del SDK tienen ficha: explicación, tienda, ranking, sin desborde y botones de 48 px (360 y 390)', async () => {
   for (const width of [360, 390]) {
     const p = await nav.pagina('fichas' + width, { viewport: { width, height: 800 } });
     for (const j of width === 360 ? SDK : SDK.slice(0, 4)) {

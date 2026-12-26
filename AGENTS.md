@@ -60,6 +60,7 @@ Si necesitás tocar un archivo del área de otro agente, hacé el cambio mínimo
 - Cuatro en Línea, Ludo y Generala (`pages/games/cuatro-en-linea.html`, `ludo.html`, `generala.html`) usan el protocolo `AV_*` y el puente `js/av-portal.js` (se activa con `av: true` en `games-data.js`).
 - Desde V17 también Ahorcado (`juego-local-40.html`) y Ajedrez HD (`juego-local-37.html`). Siguen mandando `bg-score` para el récord, pero el premio sale solo de `AV_MATCH_END`.
 - Desde V19 también Ocho Loco, Batalla Naval, Damas, Tutti Frutti y 2048 Duelo (`ocho-loco.html`, `batalla-naval.html`, `damas.html`, `tutti-frutti.html`, `2048.html`). La tabla de los juegos está en `CLAUDE.md` §0.
+- Desde V30, Fútbol de Chapas (`futbol-chapas.html`): turnos simultáneos con jugada sellada. Ver `CLAUDE.md` §0.
 - Desde V20, 8 juegos arcade con el kit AVKit V20 (`pages/games/kit/avkit.js`, se copia en cada juego con `inyectar-avkit.py`): 8-Bit Quest, Chip-Tune Battle, Titan Clash, Retro Racer, Bullet Hell, Apex Predator, Rhythm Master y Cyber Breach. Ver `CLAUDE.md` §10.
 - **Desafíos** desde Social (botón "Desafiar"): sala privada en `/rooms` y tarjeta "Unirse" en el chat. Ver `CLAUDE.md` §6.1.
 - Desde V21, capa social en el visor (`js/av-portal.js`): emotes, barra de jugadores con marcos, bot a los 6 s en el Ranked, salas con código y "Perfil & Social". Ver `CLAUDE.md` §11.
