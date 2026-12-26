@@ -357,6 +357,13 @@ Todo vive en el visor, así funciona igual en los 24 juegos sin tocar sus reglas
 - Avisos del visor en el mismo archivo: `aro()`, `red(hay)`, `premios(lista)` y `respuestas()` (los 6 emotes de siempre).
 - Favoritos de Social: campo `fav` en `friends/{yo}/list/{amigo}`. Burbujas: del perfil ajeno solo se usa el id; el CSS sale de `getChatBubbleCSS`.
 
+## 11.0.1 Navegación y amigos en el inicio (V29, `js/nav.js` + `css/nav.css`)
+- `Nav` lo cargan `index.html` y `pages/social.html` (el visor no). `main.js` llama `Nav.entrar(uid)` al mostrar la interfaz y `Nav.seccion(s)` en cada `mostrarSeccion`.
+- Historial: como mucho una entrada extra (`history.state.seccion`) arriba de Inicio. Para enlazar una sección desde otra página: `index.html?seccion=tienda`.
+- La fila de amigos lee el perfil solo de quien se muestra. Hacia Social se va con `#chat=UID` o `#desafiar=UID`, que valen solo si es amigo.
+- Enlace de amigo: `social.html?amigo=UID` (`Social.enlaceAmigo()`). **Nunca manda la solicitud al abrirse**, siempre con un toque. Sin sesión se guarda en `localStorage.altovicio_amigo_pendiente` (24 h).
+- `Social.enviarSolicitud` se niega si la persona está en los bloqueados propios; al revés lo corta la regla.
+
 ## 11.1 Social: amigos, bloqueos y grupos (V26.3, `js/social.js` + `firebase/firestore.rules`)
 - Para escribir (chat, desafío), invitar o agregar a un grupo, la regla mira la lista **del otro**: `friends/{otro}/list/{yo}`. En la propia puede escribir cualquiera, no sirve como prueba.
 - `blocks/{uid}/list/{otherUid} = {uid, nombre, at}`: `Social.bloquear` lo crea y en el mismo lote borra amistad y solicitudes. Solo lo lee quien bloqueó.
@@ -385,5 +392,6 @@ cd tests && npm ci && npm test
 - V26.2: `reglas/firestore.test.js` prueba `firestore.rules`. En los e2e Firestore sigue cortado (ranking y perfiles se prueban a mano).
 - V26.3: `social.test.js` usa Firestore del emulador (`prepararFirestore()` y `nav.pagina(nombre, { firestore: true })`); en los demás e2e sigue cortado.
 - V26.4: `arreglos-v264.test.js` (relojes, Ocho Loco de a 3, Tutti Frutti, sin conexión).
+- V29: `navegacion.test.js` (barra, Atrás, amigos en el inicio, enlace de amigo y ▲/▼ del Billar).
 - V28: `tienda.test.js` (compartidos, devolución, ofertas, buscador y medidas).
 - V26.2: `abandono-juegos.test.js` (los 24 juegos con un visor simulado, `conJuego()`), `abandono-visor.test.js` (salir, cerrar la app, cola, hora), `arreglos-juegos.test.js` y `cuentas.test.js`.

@@ -41,6 +41,7 @@ Si necesitás tocar un archivo del área de otro agente, hacé el cambio mínimo
 - `js/avatar.js` — motor de avatares (`renderAvatar`, `ACCESORIOS`, SVG de la tienda). Lo cargan index, juego y social.
 - `js/main.js` — portal (index): catálogo, perfil, ranking, misiones.
 - `js/tienda.js` — tienda del inicio (V28): ofertas, colecciones, dados y mazos compartidos, tableros y buscador.
+- `js/nav.js` — barra de abajo del celu, amigos en el inicio y enlace de amigo (V29).
 - `js/social.js` + `js/notifs.js` — amigos, chat, grupos, presencia, notificaciones.
 - `pages/juego.html` — página de cada juego: carga el juego en un iframe, ranking por modo, amigos, chat rápido.
 - `pages/games/kit/bg-kit.js` — motor común de los juegos (BG Kit).
