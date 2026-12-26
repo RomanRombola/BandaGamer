@@ -269,6 +269,16 @@ const juegos = [
       { id:"sombra",  nombre:"Comando sombra",     precio:300, colores:["#4a5268","#c81e3a","#ff7a5c"] },
       { id:"dorado",  nombre:"Armadura dorada",    precio:450, colores:["#e8b030","#ffffff","#6be6ff"] },
       { id:"fosforo", nombre:"Monitor de fósforo", precio:500, colores:["#031a0a","#0f8a37","#19e65c"] } ] } },
+  { id:"game-082", nombre:"Fútbol de Chapas", categoria:"deportes", tags:["futbol","chapas","tapitas","tactico","formaciones","turnos","goles","mesa","online"], thumbnail:"assets/thumbs/cap-game-082.webp?v=36", embed_url:"games/futbol-chapas.html", descripcion:"Fútbol de mesa por turnos simultáneos: elegí tu formación, apuntá hasta 3 chapas en secreto y mirá cómo se mueve todo junto. El primero en hacer 3 goles gana. Contra la IA, de a 2 en el mismo celu y online Casual o Ranked.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }],
+    cosmeticosNombres:{ skin:"Cancha" },
+    cosmeticos:{ skin:[
+      { id:"cesped",  nombre:"Césped",          precio:0,   colores:["#2f8f4e","#eafbef","#2563eb"] },
+      { id:"potrero", nombre:"Potrero",         precio:250, colores:["#b98555","#fff3df","#0f766e"] },
+      { id:"futsal",  nombre:"Futsal",          precio:250, colores:["#d9a35f","#1f3a68","#1d4ed8"] },
+      { id:"playa",   nombre:"Playa",           precio:300, colores:["#f0d9a0","#1593b0","#e0531f"] },
+      { id:"nieve",   nombre:"Nevada",          precio:350, colores:["#e8f1f8","#4f83ad","#1e40af"] },
+      { id:"noche",   nombre:"Noche iluminada", precio:450, colores:["#101a3a","#5eead4","#db2777"] } ] } },
 ];
 
 // Los que se muestran: sin versiones viejas (archivado) ni retirados

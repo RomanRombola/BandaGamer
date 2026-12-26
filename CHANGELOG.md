@@ -1,5 +1,19 @@
 # AltoVicio — Changelog
 
+## ⚽ V30 — Juego nuevo: Fútbol de Chapas
+
+- **Fútbol de mesa por turnos simultáneos** (`pages/games/futbol-chapas.html`, categoría Deportes): 5 chapas por lado, hasta 3 tiros por jugada. Los dos arman
+  su jugada en secreto y se mueve todo junto. Gana el primero en hacer 3 goles; a las 20 jugadas, el que va ganando.
+- **4 formaciones** (3-1, 1-2-1, 1-1-2 y 1-3), que se eligen al empezar y después de cada gol.
+- **Modos**: contra la IA, IA Difícil, 2 en el Mismo Celu (se pasa una sola vez por jugada), Ranked y Online Casual. Abre sin conexión y se puede desafiar desde Social.
+- **Se apunta estirando la chapa hacia atrás**: la flecha marca la dirección y un círculo muestra hasta dónde llega. 30 segundos por jugada online.
+- **Online sin espiar**: primero viaja solo un sello de la jugada y recién con los dos sellos se muestra. La física usa números enteros, así los dos celulares ven lo mismo.
+- **6 canchas** en la tienda: Césped, Potrero, Futsal, Playa, Nevada y Noche iluminada.
+
+**Visor (todos los juegos)**: en el celu, el juego se pasaba 12 px por debajo de la pantalla (4 px acostado) y los botones de abajo quedaban pegados al borde. Ahora entra justo.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/futbol-chapas.test.js` y `e2e/futbol-chapas.test.js`. Caché en `?v=36` / `altovicio-v36`.
+
 ## 🧭 V29 — Barra de abajo, amigos en el inicio y enlace de amigo
 
 **Navegación (celu)**

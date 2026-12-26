@@ -7,7 +7,7 @@
 //     (AV_EQUIP_SKIN / AV_EQUIP_DICE / AV_EQUIP_CARD_BACK).
 //     Se compran con VicioCoins (Storage.comprarItemJuego, igual que bg-buy) y se equipan acá.
 //   · Ranked online: AV_FIND_MATCH → sala en Realtime Database /rooms/{roomId}.
-//     AV_SEND_MOVE/ROLL/STATE/FLEET/SHOT/ANSWERS/SCORE se guardan en /rooms/{roomId}/ev y les llegan
+//     AV_SEND_MOVE/ROLL/STATE/FLEET/SHOT/ANSWERS/SCORE/CHAPAS se guardan en /rooms/{roomId}/ev y les llegan
 //     a los demás como AV_REMOTE_*. onDisconnect() marca al jugador desconectado y se reconecta solo.
 //   · Ranking semanal (2048 Duelo, rankingSemanal: true): el mejor puntaje de la semana va a
 //     /semanal/{juegoId}/{semana}/{uid} y el visor muestra el podio de amigos.
@@ -769,7 +769,7 @@
 
   // ── Salas online: /rooms/{roomId} ───────────────────────────────────────
   const TIPOS = { AV_SEND_MOVE: "MOVE", AV_SEND_ROLL: "ROLL", AV_SEND_STATE: "STATE",
-    AV_SEND_FLEET: "FLEET", AV_SEND_SHOT: "SHOT", AV_SEND_ANSWERS: "ANSWERS", AV_SEND_SCORE: "SCORE" };
+    AV_SEND_FLEET: "FLEET", AV_SEND_SHOT: "SHOT", AV_SEND_ANSWERS: "ANSWERS", AV_SEND_SCORE: "SCORE", AV_SEND_CHAPAS: "CHAPAS" };
   const CATS_TUTTI = ["nombre", "animal", "pais", "color", "comida"];
   const entero = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
   // Solo viaja lo que cada mensaje necesita, validado (vale para lo que se manda y lo que llega)
@@ -813,6 +813,13 @@
       // 2048 Duelo: puntaje en vivo y el final (done)
       if (!entero(d.score, 0, 10000000)) return null;
       return { score: d.score, done: d.done === true };
+    }
+    if (t === "CHAPAS") {
+      // Fútbol de Chapas: primero el sello de la ronda (hash + huella de la mesa) y, con los dos sellos, la jugada y su sal
+      if (!entero(d.ronda, 1, 99)) return null;
+      if (typeof d.hash === "string" && /^[0-9a-f]{64}$/.test(d.hash)) return typeof d.huella === "string" && /^[0-9a-f]{8}$/.test(d.huella) ? { ronda: d.ronda, hash: d.hash, huella: d.huella } : null;
+      if (typeof d.sal !== "string" || !/^[0-9a-f]{24}$/.test(d.sal) || typeof d.plan !== "string") return null;
+      return /^(F[0-3]|([0-4],-?\d{1,3},-?\d{1,3}(;[0-4],-?\d{1,3},-?\d{1,3}){0,2})?)$/.test(d.plan) ? { ronda: d.ronda, plan: d.plan, sal: d.sal } : null;
     }
     if (t === "STATE") {
       // Viaja como texto JSON: Realtime Database borra los null y las listas vacías y

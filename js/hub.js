@@ -48,6 +48,7 @@
     "game-079": ["Mantené apretado cuando la ola baja y soltá cuando sube: salís volando.", "Si caés justo en una bajada es ¡Perfecta! y sube el combo.", "Un toque corto en el aire hace un giro. Si tocás el agua en medio del giro, te caés.", "Duelo: 90 segundos en el mismo mar."],
     "game-080": ["Arrastrá el cable de un enchufe hasta el otro del mismo color y dibujo.", "Los cables no se cruzan. Hay que unir todos los pares y cubrir todas las casillas.", "La pista tiende un cable correcto y resta 30 puntos.", "Duelo: los mismos tableros para los dos durante 2 minutos."],
     "game-081": ["La palanca mueve y apunta en 8 direcciones. Abajo es cuerpo a tierra.", "Llevás dos armas: repetir una la mejora hasta nivel 3.", "El especial ⚡ se carga con cada enemigo y golpea toda la pantalla.", "Son 4 misiones con jefe. Duelo: 2 minutos y medio, gana quien suma más."],
+    "game-082": ["Elegí una formación. Después de cada gol se elige de nuevo.", "En cada jugada podés mover hasta 3 chapas: estirá una hacia atrás y soltá. La flecha marca la dirección y el círculo, hasta dónde llega.", "Los dos arman su jugada a la vez y en secreto; al tocar Listo se mueve todo junto.", "Gana el primero en hacer 3 goles. A las 20 jugadas, el que va ganando."],
   };
 
   const Hub = window.AVHub = {
