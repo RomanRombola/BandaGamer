@@ -32,10 +32,24 @@ test('la física usa solo enteros, nadie se sale y las dos mitades son iguales',
   assert.ok(!/Math\.(sin|cos|random|atan2|hypot|pow|exp|log)/.test(reglas.split('// SHA-256')[0].split('const Chapas')[1]), 'funciones que pueden variar entre celulares');
 });
 
+test('V30.1 · la pelota que frena pisando la línea es gol, y nunca queda trabada en el arco', () => {
+  const con = (x, y) => Chapas.simular(Chapas.colocar(1, 1, -1).map((b, i) => i ? b : { ...b, x, y }), [[[4, 1, 0]], []]).gol;
+  for (const y of [245001, 250000, 256000, 264000]) assert.deepEqual([con(60000, y), con(60000, -y)], [1, 0], `y = ${y}`);
+  assert.deepEqual([con(60000, 245000), con(60000, -245000), con(100000, 245000)], [-1, -1, -1], 'antes de la línea, o contra la pared, no');
+  // Tiros al arco de cualquier fuerza: o es gol, o la pelota queda de la línea para acá
+  const r = azar(31); let cerca = 0;
+  for (let i = 0; i < 4000; i++) {
+    const c = Chapas.colocar(1, 1, -1); c[0].x = Math.trunc(r() * 140 - 70) * 1000; c[0].y = -200000; c[5].x = c[0].x; c[5].y = -160000;
+    const q = Chapas.simular(c, [[[4, Math.trunc(r() * 20 - 10), -10 - Math.trunc(r() * 80)]], []]);
+    if (q.gol < 0) { assert.ok(Math.abs(q.c[0].y) <= Chapas.HH - Chapas.R[0], `quedó en ${q.c[0].y}`); if (q.c[0].y < -235000) cerca++; }
+  }
+  assert.ok(cerca > 0);
+});
+
 test('partido de referencia: si cambia la física hay que subir VERSION', () => {
   const r = azar(2026); let c = Chapas.colocar(1, 2, -1);
   for (let i = 0; i < 12; i++) { const x = Chapas.simular(c, [plan(r), plan(r)]); c = x.gol >= 0 ? Chapas.colocar(0, 3, 1 - x.gol) : x.c; }
-  assert.deepEqual([Chapas.VERSION, Chapas.huella(c, [0, 0], 12)], [1, 'c9a251a1'], 'cambió la física: subí VERSION en futbol-chapas.html y actualizá esta huella');
+  assert.deepEqual([Chapas.VERSION, Chapas.huella(c, [0, 0], 12)], [2, 'e03fed1d'], 'cambió la física: subí VERSION en futbol-chapas.html y actualizá esta huella');
 });
 
 test('jugadas: se aceptan las válidas y se rechaza el resto', () => {

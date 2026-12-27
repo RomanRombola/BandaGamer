@@ -112,12 +112,14 @@ test('Tutti Frutti: lo que no es una palabra vale 0 y las palabras normales vale
   const r = await j.f.evaluate(() => {
     const v = (w) => pareceValida(normalizeText(w), normalizeText(w)[0] || 'A');
     return {
-      malas: ['m', 'mm', 'mmmm', 'mjkl', 'maaaa', 'm4r', 'mamamama', 'mskdjf', 'mrtghjk a'].filter(v),
-      buenas: ['Mono', 'Ñandú', 'Dulce de leche', 'Trinidad y Tobago', 'Pingüino', 'Uva', 'Té', 'Abstracto'].filter(w => !v(w)),
+      malas: ['m', 'mm', 'mmmm', 'mjkl', 'maaaa', 'm4r', 'mamamama', 'mskdjf', 'mrtghjk a', 'axqz', 'abcde', 'edcba'].filter(v),
+      buenas: ['Mono', 'Ñandú', 'Dulce de leche', 'Trinidad y Tobago', 'Pingüino', 'Uva', 'Té', 'Abstracto', 'Quilmes', 'Qatar', 'Iraq', 'Haedo', 'Zoe', 'Luxemburgo'].filter(w => !v(w)),
+      listado: [['nombre', 'zoe'], ['animal', 'benteveo'], ['pais', 'quilmes'], ['pais', 'haedo']].filter(([c, w]) => !esConocida(c, normalizeText(w))),
+      propias: Object.entries(LISTADO).flatMap(([c, l]) => l.split(' ').map(normalizeText).filter(w => !pareceValida(w, w[0]))),
       banco: Object.entries(BOT_BANK).flatMap(([l, b]) => CATEGORIES.flatMap(c => b[c.id].filter(w => !pareceValida(normalizeText(w), l) || !esConocida(c.id, normalizeText(w))))),
     };
   });
-  assert.deepEqual(r, { malas: [], buenas: [], banco: [] });
+  assert.deepEqual(r, { malas: [], buenas: [], listado: [], propias: [], banco: [] });
   await j.p.context().close();
 });
 

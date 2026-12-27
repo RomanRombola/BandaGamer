@@ -1,5 +1,16 @@
 # AltoVicio — Changelog
 
+## 🔧 V30.1 — Salas que no se pueden borrar y arreglos de Fútbol de Chapas
+
+- **Salas online (todos los juegos)**: el anfitrión podía borrar la sala desde la consola del navegador y quedarse con la victoria. Ahora solo se borra una sala en espera y con
+  lugar libre, y el estado de la sala no puede volver atrás. Además, si una sala desaparece en plena partida, se cierra sin ganador, sin premio y sin tocar el Elo.
+- **Fútbol de Chapas · pelota en la línea**: podía frenar adentro del arco sin ser gol, y el arquero no la podía sacar. Ahora, si frena pisando la línea entre los palos, es gol.
+- **Fútbol de Chapas · rival quieto**: dos plazos seguidos sin tocar nada cuentan como abandono. Si no juega ninguno de los dos, es empate. Confirmar una jugada vacía a mano no cuenta.
+- **Tutti Frutti**: ya no valen AXQZ ni ABCDE. Entran al listado Zoe, Benteveo, Quilmes y Haedo.
+
+**⚠️ Reglas de Firebase**: cambió `database.rules.json` (`rooms/$room` y `rooms/$room/status`). Hay que publicarla a mano en la consola, después de que el sitio muestre esta versión.
+`firestore.rules` no cambió. Caché en `?v=37` / `altovicio-v37`.
+
 ## ⚽ V30 — Juego nuevo: Fútbol de Chapas
 
 - **Fútbol de mesa por turnos simultáneos** (`pages/games/futbol-chapas.html`, categoría Deportes): 5 chapas por lado, hasta 3 tiros por jugada. Los dos arman

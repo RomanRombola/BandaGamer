@@ -269,7 +269,7 @@ const juegos = [
       { id:"sombra",  nombre:"Comando sombra",     precio:300, colores:["#4a5268","#c81e3a","#ff7a5c"] },
       { id:"dorado",  nombre:"Armadura dorada",    precio:450, colores:["#e8b030","#ffffff","#6be6ff"] },
       { id:"fosforo", nombre:"Monitor de fósforo", precio:500, colores:["#031a0a","#0f8a37","#19e65c"] } ] } },
-  { id:"game-082", nombre:"Fútbol de Chapas", categoria:"deportes", tags:["futbol","chapas","tapitas","tactico","formaciones","turnos","goles","mesa","online"], thumbnail:"assets/thumbs/cap-game-082.webp?v=36", embed_url:"games/futbol-chapas.html", descripcion:"Fútbol de mesa por turnos simultáneos: elegí tu formación, apuntá hasta 3 chapas en secreto y mirá cómo se mueve todo junto. El primero en hacer 3 goles gana. Contra la IA, de a 2 en el mismo celu y online Casual o Ranked.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+  { id:"game-082", nombre:"Fútbol de Chapas", categoria:"deportes", tags:["futbol","chapas","tapitas","tactico","formaciones","turnos","goles","mesa","online"], thumbnail:"assets/thumbs/cap-game-082.webp?v=37", embed_url:"games/futbol-chapas.html", descripcion:"Fútbol de mesa por turnos simultáneos: elegí tu formación, apuntá hasta 3 chapas en secreto y mirá cómo se mueve todo junto. El primero en hacer 3 goles gana. Contra la IA, de a 2 en el mismo celu y online Casual o Ranked.", jugadores:["1P","2P Local","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
     modos:[{ id:"victorias", nombre:"Victorias" }],
     cosmeticosNombres:{ skin:"Cancha" },
     cosmeticos:{ skin:[

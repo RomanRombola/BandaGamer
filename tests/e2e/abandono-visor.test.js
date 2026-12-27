@@ -107,6 +107,56 @@ test('Si los dos dicen que ganaron, no se paga ni se mueve el Elo', async () => 
   await A.context().close(); await B.context().close();
 });
 
+// El anfitrión intenta borrar la sala con su propia sesión, como desde la consola del navegador
+const borrarSala = p => p.evaluate(() => { const k = AVPortal.rooms.ref.key; return firebase.database().ref('rooms/' + k).remove().then(() => 'borrada', () => 'rechazada'); });
+const anfitrion = async (A, B) => (await A.evaluate(() => AVPortal.rooms.seat)) === 0 ? [A, B] : [B, A];
+
+test('V30.1 · El anfitrión no puede borrar la sala: ni a mitad de partida ni después de que ganó el rival', async () => {
+  const { A, B } = await pareja('borrar'), [H, I] = await anfitrion(A, B);
+  await hasta(async () => (await sala('playing')).length, 5000, 'sala en juego');
+  assert.equal(await borrarSala(H), 'rechazada');
+  await esperar(1500);
+  assert.deepEqual([await elo(H), await elo(I)], [null, null]);
+  await dice(I, 'win'); await esperar(1000);
+  assert.equal(await borrarSala(H), 'rechazada', 'después de que ganó el rival');
+  await dice(H, 'loss');
+  const [h, i] = [await hasta(() => elo(H), 8000, 'derrota'), await hasta(() => elo(I), 8000, 'victoria')];
+  assert.ok(h.elo < 1000 && i.elo > 1000);
+  await A.context().close(); await B.context().close();
+});
+
+test('V30.1 · Si la sala desaparece entera, no gana nadie: sin Elo, sin premio y sin Ranked pendiente', async () => {
+  const { A, B } = await pareja('sin-sala');
+  const antes = [await monedas(A), await monedas(B)], [[id]] = await hasta(async () => { const s = await sala('playing'); return s.length && s; }, 5000, 'sala en juego');
+  await escribir('rooms/' + id, null);                     // con permisos de administrador: como si las reglas nuevas no estuvieran
+  await hasta(async () => (await Promise.all([A, B].map(p => p.evaluate(() => !AVPortal.rooms.ref)))).every(Boolean), 8000, 'los dos salen');
+  await dice(A, 'win'); await esperar(2500);               // y el que la borró dice que ganó
+  assert.deepEqual([await elo(A), await elo(B)], [null, null]);
+  assert.deepEqual([await monedas(A), await monedas(B)], antes);
+  for (const p of [A, B]) assert.deepEqual(await p.evaluate(() => [Storage.rankedPendiente() || null, Storage.victoriasPendientes()]), [null, []]);
+  await A.context().close(); await B.context().close();
+});
+
+test('V30.1 · Sala borrada después de avisar que ganó: el aviso propio no alcanza para cobrar', async () => {
+  const { A, B } = await pareja('aviso-solo');
+  const [[id]] = await hasta(async () => { const s = await sala('playing'); return s.length && s; }, 5000, 'sala en juego');
+  const veredicto = ps => A.evaluate(p => AVPortal.victorias.veredicto({ uid: 'yo' }, { ps: p, visto: {} }), ps);
+  assert.equal(await veredicto({ yo: { fin: 'win' } }), 'choque');
+  assert.equal(await veredicto({ yo: { seat: 0, fin: 'win' }, otro: { seat: 1, fin: 'loss' } }), 'vale');
+  assert.equal(await veredicto({ yo: { seat: 0, fin: 'win' } }), 'vale', 'el rival borró solo su jugador: abandonó');
+  await dice(A, 'win'); await esperar(800); await escribir('rooms/' + id, null); await esperar(2500);
+  assert.equal(await elo(A), null);
+  await A.context().close(); await B.context().close();
+});
+
+test('V30.1 · El que borra solo su jugador abandona: gana el que queda', async () => {
+  const { A, B } = await pareja('me-borro');
+  await B.evaluate(() => AVPortal.rooms.ref.child('players/' + AVPortal.rooms.uid).remove());
+  const r = await hasta(() => elo(A), 10000, 'victoria del que queda');
+  assert.ok(r.elo > 1000);
+  await A.context().close(); await B.context().close();
+});
+
 const dice = (p, result) => fr(p).evaluate(r => parent.postMessage({ type: 'AV_MATCH_END', payload: { gameId: AltoVicioSDK.gameId, mode: 'ranked', playersCount: 2, result: r } }, '*'), result);
 
 test('V26.4 · Decir que ganó al arrancar no paga: el que juega de verdad cobra cuando gana', async () => {

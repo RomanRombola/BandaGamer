@@ -42,10 +42,10 @@
     "rooms": {
       "$room": {
         ".read": "auth != null && (!data.exists() || data.child('players').child(auth.uid).exists() || data.child('host').val() == auth.uid || data.child('invitado').val() == auth.uid || data.child('codigo').exists())",
-        ".write": "auth != null && ((!data.exists() && newData.child('host').val() == auth.uid && newData.child('seats').child('0').val() == auth.uid && newData.child('n').isNumber() && newData.child('n').val() >= 2 && newData.child('n').val() <= 4) || (data.exists() && !newData.exists() && data.child('host').val() == auth.uid))",
+        ".write": "auth != null && ((!data.exists() && newData.child('host').val() == auth.uid && newData.child('seats').child('0').val() == auth.uid && newData.child('n').isNumber() && newData.child('n').val() >= 2 && newData.child('n').val() <= 4) || (data.exists() && !newData.exists() && data.child('host').val() == auth.uid && data.child('status').val() == 'waiting' && (!data.child('seats').child('1').exists() || (data.child('n').val() >= 3 && !data.child('seats').child('2').exists()) || (data.child('n').val() >= 4 && !data.child('seats').child('3').exists()))))",
         "status": {
           ".read": "auth != null",
-          ".write": "auth != null && data.parent().exists() && (data.parent().child('players').child(auth.uid).exists() || data.parent().child('host').val() == auth.uid)"
+          ".write": "auth != null && data.parent().exists() && newData.exists() && (data.parent().child('players').child(auth.uid).exists() || data.parent().child('host').val() == auth.uid) && (newData.val() == data.val() || (data.val() == 'waiting' && newData.val() == 'playing') || (data.val() == 'playing' && newData.val() == 'done'))"
         },
         "players": {
           "$uid": {
