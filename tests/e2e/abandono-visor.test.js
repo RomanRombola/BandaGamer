@@ -128,8 +128,11 @@ test('V30.1 · El anfitrión no puede borrar la sala: ni a mitad de partida ni d
 test('V30.1 · Si la sala desaparece entera, no gana nadie: sin Elo, sin premio y sin Ranked pendiente', async () => {
   const { A, B } = await pareja('sin-sala');
   const antes = [await monedas(A), await monedas(B)], [[id]] = await hasta(async () => { const s = await sala('playing'); return s.length && s; }, 5000, 'sala en juego');
+  await fr(A).evaluate(() => { window.__viejo = true; });
   await escribir('rooms/' + id, null);                     // con permisos de administrador: como si las reglas nuevas no estuvieran
   await hasta(async () => (await Promise.all([A, B].map(p => p.evaluate(() => !AVPortal.rooms.ref)))).every(Boolean), 8000, 'los dos salen');
+  // El visor recarga el juego para volver al menú: se espera a que esté de nuevo en pie
+  await hasta(() => fr(A).evaluate(() => document.readyState === 'complete' && typeof AltoVicioSDK === 'object' && !window.__viejo).catch(() => false), 10000, 'juego recargado');
   await dice(A, 'win'); await esperar(2500);               // y el que la borró dice que ganó
   assert.deepEqual([await elo(A), await elo(B)], [null, null]);
   assert.deepEqual([await monedas(A), await monedas(B)], antes);
