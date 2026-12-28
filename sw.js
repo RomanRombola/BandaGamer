@@ -13,8 +13,8 @@
 // · Versionado: al activarse una versión nueva se borran todas las cachés "altovicio-*" viejas.
 //
 // Al publicar cambios de JS/CSS: subir CACHE y el ?v=N de PRECARGA junto con el de los HTML.
-const CACHE = 'altovicio-v36';
-const V = '?v=36';
+const CACHE = 'altovicio-v37';
+const V = '?v=37';
 const VT = '?v=20';   // portadas: el mismo ?v que usa js/games-data.js (si no, nunca coinciden con la caché)
 const BASE = new URL('./', self.location).href;
 const PRECARGA = [
@@ -38,7 +38,7 @@ const PRECARGA = [
   // V26: Operación 87 carga el AVKit desde kit/ (no lo lleva pegado): los dos archivos también se guardan
   'pages/games/operacion-87.html', 'pages/games/kit/avkit.js' + V, 'pages/games/kit/avkit.css' + V, 'assets/thumbs/cap-game-081.webp?v=29',   // el mismo ?v que en js/games-data.js
   // V30: Fútbol de Chapas
-  'pages/games/futbol-chapas.html', 'assets/thumbs/cap-game-082.webp?v=36',
+  'pages/games/futbol-chapas.html', 'assets/thumbs/cap-game-082.webp?v=37',
   'assets/logo/logo.svg', 'assets/logo/icon-192.png', 'assets/logo/icon-512.png',
   'assets/thumbs/hd-game-060.svg' + VT, 'assets/thumbs/hd-game-061.svg' + VT, 'assets/thumbs/hd-game-062.svg' + VT,
   'assets/thumbs/hd-game-063.svg' + VT, 'assets/thumbs/hd-game-064.svg' + VT, 'assets/thumbs/hd-game-065.svg' + VT,

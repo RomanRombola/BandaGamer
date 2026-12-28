@@ -74,6 +74,8 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
     `/*REGLAS:FIN*/`: solo enteros, nada de `Math.random` ni trigonometría en `Chapas`, y el orden de los choques es parejo para los dos lados. Si cambia cualquier número, subí
     `Chapas.VERSION` y la huella de `estatico/futbol-chapas.test.js` (dos versiones distintas se detectan en la primera ronda y se anula). La jugada se calcula entera al resolver y
     después se reproduce por reloj. Sin `AVReloj`, porque no hay turnos: a los 30 s va lo armado; a los 45 s más, quien no jugó pierde solo y a los 60 s gana el que espera.
+    V30.1: si vence el plazo sin haber tocado nada, la jugada viaja con `falta: true`; dos seguidas = abandono (los dos cuentan `S.faltas` con lo que viajó). Una vacía confirmada a mano no es falta.
+    La pelota que frena pisando la línea (|y| > `HH - R[0]`) es gol: de ahí el arquero no la podía sacar.
   - **2048 Duelo**: misma semilla para las fichas, 2 minutos. `SCORE {score, done}` cada 1,5 s y al terminar; se decide cuando los dos
     mandan `done`, si el rival abandona, o 20 s después del reloj con su último puntaje.
 
@@ -148,7 +150,7 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
 | `AV_SEND_SHOT` → `AV_REMOTE_SHOT` | ídem | `r, c` (0-7), `res?` (0-2), `sunk?` (1-5) | Disparo y su respuesta (Batalla Naval). |
 | `AV_SEND_ANSWERS` → `AV_REMOTE_ANSWERS` | ídem | `round` (1-10), `answers` (5 categorías, ≤ 40 letras) | Planilla de una ronda (Tutti Frutti). |
 | `AV_SEND_SCORE` → `AV_REMOTE_SCORE` | ídem | `score` (0-10.000.000), `done` | Puntaje en vivo (2048 Duelo). |
-| `AV_SEND_CHAPAS` → `AV_REMOTE_CHAPAS` | ídem | `ronda` (1-99) con `{hash, huella}` o `{plan, sal}` | Sello y jugada de una ronda (Fútbol de Chapas). `plan`: `F0`-`F3` o hasta 3 tiros `ficha,x,y` separados por `;`. |
+| `AV_SEND_CHAPAS` → `AV_REMOTE_CHAPAS` | ídem | `ronda` (1-99) con `{hash, huella}` o `{plan, sal, falta?}` | Sello y jugada de una ronda (Fútbol de Chapas). `plan`: `F0`-`F3` o hasta 3 tiros `ficha,x,y` separados por `;`. |
 | `AV_MATCH_BOT` | portal → juego | `playersCount, bot: {name}, names[]` | V21: nadie entró al Ranked en 6 s. El juego cierra la espera y llama `avContraBot(d)`. Lo que reporte va como `solo`. |
 | `AV_GAME_EVENT` | juego → portal | `kind: 'start' \| 'banner' \| 'cartel'`, `mode` o `text` | V21: `avEvento()`. `start` arma la barra de jugadores (Solo = vos + bot, Local = nada); los carteles hacen reaccionar al bot. |
 | `AV_SEND_EMOTE` | juego → portal | `e` (0-5) | V21: `avEmote(i)`, igual que tocar 💬 en el visor. |
@@ -214,7 +216,9 @@ Todos los mensajes son objetos `{ type, … }`. El juego solo le habla a `window
   Para entrar, cada uno reserva `seats/{n}` con su `uid` **antes** de escribir `players/{uid}`: las reglas no dejan pisar un asiento
   tomado, ni tomar uno si la sala no está `waiting`, si es de otro desafío o si `n` es menor. `players/{uid}/seat` tiene que ser
   su asiento y no cambia nunca; cada `ev` y cada emote tienen que llevar ese mismo `seat` (las reglas y `aplicarEv()` en el visor).
-  El anfitrión solo crea y borra la sala: no puede reescribir jugadores ni jugadas.
+  El anfitrión solo crea la sala: no puede reescribir jugadores ni jugadas. V30.1: la borra solo en `waiting` y con algún asiento libre; `status` solo avanza
+  (`waiting` → `playing` → `done`) y `playing` lo marcan todos. Si la sala desaparece entera en plena partida (`salaBorrada()`), se cierra sin ganador ni Elo;
+  si falta solo el jugador del rival, es abandono.
 - Reglas (V19, V22): la sala la leen solo sus jugadores, el anfitrión y el invitado de un desafío (y cualquiera mientras no existe,
   para poder crearla); `status` lo lee cualquiera con sesión. Los eventos `ev` solo los escribe un jugador de la sala, una vez,
   con `by` igual a su `uid`. **Hay que publicar `firebase/database.rules.json` a mano** (consola o `npx firebase-tools deploy --only database`).

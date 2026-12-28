@@ -33,6 +33,35 @@ before(async () => {
 });
 after(async () => { if (env) await env.cleanup(); });
 
+test('V30.1 · el anfitrión no puede borrar una partida empezada ni terminada', async () => {
+  const t = bloque();
+  const armar = (id, status, n = 2, seats = { 0: 'A', 1: 'B' }, fin = {}) => env.withSecurityRulesDisabled(c => c.database().ref('rooms/' + id).set({ ...sala, n, status, seats,
+    players: { A: { seat: 0, name: 'A', ...fin.A }, B: { seat: 1, name: 'B', ...fin.B } } }));
+  await armar('bj', 'playing');
+  await t('borrar a mitad de partida', A.ref('rooms/bj').remove(), false);
+  await t('volver a "waiting" para borrar', A.ref('rooms/bj/status').set('waiting'), false);
+  await t('borrar el status', A.ref('rooms/bj/status').remove(), false);
+  await t('status inventado', A.ref('rooms/bj/status').set('x'), false);
+  await t('borrar jugadores', A.ref('rooms/bj/players').remove(), false);
+  await t('borrar al rival', A.ref('rooms/bj/players/B').remove(), false);
+  await t('borrar los asientos', A.ref('rooms/bj/seats').remove(), false);
+  await t('borrar las jugadas', A.ref('rooms/bj/ev').remove(), false);
+  await t('repetir "playing" (lo marcan todos)', B.ref('rooms/bj/status').set('playing'), true);
+  await t('pasar a "done"', A.ref('rooms/bj/status').set('done'), true);
+  await t('borrar después de pasar a "done"', A.ref('rooms/bj').remove(), false);
+  await t('de "done" a "playing"', A.ref('rooms/bj/status').set('playing'), false);
+  await armar('bg', 'done', 2, { 0: 'A', 1: 'B' }, { B: { fin: 'win' } });
+  await t('borrar después de que ganó el rival', A.ref('rooms/bg').remove(), false);
+  await armar('bw', 'waiting');
+  await t('anfitrión que nunca marcó "playing": llena, no se borra', A.ref('rooms/bw').remove(), false);
+  await t('el invitado marca "playing"', B.ref('rooms/bw/status').set('playing'), true);
+  await armar('b3', 'waiting', 3);
+  await t('de a 3 con un lugar libre: cancelar la espera', A.ref('rooms/b3').remove(), true);
+  await armar('b4', 'waiting', 3, { 0: 'A', 1: 'B', 2: 'C' });
+  await t('de a 3 llena', A.ref('rooms/b4').remove(), false);
+  t.fin();
+});
+
 test('salas AltoVicio SDK: asientos, jugadas y emotes', async () => {
   const t = bloque();
   await t('crear sala sin asiento', A.ref('rooms/r0').set(sala), false);
@@ -86,7 +115,9 @@ test('salas AltoVicio SDK: asientos, jugadas y emotes', async () => {
   await t('sala con código', A.ref('rooms/rc').set({ ...sala, privada: true, codigo: 'AB23', seats: { 0: 'A' } }), true);
   await t('C lee sala con código', C.ref('rooms/rc').get(), true);
   await t('C entra con código', C.ref('rooms/rc/seats/1').set('C'), true);
-  await t('anfitrión borra la sala', A.ref('rooms/rc').remove(), true);
+  await t('anfitrión borra la sala llena (la partida puede haber empezado)', A.ref('rooms/rc').remove(), false);
+  await C.ref('rooms/rc/seats/1').remove();
+  await t('anfitrión borra la sala en espera', A.ref('rooms/rc').remove(), true);
   await t('B no borra sala ajena', B.ref('rooms/r1').remove(), false);
   t.fin();
 });

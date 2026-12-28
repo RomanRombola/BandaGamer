@@ -191,8 +191,10 @@
     },
     // "vale" | "choque" | "espera"
     veredicto(v, x) {
-      if (!x.ps) return "choque";                           // la sala ya no existe: no hay con qué comprobarlo
       const yo = v.uid || Rooms.uid;
+      // La sala ya no existe: no hay con qué comprobarlo. Sin mi asiento es lo mismo: lo único que se ve es mi propio aviso,
+      // escrito sobre una sala borrada (así cobraba quien la borraba).
+      if (!x.ps || !x.ps[yo] || typeof x.ps[yo].seat !== "number") return "choque";
       const rivales = Object.entries(x.ps).filter(([u]) => u !== yo).map(([u, p]) => Object.assign({}, p, { u }));
       const fin = p => (v.ignorar || []).includes(p.u) ? "loss" : p.fin;
       if (rivales.some(p => fin(p) === "win")) return "choque";
@@ -819,7 +821,7 @@
       if (!entero(d.ronda, 1, 99)) return null;
       if (typeof d.hash === "string" && /^[0-9a-f]{64}$/.test(d.hash)) return typeof d.huella === "string" && /^[0-9a-f]{8}$/.test(d.huella) ? { ronda: d.ronda, hash: d.hash, huella: d.huella } : null;
       if (typeof d.sal !== "string" || !/^[0-9a-f]{24}$/.test(d.sal) || typeof d.plan !== "string") return null;
-      return /^(F[0-3]|([0-4],-?\d{1,3},-?\d{1,3}(;[0-4],-?\d{1,3},-?\d{1,3}){0,2})?)$/.test(d.plan) ? { ronda: d.ronda, plan: d.plan, sal: d.sal } : null;
+      return /^(F[0-3]|([0-4],-?\d{1,3},-?\d{1,3}(;[0-4],-?\d{1,3},-?\d{1,3}){0,2})?)$/.test(d.plan) ? Object.assign({ ronda: d.ronda, plan: d.plan, sal: d.sal }, d.falta === true ? { falta: true } : {}) : null;
     }
     if (t === "STATE") {
       // Viaja como texto JSON: Realtime Database borra los null y las listas vacías y
@@ -1011,7 +1013,7 @@
       const ref = this.ref = this.db.ref("rooms/" + roomId);
       this.seat = seat; this.estado = "esperando"; this.ultimos = {}; this.terminada = false; this.elos = {}; this.tipoPartida = null;
       this.jugadores = []; this.statusSala = "waiting"; this.desdeSinRed = 0; this.colaPerdida = 0; this.sinAnfitrion = 0; this.offVisto = {}; this.nombres = {};
-      this.evs = {}; this.finVisto = {}; this.miUltimaJugada = 0;
+      this.evs = {}; this.finVisto = {}; this.miUltimaJugada = 0; this.dudaSala = false;
       const yo = ref.child("players/" + this.uid);
       const datos = { seat, name: nombre, online: true, look: miLook() };
       if (!this.casual && !this.privada) datos.elo = Math.round(this.miElo) || 1000;   // V23: solo en el Ranked
@@ -1075,8 +1077,25 @@
     // Volví después del plazo: para los demás ya abandoné. Se cuenta la derrota y el juego vuelve al menú.
     meFui() {
       this.salir();
+      this.alMenu("Estuviste más de 45 segundos sin conexión: la partida se dio por abandonada.");
+    },
+    // Desapareció la sala entera con la partida abierta. No es un abandono del rival (ese deja su marca, o borra solo su
+    // jugador): se cierra sin ganador, sin premio y sin tocar el Elo.
+    // Se confirma a los 2 s: un borrado que el servidor rechaza también se ve así un instante, hasta que Firebase lo deshace.
+    async salaBorrada() {
+      const ref = this.ref;
+      if (this.terminada || this.dudaSala) return;     // con resultado, lo resuelve Victorias
+      this.dudaSala = true;
+      await new Promise(r => setTimeout(r, 2000));
+      if (this.ref !== ref || !this.dudaSala || this.terminada) return;
+      Pendiente.borrar(this.ref.key);
+      this.tipoPartida = null;
+      this.salir();
+      this.alMenu("La sala se cerró antes de terminar: la partida no cuenta.");
+    },
+    alMenu(texto) {
       HUD.modo = "menu"; HUD.set([]);
-      toast("Estuviste más de 45 segundos sin conexión: la partida se dio por abandonada.");
+      toast(texto);
       if (window.AVHub && AVHub.enJuego()) return AVHub.abrir();
       const f = $("juego-iframe");
       if (f) f.src = f.src.replace(/([?&])desafio=1(&|$)/, "$1").replace(/[?&]$/, "");
@@ -1092,6 +1111,8 @@
     },
 
     alCambiarJugadores(ps) {
+      if (this.estado === "jugando" && !(this.uid in ps)) return this.salaBorrada();   // a mi jugador solo lo puedo borrar yo
+      this.dudaSala = false;
       const lista = this.jugadores = Object.entries(ps).map(([uid, p]) => ({ uid, seat: p.seat | 0, name: String(p.name || "Jugador").slice(0, 24), online: p.online !== false, offAt: Number(p.offAt) || 0, left: !!p.left, fin: p.fin, look: p.look, elo: Number(p.elo) }))
         .sort((a, b) => a.seat - b.seat);
       // En la espera un asiento puede cambiar de dueño: manda la lista actual. Con la partida empezada, el primero que se vio.
@@ -1119,7 +1140,8 @@
       this.estado = "jugando"; this.statusSala = "playing";
       this.pararEspera();
       if (this.key && this.seat === 0) this.soltarCola(this.key, this.ref.key);   // por si el último en entrar no llegó a sacarla
-      if (this.seat === 0) this.ref.child("status").set("playing").catch(() => {});
+      // V30.1: lo marcan todos. Si dependiera del anfitrión, podría dejar la sala "en espera" para borrarla después
+      this.ref.child("status").set("playing").catch(() => {});
       // Estado inicial de cada rival: sin esto se perdía el primer "se desconectó" / "abandonó"
       for (const p of lista) this.ultimos[p.uid] = "on";
       // V23: Ranked pública = cambia el Elo; Casual, sala con código y desafío, no
@@ -1309,7 +1331,8 @@
       if (estado === "esperando") sinAviso();
       if (estado === "esperando" && this.seat === 0 && !this.privada) {
         this.soltarCola(this.key, ref.key);
-        ref.remove().catch(() => {});
+        // Si justo se llenó, las reglas ya no dejan borrarla: queda anotado que me fui
+        ref.remove().catch(() => yo.update({ left: true, online: false }).catch(() => {}));
       } else if (estado === "esperando") {
         // Privada: el desafío sigue abierto para cuando vuelva, solo saco mi lugar. Pública: además devuelvo el lugar
         // a la cola para que entre otro (antes la sala contaba un jugador que ya no estaba).

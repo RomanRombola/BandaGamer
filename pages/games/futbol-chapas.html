@@ -1065,7 +1065,7 @@
        cuenta y tienen que llegar exactamente a lo mismo. Nada de Math.random, seno ni coseno acá adentro.
        El origen es el centro de la cancha: el asiento 0 defiende abajo (y > 0) y el 1 arriba. Cuerpos: 0 pelota, 1-5 asiento 0, 6-10 asiento 1. */
     const Chapas = (() => {
-      const VERSION = 1;                               // subir si cambia cualquier número de acá: dos versiones distintas no pueden jugar juntas
+      const VERSION = 2;                               // subir si cambia cualquier número de acá: dos versiones distintas no pueden jugar juntas
       const U = 1000, HW = 165 * U, HH = 255 * U, ARCO = 78 * U, CORTE = 44 * U, PALO = 5 * U;
       const VMAX = 7600, MAX_TICKS = 1100;             // 120 pasos por segundo
       const GOLES = 3, JUGADAS = 20, TIROS = 3;
@@ -1194,6 +1194,8 @@
           if (c[0].y >= HH + R[0]) gol = 1; else if (c[0].y <= -HH - R[0]) gol = 0;
           if (grabar && t % 2) foto();
         }
+        // Frenó pisando la línea entre los palos: es gol. Ahí el arquero solo podía empujarla para adentro (fuera del arco la pared no la deja llegar)
+        if (gol < 0) { if (c[0].y > HH - R[0]) gol = 1; else if (c[0].y < R[0] - HH) gol = 0; }
         c.forEach(b => { b.vx = 0; b.vy = 0; });
         if (grabar) foto();
         return { c, gol, t, cuadros, ev };
@@ -1306,9 +1308,9 @@
     $('formasLista').innerHTML = FORMAS.map((f, i) => `<button type="button" data-f="${i}"><svg viewBox="0 0 44 38" aria-hidden="true">${f.pos.map(([x, y], k) => `<circle cx="${22 + x * 0.19}" cy="${1 + y * 0.145}" r="3.4" fill="${k ? '#fff' : '#facc15'}"/>`).join('')}</svg>${f.id}<small>${f.estilo}</small></button>`).join('');
     document.querySelectorAll('#formasLista button').forEach(b => b.onclick = () => {
       if (!S || S.fase !== 'planear' || S.tipo !== 'forma') return;
-      S.forma[S.quien] = Number(b.dataset.f); AltoVicioSDK.sfx('select'); pintar();
+      S.toco = true; S.forma[S.quien] = Number(b.dataset.f); AltoVicioSDK.sfx('select'); pintar();
     });
-    $('bBorrar').onclick = () => { if (S && S.fase === 'planear') { S.armado = {}; AltoVicioSDK.sfx('slide'); pintar(); } };
+    $('bBorrar').onclick = () => { if (S && S.fase === 'planear') { S.toco = true; S.armado = {}; AltoVicioSDK.sfx('slide'); pintar(); } };
     $('bListo').onclick = () => confirmar();
     $('pasarOk').onclick = () => {
       if (!S || S.fase !== 'pasar') return;
@@ -1325,7 +1327,7 @@
       S = {
         modo, yo, vista: yo, quien: yo, tiene: 0, ronda: 0, jugada: 0, tipo: 'forma', fase: '', goles: [0, 0], saca: -1, forma: [1, 1], c: null,
         planes: [null, null], armado: {}, tomada: null, pelicula: null, fin: null, terminado: false, t0: 0, giro: 0,
-        sello: {}, abierto: {}, sal: null, tAbri: 0, avisado: false, reloj: 0
+        sello: {}, abierto: {}, faltas: [0, 0], falta: false, toco: false, sal: null, tAbri: 0, avisado: false, reloj: 0
       };
       S.nombres = modo === 'ranked' ? [AVRoom.nombre(0), AVRoom.nombre(1)] : modo === 'local' ? ['Jugador 1', 'Jugador 2'] : modo === 'preview' ? ['Azul', 'Rojo'] : ['Vos', avBotNombre || (modo === 'dificil' ? 'IA difícil' : 'IA')];
       if (modo === 'ranked') {
@@ -1351,7 +1353,7 @@
       empezarAPlanear(S.modo === 'local' ? S.tiene : S.yo);
     }
     function empezarAPlanear(quien) {
-      S.quien = S.vista = S.tiene = quien; S.armado = {}; S.tomada = null; S.fase = 'planear'; S.t0 = Date.now();
+      S.quien = S.vista = S.tiene = quien; S.armado = {}; S.tomada = null; S.toco = S.falta = false; S.fase = 'planear'; S.t0 = Date.now();
       if (S.modo === 'local') avBanner(`Juega ${S.nombres[quien]}`, colorDe(quien));
       else if (S.tipo === 'jugada' && S.jugada === 1) decir('');
       pintar();
@@ -1382,8 +1384,10 @@
       else if (S.fase === 'mover') decir(`Jugada ${S.jugada} de ${JUGADAS}`);
     }
 
-    function confirmar() {
+    // solo: se venció el plazo. Si además no tocó nada, es una falta, y dos seguidas son abandono (ver revisar)
+    function confirmar(solo) {
       if (!S || S.fase !== 'planear') return;
+      S.falta = !!solo && !S.toco;
       const p = S.quien;
       S.tomada = null;
       S.planes[p] = S.tipo === 'forma' ? 'F' + S.forma[p] : Chapas.escribirPlan(Object.entries(S.armado).map(([f, v]) => [Number(f), v[0], v[1]]));
@@ -1418,7 +1422,7 @@
       const r = d.ronda;
       if (!Number.isInteger(r) || r < S.ronda || r > S.ronda + 1) return;       // el otro puede ir una ronda adelante mientras acá se ve el movimiento
       if (d.hash) { if (!S.sello[r]) S.sello[r] = { hash: d.hash, huella: d.huella }; }
-      else if (S.sello[r] && !S.abierto[r]) S.abierto[r] = { plan: d.plan, sal: d.sal, hace: Number(d.hace) || 0 };
+      else if (S.sello[r] && !S.abierto[r]) S.abierto[r] = { plan: d.plan, sal: d.sal, falta: d.falta === true, hace: Number(d.hace) || 0 };
       revisar();
     }
     function revisar() {
@@ -1429,7 +1433,7 @@
         // El rival mostró su jugada hace rato y este celular recién vuelve: ya lo dieron por ido
         if (S.abierto[r] && S.abierto[r].hace > AUSENTE * 1000) return terminar(otro, 'ausente');
         S.tAbri = Date.now();
-        AVRoom.send('AV_SEND_CHAPAS', { ronda: r, plan: S.planes[S.yo], sal: S.sal });
+        AVRoom.send('AV_SEND_CHAPAS', Object.assign({ ronda: r, plan: S.planes[S.yo], sal: S.sal }, S.falta ? { falta: true } : {}));
       }
       const a = S.abierto[r];
       if (!a) return;
@@ -1441,6 +1445,10 @@
       }
       S.planes[otro] = a.plan;
       delete S.sello[r]; delete S.abierto[r];
+      // Los dos celulares cuentan las mismas faltas, con lo que viajó junto a cada jugada: llegan al mismo final
+      S.faltas[S.yo] = S.falta ? S.faltas[S.yo] + 1 : 0; S.faltas[otro] = a.falta ? S.faltas[otro] + 1 : 0;
+      const yoNo = S.faltas[S.yo] >= 2, elNo = S.faltas[otro] >= 2;
+      if (yoNo || elNo) return yoNo && elNo ? terminar(-1, 'ausentes') : terminar(yoNo ? otro : S.yo, yoNo ? 'ausente' : 'ausencia');
       resolver();
     }
 
@@ -1491,7 +1499,7 @@
         AVJuego._chip(`<em class="${resta <= 6 ? 'urg' : ''}">⏱ ${resta} s</em>`);
         if (resta !== S.ultimo && resta <= 5 && resta > 0) AltoVicioSDK.sfx('tick');
         S.ultimo = resta;
-        if (seg >= tope) { avToast('Se acabó el tiempo: va lo que tenías armado'); confirmar(); }
+        if (seg >= tope) { avToast(S.toco ? 'Se acabó el tiempo: va lo que tenías armado' : 'Se acabó el tiempo. Dos veces seguidas sin jugar y perdés'); confirmar(true); }
       } else if (S.fase === 'esperar') {
         AVJuego._chip(`<em class="rv">Esperando ${Math.max(0, Math.floor(seg))} s</em>`);
         if (S.tAbri ? ahora - S.tAbri > GRACIA * 1000 : seg > tope + GRACIA) terminar(S.yo, 'ausencia');
@@ -1520,6 +1528,7 @@
         : motivo === 'trampa' ? '¡Ganaste! La jugada del rival no era válida'
         : motivo === 'ausente' ? 'Perdiste por ausencia'
         : motivo === 'version' ? 'Partido anulado'
+        : motivo === 'ausentes' ? 'Empate: no jugó nadie'
         : ganador < 0 ? '¡Empate!' : S.modo === 'local' ? `¡Ganó ${S.nombres[ganador]}!` : result === 'win' ? '¡Ganaste el partido!' : `Ganó ${otro}`;
       const desc = motivo === 'version' ? 'Uno de los dos tiene una versión vieja del juego. Cerrá y volvé a abrir AltoVicio para actualizar.'
         : motivo === 'ausente' ? 'Pasó demasiado tiempo sin que jugaras.'
@@ -1535,6 +1544,7 @@
     const aPantalla = (x, y) => ({ x: CX + lado() * x, y: CY + lado() * y });
     AltoVicioGamepad.toques($('cv'), L, {
       abajo(px, py, id) {
+        if (S && S.fase === 'planear') S.toco = true;
         if (!S || S.fase !== 'planear' || S.tipo !== 'jugada' || S.tomada) return;
         let mejor = null, dist = 40;
         for (let f = 0; f < 5; f++) {
@@ -1706,7 +1716,7 @@
         { id: 'ranked', icono: '🏆', titulo: 'Ranked', desc: '1 contra 1 en vivo · Elo y ligas' },
         { id: 'casual', icono: '🌐', titulo: 'Online Casual', desc: 'Rival al azar · no cambia tu Elo' }
       ],
-      ayuda: `Elegí una formación. En cada jugada podés mover hasta <b>${TIROS} chapas</b>: apoyá el dedo en una, <b>estirá hacia atrás</b> y soltá. La flecha marca la dirección y el círculo, hasta dónde llega si no choca. Tocá una chapa ya apuntada para liberarla. Cuando los dos tocan <b>Listo</b>, se mueve todo a la vez. Después de cada gol se elige formación de nuevo. Gana el primero en llegar a ${GOLES} goles; si se cumplen ${JUGADAS} jugadas, el que va ganando.`,
+      ayuda: `Elegí una formación. En cada jugada podés mover hasta <b>${TIROS} chapas</b>: apoyá el dedo en una, <b>estirá hacia atrás</b> y soltá. La flecha marca la dirección y el círculo, hasta dónde llega si no choca. Tocá una chapa ya apuntada para liberarla. Cuando los dos tocan <b>Listo</b>, se mueve todo a la vez. Si la pelota frena pisando la línea del arco, es gol. Después de cada gol se elige formación de nuevo. Gana el primero en llegar a ${GOLES} goles; si se cumplen ${JUGADAS} jugadas, el que va ganando.`,
       empezar: modo => { if (!AVRoom.bot) avBotNombre = null; AVRoom.bot = false; nueva(modo); },
       modoBot: 'ia',
       empezarRanked: () => AVRoom.buscar(2, () => {

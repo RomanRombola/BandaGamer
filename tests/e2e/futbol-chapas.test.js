@@ -112,6 +112,45 @@ test('tiempo: si no confirmás va lo armado; si el rival no aparece ganás; si v
   await c.f.evaluate(d => { S.sello[1] = { hash: 'x', huella: 'x' }; S.abierto[1] = { plan: 'F1', sal: '', hace: 60000 }; revisar(); });
   assert.equal((await c.fin())[0], 'loss');
 });
+// Vence el plazo sin que nadie toque nada
+const vencer = f => f.evaluate(() => { S.t0 = Date.now() - 31000; });
+test('V30.1 · dos plazos seguidos sin tocar nada = abandono; tocar o confirmar vacío no cuenta', async () => {
+  const jugar = async (j, n, plan, falta) => { await j.rival({ ronda: n, hash: await j.sellar(n, plan, SAL), huella: await j.huella() }); await j.rival({ ronda: n, plan, sal: SAL, ...(falta ? { falta: true } : {}) }); };
+  const [a, b, c, d] = await Promise.all([solo(), solo(), solo(), solo()]);
+  // a: no toco nada dos veces → pierdo, y la segunda ya viaja marcada
+  await vencer(a.f); await esperar(500); await jugar(a, 1, 'F1'); await fase(a.f, ['planear', 'jugada']);
+  await vencer(a.f); await esperar(500); await jugar(a, 2, '');
+  assert.deepEqual(await a.fin(), ['loss', 'Perdiste por ausencia']);
+  assert.deepEqual((await a.chapas()).filter(m => m.sal).map(m => m.falta), [true, true]);
+  // b: el que no toca es el rival → gano
+  await listo(b.f); await jugar(b, 1, 'F1', true); await fase(b.f, ['planear', 'jugada']);
+  await listo(b.f); await jugar(b, 2, '', true);
+  assert.deepEqual(await b.fin(), ['win', '¡Ganaste! Tu rival abandonó']);
+  // c: falta, vacía a mano, falta: no son seguidas. Y apuntar sin llegar a confirmar tampoco es falta
+  await vencer(c.f); await esperar(500); await jugar(c, 1, 'F1'); await fase(c.f, ['planear', 'jugada']);
+  await listo(c.f); await jugar(c, 2, '', true); await fase(c.f, ['planear', 'jugada']);
+  await vencer(c.f); await esperar(500); await jugar(c, 3, ''); await fase(c.f, ['planear', 'jugada']);
+  assert.deepEqual(await c.f.evaluate(() => S.faltas), [0, 1]);
+  await c.f.locator('#cv').click({ position: { x: 5, y: 5 } }); await vencer(c.f); await esperar(500); await jugar(c, 4, ''); await fase(c.f, ['planear', 'jugada']);
+  assert.deepEqual(await c.f.evaluate(() => [S.terminado, S.faltas]), [false, [0, 0]]);
+  // d: ninguno de los dos
+  await vencer(d.f); await esperar(500); await jugar(d, 1, 'F1', true); await fase(d.f, ['planear', 'jugada']);
+  await vencer(d.f); await esperar(500); await jugar(d, 2, '', true);
+  assert.deepEqual(await d.fin(), ['draw', 'Empate: no jugó nadie']);
+});
+test('V30.1 · rival con la app abierta que no juega: los dos celulares llegan al mismo final', async () => {
+  const [A, B] = await Promise.all([entrar('A-quieto'), entrar('B-quieto')]), fs = [juego(A), juego(B)];
+  await fs[0].locator('[data-modo="ranked"]').click(); await esperar(1200); await fs[1].locator('[data-modo="ranked"]').click();
+  for (const tipo of ['forma', 'jugada']) {
+    await Promise.all(fs.map(f => fase(f, ['planear', tipo])));
+    await listo(fs[0]); await vencer(fs[1]);
+  }
+  await esperar(4000);
+  const r = await Promise.all([A, B].map(async p => (await mensajes(p.mainFrame(), 'AV_MATCH_END')).map(m => m.payload.result)));
+  assert.deepEqual(r, [['win'], ['loss']]);
+  assert.ok((await ranked(A))['game-082'].elo > 1000 && (await ranked(B))['game-082'].elo < 1000);
+  await A.context().close(); await B.context().close();
+});
 test('si el rival sale después del gol decisivo, vale el gol', async () => {
   const j = await solo();
   const ronda = async (n, plan) => { await j.rival({ ronda: n, hash: await j.sellar(n, plan, SAL), huella: await j.huella() }); await j.rival({ ronda: n, plan, sal: SAL }); };
