@@ -5,7 +5,7 @@
 //   multi: true      → tiene modo online (badge 🌐)
 //   movil: true      → se juega bien con pantalla táctil (badge 📱)
 //   nuevo: true      → renovado / nuevo (badge ✨)
-//   modos: [...]     → modos con ranking propio: { id, nombre, orden:'desc'|'asc', formato:'num'|'ms'|'seg'|'mov' }
+//   modos: [...]     → modos con ranking propio: { id, nombre, orden:'desc'|'asc', formato:'num'|'ms'|'seg'|'mov'|'obras' (niveles × 1000 + estrellas) }
 //   orden / formato  → valores por defecto para todos los modos del juego
 //   jugadores: [...] → etiquetas de jugadores en la tarjeta: "1P", "2P Local", "2-4P", "Online"
 //   retirado: true   → fuera del catálogo, el buscador y las invitaciones (V26). Sigue andando por link, favoritos y recientes; para que vuelva, borrar el campo
@@ -61,7 +61,8 @@ const juegos = [
   { id:"game-035", nombre:"Color Flood", retirado:true,      categoria:"puzzle",     tags:["colores","flood","logica","grilla"],        thumbnail:"assets/thumbs/cap-game-035.webp?v=23", embed_url:"games/juego-local-21.html",  descripcion:"Inundá todo el tablero con un solo color usando la menor cantidad de movimientos.", tipo:"local" , nuevo:true, movil:true , modos:[{id:"s12",nombre:"12x12",orden:"asc",formato:"mov"},{id:"s16",nombre:"16x16",orden:"asc",formato:"mov"},{id:"s20",nombre:"20x20",orden:"asc",formato:"mov"},{id:"daily",nombre:"Diario",orden:"asc",formato:"mov"},{id:"duel",nombre:"Duelo"}] },
   { id:"game-036", nombre:"Piedra Papel Tijera", categoria:"casual",  tags:["rpt","clasico","turnos","cpu"],             thumbnail:"assets/thumbs/cap-game-036.webp?v=23", embed_url:"games/juego-local-22.html",  descripcion:"Piedra, papel o tijera contra la CPU. 7 rondas, primero en 4 gana.",            tipo:"local" , nuevo:true, movil:true },
   { id:"game-037", nombre:"Enjambre Estelar",     categoria:"accion",     tags:["galaga","aliens","shooter","clasico"],      thumbnail:"assets/thumbs/cap-game-037.webp?v=29", embed_url:"games/juego-local-23.html",  descripcion:"Dos juegos en uno: Enjambre (picadas, jefes y nave doble) y el modo Invasores, con la formación que marcha, escudos que se rompen y el platillo misterioso.",        tipo:"local" , nuevo:true, movil:true , modos:[{id:"default",nombre:"Enjambre"},{id:"inv",nombre:"Invasores"}] },
-  { id:"game-038", nombre:"Rompeladrillos",   categoria:"accion",     tags:["arkanoid","pelota","ladrillos","powerups"], thumbnail:"assets/thumbs/cap-game-038.webp?v=29", embed_url:"games/juego-local-24.html",  descripcion:"Rompé todos los ladrillos en 10 niveles con poderes: paleta ancha, multibola, láser y más.",       tipo:"local" , nuevo:true, movil:true },
+  { id:"game-038", nombre:"Rompeladrillos",   categoria:"accion",     tags:["arkanoid","pelota","ladrillos","powerups","demolicion","obra"], thumbnail:"assets/thumbs/cap-game-038.webp?v=38", embed_url:"games/juego-local-24.html",  descripcion:"Demolé la ciudad: cortá los apoyos y que se venga todo abajo. 24 obras en 4 zonas, máquinas jefe, bola de demolición y turno sin fin.",       tipo:"local" , nuevo:true, movil:true,
+    modos:[{id:"obras",nombre:"Obras",formato:"obras"},{id:"turno",nombre:"Turno sin fin"}] },
 
   // ── Batch masivo V3.1 ────────────────────────────────────────────────────
   { id:"game-039", nombre:"Ratón a la Fuga",        categoria:"arcade",     tags:["pacman","raton","gatos","laberinto","clasico"],   thumbnail:"assets/thumbs/cap-game-039.webp?v=29", embed_url:"games/juego-local-25.html",  descripcion:"Sos un ratón suelto en un laberinto: comé todas las miguitas, escapá de 4 gatos con personalidad propia y agarrá un queso grande para correrlos vos.",            tipo:"local" , nuevo:true, movil:true },

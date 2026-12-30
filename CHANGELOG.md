@@ -1,5 +1,21 @@
 # AltoVicio — Changelog
 
+## 🏗️ V32 — Rompeladrillos: demoliciones, y una banda para los juegos
+
+Empieza el plan de identidad (`PLAN-IDENTIDAD.md`): un juego por vez, cada uno con su mundo, su mecánica, su marcador y su música.
+
+**Rompeladrillos** (`pages/games/juego-local-24.html`, `game-038`), rehecho como una obra en demolición:
+- **Lo que queda sin apoyo se derrumba.** Cortando el lugar justo se cae medio edificio, y paga más cuanto más cae.
+- **24 obras** en 4 zonas (Barrio, Puerto, Fábrica y Centro), con 1 a 3 estrellas y una **máquina jefe** en cada una. Más el **turno sin fin**.
+- La paleta es un **volquete**: junta escombros y, con la caja llena, suelta la **bola de demolición**, que atraviesa todo.
+- Materiales con reglas propias: ladrillo, hormigón, acero, vidrio, dinamita, garrafas y cajas de herramientas. 8 herramientas.
+- En el celu se arrastra el dedo en cualquier parte, sin tapar el volquete. No hay que cazar el último ladrillo: si queda poco, la estructura cede.
+- **Ranking**: "Obras" (niveles y estrellas) y "Turno sin fin". El récord del juego anterior no se muestra más, porque se jugaba distinto.
+
+**Música** (`kit/musica.js`): motor nuevo con instrumentos sintetizados (bajo, piano eléctrico, marimba, vientos, acordeón, batería y más), que crece con la partida. Cada zona de Rompeladrillos tiene su canción.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/rompeladrillos.test.js`, `estatico/musica.test.js` y `e2e/rompeladrillos.test.js`.
+
 ## 🎮 V31 — Tower Defense rehecho: ahora es Última Vida
 
 El juego se hizo de nuevo sobre el mismo archivo (`pages/games/juego-local-16.html`, id `game-030`), con nombre, historia y dibujos propios: los bugs quieren apagar la consola.

@@ -84,6 +84,12 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
   lo gira para el celu parado. Mapa nuevo: `MAPAS`, `MUNDOS`, `PISO`, `ADORNO` y su modo `cN` en el catálogo. Enemigo nuevo: `ENEMIGOS` y `MALO`. Torre nueva: `TORRES` y `CABEZA`.
   El récord de campaña es `estrellas × 10.000 + detalle`: de ahí salen las estrellas y los mapas abiertos (`estrellasDe`), así que no cambies esa cuenta. Un solo `bg-score` por partida.
 
+- **Rompeladrillos** (V32, `juego-local-24.html`, game-038, BG Kit): igual que Última Vida, reglas puras entre los marcadores (`RL.crear`, `G.paso`, `RL.bot`). Obras en `ZONAS` (12 casillas de ancho; todo tiene que
+  quedar unido a la fila 0 o a un acero, si no se cae al empezar). El récord `obras` es `niveles × 1000 + estrellas` (`formato: "obras"` en el catálogo).
+- **Plan de identidad** (V32): `PLAN-IDENTIDAD.md` dice qué se le hace a cada juego, en qué orden y cuáles están terminados. **Leelo antes de retocar un juego.**
+- **Música** (V32): `kit/musica.js`, documentado en su encabezado. El juego lo carga con `<script src="kit/musica.js?v=N">` (el mismo `?v` que `sw.js`), declara `const CANCIONES = [ … ];` y llama `Musica.tocar(CANCIONES[i])`,
+  `Musica.nivel(n)` y `Musica.parar()`. Con BG Kit se conecta solo (`music: true` en `BG.init`); en los demás, `Musica.conectar({ctx, bus, callar})`. `musica.test.js` revisa acordes, notas y duraciones.
+
 > Los juegos viejos del BG Kit (`juego-local-N.html`) siguen con su protocolo `bg-hello` / `bg-score` / `bg-buy`
 > (ver AGENTS.md). Conviven con este: el portal elige el puente según `av: true` en `js/games-data.js`.
 
@@ -410,6 +416,7 @@ cd tests && npm ci && npm test
 - V26.4: `arreglos-v264.test.js` (relojes, Ocho Loco de a 3, Tutti Frutti, sin conexión).
 - V29: `navegacion.test.js` (barra, Atrás, amigos en el inicio, enlace de amigo y ▲/▼ del Billar).
 - V30: `futbol-chapas.test.js` (en `estatico/` la física y las reglas; en `e2e/` el online real, trampas y ausencias).
+- V32: `musica.test.js` (canciones de todos los juegos) y `rompeladrillos.test.js` (estático y e2e).
 - V31: `ultima-vida.test.js` (en `estatico/` mapas, reglas y dificultad; en `e2e/` táctil, guardado y premio).
 - V28: `tienda.test.js` (compartidos, devolución, ofertas, buscador y medidas).
 - V26.2: `abandono-juegos.test.js` (los 24 juegos con un visor simulado, `conJuego()`), `abandono-visor.test.js` (salir, cerrar la app, cola, hora), `arreglos-juegos.test.js` y `cuentas.test.js`.
