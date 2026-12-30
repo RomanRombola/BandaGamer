@@ -13,7 +13,7 @@ test('se juega con el dedo, da estrellas, abre la obra siguiente y manda un solo
   await f().click('.obra[data-k="1"]'); assert.equal(await f().evaluate(() => state), 'menu', 'la obra 2 empieza cerrada');
   assert.equal(await f().evaluate(() => [...document.querySelectorAll('.obra')].filter(b => { const r = b.getBoundingClientRect(); return r.height < 48 || r.width < 40; }).length), 0);
   await f().click('.obra[data-k="0"]'); await esperar(300); assert.equal(await f().evaluate(() => state), 'play');
-  assert.ok(await f().evaluate(() => { const h = document.getElementById('bg-hud'); return h.scrollWidth <= h.clientWidth + 1; }), 'el marcador entra en el celu');
+  assert.ok(await f().evaluate(() => { const h = document.getElementById('bg-hud'); BG.hud.set('puntos', 188888); return h.scrollWidth <= h.clientWidth + 1; }), 'el marcador entra en el celu');
   // arrastrar mueve sin lanzar; tocar lanza
   const dedo = (t, x, y) => f().evaluate(([t, x, y]) => view.canvas.dispatchEvent(new PointerEvent(t, { pointerId: 5, pointerType: 'touch', clientX: x, clientY: y, bubbles: true })), [t, x, y]);
   await dedo('pointerdown', 180, 500); await dedo('pointermove', 240, 500); await esperar(250); await dedo('pointerup', 240, 500);
