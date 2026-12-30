@@ -17,7 +17,7 @@ Primero los más pelados. ✅ terminado.
 |---|---|---|---|---|
 | ✅ | Última Vida | Setup gamer contra los bugs | 8 mapas, héroe, ramas, oleadas automáticas | Chiptune (pasar a `musica.js`) |
 | ✅ | Rompeladrillos | Obra en demolición | Derrumbes, bola de demolición, máquinas jefe | Funk, ska, industrial y jazz |
-| 1 | Duelo de Paletas | Metegol / mesa de aire de club de barrio | Efecto, campeonato con rivales, 2 en el mismo celu | Rock de bar |
+| ✅ | Duelo de Paletas | Mesa de tejo del club de barrio | 8 vecinos con mesa propia, tiros especiales, Rey de la mesa, 2 enfrentados en el mismo celu | Rocanrol, surf, rock y funk |
 | 2 | Explota Burbujas | Laboratorio de gaseosas | Burbujas especiales, niveles con objetivo | Bossa con campanas |
 | 3 | Curvas Locas | Tizas en el patio de la escuela | Potenciadores, rondas, torneo | Kalimba y palmas |
 | 4 | Rocas Espaciales | Minería de asteroides | Recolectar mineral y mejorar la nave | Ambiente con theremin |

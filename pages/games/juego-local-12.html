@@ -5,324 +5,301 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Duelo de Paletas</title>
 <link rel="stylesheet" href="kit/bg-kit.css">
+<style>
+/* Identidad: la mesa de tejo del club de barrio. Madera, baldosas y banderines */
+body.bg-kit { background: #5b3a26; } #bg-stage { background: #c9b28f; background-image: linear-gradient(45deg, #a8442f 25%, transparent 25% 75%, #a8442f 75%), linear-gradient(45deg, #a8442f 25%, transparent 25% 75%, #a8442f 75%); background-size: 64px 64px; background-position: 0 0, 32px 32px; box-shadow: inset 0 0 120px rgba(40,18,8,.75); }
+#bg-top { background: linear-gradient(#7a4a2b, #55301a); border-bottom: 3px solid #2f190c; } #bg-title { color: #ffe9c4; }
+@media (max-width: 640px) { #bg-top { flex-wrap: nowrap; min-height: 0; padding-top: 4px; padding-bottom: 4px; } #bg-player-plato { display: none !important; } } #bg-hud .bg-pill { background: #f4e3c1; border: 0; border-radius: 6px; } #bg-hud .bg-pill b { color: #7a2e12; } #bg-hud .bg-pill span { color: #7c5a36; font-size: 11px; }
+#bg-stage canvas.bg-canvas { border-radius: 20px; box-shadow: 0 18px 40px rgba(30,12,4,.6); }
+.bg-card { background: linear-gradient(#5a3420, #3f2314) !important; border: 2px solid #8a5a33 !important; } .bg-card .bg-btn:not(.primary) { background: #744629; border-color: #96643c; } .bg-card .bg-help, .bg-card .sub, .bg-card .bg-stat span { color: #e3c9a0; } .bg-card .bg-btn small { color: #f0dcb8; }
+.bg-card:has(.riv) { display: flex; flex-direction: column; } .bg-card:has(.riv) .bg-btnrow { order: 1; } .rivs { order: 2; } .bg-card:has(.riv) .bg-help { order: 3; } .bg-card .bg-btn.primary { background: linear-gradient(135deg, #d9482b, #a8281a); }
+.rivs { display: grid; gap: 6px; margin-top: 10px; text-align: left; } .rivs h4 { font: 800 14px/1.2 'Outfit', system-ui, sans-serif; color: #f3d9a4; margin: 6px 2px 0; display: flex; justify-content: space-between; }
+.riv { display: flex; align-items: center; gap: 10px; min-height: 62px; border: 0; border-radius: 14px; background: #f4e3c1; color: #3b1f10; padding: 5px 10px 5px 6px; cursor: pointer; text-align: left; font: 900 16px/1.15 'Outfit', system-ui, sans-serif; } .riv canvas { width: 52px; height: 52px; flex: none; } .riv span { flex: 1; min-width: 0; } .riv small { display: block; font: 600 12.5px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; color: #7c5a36; } .riv em { font-style: normal; color: #d97706; letter-spacing: -1px; } .riv em i { font-style: normal; color: #d3bd93; }
+.riv.no { background: rgba(244,227,193,.16); color: #cdb58c; cursor: default; } .riv.no small { color: #a8926d; } .riv.no canvas { filter: brightness(0) opacity(.45); } .riv.sigue { outline: 3px solid #f59e0b; }
+.tiros { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; } .tiro { min-height: 48px; border: 2px solid transparent; border-radius: 12px; background: #3a2416; color: #f4e3c1; font: 800 13px/1.15 'Outfit', system-ui, sans-serif; cursor: pointer; padding: 6px 4px; } .tiro.sel { border-color: #f59e0b; background: #6b2f16; } .tiro.no { opacity: .45; cursor: default; }
+.estrellas { font-size: 42px; letter-spacing: 6px; color: #f59e0b; line-height: 1.1; } .estrellas i { color: #4a3a30; font-style: normal; } .logros { font: 600 14px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; color: #e8dcc8; text-align: left; margin: 6px auto 0; width: max-content; max-width: 100%; } .logros .n { color: #a39483; } .premio { margin: 10px 0; background: #6b2f16; border-radius: 12px; padding: 9px 12px; font: 600 14px/1.35 'Plus Jakarta Sans', system-ui, sans-serif; color: #ffe9c4; }
+</style>
 </head>
 <body>
 <script src="kit/bg-kit.js"></script>
+<script src="kit/musica.js?v=38"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
-//  DUELO DE PALETAS — AltoVicio
-//  vs CPU (3 dificultades) o 2 jugadores en la misma compu/celular · ángulo según
-//  dónde pega la pelota + efecto con el movimiento de la paleta · modo Arcade con
-//  power-ups (paleta grande, multipelota, rayo, escudo) · primero en llegar a 7
+//  DUELO DE PALETAS — La mesa de tejo del club
+//  Campeonato contra 8 vecinos con mesa y maña propia · tiros especiales que se ganan ·
+//  Rey de la mesa (el que gana sigue) · dos jugadores enfrentados en el mismo celu
 // ═══════════════════════════════════════════════════════════════════════════
-const { util: U, draw: D, fx: FX, sfx: SFX } = BG;
-const W = 800, H = 450, PW = 14, PH0 = 86, BR = 8, WIN = 7;
-const DIFFS = { facil: { name: 'FÁCIL', speed: 300, react: .16, err: 60, mult: 1 }, normal: { name: 'NORMAL', speed: 420, react: .09, err: 30, mult: 2 }, dificil: { name: 'DIFÍCIL', speed: 560, react: .045, err: 10, mult: 3 } };
-const POWERS = [
-  { id: 'grow', icon: '⇕', color: '#39ff88', name: 'PALETA GRANDE' },
-  { id: 'multi', icon: '✷', color: '#ffd400', name: 'MULTIPELOTA' },
-  { id: 'fast', icon: '⚡', color: '#ff3d6e', name: 'RAYO' },
-  { id: 'shield', icon: '🛡', color: '#2ef2ff', name: 'ESCUDO' },
-];
-
-BG.init({
-  post: { bloom: .7, vignette: .4, scan: .06, thumbFx: true },
-  id: 'pong', title: 'DUELO DE PALETAS', icon: '🏓', accent: '#2ef2ff', accent2: '#ff3dd0',
-  subtitle: 'Tenis de mesa a pura velocidad. Primero en hacer 7 puntos gana.',
-  hud: [{ id: 'p1', label: 'Vos', color: '#2ef2ff' }, { id: 'p2', label: 'Rival', color: '#ff3dd0' }, { id: 'rally', label: 'Peloteo', color: '#ffd400' }],
-  help: 'Jugador 1: <kbd>W</kbd><kbd>S</kbd> (o <kbd>↑</kbd><kbd>↓</kbd> contra la CPU) · Jugador 2: <kbd>↑</kbd><kbd>↓</kbd> · <kbd>P</kbd> pausa',
-  helpTouch: 'Arrastrá el dedo en tu mitad de la pantalla para mover la paleta.',
-  onRestart: () => start(cfg), onMenu: () => showMenu(),
-});
-const view = BG.canvas(W, H);
-const ctx = view.ctx;
-
-let cfg = BG.load('cfg', { mode: 'cpu', diff: 'normal', arcade: true });
-let p1, p2, balls, s1, s2, state = 'menu', serveT = 0, server = 1, rally = 0, maxRally = 0, power = null, powerT = 0, t = 0, trail = [];
-let touchTarget = { 1: null, 2: null }, wallHits = [];
-
-function paddle(x, side) { return { x, y: H / 2, h: PH0, vy: 0, side, grow: 0, shield: 0, fast: 0, aiT: 0, aiY: H / 2 }; }
-function newBall(dir) { return { x: W / 2, y: H / 2, vx: 0, vy: 0, sp: 0, spin: 0, dir, alive: true }; }
-function serve(dir) {
-  balls = [newBall(dir)]; serveT = 1.1; rally = 0; BG.hud.set('rally', 0);
-}
-function launch(b) {
-  const a = U.rand(-.5, .5);
-  b.sp = 380; b.vx = Math.cos(a) * b.sp * b.dir; b.vy = Math.sin(a) * b.sp;
-}
-function start(c) {
-  cfg = c || cfg; BG.save('cfg', cfg);
-  p1 = paddle(34, 1); p2 = paddle(W - 34, 2);
-  s1 = s2 = 0; maxRally = 0; power = null; powerT = 4; trail = [];
-  BG.hud.setAll({ p1: 0, p2: 0, rally: 0 });
-  document.querySelector('[data-hud="p2"] span').textContent = cfg.mode === 'cpu' ? 'CPU' : 'Jugador 2';
-  document.querySelector('[data-hud="p1"] span').textContent = cfg.mode === 'cpu' ? 'Vos' : 'Jugador 1';
-  FX.clear(); state = 'play'; serve(U.chance(.5) ? 1 : -1); BG.start();
-  SFX.play('go');
-}
-function showMenu() {
-  state = 'menu'; BG.stop();
-  const sel = (k, v) => cfg[k] === v;
-  BG.ui.show({
-    icon: '🏓', title: 'DUELO DE PALETAS', sub: BG.game.subtitle,
-    html: `<div class="bg-label">Modo</div><div class="bg-seg" id="m-mode">
-        <button class="bg-btn ${sel('mode', 'cpu') ? 'sel' : ''}" data-k="mode" data-v="cpu">🤖 VS CPU</button>
-        <button class="bg-btn ${sel('mode', '2p') ? 'sel' : ''}" data-k="mode" data-v="2p">👥 2 JUGADORES</button></div>
-      <div class="bg-label">Dificultad de la CPU</div><div class="bg-seg" id="m-diff">
-        ${Object.entries(DIFFS).map(([k, d]) => `<button class="bg-btn ${sel('diff', k) ? 'sel' : ''}" data-k="diff" data-v="${k}">${d.name}</button>`).join('')}</div>
-      <div class="bg-label">Reglas</div><div class="bg-seg">
-        <button class="bg-btn ${cfg.arcade ? '' : 'sel'}" data-k="arcade" data-v="0">CLÁSICO</button>
-        <button class="bg-btn ${cfg.arcade ? 'sel' : ''}" data-k="arcade" data-v="1">ARCADE ✷</button></div>`,
-    buttons: [{ label: '▶ JUGAR', primary: true, onClick: () => start(cfg) }],
-    stats: BG.getBest() ? [{ label: 'Tu récord', value: U.fmt(BG.getBest()) }] : null,
-    help: BG.isTouch ? BG.game.helpTouch : BG.game.help,
-    onShow: card => card.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => {
-      const k = b.dataset.k; cfg[k] = k === 'arcade' ? b.dataset.v === '1' : b.dataset.v;
-      b.parentElement.querySelectorAll('.bg-btn').forEach(x => x.classList.toggle('sel', x === b)); SFX.play('tick');
-    })),
-  });
-}
-
-// ── IA ────────────────────────────────────────────────────────────────────
-function aiMove(p, dt) {
-  const d = DIFFS[cfg.diff];
-  p.aiT -= dt;
-  if (p.aiT <= 0) {
-    p.aiT = d.react;
-    // buscar la pelota más peligrosa (la que viene hacia la CPU y está más cerca)
-    const incoming = balls.filter(b => b.alive && b.vx > 0).sort((a, b) => (W - a.x) / a.vx - (W - b.x) / b.vx)[0];
-    if (incoming) {
-      // predecir dónde llega, con rebotes en el techo/piso
-      let y = incoming.y + incoming.vy * ((p.x - incoming.x) / incoming.vx);
-      const span = H - 2 * BR; y -= BR;
-      y = ((y % (2 * span)) + 2 * span) % (2 * span); if (y > span) y = 2 * span - y; y += BR;
-      p.aiY = y + U.rand(-d.err, d.err) + (incoming.x < W * .45 ? (H / 2 - y) * .5 : 0);
-    } else p.aiY = H / 2 + Math.sin(t) * 30;
+/*REGLAS*/
+// Reglas del tejo, sin dibujo ni DOM. Lado 1 = abajo (vos), lado 2 = arriba. Lo que pasa queda en G.ev.
+const TJ = (() => {
+  const W = 440, H = 640, RD = 19, RP = 33, ESQ = 62, PASO = 1 / 240, VMAX = 1120;
+  const TIROS = {
+    canon: { n: 'Cañonazo', d: 'Sale derecho y a toda velocidad.' }, rebote: { n: 'Carambola', d: 'Acelera cada vez que toca una banda.' }, doble: { n: 'Dos por uno', d: 'Un disco de verdad y otro de mentira.' },
+    fantasma: { n: 'Truco de magia', d: 'El disco desaparece un rato.' }, curva: { n: 'Chanfle', d: 'Dobla en el aire.' }, hielo: { n: 'Piña al piso', d: 'La paleta rival queda temblando.' }, zigzag: { n: 'Zurdazo', d: 'Va haciendo eses.' },
+  };
+  // vel = px/s de la paleta · reac = cada cuánto piensa · err = cuánto le erra · fuerza = al pegar · ataque = ganas de salir
+  const RIVALES = [
+    { id: 'tito', n: 'Don Tito', o: 'El del bufet', tiro: 'canon', vel: 250, reac: .34, err: 46, fuerza: 330, ataque: .5, mesa: {}, a: 5 },
+    { id: 'elsa', n: 'La Nona Elsa', o: 'Tira a la banda', tiro: 'rebote', vel: 300, reac: .31, err: 38, fuerza: 380, ataque: .65, banda: .75, mesa: { arco: 208 }, a: 5 },
+    { id: 'colo', n: 'El Colo', o: 'Pega y después mira', tiro: 'canon', vel: 420, reac: .25, err: 44, fuerza: 580, ataque: 1, mesa: { topes: [[70, 320, 24], [370, 320, 24]] }, a: 5 },
+    { id: 'mellizas', n: 'Las Mellizas', o: 'Dos paletas chicas', tiro: 'doble', vel: 330, reac: .24, err: 28, fuerza: 440, ataque: .7, dos: true, mesa: { arco: 214 }, a: 5 },
+    { id: 'raul', n: 'El Mago Raúl', o: 'Nada por acá…', tiro: 'fantasma', vel: 400, reac: .2, err: 24, fuerza: 500, ataque: .75, mesa: { gira: { r: 78, tam: 17 } }, a: 5 },
+    { id: 'marta', n: 'La Profe Marta', o: 'Física aplicada', tiro: 'curva', vel: 440, reac: .16, err: 17, fuerza: 540, ataque: .75, banda: .45, efecto: 1, mesa: { turbo: [[110, 200], [330, 440]] }, a: 5 },
+    { id: 'tanque', n: 'El Tanque', o: 'Ocupa medio arco', tiro: 'hielo', vel: 390, reac: .16, err: 15, fuerza: 760, ataque: .85, rp: 43, mesa: { topes: [[220, 320, 27]] }, a: 5 },
+    { id: 'zurda', n: 'La Zurda', o: 'Campeona del club', tiro: 'zigzag', vel: 560, reac: .11, err: 9, fuerza: 740, ataque: .9, banda: .4, efecto: .6, mesa: { topes: [[34, 230, 20], [406, 410, 20]], turbo: [[220, 320]] }, a: 7 },
+  ];
+  const FICHAS = { grande: { n: 'Paletón', c: '#16a34a', seg: 11 }, arquito: { n: 'Arquito', c: '#2563eb', seg: 12 }, disco: { n: 'Otro disco', c: '#db2777' }, garra: { n: 'Garra llena', c: '#ea580c' }, turbo: { n: 'Mesa rápida', c: '#7c3aed', seg: 9 } };
+  const azar = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const lim = (v, a, b) => v < a ? a : v > b ? b : v, hip = Math.hypot;
+  function crear(o = {}) {
+    const r = azar(o.semilla || 5), M = o.mesa || {}, G = { ev: [], t: 0, goles: [0, 0, 0], hasta: o.hasta || 5, discos: [], ficha: null, garra: [0, 0, 0], usa: [0, 0, 0], racha: 0, mejorRacha: 0, fin: null, saque: 1, poder: [{}, {}, {}], sinFichas: !!o.sinFichas, rapida: 0, vmax: 0, mesa: M, tiro: [null, o.tiro1 || 'canon', o.tiro2 || 'canon'] };
+    const avisa = (k, d) => G.ev.push(Object.assign({ k }, d)), pal = (lado, x, y, rp, fijo) => ({ lado, x, y, tx: x, ty: y, vx: 0, vy: 0, r0: rp || RP, r: rp || RP, vm: 1700, golpe: 0, hielo: 0, fijo, x0: x });
+    G.pal = [pal(1, W / 2, H - 96)]; if (o.dos) G.pal.push(pal(2, W * .3, 96, 25, -1), pal(2, W * .7, 96, 25, 1)); else G.pal.push(pal(2, W / 2, 96, o.rp2));
+    G.arco = l => (G.poder[l].arquito ? 112 : M.arco || 184) / 2;
+    let espera = 1.1, tFicha = 5, resto = 0, lento = 0; G.espera = () => espera;
+    const nuevo = (x, y) => ({ x, y, vx: 0, vy: 0, w: 0, lado: 0, especial: null, te: 0, quieto: 0, rastro: 0 });
+    function sacar() { G.discos = [nuevo(W / 2, H / 2 + (G.saque === 1 ? 78 : -78))]; espera = 1; G.racha = 0; for (const p of G.pal) p.hielo = 0; }
+    sacar();
+    G.mover = (lado, x, y) => { for (const p of G.pal) if (p.lado === lado) { p.tx = x; p.ty = y; } };
+    function topes() { const L = (M.topes || []).map(([x, y, q]) => ({ x, y, r: q })); if (M.gira) for (const s of [0, Math.PI]) L.push({ x: W / 2 + Math.cos(G.t * 1.1 + s) * M.gira.r, y: H / 2 + Math.sin(G.t * 1.1 + s) * M.gira.r, r: M.gira.tam }); return L; }
+    G.topes = topes;
+    const tope = d => { const v = hip(d.vx, d.vy), m = VMAX * (G.rapida > 0 ? 1.15 : 1); if (v > m) { d.vx *= m / v; d.vy *= m / v; } G.vmax = Math.max(G.vmax, Math.min(v, m)); };
+    function pared(d, nx, ny) { const n = d.vx * nx + d.vy * ny; if (n >= 0) return; const e = d.especial === 'rebote' && d.te > 0 ? 1.12 : .93; d.vx -= (1 + e) * n * nx; d.vy -= (1 + e) * n * ny; d.w *= .5; avisa('banda', { x: d.x, y: d.y, v: -n }); }
+    function chocar(p, d) {
+      const dx = d.x - p.x, dy = d.y - p.y, s = hip(dx, dy) || .01, m = p.r + RD; if (s >= m) return; const nx = dx / s, ny = dy / s, rel = (d.vx - p.vx) * nx + (d.vy - p.vy) * ny;
+      if (d.falso && d.lado !== p.lado) { d.ido = true; avisa('humo', { x: d.x, y: d.y }); return; }
+      d.x = p.x + nx * m; d.y = p.y + ny * m; if (rel >= 0) return; const tg = p.vx * -ny + p.vy * nx; d.vx -= 1.86 * rel * nx; d.vy -= 1.86 * rel * ny; d.w = lim(tg * .0042, -2.6, 2.6);
+      const v = hip(d.vx, d.vy), f = -rel; if (d.especial) { d.especial = null; d.te = 0; }
+      if (f > 60) { if (d.lado !== p.lado) { G.racha++; G.mejorRacha = Math.max(G.mejorRacha, G.racha); G.garra[p.lado] = Math.min(1, G.garra[p.lado] + .055 + Math.min(.045, f / 14000)); if (G.garra[p.lado] >= 1 && !G.usa[p.lado]) { G.usa[p.lado] = 1; avisa('garra', { lado: p.lado }); } } d.lado = p.lado; p.golpe = .16; avisa('golpe', { x: p.x + nx * p.r, y: p.y + ny * p.r, f, lado: p.lado }); }
+      const ade = p.lado === 1 ? d.vy < -120 : d.vy > 120; if (G.usa[p.lado] && ade && f > 170) tirar(p, d, v); tope(d);
+    }
+    function tirar(p, d, v) {
+      const k = G.tiro[p.lado], a = Math.atan2(d.vy, d.vx), n = k === 'canon' ? 1110 : k === 'hielo' ? 880 : k === 'rebote' ? 760 : k === 'zigzag' ? 760 : 800; G.usa[p.lado] = 0; G.garra[p.lado] = 0; d.vx = Math.cos(a) * n; d.vy = Math.sin(a) * n; d.especial = k; d.te = k === 'fantasma' ? .62 : 2; d.w = 0; d.fase = 0;
+      if (k === 'curva') d.w = (Math.abs(p.vx) > 60 ? Math.sign(p.vx) : d.x < W / 2 ? 1 : -1) * (d.vy < 0 ? 1 : -1) * 2.1;
+      if (k === 'doble') { const f = Object.assign(nuevo(d.x, d.y), { falso: true, lado: p.lado, especial: 'doble', te: 2 }), q = (r() < .5 ? -1 : 1) * .3; f.vx = Math.cos(a + q) * n; f.vy = Math.sin(a + q) * n; d.vx = Math.cos(a - q) * n; d.vy = Math.sin(a - q) * n; G.discos.push(f); }
+      if (k === 'hielo') for (const q of G.pal) if (q.lado !== p.lado) q.hielo = 1.3; avisa('tiro', { tiro: k, lado: p.lado, x: d.x, y: d.y });
+    }
+    function disco(d, dt) {
+      if (d.te > 0) { d.te -= dt; if (d.te <= 0) { d.especial = null; d.w = 0; } } if (d.especial === 'zigzag') { d.fase += dt; const a = Math.cos(d.fase * 11) * 5.4 * dt, c = Math.cos(a), s = Math.sin(a), x = d.vx; d.vx = x * c - d.vy * s; d.vy = x * s + d.vy * c; }
+      if (d.w) { const a = d.w * dt, c = Math.cos(a), s = Math.sin(a), x = d.vx; d.vx = x * c - d.vy * s; d.vy = x * s + d.vy * c; d.w *= Math.exp(-1.3 * dt); if (Math.abs(d.w) < .03) d.w = 0; }
+      const fr = Math.exp(-(G.rapida > 0 ? .06 : .34) * dt); d.vx *= fr; d.vy *= fr; d.x += d.vx * dt; d.y += d.vy * dt;
+      for (const p of G.pal) chocar(p, d); if (d.ido) return;
+      for (const t of topes()) { const dx = d.x - t.x, dy = d.y - t.y, s = hip(dx, dy) || .01; if (s < t.r + RD) { const nx = dx / s, ny = dy / s, n = d.vx * nx + d.vy * ny; d.x = t.x + nx * (t.r + RD); d.y = t.y + ny * (t.r + RD); if (n < 0) { d.vx -= 2 * n * nx; d.vy -= 2 * n * ny; const v = hip(d.vx, d.vy), k = Math.max(v, 260) * 1.06 / (v || 1); d.vx *= k; d.vy *= k; avisa('tope', { x: t.x, y: t.y }); } } }
+      if (M.turbo) for (const [x, y] of M.turbo) if (Math.abs(d.x - x) < 34 && Math.abs(d.y - y) < 26) { if (!d.enTurbo) { d.enTurbo = true; const v = hip(d.vx, d.vy) || 1, k = Math.min(1.7, 820 / v); if (k > 1) { d.vx *= k; d.vy *= k; } avisa('turbo', { x, y }); } } else if (d.enTurbo && Math.abs(d.y - y) > 60) d.enTurbo = false;
+      // bandas, esquinas redondas y arcos con sus postes
+      const ar = d.y < H / 2 ? 2 : 1, g = G.arco(ar), enArco = Math.abs(d.x - W / 2) < g - RD * .35;
+      if (d.x < RD) { d.x = RD; pared(d, 1, 0); } else if (d.x > W - RD) { d.x = W - RD; pared(d, -1, 0); }
+      const ex = d.x < ESQ ? ESQ : d.x > W - ESQ ? W - ESQ : 0, ey = d.y < ESQ ? ESQ : d.y > H - ESQ ? H - ESQ : 0;
+      if (ex && ey) { const dx = d.x - ex, dy = d.y - ey, s = hip(dx, dy); if (s > ESQ - RD) { d.x = ex + dx / s * (ESQ - RD); d.y = ey + dy / s * (ESQ - RD); pared(d, -dx / s, -dy / s); } }
+      if (!enArco) { if (d.y < RD) { if (Math.abs(d.x - W / 2) < g) { d.vx += Math.sign(d.x - W / 2) * 40; avisa('palo', { x: d.x, y: d.y }); } d.y = RD; pared(d, 0, 1); } else if (d.y > H - RD) { if (Math.abs(d.x - W / 2) < g) { d.vx += Math.sign(d.x - W / 2) * 40; avisa('palo', { x: d.x, y: d.y }); } d.y = H - RD; pared(d, 0, -1); } }
+      else if (d.y < -RD * .6 || d.y > H + RD * .6) { d.ido = true; if (d.falso) { avisa('humo', { x: d.x, y: d.y }); return; } gol(d.y < 0 ? 1 : 2, d); return; }
+      for (const p of G.pal) { const dx = p.x - d.x, dy = p.y - d.y, s = hip(dx, dy) || .01, m = p.r + RD; if (s < m - .5) { p.x = d.x + dx / s * m; p.y = d.y + dy / s * m; } }   // atrapado contra la banda: cede la paleta
+      tope(d); const v = hip(d.vx, d.vy); d.quieto = v < 22 && Math.abs(d.y - H / 2) < RP * .9 ? d.quieto + dt : 0; if (d.quieto > 1.2) { d.quieto = 0; d.vy = (r() < .5 ? -1 : 1) * 110; d.vx = (r() - .5) * 60; }
+      const l = d.y > H / 2 ? 1 : 2; if (d.zona !== l) { d.zona = l; d.enZona = 0; } else if ((d.enZona += dt) > 7.5) { d.enZona = 0; d.y = H / 2 + (l === 1 ? -80 : 80); d.x = W / 2; d.vx = d.vy = 0; avisa('demora', { lado: l }); }
+    }
+    function gol(l, d) {
+      G.goles[l]++; avisa('gol', { lado: l, x: d.x, y: d.y, v: hip(d.vx, d.vy), especial: d.especial }); G.garra[3 - l] = Math.min(1, G.garra[3 - l] + .2); if (G.garra[3 - l] >= 1 && !G.usa[3 - l]) { G.usa[3 - l] = 1; avisa('garra', { lado: 3 - l }); }
+      if (G.goles[l] >= G.hasta) { G.fin = l; avisa('fin', { lado: l }); return; } G.saque = 3 - l; if (!G.discos.some(q => !q.ido && !q.falso)) { lento = .9; }
+    }
+    function tomar(l, k) { const F = FICHAS[k]; avisa('ficha', { f: k, lado: l, x: G.ficha.x, y: G.ficha.y }); G.ficha = null; tFicha = 7 + r() * 5; if (k === 'grande' || k === 'arquito') G.poder[l][k] = F.seg; if (k === 'turbo') G.rapida = F.seg; if (k === 'garra') { G.garra[l] = 1; G.usa[l] = 1; avisa('garra', { lado: l }); } if (k === 'disco') { const d = nuevo(W / 2, H / 2); d.vy = l === 1 ? -260 : 260; d.vx = (r() - .5) * 200; G.discos.push(d); } }
+    function tic(dt) {
+      G.t += dt; for (const l of [1, 2]) for (const k in G.poder[l]) if ((G.poder[l][k] -= dt) <= 0) delete G.poder[l][k]; G.rapida = Math.max(0, G.rapida - dt);
+      for (const p of G.pal) {
+        p.golpe = Math.max(0, p.golpe - dt); p.hielo = Math.max(0, p.hielo - dt); p.r += (p.r0 * (G.poder[p.lado].grande ? 1.32 : 1) - p.r) * Math.min(1, dt * 9); const vm = p.vm * (p.hielo > 0 ? .22 : 1), y0 = p.lado === 1 ? H / 2 + p.r : p.r, y1 = p.lado === 1 ? H - p.r : H / 2 - p.r, x0 = p.fijo > 0 ? W / 2 + p.r : p.r, x1 = p.fijo < 0 ? W / 2 - p.r : W - p.r;
+        const tx = lim(p.tx, x0, x1), ty = lim(p.ty, y0, y1), dx = tx - p.x, dy = ty - p.y, s = hip(dx, dy), q = Math.min(1, vm * dt / (s || 1), 1 - Math.exp(-46 * dt)), ax = p.x, ay = p.y; p.x = lim(p.x + dx * q, x0, x1); p.y = lim(p.y + dy * q, y0, y1); const k = Math.min(1, dt * 90); p.vx += ((p.x - ax) / dt - p.vx) * k; p.vy += ((p.y - ay) / dt - p.vy) * k;
+      }
+      if (lento > 0) { lento -= dt; if (lento <= 0) sacar(); return; } if (espera > 0) { espera -= dt; if (espera <= 0) avisa('ya', {}); return; }
+      for (const d of G.discos) if (!d.ido) disco(d, dt); G.discos = G.discos.filter(d => !d.ido); if (G.fin) return; if (!G.discos.some(d => !d.falso) && lento <= 0) lento = .9;
+      if (!G.sinFichas) { if (!G.ficha) { if ((tFicha -= dt) <= 0) { const ks = Object.keys(FICHAS).filter(k => k !== 'disco' || G.discos.length < 2); G.ficha = { f: ks[Math.floor(r() * ks.length)], x: 80 + r() * (W - 160), y: H / 2 + (r() - .5) * 90, t: 0 }; avisa('aparece', {}); } } else { const F = G.ficha; F.t += dt; for (const d of G.discos) if (!d.falso && d.lado && hip(d.x - F.x, d.y - F.y) < RD + 19) { tomar(d.lado, F.f); break; } if (G.ficha && F.t > 9) { G.ficha = null; tFicha = 5; } } }
+    }
+    G.paso = dt => { resto = Math.min(resto + dt, .1); while (resto >= PASO && !G.fin) { resto -= PASO; tic(PASO); } };
+    return G;
   }
-  const dy = p.aiY - p.y;
-  p.vy = U.clamp(dy * 8, -d.speed, d.speed);
-}
-
-// ── Actualización ─────────────────────────────────────────────────────────
-function movePaddle(p, dir, dt, touchY) {
-  const maxV = 620 * (p.fast > 0 ? 1.35 : 1);
-  if (touchY != null) p.vy = U.clamp((touchY - p.y) * 14, -maxV * 1.4, maxV * 1.4);
-  else if (dir !== null) p.vy = U.lerp(p.vy, dir * maxV, Math.min(1, dt * 18));
-  p.y = U.clamp(p.y + p.vy * dt, p.h / 2 + 4, H - p.h / 2 - 4);
-  p.h = U.lerp(p.h, PH0 * (p.grow > 0 ? 1.6 : 1), Math.min(1, dt * 8));
-  p.grow = Math.max(0, p.grow - dt); p.shield = Math.max(0, p.shield - dt); p.fast = Math.max(0, p.fast - dt); p.flash = Math.max(0, (p.flash || 0) - dt * 4);
-}
-function update(dt) {
-  t += dt;
-  if (state !== 'play') { demo(dt); return; }
-  const I = BG.input;
-  // Jugador 1: W/S (y flechas si es contra la CPU)
-  const up1 = I.isDown('KeyW') || (cfg.mode === 'cpu' && (I.isDown('ArrowUp') || I.virt.up));
-  const dn1 = I.isDown('KeyS') || (cfg.mode === 'cpu' && (I.isDown('ArrowDown') || I.virt.down));
-  movePaddle(p1, up1 ? -1 : dn1 ? 1 : 0, dt, touchTarget[1]);
-  if (cfg.mode === 'cpu') { aiMove(p2, dt); movePaddle(p2, null, dt, null); }
-  else movePaddle(p2, I.isDown('ArrowUp') ? -1 : I.isDown('ArrowDown') ? 1 : 0, dt, touchTarget[2]);
-
-  if (serveT > 0) { serveT -= dt; if (serveT <= 0) balls.forEach(launch); }
-  for (const b of balls) if (b.alive && serveT <= 0) stepBall(b, dt);
-  balls = balls.filter(b => b.alive);
-  if (!balls.length && state === 'play') serve(server);
-
-  // power-ups (modo arcade)
-  if (cfg.arcade) {
-    if (!power) { powerT -= dt; if (powerT <= 0) power = { ...U.pick(POWERS), x: W / 2 + U.rand(-120, 120), y: U.rand(70, H - 70), t: 0 }; }
-    else {
-      power.t += dt;
-      for (const b of balls) if (Math.hypot(b.x - power.x, b.y - power.y) < 26) { grantPower(b.vx > 0 ? p1 : p2, power); power = null; powerT = U.rand(6, 10); break; }
-      if (power && power.t > 9) { power = null; powerT = 3; }
+  // La cabeza de un rival. Piensa siempre como si jugara abajo y al final se da vuelta.
+  function ia(G, lado, R, dt) {
+    const v = (x, y) => lado === 1 ? [x, y] : [W - x, H - y];
+    for (const p of G.pal) if (p.lado === lado) {
+      p.vm = R.vel; p.pi = (p.pi == null ? Math.random() * R.reac : p.pi) - dt; const [mx, my] = v(p.x, p.y);
+      let d = null, urg = -1e9; for (const q of G.discos) { const [x, y] = v(q.x, q.y), vy = lado === 1 ? q.vy : -q.vy, vx = lado === 1 ? q.vx : -q.vx; if (q.especial === 'fantasma' && q.lado !== lado && q.te > .15) continue; const u = y + vy * .4; if (u > urg) { urg = u; d = { x, y, vx, vy, q }; } }
+      if (p.pi <= 0) { p.pi = R.reac * (.8 + Math.random() * .4); p.e1 = (Math.random() - .5) * 2 * R.err; p.e2 = (Math.random() - .5) * R.err; if (!d) p.plan = 'base'; else if (d.y > my + 6 && d.y > H / 2) p.plan = 'cubre'; else if (d.y > H / 2 - 6 && (hip(d.vx, d.vy) < 330 || d.vy < 60) && (p.gana == null || p.gana < R.ataque)) p.plan = 'pega'; else p.plan = d.vy > 40 ? 'defiende' : 'base'; p.gana = Math.random(); if (p.plan !== 'pega') p.fijoA = null; }
+      let tx = W / 2, ty = H - 104; if (p.fijo) tx = W / 2 + (lado === 1 ? 1 : -1) * p.fijo * 58;
+      if (d) {
+        if (p.plan === 'defiende') { ty = H - 92; let x = d.x + d.vx * Math.max(0, (ty - d.y) / Math.max(60, d.vy)); const a = RD, z = W - RD; for (let i = 0; i < 6 && (x < a || x > z); i++) x = x < a ? 2 * a - x : 2 * z - x; const g = (G.mesa.arco || 184) / 2; tx = lim(x, W / 2 - g, W / 2 + g) + (p.e1 || 0); }
+        else if (p.plan === 'cubre') { tx = d.x > mx ? d.x - 58 : d.x + 58; tx = W / 2 + (tx - W / 2) * .5; ty = H - p.r - 4; }
+        else if (p.plan === 'pega') {
+          if (!p.fijoA) { const g = (G.mesa.arco || 184) / 2 - 24, ban = Math.random() < (R.banda || .15); p.fijoA = ban ? (Math.random() < .5 ? -(W / 2 + (Math.random() - .5) * g) : 2 * W - W / 2 + (Math.random() - .5) * g) : W / 2 + (Math.random() - .5) * 2 * g; }
+          const nx = d.x + d.vx * .07, ny = d.y + d.vy * .07, ax = p.fijoA - nx, ay = -ny, s = hip(ax, ay), ux = ax / s, uy = ay / s, bx = nx - ux * (p.r + RD + 16) + (p.e2 || 0) * .25, by = ny - uy * (p.r + RD + 16), cerca = hip(mx - bx, my - by), alin = (nx - mx) * ux + (ny - my) * uy;
+          if (cerca < 20 || (alin > 0 && p.lanza > 0)) { p.lanza = p.lanza > 0 ? p.lanza - dt : .22; tx = nx + ux * 50 + (R.efecto ? (mx < W / 2 ? 1 : -1) * 26 * R.efecto : 0); ty = ny + uy * 50; p.vm = R.fuerza; } else { p.lanza = 0; tx = bx; ty = Math.min(by, H - p.r); }
+        } else { tx += (d.x - W / 2) * .32; }
+      }
+      if (p.plan !== 'pega') p.lanza = 0; const [ax, ay] = v(tx, ty); p.tx = ax; p.ty = ay;
     }
   }
-  wallHits.forEach(w => w.t += dt); wallHits = wallHits.filter(w => w.t < .5);
-  if (t % 0.03 < dt) for (const b of balls) trail.push({ x: b.x, y: b.y, a: 1, c: b.vx > 0 ? '#2ef2ff' : '#ff3dd0' });
-  trail.forEach(p => p.a -= dt * 3); trail = trail.filter(p => p.a > 0);
-}
-function stepBall(b, dt) {
-  b.vy += b.spin * dt; b.spin *= Math.pow(.25, dt);
-  b.x += b.vx * dt; b.y += b.vy * dt;
-  if (b.y < BR) { b.y = BR; b.vy = Math.abs(b.vy); SFX.play('bounce'); FX.burst(b.x, b.y, { n: 6, color: ['#fff', '#b8a0ff'], speed: 110, life: .3, size: 2 }); wallHits.push({ x: b.x, y: 0, t: 0 }); }
-  if (b.y > H - BR) { b.y = H - BR; b.vy = -Math.abs(b.vy); SFX.play('bounce'); FX.burst(b.x, b.y, { n: 6, color: ['#fff', '#b8a0ff'], speed: 110, life: .3, size: 2 }); wallHits.push({ x: b.x, y: H, t: 0 }); }
-  for (const p of [p1, p2]) {
-    const front = p.side === 1 ? p.x + PW / 2 : p.x - PW / 2;
-    const toward = p.side === 1 ? b.vx < 0 : b.vx > 0;
-    if (!toward) continue;
-    const crossing = p.side === 1 ? (b.x - BR <= front && b.x - BR >= front - 24) : (b.x + BR >= front && b.x + BR <= front + 24);
-    if (crossing && Math.abs(b.y - p.y) <= p.h / 2 + BR) hit(b, p);
-  }
-  // escudo
-  if (b.x < 6 && p1.shield > 0) { b.x = 6; b.vx = Math.abs(b.vx); p1.shield = 0; SFX.play('power'); FX.ring(6, b.y, { color: '#2ef2ff', max: 60 }); }
-  if (b.x > W - 6 && p2.shield > 0) { b.x = W - 6; b.vx = -Math.abs(b.vx); p2.shield = 0; SFX.play('power'); FX.ring(W - 6, b.y, { color: '#2ef2ff', max: 60 }); }
-  if (b.x < -20) goal(b, 2); else if (b.x > W + 20) goal(b, 1);
-}
-function hit(b, p) {
-  const rel = U.clamp((b.y - p.y) / (p.h / 2), -1, 1);
-  const ang = rel * 1.05;                         // hasta ~60°
-  b.sp = Math.min(b.sp * 1.06 + 12, 1150) * (p.fast > 0 ? 1.25 : 1);
-  const dir = p.side === 1 ? 1 : -1;
-  b.vx = Math.cos(ang) * b.sp * dir; b.vy = Math.sin(ang) * b.sp;
-  b.spin = -p.vy * .9;                             // efecto según cómo movés la paleta
-  b.x = p.side === 1 ? p.x + PW / 2 + BR + 1 : p.x - PW / 2 - BR - 1;
-  rally++; maxRally = Math.max(maxRally, rally); BG.hud.set('rally', rally, true); p.flash = 1;
-  FX.ring(b.x, b.y, { color: p.side === 1 ? '#2ef2ff' : '#ff3dd0', max: 46 + Math.min(40, b.sp / 25), width: 3 });
-  SFX.tone({ f: 300 + Math.min(rally, 20) * 25, dur: .07, type: 'square', vol: .14 });
-  FX.burst(b.x, b.y, { n: 10, color: [p.side === 1 ? '#2ef2ff' : '#ff3dd0', '#fff'], speed: 200, angle: dir > 0 ? 0 : Math.PI, spread: 1.1, life: .35 });
-  if (b.sp > 800) FX.shake(2, .1);
-  if (rally && rally % 10 === 0) BG.ui.toast(`¡PELOTEO DE ${rally}!`, '#ffd400');
-}
-function grantPower(p, pw) {
-  SFX.play('power'); FX.ring(pw.x, pw.y, { color: pw.color, max: 70 });
-  BG.ui.toast((p.side === 1 ? (cfg.mode === 'cpu' ? 'VOS: ' : 'J1: ') : (cfg.mode === 'cpu' ? 'CPU: ' : 'J2: ')) + pw.name, pw.color);
-  if (pw.id === 'grow') p.grow = 9;
-  if (pw.id === 'fast') p.fast = 8;
-  if (pw.id === 'shield') p.shield = 12;
-  if (pw.id === 'multi') {
-    const src = balls[0]; if (!src) return;
-    for (let k = 0; k < 2; k++) { const nb = { ...newBall(src.dir), x: src.x, y: src.y, sp: src.sp }; const a = U.rand(-.7, .7); const d = Math.sign(src.vx) || 1; nb.vx = Math.cos(a) * src.sp * d; nb.vy = Math.sin(a) * src.sp; balls.push(nb); }
-  }
-}
-function goal(b, who) {
-  b.alive = false;
-  if (balls.filter(x => x.alive).length) return;   // con multipelota, el punto va cuando cae la última
-  if (who === 1) s1++; else s2++;
-  server = who === 1 ? -1 : 1;
-  BG.hud.set('p1', s1, who === 1); BG.hud.set('p2', s2, who === 2);
-  FX.shake(7, .35); FX.flash(who === 1 ? '#2ef2ff' : '#ff3dd0', .25);
-  FX.burst(who === 1 ? W - 10 : 10, b.y, { n: 30, color: [who === 1 ? '#2ef2ff' : '#ff3dd0', '#fff'], speed: 320, life: .7, angle: who === 1 ? Math.PI : 0, spread: 1.2 });
-  SFX.play(who === 1 || cfg.mode === '2p' ? 'coin' : 'hurt');
-  if (s1 >= WIN || s2 >= WIN) end();
-}
-function end() {
-  state = 'over'; BG.stop();
-  const youWin = s1 > s2;
-  let r = null;
-  if (cfg.mode === 'cpu') {
-    const d = DIFFS[cfg.diff];
-    const score = youWin ? 1000 * d.mult + (WIN - s2) * 100 * d.mult + maxRally * 10 : s1 * 50 * d.mult + maxRally * 5;
-    r = BG.submitScore(score, { won: youWin });
-    SFX.play(youWin ? 'win' : 'lose');
-    setTimeout(() => BG.ui.gameOver({
-      win: youWin, title: youWin ? '¡LE GANASTE A LA CPU!' : 'GANÓ LA CPU', icon: youWin ? '🏆' : '🤖',
-      score, isRecord: r.isRecord || r.first, recordText: r.first ? '★ ¡PRIMER RÉCORD! ★' : null,
-      stats: [{ label: 'Resultado', value: `${s1} - ${s2}` }, { label: 'Dificultad', value: d.name }, { label: 'Peloteo máx.', value: maxRally }],
-      onRetry: () => start(cfg), onMenu: showMenu,
-    }), 700);
-  } else {
-    SFX.play('win');
-    setTimeout(() => BG.ui.gameOver({
-      win: true, title: youWin ? '¡GANÓ EL JUGADOR 1!' : '¡GANÓ EL JUGADOR 2!', icon: '🏆',
-      stats: [{ label: 'Resultado', value: `${s1} - ${s2}` }, { label: 'Peloteo máx.', value: maxRally }],
-      onRetry: () => start(cfg), onMenu: showMenu,
-    }), 700);
-  }
-}
-// Demo de fondo en el menú: dos CPU jugando
-let demoB = { x: W / 2, y: H / 2, vx: 300, vy: 140 };
-function demo(dt) {
-  if (!p1) { p1 = paddle(34, 1); p2 = paddle(W - 34, 2); }
-  demoB.x += demoB.vx * dt; demoB.y += demoB.vy * dt;
-  if (demoB.y < BR || demoB.y > H - BR) demoB.vy *= -1;
-  if (demoB.x < 50 || demoB.x > W - 50) demoB.vx *= -1;
-  p1.y = U.lerp(p1.y, demoB.y, dt * 5); p2.y = U.lerp(p2.y, demoB.y, dt * 5);
-  balls = [{ ...demoB, alive: true }];
-}
+  return { W, H, RD, RP, ESQ, RIVALES, TIROS, FICHAS, crear, ia };
+})();
+/*REGLAS:FIN*/
+const { util: U, draw: D, fx: FX, sfx: SFX } = BG, { W: TW, H: TH, RD } = TJ, W = 480, H = 790, MX = 20, MY = 78;   // la mesa va adentro de un marco
+const MESAS = {   // colores de la mesa de cada rival: fondo, líneas, banda
+  tito: ['#2f7d57', '#e9f5e6', '#8a5a33'], elsa: ['#f3ede0', '#c93a3a', '#9c6b43'], colo: ['#f0b429', '#7c2d12', '#5a3420'], mellizas: ['#f5b8cf', '#b0306a', '#8d5a7b'], raul: ['#4a3a8c', '#f2c94c', '#2e2145'], marta: ['#264f44', '#dff2dc', '#a9793f'], tanque: ['#c0392b', '#fff1dc', '#3a2a24'], zurda: ['#1e5aa8', '#ffffff', '#c89b3c'],
+};
+const DICE = {   // qué dice cada uno: cuando hace un gol, cuando le hacen, y al terminar (gana, pierde)
+  tito: [['¡Marche un gol!', 'Ese va de la casa'], ['Uh, se me quemó', 'Pará que atiendo'], 'La próxima te invito un café', 'Bien, pibe. Pasá a la que sigue'], elsa: [['¡Tomá, nene!', 'A la banda, siempre'], ['¡Ay, los lentes!', 'Respetá a tu abuela'], 'Abrigate, que refresca', 'Llevate un tupper'], colo: [['¡Vamo\' todavía!', '¡Pum!'], ['¡Fue sin querer!', '¡Otra, otra!'], '¡Le pegué a todo!', 'Me la jugué toda'],
+  mellizas: [['¡Golazo! ¡Golazo!', 'Fue ella. Fue ella'], ['¡Era tuya! ¡Era tuya!', 'No nos hablamos'], '¡Ganamos! ¡Ganamos!', 'La culpa es de ella'], raul: [['¡Tachán!', '¿Dónde estaba?'], ['Eso no era parte del truco', 'Abracada… uh'], 'Nada por acá, nada por allá', 'Te cuento el secreto'], marta: [['Ángulo de 30 grados', 'Elemental'], ['A ver, repasemos', 'Error de cálculo'], 'A marzo', 'Aprobaste con diez'],
+  tanque: [['BUM.', 'Permiso'], ['Hmm.', 'Me distraje'], 'Siguiente.', 'Respeto.'], zurda: [['¡Con la de palo!', 'Ni la viste'], ['Mirá vos…', 'Ahora en serio'], 'La copa se queda acá', 'La copa es tuya, te la ganaste'],
+};
+const VOS = '#e4572e', GARRA_SVG = c => { c.beginPath(); c.moveTo(3, -9); c.lineTo(-6, 2); c.lineTo(-1, 2); c.lineTo(-3, 9); c.lineTo(6, -2); c.lineTo(1, -2); c.closePath(); c.fill(); };
+BG.init({
+  id: 'pong', title: 'DUELO DE PALETAS', icon: '🏒', accent: '#d9482b', accent2: '#f59e0b', pausable: true, music: true, subtitle: 'La mesa de tejo del club. Ocho vecinos te esperan.', hud: [],
+  help: 'Mové la paleta con el mouse o con <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>. Peloteá para llenar la garra: el próximo golpe hacia adelante sale con tu tiro especial.',
+  helpTouch: 'Deslizá el dedo en tu mitad: la paleta lo sigue sin que la tapes. Peloteá para llenar la garra y sale tu tiro especial.',
+  onRestart: () => { cerrar(); start(modo); }, onMenu: () => { cerrar(); showMenu(); },
+});
+const view = BG.canvas(W, H, { pad: 4 }), ctx = view.ctx;
+let G = null, state = 'menu', modo = { k: 'copa', i: 0 }, t = 0, fondo = null, chispas = [], estela = [], cartel = null, globo = null, animo = [null, { k: 'ok', t: 0 }, { k: 'ok', t: 0 }], red = [null, 0, 0], golpes = {}, camara = 0, tiemblo = 0, entre = 0;
+view.onResize = () => { fondo = null; };
+const mezcla = (a, b, k) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join()})`; }, osc = (c, k) => mezcla(c, '#1c0d05', k), cla = (c, k) => mezcla(c, '#ffffff', k);
+const caja = (c, x, y, w, h, r, f) => { D.rr(c, x, y, w, h, r); c.fillStyle = f; c.fill(); }, circ = (c, x, y, r, f) => { c.beginPath(); c.arc(x, y, r, 0, 6.284); c.fillStyle = f; c.fill(); };
+const rival = () => modo.k === '2p' ? null : TJ.RIVALES[modo.k === 'rey' ? modo.orden[modo.i % 8] : modo.i];
 
-// ── Dibujo ────────────────────────────────────────────────────────────────
+// ── Los vecinos: retratos dibujados, con gesto según cómo van ──
+const CARA = {
+  vos: { piel: '#f0bf94', ropa: '#e4572e', pelo: '#4a2c17' }, tito: { piel: '#efb68b', ropa: '#f8fafc', pelo: '#c9ced3' }, elsa: { piel: '#f3cba8', ropa: '#a855a0', pelo: '#e8e8ee' }, colo: { piel: '#f7cda8', ropa: '#2f9e5b', pelo: '#e2611c' }, mellizas: { piel: '#c98a5e', ropa: '#ec4899', pelo: '#2a1710' }, raul: { piel: '#e9b48a', ropa: '#1f1b3a', pelo: '#17131f' }, marta: { piel: '#dca077', ropa: '#2f7d6b', pelo: '#6b3a1e' }, tanque: { piel: '#c68b5f', ropa: '#1c1917', pelo: '#1c1917' }, zurda: { piel: '#b9764a', ropa: '#1e5aa8', pelo: '#130c08' }, j2: { piel: '#e3aa7d', ropa: '#1e88c9', pelo: '#20140c' },
+};
+function cabeza(c, id, g) {   // centrada en 0,0; entra en un radio de 30
+  const K = CARA[id], cej = g === 'mal' ? 3 : g === 'bien' ? -2.5 : 0, salto = g === 'bien' ? -Math.abs(Math.sin(t * 11)) * 3 : 0; c.save(); c.translate(g === 'mal' ? Math.sin(t * 30) * .8 : 0, salto);
+  if (id === 'elsa') { circ(c, 0, -23, 9, K.pelo); circ(c, 0, -7, 20, K.pelo); } if (id === 'marta') { c.fillStyle = K.pelo; c.beginPath(); c.ellipse(0, 0, 20, 22, 0, 0, 7); c.fill(); } if (id === 'mellizas' || id === 'zurda') { if (id === 'mellizas') { circ(c, -19, 2, 7, K.pelo); circ(c, 19, 2, 7, K.pelo); circ(c, -17, -5, 3, '#fde047'); circ(c, 17, -5, 3, '#fde047'); } else { c.strokeStyle = K.pelo; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(12, -16); c.quadraticCurveTo(28, -10, 22 + Math.sin(t * 3) * 2, 12); c.stroke(); } }
+  c.fillStyle = K.ropa; c.beginPath(); c.moveTo(-26, 32); c.quadraticCurveTo(-24, 15, -8, 14); c.lineTo(8, 14); c.quadraticCurveTo(24, 15, 26, 32); c.fill(); c.fillStyle = osc(K.piel, .18); c.fillRect(-5, 9, 10, 8);
+  const an = id === 'tanque' ? 18 : 15.5; c.fillStyle = K.piel; c.beginPath(); c.ellipse(0, -3, an, 16.5, 0, 0, 7); c.fill(); circ(c, -an, -2, 3.2, K.piel); circ(c, an, -2, 3.2, K.piel); c.fillStyle = 'rgba(214,80,60,.2)'; circ(c, -8.5, 3, 3.6, 'rgba(224,90,70,.24)'); circ(c, 8.5, 3, 3.6, 'rgba(224,90,70,.24)');
+  c.fillStyle = K.pelo;
+  if (id === 'tito') { circ(c, -14, -6, 4.5, K.pelo); circ(c, 14, -6, 4.5, K.pelo); caja(c, -9, 17, 18, 15, 2, '#c0392b'); } if (id === 'vos' || id === 'j2') { c.beginPath(); c.moveTo(-16, -5); c.quadraticCurveTo(-18, -24, 0, -22); c.quadraticCurveTo(18, -24, 16, -5); c.quadraticCurveTo(9, -13, 1, -12); c.quadraticCurveTo(-9, -13, -16, -5); c.fill(); caja(c, -16.5, -13, 33, 4.5, 2, id === 'vos' ? '#ffd166' : '#ffffff'); }
+  if (id === 'elsa' || id === 'marta') { c.beginPath(); c.arc(0, -6, 16, Math.PI * 1.04, -.04 * Math.PI); c.quadraticCurveTo(6, -15, 0, -14); c.quadraticCurveTo(-8, -15, -16, -7); c.fill(); }
+  if (id === 'colo') { for (let i = 0; i < 9; i++) circ(c, -15 + i * 3.8, -14 - Math.sin(i / 8 * 3.14) * 6, 5, K.pelo); for (const [x, y] of [[-9, 2], [-6, 4], [7, 2], [10, 4], [-10, 5]]) circ(c, x, y, .9, '#c2602b'); } if (id === 'mellizas') { c.beginPath(); c.arc(0, -5, 16, Math.PI, 0); c.quadraticCurveTo(9, -9, 0, -15); c.quadraticCurveTo(-9, -9, -16, -5); c.fill(); }
+  if (id === 'raul') { caja(c, -13, -38, 26, 23, 2, '#17131f'); caja(c, -21, -18, 42, 5, 2.5, '#17131f'); c.fillStyle = '#c93a3a'; c.fillRect(-13, -22, 26, 4); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-6, 15); c.lineTo(6, 15); c.lineTo(0, 32); c.fill(); c.fillStyle = '#c93a3a'; c.beginPath(); c.moveTo(0, 18); c.lineTo(-7, 15); c.lineTo(-7, 22); c.closePath(); c.moveTo(0, 18); c.lineTo(7, 15); c.lineTo(7, 22); c.fill(); }
+  if (id === 'tanque') { c.beginPath(); c.arc(0, -8, 18, Math.PI * 1.08, -.08 * Math.PI); c.quadraticCurveTo(0, -18, -17, -13); c.fill(); } if (id === 'zurda') { c.beginPath(); c.arc(0, -5, 16.5, Math.PI, 0); c.quadraticCurveTo(4, -14, -4, -14); c.quadraticCurveTo(-13, -12, -16, -5); c.fill(); caja(c, -16.5, -14, 33, 4.5, 2, '#e8b93c'); }
+  // ojos, cejas y boca
+  const pest = (Math.sin(t * 1.7 + K.piel.length) > .985); for (const s of [-1, 1]) { if (pest) { c.strokeStyle = '#2b1609'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(s * 6 - 3, -3); c.lineTo(s * 6 + 3, -3); c.stroke(); } else { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(s * 6, -3.5, 3.7, g === 'bien' ? 4.3 : 3.6, 0, 0, 7); c.fill(); const m = G && G.discos[0] ? U.clamp((G.discos[0].x - TW / 2) / 160, -1, 1) : 0; circ(c, s * 6 + m * 1.3, -2.700, 1.9, '#2b1609'); } c.strokeStyle = id === 'tito' || id === 'elsa' ? '#8d9299' : K.pelo; c.lineWidth = id === 'tanque' ? 3 : 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(s * 9.5, -10 + (cej < 0 ? cej : 0)); c.lineTo(s * 3, -10 + cej); c.stroke(); }
+  c.strokeStyle = '#6b2114'; c.lineWidth = 2; if (g === 'bien') { c.fillStyle = '#6b2114'; c.beginPath(); c.arc(0, 5.500, 5.500, 0, Math.PI); c.fill(); c.fillStyle = '#fff'; c.fillRect(-4.300, 5.500, 8.600, 1.800); } else { c.beginPath(); if (g === 'mal') c.arc(0, 11, 4.500, Math.PI * 1.15, -.15 * Math.PI); else c.arc(0, 4.500, 4.500, .15 * Math.PI, .85 * Math.PI); c.stroke(); }
+  if (id === 'tito') { c.fillStyle = '#b8bec4'; c.beginPath(); c.ellipse(-4, 4, 5.500, 2.700, .2, 0, 7); c.ellipse(4, 4, 5.500, 2.700, -.2, 0, 7); c.fill(); } if (id === 'raul') { c.strokeStyle = '#17131f'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 3.500); c.quadraticCurveTo(-7, 6, -11, 0); c.moveTo(0, 3.500); c.quadraticCurveTo(7, 6, 11, 0); c.stroke(); } if (id === 'tanque') { c.fillStyle = 'rgba(28,25,23,.45)'; c.beginPath(); c.ellipse(0, 9, 11, 5, 0, 0, Math.PI); c.fill(); }
+  if (id === 'elsa' || id === 'marta') { c.strokeStyle = id === 'elsa' ? '#7c4a9e' : '#1c1917'; c.lineWidth = 1.700; for (const s of [-1, 1]) { c.beginPath(); id === 'elsa' ? c.arc(s * 6.500, -3, 5.500, 0, 7) : c.roundRect(s * 6.500 - 5.500, -7.500, 11, 8.500, 2); c.stroke(); } c.beginPath(); c.moveTo(-1.200, -3.500); c.lineTo(1.200, -3.500); c.stroke(); } if (id === 'zurda') { circ(c, -15.500, 4, 2, '#fbbf24'); circ(c, 15.500, 4, 2, '#fbbf24'); } c.restore();
+}
+function retrato(c, id, x, y, r, g, fon) { c.save(); circ(c, x, y, r + 3, '#2f190c'); circ(c, x, y, r + 1.5, '#e8b93c'); circ(c, x, y, r - 1, fon || '#f6dfb2'); c.beginPath(); c.arc(x, y + (id === 'raul' ? -8 : 0), r + (id === 'raul' ? 6 : -1), 0, 7); c.clip(); c.translate(x, y + r * .1); c.scale(r / 31, r / 31); if (id === 'mellizas') { c.scale(.74, .74); c.save(); c.translate(-17, 3); cabeza(c, id, g); c.restore(); c.translate(17, 3); } if (id === 'raul') { c.translate(0, 5); c.scale(.86, .86); } cabeza(c, id, g); c.restore(); }
+
+// ── La mesa (se dibuja una vez) ──
+function pintarMesa(c) {
+  const R = rival(), id = R ? R.id : 'tito', [f, l, b] = R ? MESAS[id] : ['#e9e4d4', '#1f6f8b', '#8a5a33'], M = G.mesa;
+  const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, cla(b, .18)); g.addColorStop(.5, b); g.addColorStop(1, osc(b, .4)); c.fillStyle = g; c.fillRect(0, 0, W, H); c.strokeStyle = 'rgba(0,0,0,.09)'; c.lineWidth = 1.500; for (let i = 0; i < 40; i++) { c.beginPath(); const y = i * 21; c.moveTo(0, y); c.bezierCurveTo(W * .3, y + 7 * Math.sin(i), W * .7, y - 7 * Math.cos(i * 2), W, y + 3); c.stroke(); }
+  c.translate(MX, MY); caja(c, -9, -9, TW + 18, TH + 18, TJ.ESQ + 6, osc(b, .62)); caja(c, -6, -6, TW + 12, TH + 12, TJ.ESQ + 4, '#d9dde0'); caja(c, -2.5, -2.5, TW + 5, TH + 5, TJ.ESQ + 2, '#8c949b'); c.save(); D.rr(c, 0, 0, TW, TH, TJ.ESQ); c.clip(); c.fillStyle = f; c.fillRect(0, 0, TW, TH);
+  // dibujo propio de cada mesa
+  c.save(); if (id === 'tito' && R) { c.fillStyle = 'rgba(255,255,255,.07)'; for (let y = 0; y < TH; y += 80) c.fillRect(0, y, TW, 40); } if (id === 'elsa') { c.fillStyle = 'rgba(201,58,58,.2)'; for (let x = 0; x < TW; x += 44) c.fillRect(x, 0, 22, TH); for (let y = 0; y < TH; y += 44) c.fillRect(0, y, TW, 22); } if (id === 'colo') { c.translate(TW / 2, TH / 2); c.fillStyle = 'rgba(200,60,20,.3)'; for (let i = 0; i < 16; i += 2) { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 460, i * .3927, (i + 1) * .3927); c.fill(); } }
+  if (id === 'mellizas') { c.fillStyle = 'rgba(255,255,255,.4)'; for (let y = 0; y < 14; y++) for (let x = 0; x < 9; x++) circ(c, x * 54 + (y % 2) * 27, y * 48 + 10, 8, 'rgba(255,255,255,.42)'); } if (id === 'raul') for (let i = 0; i < 60; i++) { const x = (i * 137) % TW, y = (i * 211) % TH, s = 2 + i % 4; c.fillStyle = `rgba(255,232,150,${.25 + (i % 5) * .1})`; c.beginPath(); for (let k = 0; k < 8; k++) c.lineTo(x + Math.cos(k * .785) * (k % 2 ? s * .4 : s * 1.8), y + Math.sin(k * .785) * (k % 2 ? s * .4 : s * 1.8)); c.fill(); }
+  if (id === 'marta') { c.strokeStyle = 'rgba(223,242,220,.3)'; c.fillStyle = 'rgba(223,242,220,.34)'; c.lineWidth = 2; c.font = "700 20px 'Outfit', sans-serif"; for (const [s, x, y] of [['E = mc²', 40, 130], ['F = m·a', 300, 95], ['a² + b² = c²', 270, 560], ['π ≈ 3,14', 42, 520], ['v = d / t', 300, 250], ['∑ F = 0', 52, 400]]) c.fillText(s, x, y); c.beginPath(); c.moveTo(70, 300); c.lineTo(130, 300); c.lineTo(130, 250); c.closePath(); c.stroke(); c.beginPath(); c.arc(350, 390, 28, 0, 7); c.stroke(); } if (id === 'tanque') { c.fillStyle = 'rgba(0,0,0,.13)'; for (let i = -10; i < 20; i++) { c.beginPath(); c.moveTo(i * 60, 0); c.lineTo(i * 60 + 28, 0); c.lineTo(i * 60 + 28 - 300, TH); c.lineTo(i * 60 - 300, TH); c.fill(); } }
+  if (id === 'zurda') { const q = c.createRadialGradient(TW / 2, TH / 2, 20, TW / 2, TH / 2, 360); q.addColorStop(0, 'rgba(120,190,255,.55)'); q.addColorStop(1, 'rgba(0,10,50,.35)'); c.fillStyle = q; c.fillRect(0, 0, TW, TH); c.fillStyle = 'rgba(232,185,60,.3)'; c.fillRect(TW / 2 - 60, 0, 14, TH); c.fillRect(TW / 2 + 46, 0, 14, TH); } if (!R) { c.fillStyle = 'rgba(228,87,46,.16)'; c.fillRect(0, TH / 2, TW, TH / 2); c.fillStyle = 'rgba(30,136,201,.18)'; c.fillRect(0, 0, TW, TH / 2); } c.restore();
+  // agujeritos por donde sale el aire
+  c.fillStyle = 'rgba(0,0,0,.13)'; for (let y = 16; y < TH; y += 22) for (let x = 11; x < TW; x += 22) { c.beginPath(); c.arc(x, y, 1.500, 0, 7); c.fill(); }
+  c.strokeStyle = l; c.globalAlpha = .85; c.lineWidth = 5; c.beginPath(); c.moveTo(0, TH / 2); c.lineTo(TW, TH / 2); c.stroke(); c.beginPath(); c.arc(TW / 2, TH / 2, 62, 0, 7); c.stroke(); for (const y of [0, TH]) { c.beginPath(); c.arc(TW / 2, y, G.arco(1) + 26, 0, 7); c.stroke(); } c.globalAlpha = 1; circ(c, TW / 2, TH / 2, 8, l);
+  for (const [x, y] of M.turbo || []) { caja(c, x - 34, y - 26, 68, 52, 12, 'rgba(124,58,237,.9)'); c.fillStyle = '#ffe066'; for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x + q * (6 + i * 9), y - 14); c.lineTo(x + q * (14 + i * 9), y); c.lineTo(x + q * (6 + i * 9), y + 14); c.lineTo(x + q * (2 + i * 9), y + 14); c.lineTo(x + q * (9 + i * 9), y); c.lineTo(x + q * (2 + i * 9), y - 14); c.fill(); } }
+  const v = c.createLinearGradient(0, 0, TW, TH); v.addColorStop(0, 'rgba(255,255,255,.2)'); v.addColorStop(.45, 'rgba(255,255,255,0)'); v.addColorStop(1, 'rgba(0,0,0,.14)'); c.fillStyle = v; c.fillRect(0, 0, TW, TH); c.lineWidth = 14; c.strokeStyle = 'rgba(0,0,0,.14)'; D.rr(c, 0, 0, TW, TH, TJ.ESQ); c.stroke(); c.restore();
+  for (let i = 0; i < 6; i++) for (const x of [-14, TW + 14]) { circ(c, x, 70 + i * 100, 3.500, '#e8c069'); circ(c, x - .8, 69 + i * 100, 1.300, '#fff4d6'); }
+}
+function dibArco(c, lado) { const g = G.arco(lado), y = lado === 1 ? TH : 0, s = lado === 1 ? 1 : -1; c.fillStyle = '#160a04'; D.rr(c, TW / 2 - g, lado === 1 ? y - 3 : y - 12, g * 2, 15, 5); c.fill(); if (red[lado] > 0) { c.fillStyle = `rgba(255,214,102,${red[lado]})`; c.fill(); } for (const q of [-1, 1]) { circ(c, TW / 2 + q * g, y + s * 1, 7, '#8b1e12'); circ(c, TW / 2 + q * g - 1.500, y + s * 1 - 2, 3, '#f0826c'); } if (G.poder[lado].arquito) { for (const q of [-1, 1]) caja(c, TW / 2 + q * (g + 21) - 17, y - (lado === 1 ? 5 : 8), 34, 13, 4, '#2563eb'); } }
+function dibPaleta(c, p) {
+  const col = p.lado === 1 ? VOS : rival() ? CARA[rival().id].ropa === '#f8fafc' ? '#3f8f5f' : CARA[rival().id].ropa : '#1e88c9', r = p.r, k = p.golpe > 0 ? 1.05 : 1, us = G.usa[p.lado]; c.save(); c.translate(p.x + (p.hielo > 0 ? Math.sin(t * 70) * 2 : 0), p.y);
+  if (us) { const g = c.createRadialGradient(0, 0, r, 0, 0, r * 1.75); g.addColorStop(0, `rgba(255,170,30,${.6 + Math.sin(t * 12) * .25})`); g.addColorStop(1, 'rgba(255,90,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 1.75, 0, 7); c.fill(); }
+  c.scale(k, k); circ(c, 4, 7, r, 'rgba(0,0,0,.27)'); let g = c.createRadialGradient(-r * .3, -r * .4, r * .1, 0, 0, r); g.addColorStop(0, cla(col, .35)); g.addColorStop(.75, col); g.addColorStop(1, osc(col, .4)); circ(c, 0, 0, r, g); c.strokeStyle = osc(col, .55); c.lineWidth = 2.5; c.stroke(); c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r - 4, 3.5, 5.2); c.stroke();
+  circ(c, 0, 0, r * .62, osc(col, .32)); circ(c, 2, 4, r * .43, 'rgba(0,0,0,.35)'); g = c.createRadialGradient(-r * .14, -r * .2, 1, 0, 0, r * .45); g.addColorStop(0, cla(col, .6)); g.addColorStop(1, cla(col, .05)); circ(c, 0, -1.500, r * .42, g); c.restore();
+}
+function dibDisco(c, d) {
+  const q = d.especial === 'fantasma' && d.te > .1 ? .06 : d.falso ? .85 : 1; c.save(); c.globalAlpha = q; c.translate(d.x, d.y); if (d.especial) { const g = c.createRadialGradient(0, 0, RD * .7, 0, 0, RD * 2); g.addColorStop(0, 'rgba(255,196,60,.8)'); g.addColorStop(1, 'rgba(255,80,0,0)'); circ(c, 0, 0, RD * 2, g); } circ(c, 3, 5, RD, 'rgba(0,0,0,.28)'); circ(c, 0, 0, RD, '#17120f'); circ(c, 0, 0, RD - 2.5, '#33302e'); c.strokeStyle = '#f4e3c1'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, RD * .58, 0, 7); c.stroke(); circ(c, 0, 0, 3, '#e4572e'); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, RD - 3.500, 3.6, 5); c.stroke(); c.restore();
+}
+function dibTope(c, q) { circ(c, q.x + 3, q.y + 5, q.r, 'rgba(0,0,0,.28)'); circ(c, q.x, q.y, q.r, '#8b1e12'); circ(c, q.x, q.y, q.r - 4, '#f4e3c1'); circ(c, q.x, q.y, q.r * .5, '#e4572e'); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2; c.beginPath(); c.arc(q.x, q.y, q.r - 2, 3.5, 5); c.stroke(); }
+const ICO = {
+  grande: c => { c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 8, 0, 7); c.stroke(); circ(c, 0, 0, 3.500, '#fff'); }, arquito: c => { c.lineWidth = 3; c.beginPath(); c.moveTo(-9, 6); c.lineTo(-9, -6); c.lineTo(9, -6); c.lineTo(9, 6); c.stroke(); }, disco: c => { circ(c, -4, 2, 5.500, '#fff'); c.lineWidth = 2; c.beginPath(); c.arc(5, -3, 5, 0, 7); c.stroke(); }, garra: GARRA_SVG, turbo: c => { for (const x of [-6, 2]) { c.beginPath(); c.moveTo(x - 3, -7); c.lineTo(x + 5, 0); c.lineTo(x - 3, 7); c.fill(); } },
+};
+function dibFicha(c, F) { const f = TJ.FICHAS[F.f], k = Math.min(1, F.t * 5) * (F.t > 7.5 ? .7 + .3 * Math.abs(Math.sin(F.t * 9)) : 1); c.save(); c.translate(F.x, F.y); circ(c, 2, 5, 20 * k, 'rgba(0,0,0,.25)'); c.scale(k * (.86 + .14 * Math.abs(Math.cos(t * 2.4))), k); circ(c, 0, 0, 20, osc(f.c, .3)); circ(c, 0, -1, 18, f.c); c.setLineDash([5, 5]); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.beginPath(); c.arc(0, -1, 15, 0, 7); c.stroke(); c.setLineDash([]); c.fillStyle = c.strokeStyle = '#fff'; ICO[F.f](c); c.restore(); }
+function tablero(c, lado, y) {   // marcador de cada uno: retrato, garra y números a ficha
+  const R = rival(), id = lado === 1 ? 'vos' : R ? R.id : 'j2', n = G.goles[lado]; retrato(c, id, 42, y + 32, 25, animo[lado].k, lado === 1 ? '#ffd9b8' : '#f6dfb2'); D.text(c, lado === 1 ? modo.k === '2p' ? 'Jugador 1' : 'Vos' : R ? R.n : 'Jugador 2', 78, y + 17, { size: 17, color: '#ffe9c4', align: 'left' });
+  caja(c, 78, y + 32, 190, 22, 11, '#2f190c'); const k = G.usa[lado] ? 1 : G.garra[lado]; if (k > .04) caja(c, 81, y + 35, Math.max(16, 184 * k), 16, 8, G.usa[lado] ? (Math.sin(t * 13) > 0 ? '#ffb703' : '#fb5607') : '#e8932c'); D.text(c, TJ.TIROS[G.tiro[lado]].n, 173, y + 44, { size: 13, color: '#fff', stroke: 'rgba(47,25,12,.7)', strokeW: 3 });
+  for (let i = 0; i < G.hasta; i++) { const x = 288 + i * 15; circ(c, x, y + 43, 5, '#2f190c'); circ(c, x, y + 43, 3.700, i < n ? '#ffd166' : '#6b4a30'); } c.save(); c.translate(434, y + 32); const s = 1 + (camara > 0 && animo[lado].k === 'bien' ? camara * .25 : 0); c.scale(s, s); caja(c, -26, -27, 52, 54, 8, '#1c0f07'); caja(c, -23, -24, 46, 48, 6, '#f7efe0'); D.text(c, String(n), 0, 2, { size: 38, color: '#8b1e12' }); c.fillStyle = 'rgba(28,15,7,.28)'; c.fillRect(-23, -1, 46, 2); c.restore();
+}
+// ── Efectos, voces y sonido ──
+function trozos(x, y, col, n, vel) { if (chispas.length > 240) n = 2; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, k = U.rand(.25, 1) * vel; chispas.push({ x, y, vx: Math.cos(a) * k, vy: Math.sin(a) * k, s: U.rand(2, 5), g: Math.random() * 6, col: Array.isArray(col) ? col[i % col.length] : col, v: 0, d: U.rand(.25, .6) }); } }
+const aviso = (s, col, k = 30, d = 1.3) => { cartel = { s, col, t: 0, d, k }; }, decir = s => { globo = { s, t: 0 }; };
+const suena = (k, fn, seg = .035) => { const n = performance.now(); if (BG.thumb || n - (golpes[k] || 0) < seg * 1000) return; golpes[k] = n; fn(); }, vib = ms => { if (!BG.thumb && !SFX.muted && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } };
+const hinchada = (v, d) => { SFX.noise({ f: 900, f2: 1500, dur: d, vol: v, ftype: 'bandpass' }); SFX.noise({ f: 1700, f2: 700, dur: d * .8, vol: v * .7, ftype: 'bandpass', delay: .08 }); };
+const P = (x, y) => [x + MX, y + MY], pegar = (x, y) => { FX.ring(x + MX, y + MY, { color: '#ffffff', max: 34, width: 3, life: .22 }); };
+const EV = {
+  golpe(e) { const k = Math.min(1, e.f / 900); suena('golpe', () => { SFX.tone({ f: 1250 + k * 500, f2: 700, dur: .05, type: 'triangle', vol: .16 + k * .22 }); SFX.noise({ f: 3200, dur: .035, vol: .12 + k * .25 }); SFX.tone({ f: 190, f2: 90, dur: .07, type: 'sine', vol: .25 * k }); }); if (e.f > 260) { trozos(e.x, e.y, ['#fff', '#ffd166'], 3 + k * 7, 120 + k * 200); pegar(e.x, e.y); } if (e.lado === 1 && e.f > 500) vib(12); if (G.racha === 12 || G.racha === 25) { aviso(`¡${G.racha} seguidas!`, '#ffd166'); hinchada(.12, .7); } },
+  banda(e) { if (e.v < 40) return; const k = Math.min(1, e.v / 800); suena('banda', () => { SFX.tone({ f: 420, f2: 260, dur: .05, type: 'triangle', vol: .1 + k * .2 }); SFX.noise({ f: 1500, dur: .03, vol: .1 * k }); }); if (k > .4) trozos(e.x, e.y, '#fff', 4, 130); }, palo(e) { suena('palo', () => { SFX.tone({ f: 980, dur: .3, type: 'sine', vol: .2 }); SFX.tone({ f: 1510, dur: .22, type: 'sine', vol: .12 }); }, .2); aviso('¡En el palo!', '#fff', 26, .9); hinchada(.09, .5); }, tope(e) { suena('tope', () => { SFX.tone({ f: 620, f2: 1100, dur: .1, type: 'square', vol: .1 }); }); trozos(e.x, e.y, ['#e4572e', '#ffd166'], 9, 220); }, turbo(e) { suena('turbo', () => SFX.play('whoosh'), .2); trozos(e.x, e.y, ['#c4b5fd', '#ffe066'], 10, 240); },
+  garra(e) { if (e.lado === 1 || modo.k === '2p') { SFX.play('power'); aviso('¡Garra llena!', '#ffb703', 28); } else SFX.tone({ f: 200, f2: 420, dur: .4, type: 'sawtooth', vol: .08 }); }, tiro(e) { SFX.play('explode'); SFX.play('whoosh'); aviso(`¡${TJ.TIROS[e.tiro].n.toUpperCase()}!`, e.lado === 1 ? '#ffd166' : '#ff9d8a', 32); tiemblo = e.tiro === 'hielo' ? 14 : 7; trozos(e.x, e.y, ['#ffb703', '#fb5607', '#fff'], 24, 360); vib(35); }, humo(e) { SFX.play('pop'); trozos(e.x, e.y, ['#cbd5e1', '#fff'], 18, 160); },
+  gol(e) { const mio = e.lado === 1; animo[e.lado] = { k: 'bien', t: 2.2 }; animo[3 - e.lado] = { k: 'mal', t: 2.2 }; red[3 - e.lado] = 1; camara = 1; tiemblo = 10; vib(mio ? 60 : 30); SFX.tone({ f: 120, f2: 48, dur: .3, type: 'sine', vol: .5 }); if (mio || modo.k === '2p') { SFX.seq([523, 659, 784, 1047], .08, { dur: .16, type: 'square', vol: .12 }); hinchada(.26, 1.3); } else { SFX.seq([392, 330], .14, { dur: .2, type: 'triangle', vol: .2 }); hinchada(.12, .8); } trozos(U.clamp(e.x, 40, TW - 40), e.y < 100 ? 12 : TH - 12, ['#ffd166', '#e4572e', '#fff', '#2a9d8f'], 44, 460); FX.flash(mio ? '#fff3c4' : '#e4572e', .22); const R = rival(); if (!G.fin) aviso(e.especial ? `¡GOL DE ${TJ.TIROS[e.especial].n.toUpperCase()}!` : '¡GOL!', mio ? '#ffd166' : '#ff9d8a', e.especial ? 30 : 56, 1.2); if (R) decir(U.pick(DICE[R.id][mio ? 1 : 0])); if (!G.fin && Math.max(G.goles[1], G.goles[2]) === G.hasta - 1) Musica.nivel(2); },
+  ya() { suena('ya', () => SFX.play('go')); }, demora() { aviso('Demora: saca el otro', '#fff', 24); SFX.play('error'); }, aparece() { SFX.play('pop'); }, ficha(e) { SFX.play('coin'); aviso(TJ.FICHAS[e.f].n, e.lado === 1 ? '#ffd166' : '#ff9d8a', 26); trozos(e.x, e.y, TJ.FICHAS[e.f].c, 20, 260); }, fin() { terminar(); },
+};
+// ── Música: el equipo del club ──
+const CANCIONES = [
+  { bpm: 148, swing: .3, forma: 'AABA', partes: { A: { acordes: ['A7', 'A7', 'D7', 'A7'], melodia: 'A4:4 C5:2 C#5:2 E5:4 _:4 | G5:2 E5:2 C#5:2 A4:2 C5:2 A4:6 | D5:4 F#5:2 A5:2 C6:4 A5:4 | G5:2 E5:2 C5:2 C#5:2 A4:4 _:4' }, B: { acordes: ['D7', 'A7', 'E7', 'A7'], melodia: 'D5:2 D5:2 F#5:4 A5:4 F#5:4 | E5:2 E5:2 G5:4 A5:4 E5:4 | B4:4 D5:4 E5:4 G#5:4 | A5:6 G5:2 E5:4 _:4' } },   // rocanrol de bufet
+    capas: { bateria: { K: 'x.......x.x.....', S: '....x.......x...', H: 'x.x.x.x.x.x.x.x.', vol: .5 }, bateria2: { P: '....x.......x...', vol: .35, desde: 2 }, bajo: { ins: 'contrabajo', pat: '1...3...5...6...', oct: 2, vol: .75 }, acordes: { ins: 'guitarra', pat: '..x...x...x...x.', oct: 4, vol: .11, corte: .4 }, melodia: { ins: 'saxo', vol: .22, eco: .2 }, riff: { ins: 'organo', pat: 'x-......x-......', oct: 4, vol: .09, desde: 2 } } },
+  { bpm: 164, forma: 'AABB', partes: { A: { acordes: ['Em', 'Em', 'Am', 'B7'], melodia: 'E5:1 E5:1 E5:1 E5:1 G5:2 F#5:2 E5:4 B4:4 | E5:1 E5:1 E5:1 E5:1 A5:2 G5:2 F#5:4 E5:4 | C5:1 C5:1 C5:1 C5:1 E5:2 D5:2 C5:4 A4:4 | B4:4 D#5:4 F#5:4 A5:4' }, B: { acordes: ['C', 'G', 'Am', 'B7'], melodia: 'G5:6 E5:2 C5:8 | D5:6 B4:2 G4:8 | A4:4 C5:4 E5:4 A5:4 | B5:8 F#5:4 D#5:4' } },   // surf
+    capas: { bateria: { K: 'x.....x.x.......', S: '....x.......x.x.', H: 'x.x.x.x.x.x.x.x.', vol: .5 }, bateria2: { T: '............xx..', U: '..............xx', vol: .4, desde: 2 }, bajo: { ins: 'slap', pat: '1.1.5.5.8.8.5.5.', oct: 2, vol: .42 }, acordes: { ins: 'puas', pat: 'x.xxx.xxx.xxx.xx', oct: 4, vol: .08 }, melodia: { ins: 'guitarra', vol: .3, eco: .45 } } },
+  { bpm: 138, forma: 'AAB', partes: { A: { acordes: ['Dm', 'Bb', 'C', 'Dm'], melodia: 'D5:4 F5:2 A5:6 G5:2 F5:2 | D5:4 F5:2 Bb5:6 A5:2 F5:2 | E5:4 G5:2 C6:6 Bb5:2 G5:2 | A5:8 D5:8' }, B: { acordes: ['Gm', 'Dm', 'A7', 'A7'], melodia: 'Bb5:6 A5:2 G5:4 D5:4 | A5:6 G5:2 F5:4 D5:4 | E5:4 G5:4 A5:4 C#6:4 | E6:8 A5:8' } },   // la final
+    capas: { bateria: { K: 'x..x..x.x..x....', S: '....x.......x..x', H: 'xxxxxxxxxxxxxxxx', vol: .5 }, bateria2: { P: '....x.......x...', T: 'x.......x.......', vol: .4, desde: 2 }, bajo: { ins: 'bajo', pat: '1.1.1.1.8.1.5.7.', oct: 2, vol: .6 }, acordes: { ins: 'distorsion', pat: 'x-..x-..x-....x.', oct: 3, vol: .1 }, melodia: { ins: 'metales', vol: .22, eco: .2 } } },
+  { bpm: 112, swing: .18, forma: 'AABA', partes: { A: { acordes: ['Fm7', 'Bb7', 'Fm7', 'C7'], melodia: 'C5:2 Eb5:2 F5:4 _:2 Ab5:2 F5:4 | D5:2 F5:2 Ab5:6 F5:2 D5:4 | C5:2 Eb5:2 F5:4 _:2 Ab5:2 C6:4 | Bb5:4 G5:4 E5:8' }, B: { acordes: ['DbM7', 'Eb7', 'Fm7', 'C7'], melodia: 'F5:6 Ab5:2 C6:8 | Bb5:6 G5:2 Eb5:8 | Ab5:4 F5:4 C5:4 F5:4 | E5:8 _:8' } },   // funk del rey
+    capas: { bateria: { K: 'x..x..x...x.....', S: '....x..o....x..o', H: 'x.xxx.x.x.xxx.x.', vol: .5 }, bateria2: { C: 'x...x...x...x...', vol: .2, desde: 2 }, bajo: { ins: 'slap', pat: '1..1.8..1.7.5.7.', oct: 2, vol: .6 }, acordes: { ins: 'puas', pat: '..x.oxo...x.oxo.', oct: 4, vol: .12 }, melodia: { ins: 'organo', vol: .24, eco: .2 } } },
+];
+function musica() { if (BG.thumb || !window.Musica) return; const R = rival(); Musica.tocar(CANCIONES[modo.k === 'rey' ? 3 : modo.k === '2p' ? 0 : modo.i === 7 ? 2 : modo.i % 2]); Musica.nivel(1); }
+
+// ── Partidas ──
+const est = () => BG.load('copa', {}), ganados = () => { const g = est(); let n = Math.min(8, Math.floor((BG.getBest('copa') || 0) / 1000)); while (n < 8 && g[n]) n++; return n; };
+const puntajeCopa = () => { const g = est(); let e = 0; for (const k in g) e += g[k]; return ganados() * 1000 + Math.max(e, (BG.getBest('copa') || 0) % 1000); };
+const misTiros = () => ['canon', ...TJ.RIVALES.slice(0, ganados()).map(r => r.tiro)].filter((k, i, a) => a.indexOf(k) === i), miTiro = () => { const k = BG.load('tiro', 'canon'); return misTiros().includes(k) ? k : 'canon'; };
+function mesaNueva() { const R = rival(); return TJ.crear(R ? { mesa: R.mesa, dos: R.dos, rp2: R.rp, tiro2: R.tiro, tiro1: miTiro(), hasta: modo.k === 'rey' ? 3 : R.a, semilla: Math.random() * 1e6 | 0, sinFichas: modo.k === 'copa' && modo.i === 0 } : { hasta: 7, tiro1: 'canon', tiro2: 'canon', semilla: Math.random() * 1e6 | 0 }); }
+function limpiar() { chispas = []; estela = []; cartel = globo = null; animo = [null, { k: 'ok', t: 0 }, { k: 'ok', t: 0 }]; fondo = null; dedos.clear(); FX.clear(); camara = 0; }
+function start(m) { modo = m.k === 'rey' ? { k: 'rey', i: 0, pts: 0, orden: [0, 1, 2, 3, 4, 5, 6, 7] } : { ...m }; G = mesaNueva(); limpiar(); state = 'play'; BG.start(); musica(); const R = rival(); aviso(R ? R.n : '¡A jugar!', '#fff', 40, 1.2); if (R) decir(R.o); if (m.k === 'copa' && !ganados()) setTimeout(() => state === 'play' && aviso(BG.isTouch ? 'Deslizá el dedo en tu mitad' : 'Mové la paleta con el mouse', '#fff', 26, 2.4), 1300); }
+function cerrar() { if (!['play', 'pasa'].includes(state) || !G) return; state = 'menu'; if (modo.k === 'rey' && modo.i > 0) BG.submitScore(modo.pts, { mode: 'rey' }); }
+function terminar() {
+  if (state !== 'play') return; const gano = G.fin === 1, R = rival(), dif = G.goles[1] - G.goles[2]; if (R) decir(DICE[R.id][gano ? 3 : 2]); SFX.play(gano || !R ? 'win' : 'lose'); hinchada(.25, 1.8);
+  if (modo.k === 'rey' && gano) { modo.pts += 100 * (modo.i + 1) + dif * 50 + G.mejorRacha * 2; modo.i++; state = 'pasa'; aviso('¡Que pase el que sigue!', '#ffd166', 30, 2); entre = 2.3; return; }
+  state = 'over'; BG.stop(); Musica.parar(); let r = {}, e = 0, premio = '';
+  if (modo.k === 'rey') r = BG.submitScore(Math.max(10, modo.pts + G.goles[1] * 20), { mode: 'rey' }); else if (modo.k === 'copa') { const antes = misTiros().length; if (gano) { e = 1 + (dif >= 3) + (G.goles[2] <= 1); const g = est(); if ((g[modo.i] || 0) < e) { g[modo.i] = e; BG.save('copa', g); } } r = BG.submitScore(gano ? puntajeCopa() : Math.max(1, puntajeCopa()), { mode: 'copa', won: gano }); if (misTiros().length > antes) { const k = R.tiro; BG.save('tiro', k); premio = `<div class="premio"><b>Aprendiste ${TJ.TIROS[k].n}</b><br>${TJ.TIROS[k].d}</div>`; } }
+  const html = modo.k === 'copa' && gano ? `<div class="estrellas">${'★'.repeat(e)}<i>${'★'.repeat(3 - e)}</i></div><div class="logros"><div>★ Le ganaste a ${R.n}</div><div class="${dif >= 3 ? '' : 'n'}">${dif >= 3 ? '★' : '☆'} Por 3 goles o más</div><div class="${G.goles[2] <= 1 ? '' : 'n'}">${G.goles[2] <= 1 ? '★' : '☆'} Con 1 gol en contra o menos</div></div>${premio}` : null, sig = modo.k === 'copa' && gano && modo.i < 7;
+  setTimeout(() => { if (state !== 'over') return; BG.ui.gameOver({ win: gano || !R, icon: gano || !R ? '🏆' : '🏒', title: !R ? `¡Ganó el Jugador ${G.fin}!` : modo.k === 'rey' ? `${modo.i} ${modo.i === 1 ? 'rival' : 'rivales'} al hilo` : gano ? (modo.i === 7 ? '¡CAMPEÓN DEL CLUB!' : '¡GANASTE!') : `Ganó ${R.n}`, score: modo.k === 'rey' ? modo.pts + G.goles[1] * 20 : null, isRecord: modo.k === 'rey' && (r.isRecord || r.first), html, stats: [{ label: 'Resultado', value: `${G.goles[1]} a ${G.goles[2]}` }, { label: 'Peloteo más largo', value: G.mejorRacha }], retryLabel: sig ? `▶ VA ${TJ.RIVALES[modo.i + 1].n.toUpperCase()}` : gano ? '↻ OTRA VEZ' : '↻ REVANCHA', onRetry: () => { BG.ui.hide(); start(sig ? { k: 'copa', i: modo.i + 1 } : modo); }, onMenu: showMenu }); }, 1300);
+}
+function showMenu() {
+  state = 'menu'; BG.stop(); if (window.Musica) Musica.parar(); const n = ganados(), g = est(), k = Math.min(n, 7), tiros = misTiros(), box = document.createElement('div'); box.className = 'rivs'; box.innerHTML = '<h4><span>Tu tiro especial</span></h4><div class="tiros"></div><h4><span>Campeonato del club</span></h4>';
+  for (const q in TJ.TIROS) { const ok = tiros.includes(q), b = document.createElement('button'); b.className = 'tiro' + (ok ? '' : ' no') + (miTiro() === q ? ' sel' : ''); b.textContent = ok ? TJ.TIROS[q].n : '???'; b.dataset.tiro = q; b.onclick = () => { if (!ok) { SFX.play('error'); return; } BG.save('tiro', q); SFX.play('tick'); box.querySelectorAll('.tiro').forEach(x => x.classList.toggle('sel', x === b)); }; box.children[1].appendChild(b); }
+  TJ.RIVALES.forEach((R, i) => { const ok = i <= n, s = g[i] || 0, b = document.createElement('button'); b.className = 'riv' + (ok ? '' : ' no') + (i === n ? ' sigue' : ''); b.dataset.i = i; b.innerHTML = `<canvas width="156" height="156"></canvas><span>${ok ? R.n : 'Próximamente'}<small>${ok ? R.o : `Ganale a ${TJ.RIVALES[i - 1].n}`}</small></span>${ok ? `<em>${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></em>` : ''}`; const c = b.firstChild.getContext('2d'); c.scale(3, 3); retrato(c, R.id, 26, R.id === 'raul' ? 29 : 26, 21, 'ok'); b.onclick = () => { if (!ok) { SFX.play('error'); return; } SFX.play('select'); BG.ui.hide(); start({ k: 'copa', i }); }; box.appendChild(b); });
+  const rey = BG.getBest('rey'); BG.ui.show({ title: 'DUELO DE PALETAS', sub: BG.game.subtitle, html: box, buttons: [{ label: n > 7 ? 'Defender el título' : n ? 'Seguir el campeonato' : 'Empezar el campeonato', small: `Contra ${TJ.RIVALES[k].n}`, primary: true, onClick: () => { BG.ui.hide(); start({ k: 'copa', i: k }); } }, { label: 'Rey de la mesa', small: rey ? `Tu récord: ${U.fmt(rey)}` : 'El que gana, sigue', onClick: () => { BG.ui.hide(); start({ k: 'rey' }); } }, { label: '2 jugadores, mismo celu', small: 'Uno de cada lado, a 7 goles', onClick: () => { BG.ui.hide(); start({ k: '2p' }); } }], help: BG.isTouch ? BG.game.helpTouch : BG.game.help });
+}
+// ── Cuadro a cuadro ──
+const DEMO = { vel: 480, reac: .18, err: 18, fuerza: 680, ataque: .85 };
+function update(dt) {
+  t += dt; camara = Math.max(0, camara - dt * 1.4); tiemblo = Math.max(0, tiemblo - dt * 26); for (const l of [1, 2]) { red[l] = Math.max(0, red[l] - dt * 1.5); if (animo[l].t > 0 && (animo[l].t -= dt) <= 0) animo[l].k = 'ok'; } if (cartel && (cartel.t += dt) > cartel.d) cartel = null; if (globo && (globo.t += dt) > 2.4) globo = null; for (const p of chispas) { p.v += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - dt * 2.5; p.vy *= 1 - dt * 2.5; p.g += dt * 7; } chispas = chispas.filter(p => p.v < p.d);
+  if (state === 'pasa' && (entre -= dt) <= 0) { G = mesaNueva(); limpiar(); state = 'play'; Musica.nivel(1); aviso(rival().n, '#fff', 40, 1.2); decir(rival().o); }
+  if (state !== 'play' || !G) return; const R = rival(), I = BG.input, yo = G.pal[0];
+  if (BG.thumb) TJ.ia(G, 1, DEMO, dt); else if (modo.k !== '2p') { const ax = I.axisX(), ay = (I.isDown('ArrowDown') || I.isDown('KeyS') ? 1 : 0) - (I.isDown('ArrowUp') || I.isDown('KeyW') ? 1 : 0); if (ax || ay) G.mover(1, yo.x + ax * 34, yo.y + ay * 34); }
+  if (R) TJ.ia(G, 2, modo.k === 'rey' && modo.i > 7 ? { ...R, vel: R.vel * 1.25, reac: R.reac * .75, err: R.err * .7 } : R, dt);
+  G.paso(dt); const L = G.ev; G.ev = []; for (const e of L) if (EV[e.k]) EV[e.k](e); if (BG.thumb && G.fin) { demo(); return; }
+  for (const d of G.discos) { const v = Math.hypot(d.vx, d.vy); if (v > 330 && !(d.especial === 'fantasma' && d.te > .1)) estela.push({ x: d.x, y: d.y, v: 0, e: !!d.especial, k: Math.min(1, v / 900) }); } for (const e of estela) e.v += dt; estela = estela.filter(e => e.v < .22);
+}
 function render() {
-  const fever = state === 'play' ? Math.min(1, rally / 14) : 0;
-  const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#07051a'); bg.addColorStop(.5, `rgb(${14 + fever * 30},${8},${34 + fever * 20})`); bg.addColorStop(1, '#07051a');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  // piso con grilla en perspectiva
-  ctx.save(); ctx.globalAlpha = .5;
-  for (let i = -8; i <= 8; i++) {
-    ctx.strokeStyle = i < 0 ? 'rgba(46,242,255,.10)' : i > 0 ? 'rgba(255,61,208,.10)' : 'rgba(255,255,255,.12)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(W / 2 + i * 26, H / 2); ctx.lineTo(W / 2 + i * 120, H); ctx.moveTo(W / 2 + i * 26, H / 2); ctx.lineTo(W / 2 + i * 120, 0); ctx.stroke();
-  }
-  for (let k = 1; k <= 6; k++) { const o = (k / 6) ** 1.8 * H / 2; ctx.strokeStyle = 'rgba(160,120,255,.08)'; ctx.beginPath(); ctx.moveTo(0, H / 2 + o); ctx.lineTo(W, H / 2 + o); ctx.moveTo(0, H / 2 - o); ctx.lineTo(W, H / 2 - o); ctx.stroke(); }
-  ctx.restore();
-  const glow = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, W * .55);
-  glow.addColorStop(0, `rgba(${90 + fever * 120},50,200,${.18 + fever * .12})`); glow.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-  ctx.save(); FX.applyShake(ctx);
-  // bordes de neón (mitad cian / mitad magenta)
-  const edge = ctx.createLinearGradient(0, 0, W, 0); edge.addColorStop(0, '#2ef2ff'); edge.addColorStop(.5, '#ffffff'); edge.addColorStop(1, '#ff3dd0');
-  ctx.save(); ctx.shadowColor = '#a070ff'; ctx.shadowBlur = 12 + fever * 14; ctx.fillStyle = edge;
-  ctx.fillRect(0, 0, W, 4); ctx.fillRect(0, H - 4, W, 4); ctx.restore();
-  for (const w of wallHits) { const k = 1 - w.t / .5; ctx.fillStyle = `rgba(255,255,255,${k * .8})`; ctx.fillRect(w.x - 60 * (1 - k) - 10, w.y === 0 ? 0 : H - 6, 20 + 120 * (1 - k), 6); }
-  // arcos de gol que se encienden cuando la pelota se acerca
-  for (const side of [1, 2]) {
-    const near = Math.max(0, ...((balls || []).map(b => side === 1 ? 1 - b.x / (W * .3) : 1 - (W - b.x) / (W * .3))));
-    const col = side === 1 ? '46,242,255' : '255,61,208', x = side === 1 ? 0 : W - 30;
-    const gg = ctx.createLinearGradient(x, 0, x + 30, 0); gg.addColorStop(side === 1 ? 0 : 1, `rgba(${col},${.12 + near * .35})`); gg.addColorStop(side === 1 ? 1 : 0, `rgba(${col},0)`);
-    ctx.fillStyle = gg; ctx.fillRect(x, 4, 30, H - 8);
-  }
-  // red central que late
-  ctx.save(); ctx.shadowColor = '#fff'; ctx.shadowBlur = 8;
-  for (let y = 14; y < H - 10; y += 26) { const a = .18 + .14 * Math.sin(t * 4 - y * .03) + fever * .2; ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(W / 2 - 2, y, 4, 14); }
-  ctx.restore();
-  ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(W / 2, H / 2, 60, 0, 7); ctx.stroke();
-  // marcador gigante de fondo
-  if (state !== 'menu') {
-    D.text(ctx, String(s1), W / 2 - 90, 74, { size: 72, color: 'rgba(46,242,255,.2)', glow: 'rgba(46,242,255,.4)' });
-    D.text(ctx, String(s2), W / 2 + 90, 74, { size: 72, color: 'rgba(255,61,208,.2)', glow: 'rgba(255,61,208,.4)' });
-    if (fever > .7) D.text(ctx, '🔥 FIEBRE DE PELOTEO 🔥', W / 2, H - 24, { size: 13, color: '#ffd400', alpha: .5 + Math.sin(t * 8) * .3 });
-  }
-  // power-up
-  if (power) {
-    const pul = 1 + Math.sin(power.t * 6) * .1;
-    ctx.save(); ctx.translate(power.x, power.y); ctx.scale(pul, pul);
-    ctx.shadowColor = power.color; ctx.shadowBlur = 20; ctx.strokeStyle = power.color; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(0, 0, 18, 0, 7); ctx.stroke(); ctx.restore();
-    D.text(ctx, power.icon, power.x, power.y + 1, { size: 16, color: power.color, family: 'body' });
-  }
-  // estela
-  for (const p of trail) { ctx.globalAlpha = p.a * .5; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, BR * p.a, 0, 7); ctx.fill(); }
-  ctx.globalAlpha = 1;
-  // paletas
-  for (const p of [p1, p2]) {
-    if (!p) continue;
-    const col = p.fast > 0 ? '#ff3d6e' : p.side === 1 ? '#2ef2ff' : '#ff3dd0', f = p.flash || 0;
-    const sq = 1 + f * .25, pw = PW * sq, ph = p.h / (1 + f * .08);
-    ctx.save(); ctx.globalAlpha = .25; ctx.fillStyle = col; D.rr(ctx, p.x - pw / 2, p.y - ph / 2 - p.vy * .03, pw, ph, 7); ctx.fill(); ctx.restore();
-    ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 22 + f * 30;
-    const pg = ctx.createLinearGradient(p.x - pw / 2, 0, p.x + pw / 2, 0); pg.addColorStop(0, col); pg.addColorStop(.5, f > .2 ? '#ffffff' : col); pg.addColorStop(1, col);
-    ctx.fillStyle = pg; D.rr(ctx, p.x - pw / 2, p.y - ph / 2, pw, ph, 7); ctx.fill(); ctx.restore();
-    ctx.fillStyle = 'rgba(255,255,255,.6)'; D.rr(ctx, p.x - 2, p.y - p.h / 2 + 8, 4, p.h - 16, 2); ctx.fill();
-    if (p.shield > 0) { ctx.strokeStyle = `rgba(46,242,255,${.4 + Math.sin(t * 8) * .3})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(p.side === 1 ? 4 : W - 4, 10); ctx.lineTo(p.side === 1 ? 4 : W - 4, H - 10); ctx.stroke(); }
-  }
-  // pelotas
-  for (const b of balls || []) {
-    const sp = Math.hypot(b.vx, b.vy), col = state === 'menu' ? '#ffffff' : (sp > 750 ? '#ffd400' : '#ffffff');
-    const st = Math.min(.9, sp / 1400);
-    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx)); ctx.scale(1 + st, 1 - st * .35);
-    ctx.shadowColor = sp > 750 ? '#ffb000' : '#bfe8ff'; ctx.shadowBlur = 24; ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(0, 0, BR, 0, 7); ctx.fill(); ctx.restore();
-  }
-  if (state === 'play' && serveT > 0) D.text(ctx, serveT > .55 ? '¡LISTOS!' : '¡YA!', W / 2, H / 2 + 100, { size: 22, color: '#fff', glow: '#ff3dd0', alpha: Math.min(1, serveT * 2) });
-  FX.draw(ctx);
-  ctx.restore();
-  FX.drawFlash(ctx, W, H);
+  const c = ctx; if (!G) return; if (!fondo) { fondo = document.createElement('canvas'); fondo.width = view.canvas.width; fondo.height = view.canvas.height; const q = fondo.getContext('2d'); q.scale(view.scale, view.scale); pintarMesa(q); }
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(fondo, 0, 0); c.restore(); c.save(); if (tiemblo > .3) c.translate((Math.random() - .5) * tiemblo * .7, (Math.random() - .5) * tiemblo * .7); if (modo.k === '2p') { c.save(); c.translate(W, 66); c.rotate(Math.PI); tablero(c, 2, 0); c.restore(); } else tablero(c, 2, 2); tablero(c, 1, 724);
+  c.save(); c.translate(MX, MY); dibArco(c, 1); dibArco(c, 2); if (G.rapida > 0) { c.save(); D.rr(c, 0, 0, TW, TH, TJ.ESQ); c.clip(); c.strokeStyle = `rgba(124,58,237,${.35 + Math.sin(t * 9) * .15})`; c.lineWidth = 12; D.rr(c, 0, 0, TW, TH, TJ.ESQ); c.stroke(); c.restore(); }
+  if (G.ficha) dibFicha(c, G.ficha); for (const q of G.topes()) dibTope(c, q); for (const e of estela) { const k = 1 - e.v / .22; circ(c, e.x, e.y, RD * (.4 + k * .5), e.e ? `rgba(255,130,20,${k * .45})` : `rgba(255,255,255,${k * .3 * e.k})`); }
+  if (G.espera() > 0 && state === 'play' && !G.fin) { const d = G.discos[0]; if (d) { c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(d.x, d.y, RD + 8, -1.57, -1.57 + 6.283 * Math.min(1, G.espera())); c.stroke(); } }
+  for (const d of G.discos) dibDisco(c, d); for (const p of G.pal) dibPaleta(c, p); for (const p of chispas) { c.save(); c.translate(p.x, p.y); c.rotate(p.g); c.globalAlpha = Math.min(1, 2 * (1 - p.v / p.d)); c.fillStyle = p.col; c.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .7); c.restore(); } c.restore(); FX.draw(c);
+  if (globo && rival()) { const a = Math.min(1, globo.t * 9), z = globo.t > 2.1 ? (2.4 - globo.t) / .3 : 1; c.save(); c.globalAlpha = z; c.translate(48, 70); c.scale(a, a); c.font = "800 17px 'Outfit', sans-serif"; const w = c.measureText(globo.s).width + 28; caja(c, -30, 12, w, 38, 13, '#2f190c'); caja(c, -28, 14, w - 4, 34, 11, '#fffaf0'); c.fillStyle = '#fffaf0'; c.beginPath(); c.moveTo(-12, 16); c.lineTo(-4, 1); c.lineTo(6, 16); c.fill(); D.text(c, globo.s, -28 + (w - 4) / 2, 32, { size: 17, color: '#3b1f10' }); c.restore(); }
+  if (cartel) { const a = Math.min(1, cartel.t * 7), z = cartel.t > cartel.d - .25 ? (cartel.d - cartel.t) * 4 : 1; for (const s of modo.k === '2p' ? [1, -1] : [1]) { c.save(); c.globalAlpha = U.clamp(z, 0, 1); c.translate(W / 2, MY + TH / 2 + (modo.k === '2p' ? 105 * s : -4)); if (s < 0) c.rotate(Math.PI); const k = .55 + a * .45 + Math.sin(Math.min(1, cartel.t * 5) * 3.14) * .15; c.scale(k, k); c.rotate(-.03); let q = cartel.k; c.font = `900 ${q}px 'Outfit', sans-serif`; const an = c.measureText(cartel.s).width; if (an > 410) q *= 410 / an; D.text(c, cartel.s, 0, 0, { size: q, color: cartel.col, stroke: '#2f190c', strokeW: 9 }); c.restore(); } }
+  c.restore(); FX.drawFlash(c, W, H);
 }
-
-// ── Táctil: cada jugador arrastra en su mitad ─────────────────────────────
-const touches = new Map();
-view.canvas.addEventListener('pointerdown', e => { const p = view.toLocal(e.clientX, e.clientY); const side = cfg.mode === '2p' && p.x > W / 2 ? 2 : 1; touches.set(e.pointerId, side); touchTarget[side] = p.y; });
-view.canvas.addEventListener('pointermove', e => { if (!touches.has(e.pointerId)) return; touchTarget[touches.get(e.pointerId)] = view.toLocal(e.clientX, e.clientY).y; });
-const endT = e => { const s = touches.get(e.pointerId); touches.delete(e.pointerId); if (s && ![...touches.values()].includes(s)) touchTarget[s] = null; };
-view.canvas.addEventListener('pointerup', endT); view.canvas.addEventListener('pointercancel', endT);
-
-// ── Arranque ──────────────────────────────────────────────────────────────
-if (BG.thumb) {
-  p1 = paddle(34, 1); p2 = paddle(W - 34, 2); p1.y = 260; p2.y = 160; s1 = 4; s2 = 3; state = 'play'; serveT = 0;
-  balls = [{ x: 470, y: 210, vx: 500, vy: -200, alive: true }];
-  for (let i = 0; i < 18; i++) trail.push({ x: 470 - i * 14, y: 210 + i * 5.6, a: 1 - i / 18, c: '#2ef2ff' });
-  power = { ...POWERS[1], x: 300, y: 120, t: 0 };
-  BG.stop(); update = () => {};
-} else BG.ready.then(showMenu);
-BG.loop(dt => update(dt), render);
+// ── Controles: cada dedo maneja la paleta de su mitad, sin taparla ──
+const dedos = new Map(), punto = e => { const p = view.toLocal(e.clientX, e.clientY); return { x: p.x - MX, y: p.y - MY }; };
+const bajo = e => { if (state !== 'play') return; const p = punto(e); try { view.canvas.setPointerCapture(e.pointerId); } catch (x) { } if (e.pointerType === 'mouse' && modo.k !== '2p') return; const l = modo.k === '2p' && p.y < TH / 2 ? 2 : 1, q = G.pal.find(x => x.lado === l); if ([...dedos.values()].some(d => d.l === l)) return; dedos.set(e.pointerId, { l, x: p.x, y: p.y, px: q.x, py: q.y }); };
+const mueve = e => { if (state !== 'play') return; const p = punto(e); if (e.pointerType === 'mouse' && modo.k !== '2p') { G.mover(1, p.x, p.y); return; } const d = dedos.get(e.pointerId); if (!d) return; const s = 1.3; let x = d.px + (p.x - d.x) * s, y = d.py + (p.y - d.y) * s; const y0 = d.l === 1 ? TH / 2 : 0, cx = U.clamp(x, TJ.RP, TW - TJ.RP), cy = U.clamp(y, y0 + TJ.RP, y0 + TH / 2 - TJ.RP); if (cx !== x) { d.px = cx; d.x = p.x; x = cx; } if (cy !== y) { d.py = cy; d.y = p.y; y = cy; } G.mover(d.l, x, y); };
+view.canvas.addEventListener('pointerdown', bajo); view.canvas.addEventListener('pointermove', mueve); for (const k of ['pointerup', 'pointercancel']) view.canvas.addEventListener(k, e => dedos.delete(e.pointerId));
+BG.on('portal', () => { if (state === 'menu' && BG.ui.open) showMenu(); });
+function demo() { modo = { k: 'copa', i: +(BG.params.get('rival') || 2) }; G = mesaNueva(); limpiar(); state = 'play'; }
+if (BG.thumb) demo(); else { G = TJ.crear({ mesa: TJ.RIVALES[0].mesa }); BG.ready.then(showMenu); }
+BG.loop(update, render);
 </script>
 </body>
 </html>

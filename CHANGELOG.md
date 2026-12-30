@@ -1,5 +1,20 @@
 # AltoVicio — Changelog
 
+## 🏒 V33 — Duelo de Paletas: la mesa de tejo del club
+
+`pages/games/juego-local-12.html` (`game-026`), rehecho dentro del plan de identidad. Era un pong de neón acostado; ahora es una mesa de tejo parada, pensada para el celu.
+
+- **Campeonato contra 8 vecinos**: Don Tito, la Nona Elsa, el Colo, las Mellizas (dos paletas), el Mago Raúl, la Profe Marta, el Tanque y la Zurda. Cada uno juega distinto, habla, pone caras y tiene su mesa
+  (topes, topes que giran, aceleradores, arcos más grandes). De 1 a 3 estrellas por rival.
+- **Tiros especiales**: peloteando se llena la garra y el próximo golpe hacia adelante sale con tu tiro. Al ganarle a un vecino aprendés el suyo: 7 en total (cañonazo, carambola, dos por uno, truco de magia, chanfle, piña al piso y zurdazo).
+- **Rey de la mesa**: el que gana, sigue. Y **2 jugadores en el mismo celu**, enfrentados, cada uno con su marcador derecho.
+- Fichas sobre la mesa: paletón, arquito, otro disco, garra llena y mesa rápida. El efecto sale de mover la paleta de costado al pegar.
+- Cuatro canciones propias y sonidos de disco, banda, palo e hinchada.
+- **Ranking**: "Campeonato" y "Rey de la mesa". El récord del pong no se muestra más, porque se jugaba distinto.
+- En los rankings por niveles, quien todavía no ganó ninguno figura como "Recién empieza".
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/duelo-paletas.test.js` y `e2e/duelo-paletas.test.js`.
+
 ## 🏗️ V32 — Rompeladrillos: demoliciones, y una banda para los juegos
 
 Empieza el plan de identidad (`PLAN-IDENTIDAD.md`): un juego por vez, cada uno con su mundo, su mecánica, su marcador y su música.
