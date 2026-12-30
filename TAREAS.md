@@ -34,7 +34,7 @@ Estado: ✅ hecho · 🔄 en curso · ⬜ pendiente
   - Las victorias ya dan monedas por `bg-score`: el juego no debe sumar monedas.
   - Los tacos que la gente ya compró con la billetera vieja se pueden regalar una sola vez al migrar.
 - [x] ✅ **A4 · Maze Runner** (`juego-local-31.html`): la pantalla es casi toda negra. Hace falta más luz alrededor del jugador, piso con textura y objetos visibles.
-- [x] ✅ **A5 · Tower Defense** (`juego-local-16.html`): enemigos y torres dibujados (hoy son círculos), y que se vea más grande en el celular.
+- [x] ✅ **A5 · Tower Defense** (`juego-local-16.html`; **V31: rehecho por Claude Code como Última Vida, partí de la versión de `main`**): enemigos y torres dibujados (hoy son círculos), y que se vea más grande en el celular.
 - [x] ✅ **A6 · Geometry Dash** (`juego-local-17.html`): tiene solo 3 niveles. Sumar al menos 5 más, con dificultad creciente.
 - [x] ✅ **A7 · Space Shooter (`juego-local-4.html`) y Asteroids (`juego-local-14.html`):** naves, enemigos y asteroides dibujados, en lugar de formas geométricas.
 - [x] ✅ **A8 · Marca vieja:**

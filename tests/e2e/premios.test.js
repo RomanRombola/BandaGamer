@@ -7,20 +7,20 @@ let nav;
 before(async () => { await prepararBase(); nav = await abrir(); });
 after(async () => { if (nav) await nav.cerrar(); });
 
-test('Tower Defense: las oleadas no pagan, salir a mitad de partida paga una vez', async () => {
+test('Última Vida: las oleadas no pagan, salir a mitad de partida paga una vez', async () => {
   const P = await nav.pagina('td');
   await P.goto(`${nav.base}pages/juego.html?id=game-030&directo=1`);
   await esperar(3000);
   await P.evaluate(() => { window.__scores = []; addEventListener('message', e => { if (e.data && e.data.type === 'bg-score') window.__scores.push(e.data); }); });
   const fr = P.frame({ url: /juego-local-16/ });
   const monedas0 = await P.evaluate(() => Storage.getUsuario().then(u => u.monedas || 0));
-  await fr.evaluate(() => start(0));
+  await fr.evaluate(() => start(0, true));
   for (let i = 0; i < 3; i++) {
-    // Oleada superada: arranca una oleada vacía y el bucle la da por terminada en el próximo cuadro
-    await fr.evaluate(() => { wave++; waveActive = true; spawnQ = []; enemies = []; });
+    // Oleada superada: se manda y se vacía; el bucle la da por terminada en el próximo cuadro
+    await fr.evaluate(() => { G.llamar(); G.activas[0].cola = []; });
     await esperar(400);
   }
-  assert.equal(await fr.evaluate(() => wave), 3);
+  assert.equal(await fr.evaluate(() => G.superadas), 3);
   assert.equal((await P.evaluate(() => window.__scores)).length, 0, 'superar oleadas no tiene que mandar bg-score');
   await fr.evaluate(() => BG.game.onMenu());
   await esperar(1500);

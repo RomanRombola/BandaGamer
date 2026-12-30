@@ -79,6 +79,11 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
   - **2048 Duelo**: misma semilla para las fichas, 2 minutos. `SCORE {score, done}` cada 1,5 s y al terminar; se decide cuando los dos
     mandan `done`, si el rival abandona, o 20 s después del reloj con su último puntaje.
 
+- **Última Vida** (V31, `juego-local-16.html`, game-030, BG Kit y sin SDK): el tower defense. Las reglas están entre `/*REGLAS*/` y `/*REGLAS:FIN*/`, sin dibujo ni DOM (`TD.crear`, `G.paso(dt)`,
+  `TD.bot(G)`), y avisan lo que pasa por `G.ev`. **Si tocás números, corré `estatico/ultima-vida.test.js`**, que juega partidas enteras con el bot. Todo se mide en casillas con el mapa acostado; `P(x, y)`
+  lo gira para el celu parado. Mapa nuevo: `MAPAS`, `MUNDOS`, `PISO`, `ADORNO` y su modo `cN` en el catálogo. Enemigo nuevo: `ENEMIGOS` y `MALO`. Torre nueva: `TORRES` y `CABEZA`.
+  El récord de campaña es `estrellas × 10.000 + detalle`: de ahí salen las estrellas y los mapas abiertos (`estrellasDe`), así que no cambies esa cuenta. Un solo `bg-score` por partida.
+
 > Los juegos viejos del BG Kit (`juego-local-N.html`) siguen con su protocolo `bg-hello` / `bg-score` / `bg-buy`
 > (ver AGENTS.md). Conviven con este: el portal elige el puente según `av: true` en `js/games-data.js`.
 
@@ -405,5 +410,6 @@ cd tests && npm ci && npm test
 - V26.4: `arreglos-v264.test.js` (relojes, Ocho Loco de a 3, Tutti Frutti, sin conexión).
 - V29: `navegacion.test.js` (barra, Atrás, amigos en el inicio, enlace de amigo y ▲/▼ del Billar).
 - V30: `futbol-chapas.test.js` (en `estatico/` la física y las reglas; en `e2e/` el online real, trampas y ausencias).
+- V31: `ultima-vida.test.js` (en `estatico/` mapas, reglas y dificultad; en `e2e/` táctil, guardado y premio).
 - V28: `tienda.test.js` (compartidos, devolución, ofertas, buscador y medidas).
 - V26.2: `abandono-juegos.test.js` (los 24 juegos con un visor simulado, `conJuego()`), `abandono-visor.test.js` (salir, cerrar la app, cola, hora), `arreglos-juegos.test.js` y `cuentas.test.js`.

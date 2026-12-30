@@ -1,5 +1,23 @@
 # AltoVicio — Changelog
 
+## 🎮 V31 — Tower Defense rehecho: ahora es Última Vida
+
+El juego se hizo de nuevo sobre el mismo archivo (`pages/games/juego-local-16.html`, id `game-030`), con nombre, historia y dibujos propios: los bugs quieren apagar la consola.
+
+- **Oleadas**: se puede **adelantar** la siguiente (hasta 3 juntas, con premio en oro), dejar el **pase automático** y jugar a ×1, ×2 o ×3. Antes de cada una se ve qué viene.
+- **8 mapas** (antes 3), cada uno con su mundo: Salón Arcade, Pradera 8 Bits, PC Gamer, Estación Espacial, Mazmorra, Ciudad Neón, Lag Polar y Servidor Final.
+  Tres tienen dos entradas. Algunas casillas dan más alcance, daño o velocidad.
+- **Campaña** con 1 a 3 estrellas por mapa, que abre mapas y torres, y **modo infinito**.
+- **7 torres**: Joystick, Cooler, Mouse Láser, Lanzacartuchos, Router, Antivirus y Streamer. Tres niveles y después se elige una de dos ramas (14 finales distintos).
+- **Player 1**: un héroe que se mueve por el mapa, sube de nivel y hace combos. Más dos poderes: Meteorito y Hielo.
+- **13 enemigos**, con voladores, invisibles y blindados, y 5 jefes con habilidades (GAME OVER, RAGE QUIT, PANTALLA AZUL, EL LAG y MEGABUG).
+- **Se guarda solo entre oleadas**: si se cierra la app, aparece "Continuar".
+- Gráficos, efectos y música nuevos. Funciona con el celu parado, acostado y en la compu.
+
+**Ranking**: uno para Infinito y uno por mapa. Los récords de los 3 mapas viejos no se muestran más, porque el juego es otro. Las estrellas salen del récord, así vuelven solas en otro celu.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/ultima-vida.test.js` y `e2e/ultima-vida.test.js`. Caché en `?v=38` / `altovicio-v38`.
+
 ## 🔧 V30.1 — Salas que no se pueden borrar y arreglos de Fútbol de Chapas
 
 - **Salas online (todos los juegos)**: el anfitrión podía borrar la sala desde la consola del navegador y quedarse con la victoria. Ahora solo se borra una sala en espera y con
