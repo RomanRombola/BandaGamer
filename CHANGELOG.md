@@ -1,5 +1,21 @@
 # AltoVicio — Changelog
 
+## 🥤 V34 — Explota Burbujas: la gaseosería
+
+`pages/games/juego-local-28.html` (`game-042`), rehecho dentro del plan de identidad.
+
+- **24 recetas** en 4 lugares (Kiosco, Playa, Cine y Fábrica), con 1 a 3 estrellas según los tiros que sobran. Cada una pide algo: juntar sabores, soltar las tapitas o vaciar todo.
+- **Los vasos**: lo que cae sin apoyo llena los 4 vasos de abajo. Vaso lleno, un tiro más.
+- **Sacudir la botella**: explotando se junta gas; con la barra llena se toca la botella y el próximo tiro es un chorro que atraviesa todo.
+- **Burbujas nuevas**: congeladas, de menta (explotan), caramelo duro (hay que hacerlo caer), las que cambian de sabor y la Tutti Frutti, premio por 3 aciertos seguidos.
+- La mira muestra el camino entero, con rebotes, y la casilla exacta donde va a quedar. En el celu, bajar el dedo cancela el tiro.
+- Cada sabor tiene su color **y** su fruta, así se distinguen aunque cueste ver los colores.
+- **Barra libre**: el modo sin fin, donde el techo baja cada vez más seguido.
+- Cuatro canciones propias.
+- **Ranking**: "Recetas" y "Barra libre". El récord del juego anterior no se muestra más, porque los puntos se cuentan distinto.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/explota-burbujas.test.js` y `e2e/explota-burbujas.test.js`.
+
 ## 🏒 V33 — Duelo de Paletas: la mesa de tejo del club
 
 `pages/games/juego-local-12.html` (`game-026`), rehecho dentro del plan de identidad. Era un pong de neón acostado; ahora es una mesa de tejo parada, pensada para el celu.
