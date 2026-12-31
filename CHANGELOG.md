@@ -1,5 +1,22 @@
 # AltoVicio — Changelog
 
+## 🎨 V39 — Nonograma: el taller de mosaicos de Azulina
+
+`pages/games/juego-local-27.html` (`game-041`), rehecho dentro del plan de identidad y en vertical.
+
+- **Nunca hace falta adivinar**: cada lámina se resuelve sola con lógica antes de dársela al jugador. Antes los tableros de 5×5 y 15×15 salían al azar y algunos no se podían deducir.
+- **A color**: hasta 3 colores por lámina. Entre dos grupos del mismo color hay un hueco; si cambia el color, pueden ir pegados.
+- **20 láminas en 4 lugares**: El patio, La costa, El jardín y El palacio (los años borraron algunos números, que muestran `?`). La última de cada lugar es un mural de 16×16 que se hace en 4 partes. De 1 a 3 estrellas (terminar, a tiempo y sin pistas).
+- **Tu pared**: cada mosaico terminado queda colgado, con su frase.
+- **Pista que explica**: marca los azulejos que ya se pueden saber y dice por qué; si hay un error, lo señala. Suma 10 segundos.
+- **Más cómodo en el celu**: arrastrar cuenta los azulejos, los números listos se apagan, cada color dice cuántos faltan y en los tableros chicos aparece una lupa (dejando apretado se elige la casilla justa).
+- **Lo que dejás por la mitad se guarda** y se sigue desde el menú.
+- **Clásico**: 5×5, 10×10 y 15×15 contra reloj, ahora con dibujos de azulejo. En pausa se tapa.
+- Cuatro canciones propias con guitarra, una por lugar.
+- **Ranking**: se suma "El taller". Los récords de 5x5, 10x10 y 15x15 siguen valiendo.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/nonograma.test.js` y `e2e/nonograma.test.js`.
+
 ## 🏺 V38 — Buscaminas: la expedición del topo Anselmo
 
 `pages/games/juego-local-8.html` (`game-018`), rehecho dentro del plan de identidad y en vertical.

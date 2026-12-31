@@ -23,7 +23,7 @@ Primero los más pelados. ✅ terminado.
 | ✅ | Rocas Espaciales | Cooperativa minera de asteroides | 20 turnos con pedido y aire, 5 rocas, 4 jefes, taller con 6 mejoras, Turno extra | Theremin y yunques, hielo, geodas y jefe |
 | ✅ | Snake | Víbora del monte misionero | 20 tareas en 4 lugares, 5 frutas con efecto, 4 jefes que se rodean, Clásico, 2 pieles por estrellas | Chamamé, arroyo, barroco de las misiones y tambores |
 | ✅ | Buscaminas | Expedición arqueológica del topo Anselmo | 20 excavaciones, 20 reliquias y museo, 4 herramientas, tablero sin azar, Clásico | Escala árabe, selva, ruinas bajo el mar y tumba china |
-| 7 | Nonograma | Taller de mosaicos | Láminas a color y colección | Guitarra tranquila |
+| ✅ | Nonograma | Taller de mosaicos de la lagartija Azulina | 20 láminas a color, 4 murales, pared, pista que explica, partida guardada, Clásico | Guitarra: milonga, puerto, vals y noche andaluza |
 | 8 | Sudoku | Cuaderno de papel | Notas, ayudas que explican, desafío del día | Lo-fi |
 | 9 | Crucigrama | Diario del domingo | Temas y crucigrama del día | Tango suave |
 | 10 | Cinco Letras | Imprenta de tipos | Racha y palabra del día | Contrabajo |
