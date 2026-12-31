@@ -1,5 +1,198 @@
 # AltoVicio — Changelog
 
+## 🐙 V42 — Cinco Letras: la imprenta de Minerva
+
+`pages/games/juego-local-9.html` (`game-019`), rehecho dentro del plan de identidad y en vertical.
+
+- **20 encargos en 4 turnos**: a cada afiche le faltan palabras de cinco letras y la frase da una idea. Carteles del barrio (una palabra), Frases largas (tres en cadena: cada una arranca con la anterior impresa), A dos moldes (dos palabras a la vez) y Turno de noche (en cada línea una letra sale manchada). De 1 a 3 estrellas (terminar, con pocas hojas y sin pistas).
+- **El afiche sale de la prensa** al terminar, con letras de madera, y queda en "Tus afiches". Cada hueco tiene varias palabras posibles: si repetís un encargo, cambia.
+- **Acepta 10.850 palabras** (antes unas 1.100 y rechazaba muchas correctas). La lista sale de `an-array-of-spanish-words` (licencia MIT, con su aviso en el archivo).
+- **Palabra del día**: la misma para todos, ahora con calendario. Sin pistas, en 6 intentos, como antes.
+- **Libre**: sin límite. Lo que dejás por la mitad se guarda; ya no se puede salir para salvar la racha.
+- **Se entiende sin distinguir los colores**: la letra en su lugar lleva una esquina blanca y la que va en otro lugar, un punto.
+- **Pista** (solo en los encargos): hasta dos letras por palabra.
+- Se quitó la opción de aceptar cualquier palabra: con el diccionario nuevo no hace falta.
+- Cuatro canciones propias con contrabajo.
+- **Ranking**: se suma "La imprenta". La mejor racha y las estadísticas de antes siguen valiendo.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/cinco-letras.test.js` y `e2e/cinco-letras.test.js`.
+
+## 📰 V41 — Crucigrama: El Picotazo, el diario de Pluma
+
+`pages/games/juego-local-29.html` (`game-043`), rehecho dentro del plan de identidad y en vertical.
+
+- **20 páginas en 4 secciones**: Cocina, El mundo, Ciencia y Cultura, cada una con su papel y sus palabras. De 1 a 3 estrellas (terminar, a tiempo y sin pedir letras).
+- **Un titular escondido**: las casillas con círculo arman una palabra. Al terminar sale la tapa del diario con el titular completo y queda en "Tus tapas".
+- **540 palabras con pistas propias** (antes 198). Las que ya salieron quedan para el final, así tardan en repetirse.
+- **Edición del día**: una por día, igual para todos, con calendario y racha.
+- **Más cómodo en el celu**: teclado propio de tamaño fijo, la pista siempre a la vista con flechas para pasar de palabra, y lista completa de pistas. Cada palabra bien puesta queda impresa y ya no se borra.
+- **Ayuda**: revisar (+10 s), una letra (+20 s) o la palabra entera (+60 s), los mismos tiempos de antes. Si la grilla está llena y algo no cierra, avisa.
+- **Lo que dejás por la mitad se guarda** y se sigue desde el menú. En pausa se tapa.
+- **Clásico**: 14 palabras de todos los temas contra reloj, como antes.
+- Cuatro tangos suaves propios, uno por sección.
+- **Ranking**: se suman "El Picotazo" y "Ediciones del día". El récord de tiempo de antes sigue valiendo en Clásico.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/crucigrama.test.js` y `e2e/crucigrama.test.js`. La prueba de dificultad de Duelo de Paletas usa azar fijo y más partidas: fallaba sola cada tanto.
+
+## ✏️ V40 — Sudoku: el cuaderno de Punta
+
+`pages/games/juego-local-35.html` (`game-049`), rehecho dentro del plan de identidad y en vertical.
+
+- **Nunca hace falta adivinar**: cada hoja se resuelve sola con lógica antes de dársela al jugador. Vale también para el Clásico, incluido Experto.
+- **20 páginas en 4 cuadernos**: Primeras hojas (4×4, 6×6 y 9×9), Retazos (cajas de forma libre y a color), Hojas con truco (círculos pares, diagonales y ventanas) y La libreta negra. De 1 a 3 estrellas (terminar, a tiempo y sin borrones ni pistas), con la nota en rojo.
+- **Hoja del día**: una por día, igual para todos, con calendario y racha. Cambia de truco según el día de la semana.
+- **Pista que explica**: el primer toque marca la zona y dice por qué; el segundo escribe, tacha o borra.
+- **Más cómodo**: "Anotar" escribe todos los posibles con lápiz, dejar apretado un número lo deja fijo, y cada número muestra cuántos faltan. Lo que está bien escrito no se borra por accidente.
+- En el cuaderno, equivocarse es un borrón y se sigue. En el Clásico, tres borrones terminan la partida, como antes.
+- **Clásico**: las mismas cuatro dificultades y la misma cantidad de pistas. La partida que estaba guardada de antes se puede continuar.
+- Cuatro canciones lo-fi propias, una por cuaderno. En pausa se tapa la hoja.
+- **Ranking**: se suman "El cuaderno" y "Hojas del día". Los récords de Fácil, Medio, Difícil y Experto siguen valiendo.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/sudoku.test.js` y `e2e/sudoku.test.js`.
+
+## 🎨 V39 — Nonograma: el taller de mosaicos de Azulina
+
+`pages/games/juego-local-27.html` (`game-041`), rehecho dentro del plan de identidad y en vertical.
+
+- **Nunca hace falta adivinar**: cada lámina se resuelve sola con lógica antes de dársela al jugador. Antes los tableros de 5×5 y 15×15 salían al azar y algunos no se podían deducir.
+- **A color**: hasta 3 colores por lámina. Entre dos grupos del mismo color hay un hueco; si cambia el color, pueden ir pegados.
+- **20 láminas en 4 lugares**: El patio, La costa, El jardín y El palacio (los años borraron algunos números, que muestran `?`). La última de cada lugar es un mural de 16×16 que se hace en 4 partes. De 1 a 3 estrellas (terminar, a tiempo y sin pistas).
+- **Tu pared**: cada mosaico terminado queda colgado, con su frase.
+- **Pista que explica**: marca los azulejos que ya se pueden saber y dice por qué; si hay un error, lo señala. Suma 10 segundos.
+- **Más cómodo en el celu**: arrastrar cuenta los azulejos, los números listos se apagan, cada color dice cuántos faltan y en los tableros chicos aparece una lupa (dejando apretado se elige la casilla justa).
+- **Lo que dejás por la mitad se guarda** y se sigue desde el menú.
+- **Clásico**: 5×5, 10×10 y 15×15 contra reloj, ahora con dibujos de azulejo. En pausa se tapa.
+- Cuatro canciones propias con guitarra, una por lugar.
+- **Ranking**: se suma "El taller". Los récords de 5x5, 10x10 y 15x15 siguen valiendo.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/nonograma.test.js` y `e2e/nonograma.test.js`.
+
+## 🏺 V38 — Buscaminas: la expedición del topo Anselmo
+
+`pages/games/juego-local-8.html` (`game-018`), rehecho dentro del plan de identidad y en vertical.
+
+- **Nunca hace falta adivinar**: cada tablero se arma y se resuelve solo con lógica antes de dárselo al jugador. Si se traba, se corre una trampa y se prueba de nuevo. Vale también para el Clásico.
+- **20 excavaciones en 4 lugares**: El desierto, La selva, La ciudad hundida (el mar borró números, que muestran `?`) y La tumba del emperador (cámaras cerradas que se abren con llaves escondidas). La última de cada lugar es contra reloj. De 1 a 3 estrellas (terminar, a tiempo y sin pisar trampas).
+- **20 reliquias y un museo**: cada excavación tiene una enterrada, que aparece de a pedazos.
+- **Herramientas**: pala, bandera, pincel (prueba una losa sin riesgo), farol (muestra lo que hay alrededor) y guía (marca el próximo paso y explica por qué; suma 10 segundos).
+- En la expedición hay 3 corazones: pisar una trampa ya no corta la partida.
+- **Clásico**: los mismos tres tableros (9×9, 16×16 y 30×16), con un solo corazón. En el celu los grandes se arrastran y se acercan con dos dedos, así las losas se tocan bien. En pausa se tapan con una lona.
+- Cuatro canciones propias, una por lugar.
+- **Ranking**: se suma "Expedición". Los récords de Principiante, Intermedio y Experto siguen valiendo.
+
+## 🐍 V37 — Snake: la víbora del monte misionero
+
+`pages/games/juego-local-1.html` (`game-011`), rehecho dentro del plan de identidad y en vertical.
+
+- **20 tareas en 4 lugares**: El monte, El arroyo, Las ruinas y Las cataratas. Hay que comer lo que pide la tablita, seguir el canasto en orden, crecer o cazar ranas. De 1 a 3 estrellas (cumplir, hacerlo a tiempo y no chocar).
+- **4 jefes que se vencen rodeándolos** con el cuerpo, tres veces: el Coatí (roba fruta), el Carpincho (nada), el Tatú (cava) y el Yaguareté (acecha y salta).
+- **Chocar ya no corta la partida**: se pierde un corazón y la víbora espera a que elijas para dónde seguir. Además hay un instante de gracia para doblar justo antes del choque.
+- **Frutas del lugar con efecto**: ají (rápido y puntos dobles), mburucuyá (pasar sobre el propio cuerpo), mate (todo más lento), hongo (achica) y ananá (puntos).
+- Agua para nadar, yacarés que cortan la cola, rejas que abren y cierran, puertas de a pares y piso que se cae.
+- **Clásico**: sin fin y con una sola vida.
+- Cuatro botones grandes o deslizar el dedo. Cuatro canciones propias; la primera es un chamamé con acordeón.
+- **Las compras siguen valiendo**: las 4 pieles y los 3 terrenos tienen los mismos ids y precios, redibujados. Los terrenos se ven en el Clásico. Se suman dos pieles que no se venden: Yarará (20 estrellas) y Coral (45).
+- **Ranking**: "El monte" y "Clásico". Los récords de los modos anteriores no se muestran más, porque los puntos se cuentan distinto.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/snake.test.js` y `e2e/snake.test.js`.
+
+## ⛏️ V36 — Rocas Espaciales: la cooperativa minera
+
+`pages/games/juego-local-14.html` (`game-028`), rehecho dentro del plan de identidad. Era el asteroids de siempre, acostado; ahora sos una nave minera, en vertical.
+
+- **20 turnos en 4 zonas** (Cinturón de barro, Los anillos, Cueva de geodas y El Fogón): cada uno pide minerales. Se rompen rocas, se junta y se lleva a la base antes de quedarse sin aire. De 1 a 3 estrellas.
+- **5 rocas distintas**: barro, hielo (se parte en tres), dorada (dura), geoda y lava (explota y rompe lo de al lado).
+- **4 jefes** con placas que giran: Don Cascote, La Heladera, Doña Geoda y El Fogón. Hay que romper una placa y pegarles por el hueco.
+- **Taller**: 6 mejoras (láser, motor, bodega, casco, imán y dinamita) que se pagan con vales, uno por turno y uno por estrella. No son VicioCoins. Se pueden devolver y elegir de nuevo.
+- **El chatarrero** viene a robarse el mineral suelto; bajándolo se recupera. Cada 8 entregas la base repara un golpe.
+- **Turno extra**: el modo sin fin, donde cada entrega da aire. Todos juegan con la misma nave, para que el ranking sea parejo.
+- Palanca flotante a la izquierda, láser y dinamita a la derecha. Mientras se dispara la nave casi no avanza, así se puede apuntar.
+- Cuatro canciones propias, con theremin y yunques.
+- **Ranking**: "Turnos" y "Turno extra". El récord del juego anterior no se muestra más, porque los puntos se cuentan distinto.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/rocas-espaciales.test.js` y `e2e/rocas-espaciales.test.js`.
+
+## 🖍️ V35 — Curvas Locas: tizas en el patio
+
+`pages/games/juego-local-26.html` (`game-040`), rehecho dentro del plan de identidad. Era una arena de neón acostada; ahora es el patio de la escuela, parado para el celu.
+
+- **8 grados**, de 1.º a Egresados, cada uno con su patio (macetas, mástil, bancos, arenero que frena, charcos donde la tiza no marca, canteros, mesas de la fiesta) y sus compañeros. De 1 a 3 estrellas según la diferencia.
+- **8 compañeros** con cara, frases y manera de jugar propia: Juanchi, Caro, Rulo, Mili, Tobi, Nacho, Luz y Beto.
+- **Saltar**: un botón nuevo para pasar por arriba de una raya. Tarda 6 segundos en volver.
+- **6 cosas para agarrar**: goma de borrar, borrador, mareo, portón abierto, tiza gorda y timbre.
+- **Recreo largo**: el modo sin fin. La tiza se borra a los 9 segundos, entran compañeros y se juntan figuritas.
+- **2 en el mismo celu**, uno de cada lado con sus botones: mano a mano o con dos compañeros.
+- Tres canciones propias, con kalimba, palmas y acordeón.
+- **Lo comprado se mantiene**: las 4 estelas ahora son tizas del mismo color y las 2 arenas son el patio de día y el de noche. Mismos ids y precios.
+- **Ranking**: "Grados" y "Recreo largo". El récord del juego anterior no se muestra más, porque los puntos se cuentan distinto.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/curvas-locas.test.js` y `e2e/curvas-locas.test.js`.
+
+## 🥤 V34 — Explota Burbujas: la gaseosería
+
+`pages/games/juego-local-28.html` (`game-042`), rehecho dentro del plan de identidad.
+
+- **24 recetas** en 4 lugares (Kiosco, Playa, Cine y Fábrica), con 1 a 3 estrellas según los tiros que sobran. Cada una pide algo: juntar sabores, soltar las tapitas o vaciar todo.
+- **Los vasos**: lo que cae sin apoyo llena los 4 vasos de abajo. Vaso lleno, un tiro más.
+- **Sacudir la botella**: explotando se junta gas; con la barra llena se toca la botella y el próximo tiro es un chorro que atraviesa todo.
+- **Burbujas nuevas**: congeladas, de menta (explotan), caramelo duro (hay que hacerlo caer), las que cambian de sabor y la Tutti Frutti, premio por 3 aciertos seguidos.
+- La mira muestra el camino entero, con rebotes, y la casilla exacta donde va a quedar. En el celu, bajar el dedo cancela el tiro.
+- Cada sabor tiene su color **y** su fruta, así se distinguen aunque cueste ver los colores.
+- **Barra libre**: el modo sin fin, donde el techo baja cada vez más seguido.
+- Cuatro canciones propias.
+- **Ranking**: "Recetas" y "Barra libre". El récord del juego anterior no se muestra más, porque los puntos se cuentan distinto.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/explota-burbujas.test.js` y `e2e/explota-burbujas.test.js`.
+
+## 🏒 V33 — Duelo de Paletas: la mesa de tejo del club
+
+`pages/games/juego-local-12.html` (`game-026`), rehecho dentro del plan de identidad. Era un pong de neón acostado; ahora es una mesa de tejo parada, pensada para el celu.
+
+- **Campeonato contra 8 vecinos**: Don Tito, la Nona Elsa, el Colo, las Mellizas (dos paletas), el Mago Raúl, la Profe Marta, el Tanque y la Zurda. Cada uno juega distinto, habla, pone caras y tiene su mesa
+  (topes, topes que giran, aceleradores, arcos más grandes). De 1 a 3 estrellas por rival.
+- **Tiros especiales**: peloteando se llena la garra y el próximo golpe hacia adelante sale con tu tiro. Al ganarle a un vecino aprendés el suyo: 7 en total (cañonazo, carambola, dos por uno, truco de magia, chanfle, piña al piso y zurdazo).
+- **Rey de la mesa**: el que gana, sigue. Y **2 jugadores en el mismo celu**, enfrentados, cada uno con su marcador derecho.
+- Fichas sobre la mesa: paletón, arquito, otro disco, garra llena y mesa rápida. El efecto sale de mover la paleta de costado al pegar.
+- Cuatro canciones propias y sonidos de disco, banda, palo e hinchada.
+- **Ranking**: "Campeonato" y "Rey de la mesa". El récord del pong no se muestra más, porque se jugaba distinto.
+- En los rankings por niveles, quien todavía no ganó ninguno figura como "Recién empieza".
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/duelo-paletas.test.js` y `e2e/duelo-paletas.test.js`.
+
+## 🏗️ V32 — Rompeladrillos: demoliciones, y una banda para los juegos
+
+Empieza el plan de identidad (`PLAN-IDENTIDAD.md`): un juego por vez, cada uno con su mundo, su mecánica, su marcador y su música.
+
+**Rompeladrillos** (`pages/games/juego-local-24.html`, `game-038`), rehecho como una obra en demolición:
+- **Lo que queda sin apoyo se derrumba.** Cortando el lugar justo se cae medio edificio, y paga más cuanto más cae.
+- **24 obras** en 4 zonas (Barrio, Puerto, Fábrica y Centro), con 1 a 3 estrellas y una **máquina jefe** en cada una. Más el **turno sin fin**.
+- La paleta es un **volquete**: junta escombros y, con la caja llena, suelta la **bola de demolición**, que atraviesa todo.
+- Materiales con reglas propias: ladrillo, hormigón, acero, vidrio, dinamita, garrafas y cajas de herramientas. 8 herramientas.
+- En el celu se arrastra el dedo en cualquier parte, sin tapar el volquete. No hay que cazar el último ladrillo: si queda poco, la estructura cede.
+- **Ranking**: "Obras" (niveles y estrellas) y "Turno sin fin". El récord del juego anterior no se muestra más, porque se jugaba distinto.
+
+**Música** (`kit/musica.js`): motor nuevo con instrumentos sintetizados (bajo, piano eléctrico, marimba, vientos, acordeón, batería y más), que crece con la partida. Cada zona de Rompeladrillos tiene su canción.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/rompeladrillos.test.js`, `estatico/musica.test.js` y `e2e/rompeladrillos.test.js`.
+
+## 🎮 V31 — Tower Defense rehecho: ahora es Última Vida
+
+El juego se hizo de nuevo sobre el mismo archivo (`pages/games/juego-local-16.html`, id `game-030`), con nombre, historia y dibujos propios: los bugs quieren apagar la consola.
+
+- **Oleadas**: se puede **adelantar** la siguiente (hasta 3 juntas, con premio en oro), dejar el **pase automático** y jugar a ×1, ×2 o ×3. Antes de cada una se ve qué viene.
+- **8 mapas** (antes 3), cada uno con su mundo: Salón Arcade, Pradera 8 Bits, PC Gamer, Estación Espacial, Mazmorra, Ciudad Neón, Lag Polar y Servidor Final.
+  Tres tienen dos entradas. Algunas casillas dan más alcance, daño o velocidad.
+- **Campaña** con 1 a 3 estrellas por mapa, que abre mapas y torres, y **modo infinito**.
+- **7 torres**: Joystick, Cooler, Mouse Láser, Lanzacartuchos, Router, Antivirus y Streamer. Tres niveles y después se elige una de dos ramas (14 finales distintos).
+- **Player 1**: un héroe que se mueve por el mapa, sube de nivel y hace combos. Más dos poderes: Meteorito y Hielo.
+- **13 enemigos**, con voladores, invisibles y blindados, y 5 jefes con habilidades (GAME OVER, RAGE QUIT, PANTALLA AZUL, EL LAG y MEGABUG).
+- **Se guarda solo entre oleadas**: si se cierra la app, aparece "Continuar".
+- Gráficos, efectos y música nuevos. Funciona con el celu parado, acostado y en la compu.
+
+**Ranking**: uno para Infinito y uno por mapa. Los récords de los 3 mapas viejos no se muestran más, porque el juego es otro. Las estrellas salen del récord, así vuelven solas en otro celu.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/ultima-vida.test.js` y `e2e/ultima-vida.test.js`. Caché en `?v=38` / `altovicio-v38`.
+
 ## 🔧 V30.1 — Salas que no se pueden borrar y arreglos de Fútbol de Chapas
 
 - **Salas online (todos los juegos)**: el anfitrión podía borrar la sala desde la consola del navegador y quedarse con la victoria. Ahora solo se borra una sala en espera y con

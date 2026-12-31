@@ -1,0 +1,69 @@
+# Plan de identidad: un juego por vez (V31 en adelante)
+
+Pedido de Román: mejorar todos los juegos de a uno, con el tiempo que lleve cada uno. Gráficos, jugabilidad, marcador, música y una identidad propia.
+
+## Qué tiene que tener cada juego para darse por terminado
+1. **Mundo propio**: un lugar, una paleta y materiales que no comparta con otro juego. Se terminó el "azul oscuro con neón" para todo.
+2. **Una mecánica que lo haga distinto** del clásico, y motivos para volver (niveles con estrellas, modos o progreso).
+3. **Marcador con su estilo**, que entre completo en 348 px de ancho (el espacio real adentro del visor en un celu de 390).
+4. **Música propia** con `kit/musica.js`: estilo e instrumentos distintos. Sonidos según el material.
+5. Botones de 48 px, sin errores, portada nueva, y sus pruebas.
+6. **No se tocan** el protocolo online, los ids del catálogo ni lo ya comprado. En los juegos online las reglas no cambian: solo presentación, sonido y comodidad.
+
+## Orden e identidad propuesta
+Primero los más pelados. ✅ terminado.
+
+| # | Juego | Identidad | Lo nuevo para jugar | Música |
+|---|---|---|---|---|
+| ✅ | Última Vida | Setup gamer contra los bugs | 8 mapas, héroe, ramas, oleadas automáticas | Chiptune (pasar a `musica.js`) |
+| ✅ | Rompeladrillos | Obra en demolición | Derrumbes, bola de demolición, máquinas jefe | Funk, ska, industrial y jazz |
+| ✅ | Duelo de Paletas | Mesa de tejo del club de barrio | 8 vecinos con mesa propia, tiros especiales, Rey de la mesa, 2 enfrentados en el mismo celu | Rocanrol, surf, rock y funk |
+| ✅ | Explota Burbujas | Gaseosería artesanal | 24 recetas con pedido, vasos que se llenan, botella que se sacude, burbujas especiales | Bossa con campanas, playa, matiné y máquina |
+| ✅ | Curvas Locas | Tizas en el patio de la escuela | 8 grados con patio y compañeros propios, salto, 6 cosas para agarrar, Recreo largo, 2 en el mismo celu | Kalimba y palmas, fiesta de egresados y recreo |
+| ✅ | Rocas Espaciales | Cooperativa minera de asteroides | 20 turnos con pedido y aire, 5 rocas, 4 jefes, taller con 6 mejoras, Turno extra | Theremin y yunques, hielo, geodas y jefe |
+| ✅ | Snake | Víbora del monte misionero | 20 tareas en 4 lugares, 5 frutas con efecto, 4 jefes que se rodean, Clásico, 2 pieles por estrellas | Chamamé, arroyo, barroco de las misiones y tambores |
+| ✅ | Buscaminas | Expedición arqueológica del topo Anselmo | 20 excavaciones, 20 reliquias y museo, 4 herramientas, tablero sin azar, Clásico | Escala árabe, selva, ruinas bajo el mar y tumba china |
+| ✅ | Nonograma | Taller de mosaicos de la lagartija Azulina | 20 láminas a color, 4 murales, pared, pista que explica, partida guardada, Clásico | Guitarra: milonga, puerto, vals y noche andaluza |
+| ✅ | Sudoku | El cuaderno de Punta, el lápiz | 20 páginas (retazos, diagonales, ventanas, pares), hoja del día con calendario, pista que explica, Clásico | Lo-fi: tarde de escuela, bossa, papel madera y noche |
+| ✅ | Crucigrama | El Picotazo, el diario de la paloma Pluma | 20 páginas por tema con titular escondido, tapas para juntar, edición del día, Clásico | Tango: domingo, milonga, vals y función de noche |
+| ✅ | Cinco Letras | La imprenta de Minerva, la pulpa | 20 afiches (una, cadena de tres, dos a la vez, tipos gastados), palabra del día con calendario, Libre, 10.850 palabras | Contrabajo: swing, paseo, vals y noche |
+| 11 | Trivia | Programa de tele de los 80 | Comodines, categorías, conductor | Cortina de tele |
+| 12 | Blackjack | Salón de barco | Desafíos y crupier con gestos | Swing |
+| 13 | Bodeguero | Depósito nocturno | Mundos, deshacer, estrellas | Bossa |
+| 14 | Salta Rana | Laguna y ruta | Zonas, coleccionar ranas | Banjo |
+| 15 | Ratón a la Fuga | Cocina de noche | Quesos, trampas, gatos con carácter | Jazz de puntillas |
+| 16 | Enjambre Estelar | Plaga de insectos gigantes en la huerta | Formaciones, jefes, mejoras | Surf rock |
+| 17 | Space Shooter | Guerra de juguetes a cuerda | Armas, mundos, jefes | Sinfónica chica |
+| 18 | Piedra Papel Tijera | Lucha libre de manos | Torneo con personajes y poderes | Mariachi |
+| 19 | Lluvia de Bloques | Mudanza / carga de camión | Muebles que se acomodan, eventos | Electro suave |
+| 20 | Endless Runner | Ya tiene identidad: sumar música y misiones | Misiones y zonas | Rock |
+| 21 | ¡Adrián Come! | Ya tiene identidad: sumar música y combos | Clientes y platos | Cumbia |
+| 22 | Cuatro en Línea | Kermés de feria | Presentación y repetición de la jugada | Organito |
+| 23 | Ludo | Mantel de picnic | Animaciones y carácter de las fichas | Ukelele |
+| 24 | Generala | Mesa de bar | Cubilete de verdad | Milonga |
+| 25 | Ocho Loco | Taller de serigrafía | Cartas ilustradas | Funk |
+| 26 | Batalla Naval | Mesa de mapas de los años 40 | Agua y barcos dibujados | Marcha |
+| 27 | Damas | Plaza con mesas de cemento | Ambiente según la hora | Bandoneón |
+| 28 | Tutti Frutti | Cuaderno escolar | Lápices, sellos | Recreo |
+| 29 | 2048 Duelo | Bloques de madera | Fichas que se transforman | Marimba |
+| 30 | 8-Bit Quest | Aventura de cuento pixelado | Más biomas y secretos | Chiptune épico |
+| 31 | Chip-Tune Battle | Recital: pelean dos músicos | Público e instrumentos | Rock 8 bits |
+| 32 | Titan Clash | Gigantes de piedra y pueblo | Terreno y titanes con carácter | Tambores |
+| 33 | Retro Racer | Ruta 40 | Paisajes y clima | Synthwave |
+| 34 | Bullet Hell | Origami en tormenta de papel | Patrones con tema | Cuerdas rápidas |
+| 35 | Apex Predator | Documental del fondo del mar | Zonas de profundidad | Ambiente |
+| 36 | Rhythm Master | Escenario de festival | Más canciones con `musica.js` | Varias |
+| 37 | Cyber Breach | Película de espías | Mapas y alarmas | Espionaje |
+| 38 | Reacción en Cadena | Semillas y flores que estallan | Presentación | Kalimba |
+| 39 | Mina de Cristales | Ya tiene identidad: música y objetivos | Objetivos | Cueva |
+| 40 | Maratón de Cuentas | Ya tiene identidad: música y paisajes | Circuitos | Atletismo |
+| 41 | Gran Ola | Ya tiene identidad: música y trucos | Trucos | Surf |
+| 42 | Enchufados | Ya tiene identidad: música | Niveles | Electro |
+| 43 | Operación 87 | Ya tiene identidad: música nueva | Misiones | Acción |
+| 44 | Fútbol de Chapas | Ya tiene identidad: música e hinchada | Torneo contra la IA | Murga |
+| 45 | Billar 8 | Salón de billar | Ambiente y público | Blues |
+| 46 | Ajedrez HD | Biblioteca | Ambiente | Piano |
+| 47 | Ahorcado | Ya tiene identidad: música | Presentación | Misterio |
+| 48-50 | Impostor, Dibujá y Adiviná, Teléfono Descompuesto | Ya tienen identidad: música y sonidos | Comodidad | Fiesta |
+
+El orden puede cambiar si Román lo pide. Los juegos nuevos (Truco, Chinchón, Loba) nacen con estas mismas reglas.

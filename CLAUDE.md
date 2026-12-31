@@ -79,6 +79,37 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
   - **2048 Duelo**: misma semilla para las fichas, 2 minutos. `SCORE {score, done}` cada 1,5 s y al terminar; se decide cuando los dos
     mandan `done`, si el rival abandona, o 20 s después del reloj con su último puntaje.
 
+- **Última Vida** (V31, `juego-local-16.html`, game-030, BG Kit y sin SDK): el tower defense. Las reglas están entre `/*REGLAS*/` y `/*REGLAS:FIN*/`, sin dibujo ni DOM (`TD.crear`, `G.paso(dt)`,
+  `TD.bot(G)`), y avisan lo que pasa por `G.ev`. **Si tocás números, corré `estatico/ultima-vida.test.js`**, que juega partidas enteras con el bot. Todo se mide en casillas con el mapa acostado; `P(x, y)`
+  lo gira para el celu parado. Mapa nuevo: `MAPAS`, `MUNDOS`, `PISO`, `ADORNO` y su modo `cN` en el catálogo. Enemigo nuevo: `ENEMIGOS` y `MALO`. Torre nueva: `TORRES` y `CABEZA`.
+  El récord de campaña es `estrellas × 10.000 + detalle`: de ahí salen las estrellas y los mapas abiertos (`estrellasDe`), así que no cambies esa cuenta. Un solo `bg-score` por partida.
+
+- **Rompeladrillos** (V32, `juego-local-24.html`, game-038, BG Kit): igual que Última Vida, reglas puras entre los marcadores (`RL.crear`, `G.paso`, `RL.bot`). Obras en `ZONAS` (12 casillas de ancho; todo tiene que
+  quedar unido a la fila 0 o a un acero, si no se cae al empezar). El récord `obras` es `niveles × 1000 + estrellas` (`formato: "obras"` en el catálogo).
+- **Duelo de Paletas** (V33, `juego-local-12.html`, game-026, BG Kit): mesa de tejo. Reglas puras entre los marcadores (`TJ.crear`, `G.paso`, `TJ.ia(G, lado, rival, dt)`), con el lado 1 abajo y el 2 arriba. Vecino nuevo: `RIVALES`,
+  `MESAS`, `CARA` y `DICE`. Tiro nuevo: `TIROS` y `tirar()`. El récord `copa` es `vecinos ganados × 1000 + estrellas`; el modo de 2 jugadores no manda `bg-score`.
+- **Explota Burbujas** (V34, `juego-local-28.html`, game-042, BG Kit): reglas puras entre los marcadores (`GB.crear`, `G.tirar(ang)`, `G.paso`, `GB.bot`). `G.camino(ang)` da el recorrido y la casilla final: lo usan la mira **y** el tiro, así siempre
+  coinciden. `G.efecto()` calcula qué explota y qué cae sin tocar nada. Niveles en `ZONAS` (filas de 11 y 10 intercaladas; letras explicadas arriba del bloque). El récord `recetas` es `niveles × 1000 + estrellas`.
+- **Curvas Locas** (V35, `juego-local-26.html`, game-040, BG Kit): reglas puras entre los marcadores (`CL.crear`, `G.paso`, `G.saltar(i)`, `CL.cerebro(id, s)`); cada chico se maneja con `dir` (-1, 0, 1). La tiza se guarda en una grilla de 2 px (`due`, `cuando`)
+  y se dibuja aparte, a partir de `G.trazos`. Patio nuevo: `MAPAS`, `GRADOS` y `MUEBLE`. Compañero nuevo: `CHICOS`, `CARA` y `DICE`. Los ids de `COSM` (`cf_*`, `ar_*`) ya están comprados: no se tocan. El récord `grados` es `ganados × 1000 + estrellas`.
+- **Rocas Espaciales** (V36, `juego-local-14.html`, game-028, BG Kit): reglas puras entre los marcadores (`RE.crear`, `G.paso`, `G.dinamita()`, `RE.bot`); la nave se maneja con `G.nave.ux/uy` (palanca) y `G.nave.tira`. El campo da la vuelta: para distancias usá `RE.lejos`.
+  Turnos en `ZONAS` (`q` pedido, `t` aire, `m` rocas a la vez, `j` jefe). El récord `turnos` es `cumplidos × 1000 + estrellas` y de ahí salen los vales del taller (`vales()`): no cambies esa cuenta. El Turno extra usa siempre la nave `EXTRA`.
+- **Snake** (V37, `juego-local-1.html`, game-011, BG Kit): reglas puras entre los marcadores (`VB.crear`, `G.paso`, `G.girar(d)`, `VB.bot`); `d` es 0 derecha, 1 abajo, 2 izquierda, 3 arriba. Toda casilla vecina sale de `G.sigue(x, y, d)` (borde abierto y puertas). Mapas y tareas en `ZONAS`, explicados arriba del bloque.
+  Al jefe se lo atrapa si `G.encierro()` da `CERCO` casillas o menos. Los ids de `COSM` sin `est` ya están comprados: no se tocan; los que tienen `est` se ganan con estrellas. El récord `monte` es `cumplidas × 1000 + estrellas`.
+- **Buscaminas** (V38, `juego-local-8.html`, game-018, BG Kit): reglas puras entre los marcadores (`BM.crear`, `G.abrir/marcar/racimo/usarPincel/usarFarol(i)`, `G.guia()`, `BM.bot`). El tablero se arma en el primer toque y **solo se entrega si `resolver()` lo termina sin adivinar**:
+  si cambiás trampas, mapas o `niv`, corré `estatico/buscaminas.test.js`. Mapas en `ZONAS` (letras explicadas arriba del bloque); una reliquia por excavación en `RELIQUIAS` y su dibujo en `ARTE`, en el mismo orden. El récord `expedicion` es `terminadas × 1000 + estrellas`; `facil`, `medio` y `dificil` siguen en segundos (menos es mejor).
+- **Nonograma** (V39, `juego-local-27.html`, game-041, BG Kit): reglas puras entre los marcadores (`NM.crear`, `G.poner(lista, v)`, `G.trazo(a, b, pincel)`, `G.pista()`, `NM.bot`). Láminas en `ZONAS` (letras y colores explicados arriba del bloque). `armar()` las resuelve solo con lógica y, si alguna se traba,
+  deja azulejos ya pegados (`T.fijas`); los murales van en 4 partes de 8×8. Si cambiás dibujos, corré `estatico/nonograma.test.js`. Lo que queda por la mitad va en `BG.save('curso')`. El récord `taller` es `terminadas × 1000 + estrellas`; `n5`, `n10` y `n15` siguen en segundos (menos es mejor).
+- **Sudoku** (V40, `juego-local-35.html`, game-049, BG Kit): reglas puras entre los marcadores (`SK.crear`, `G.poner/anotar/borrar`, `G.pista()` + `G.aplicar(z)`, `SK.bot`). Páginas en `ZONAS`, trucos (`ret`, `dia`, `ven`, `par`) explicados arriba del bloque. `paso()` es la lógica: la usan el generador, la pista y el bot, así que
+  una hoja solo se entrega si se puede explicar entera. Si tocás `ZONAS`, `CLASICO` o `DIA`, corré `estatico/sudoku.test.js`. La hoja del día sale de la fecha del celu (`semilla` = AAAAMMDD): **cambiar el generador cambia la hoja de ese día**. El récord `cuaderno` es `terminadas × 1000 + estrellas`, `dia` cuenta hojas del día hechas y las 4 dificultades siguen en segundos.
+- **Crucigrama** (V41, `juego-local-29.html`, game-043, BG Kit): reglas puras entre los marcadores (`CR.crear`, `G.escribir/borrar/tocar/otra`, `G.revisar/letra/palabra`, `CR.bot`). Palabras en `BANCO` (`PALABRA|pista`, de 3 a 10 letras, sin tildes, con Ñ, ninguna repetida entre secciones y sin que la pista
+  contenga la palabra); páginas en `ZONAS` (`s` = palabra del titular, `t` = titular con `{}`). Si tocás palabras o páginas, corré `estatico/crucigrama.test.js`. La edición del día sale de la fecha (`semilla` = AAAAMMDD): **cambiar `BANCO`, `OCULTAS` o el generador cambia la de ese día**. El récord `diario` es `terminadas × 1000 + estrellas`, `dia` cuenta ediciones hechas y `default` (Clásico) sigue en segundos.
+- **Cinco Letras** (V42, `juego-local-9.html`, game-019, BG Kit): reglas puras entre los marcadores (`IM.crear`, `G.escribir/borrar/enviar/pista`, `IM.marcas`, `IM.bot`). `DIC` son las palabras que se aceptan (lista con licencia MIT: **el aviso no se borra**), `COMUNES` las que salen en el día y en Libre, y `ZONAS` los encargos (`t` = frase con `{}`,
+  `h` = opciones de cada hueco, `f` = hojas, `p` = hojas para la estrella, `m` = `uno`/`cadena`/`dos`, `g` = tipos gastados). Si tocás palabras o encargos, corré `estatico/cinco-letras.test.js`. **Cambiar `COMUNES` cambia la palabra del día.** El récord `taller` es `terminados × 1000 + estrellas`; `default` es la mejor racha entre el día y Libre.
+- **Plan de identidad** (V32): `PLAN-IDENTIDAD.md` dice qué se le hace a cada juego, en qué orden y cuáles están terminados. **Leelo antes de retocar un juego.**
+- **Música** (V32): `kit/musica.js`, documentado en su encabezado. El juego lo carga con `<script src="kit/musica.js?v=N">` (el mismo `?v` que `sw.js`), declara `const CANCIONES = [ … ];` y llama `Musica.tocar(CANCIONES[i])`,
+  `Musica.nivel(n)` y `Musica.parar()`. Con BG Kit se conecta solo (`music: true` en `BG.init`); en los demás, `Musica.conectar({ctx, bus, callar})`. `musica.test.js` revisa acordes, notas y duraciones.
+
 > Los juegos viejos del BG Kit (`juego-local-N.html`) siguen con su protocolo `bg-hello` / `bg-score` / `bg-buy`
 > (ver AGENTS.md). Conviven con este: el portal elige el puente según `av: true` en `js/games-data.js`.
 
@@ -405,5 +436,17 @@ cd tests && npm ci && npm test
 - V26.4: `arreglos-v264.test.js` (relojes, Ocho Loco de a 3, Tutti Frutti, sin conexión).
 - V29: `navegacion.test.js` (barra, Atrás, amigos en el inicio, enlace de amigo y ▲/▼ del Billar).
 - V30: `futbol-chapas.test.js` (en `estatico/` la física y las reglas; en `e2e/` el online real, trampas y ausencias).
+- V32: `musica.test.js` (canciones de todos los juegos) y `rompeladrillos.test.js` (estático y e2e).
+- V42: `cinco-letras.test.js` (en `estatico/` palabras, marcas, cadena, dos moldes, manchas, pista y guardado; en `e2e/` teclado, estrellas, afiches, palabra del día, Libre, estadísticas viejas y premio).
+- V41: `crucigrama.test.js` (en `estatico/` palabras y pistas, cruces, titular, edición del día y ayudas; en `e2e/` escribir, cambiar de sentido, borrar, ayudas, guardado, tapas, calendario, Clásico y premio).
+- V40: `sudoku.test.js` (en `estatico/` páginas, trucos, hoja del día, Clásico y pistas; en `e2e/` escribir, lápiz, número fijo, pista, guardado viejo y nuevo, calendario y premio).
+- V39: `nonograma.test.js` (en `estatico/` láminas, murales, Clásico, trazo y pista; en `e2e/` arrastrar, cruz, deshacer, guardado, pared, Clásico y premio).
+- V38: `buscaminas.test.js` (en `estatico/` tableros sin azar, cámaras, herramientas y guía; en `e2e/` toque, apretar largo, arrastrar, museo, Clásico y premio).
+- V37: `snake.test.js` (en `estatico/` mapas, frutas, choques, rodear y dificultad; en `e2e/` botones y dedo, compras viejas, estrellas y premio).
+- V36: `rocas-espaciales.test.js` (en `estatico/` rocas, carga, base, jefes y dificultad; en `e2e/` palanca y láser a la vez, taller, estrellas y premio).
+- V35: `curvas-locas.test.js` (en `estatico/` choques, salto, cosas y dificultad; en `e2e/` táctil de a uno y de a dos, estrellas, compras y premio).
+- V34: `explota-burbujas.test.js` (en `estatico/` mapas, mira, especiales y dificultad; en `e2e/` táctil, estrellas y premio).
+- V33: `duelo-paletas.test.js` (en `estatico/` física, tiros y dificultad; en `e2e/` táctil de a uno y de a dos).
+- V31: `ultima-vida.test.js` (en `estatico/` mapas, reglas y dificultad; en `e2e/` táctil, guardado y premio).
 - V28: `tienda.test.js` (compartidos, devolución, ofertas, buscador y medidas).
 - V26.2: `abandono-juegos.test.js` (los 24 juegos con un visor simulado, `conJuego()`), `abandono-visor.test.js` (salir, cerrar la app, cola, hora), `arreglos-juegos.test.js` y `cuentas.test.js`.

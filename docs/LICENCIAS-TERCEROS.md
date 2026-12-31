@@ -53,6 +53,11 @@ De *Mate o Muerte* (<https://github.com/Gentleman-Programming/mate-o-muerte>, MI
 ideas de reglas: dos armas a la vez, repetir un arma la mejora y un especial que se carga. No se copió código ni arte.
 No se usó nada de los desensamblados de juegos comerciales (no tienen licencia para reutilizarse).
 
+## an-array-of-spanish-words — Zeke Sikelianos (MIT)
+
+**Cinco Letras** (`pages/games/juego-local-9.html`) acepta palabras tomadas del paquete `an-array-of-spanish-words` 2.0.0
+(MIT, Copyright (c) 2016 Zeke Sikelianos), filtradas a cinco letras y sumadas a palabras propias. Vale el mismo texto de la licencia MIT de arriba.
+
 ## Nombres de juegos clásicos
 
 "Frogger", "Sokoban", "Tetris", "Pac-Man", "Space Invaders" y otros son marcas de
