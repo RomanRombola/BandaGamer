@@ -53,11 +53,12 @@ test('Cuatro en Línea: un doble toque tira una sola ficha', async () => {
 
 test('Buscaminas: reiniciar después de perder no deja explosiones ni el cartel de la partida anterior', async () => {
   const j = await conJuego(nav, 'juego-local-8.html');
-  await j.f.evaluate(() => { BG.ui.hide(); setup('facil'); });
-  await j.f.evaluate(() => { reveal(0); lose([...mines][0]); setup('facil'); });
-  await esperar(3200);
-  const r = await j.f.evaluate(() => ({ abiertas: document.querySelectorAll('#board .open, #board .mine').length, cartel: /BOOM/.test(document.body.innerText), over }));
-  assert.deepEqual(r, { abiertas: 0, cartel: false, over: false });
+  await j.f.evaluate(() => { BG.ui.hide(); start({ clas: 'facil' }); G.abrir(40); G.abrir(G.C.findIndex((c, i) => G.esTrampa(i))); correr(); });
+  assert.equal(await j.f.evaluate(() => state), 'over', 'la primera partida se perdió');
+  await j.f.evaluate(() => BG.game.onRestart());
+  await esperar(3200);   // el cartel de la partida perdida salía a los 2,5 s
+  const r = await j.f.evaluate(() => ({ abiertas: G.C.filter(c => c.abierta || c.pisada).length, cartel: /CASI, CASI/.test(document.body.innerText), state, fin: G.fin }));
+  assert.deepEqual(r, { abiertas: 0, cartel: false, state: 'play', fin: null });
   await j.p.context().close();
 });
 
