@@ -24,7 +24,7 @@ Primero los más pelados. ✅ terminado.
 | ✅ | Snake | Víbora del monte misionero | 20 tareas en 4 lugares, 5 frutas con efecto, 4 jefes que se rodean, Clásico, 2 pieles por estrellas | Chamamé, arroyo, barroco de las misiones y tambores |
 | ✅ | Buscaminas | Expedición arqueológica del topo Anselmo | 20 excavaciones, 20 reliquias y museo, 4 herramientas, tablero sin azar, Clásico | Escala árabe, selva, ruinas bajo el mar y tumba china |
 | ✅ | Nonograma | Taller de mosaicos de la lagartija Azulina | 20 láminas a color, 4 murales, pared, pista que explica, partida guardada, Clásico | Guitarra: milonga, puerto, vals y noche andaluza |
-| 8 | Sudoku | Cuaderno de papel | Notas, ayudas que explican, desafío del día | Lo-fi |
+| ✅ | Sudoku | El cuaderno de Punta, el lápiz | 20 páginas (retazos, diagonales, ventanas, pares), hoja del día con calendario, pista que explica, Clásico | Lo-fi: tarde de escuela, bossa, papel madera y noche |
 | 9 | Crucigrama | Diario del domingo | Temas y crucigrama del día | Tango suave |
 | 10 | Cinco Letras | Imprenta de tipos | Racha y palabra del día | Contrabajo |
 | 11 | Trivia | Programa de tele de los 80 | Comodines, categorías, conductor | Cortina de tele |

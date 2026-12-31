@@ -1,5 +1,21 @@
 # AltoVicio — Changelog
 
+## ✏️ V40 — Sudoku: el cuaderno de Punta
+
+`pages/games/juego-local-35.html` (`game-049`), rehecho dentro del plan de identidad y en vertical.
+
+- **Nunca hace falta adivinar**: cada hoja se resuelve sola con lógica antes de dársela al jugador. Vale también para el Clásico, incluido Experto.
+- **20 páginas en 4 cuadernos**: Primeras hojas (4×4, 6×6 y 9×9), Retazos (cajas de forma libre y a color), Hojas con truco (círculos pares, diagonales y ventanas) y La libreta negra. De 1 a 3 estrellas (terminar, a tiempo y sin borrones ni pistas), con la nota en rojo.
+- **Hoja del día**: una por día, igual para todos, con calendario y racha. Cambia de truco según el día de la semana.
+- **Pista que explica**: el primer toque marca la zona y dice por qué; el segundo escribe, tacha o borra.
+- **Más cómodo**: "Anotar" escribe todos los posibles con lápiz, dejar apretado un número lo deja fijo, y cada número muestra cuántos faltan. Lo que está bien escrito no se borra por accidente.
+- En el cuaderno, equivocarse es un borrón y se sigue. En el Clásico, tres borrones terminan la partida, como antes.
+- **Clásico**: las mismas cuatro dificultades y la misma cantidad de pistas. La partida que estaba guardada de antes se puede continuar.
+- Cuatro canciones lo-fi propias, una por cuaderno. En pausa se tapa la hoja.
+- **Ranking**: se suman "El cuaderno" y "Hojas del día". Los récords de Fácil, Medio, Difícil y Experto siguen valiendo.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/sudoku.test.js` y `e2e/sudoku.test.js`.
+
 ## 🎨 V39 — Nonograma: el taller de mosaicos de Azulina
 
 `pages/games/juego-local-27.html` (`game-041`), rehecho dentro del plan de identidad y en vertical.

@@ -100,6 +100,8 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
   si cambiás trampas, mapas o `niv`, corré `estatico/buscaminas.test.js`. Mapas en `ZONAS` (letras explicadas arriba del bloque); una reliquia por excavación en `RELIQUIAS` y su dibujo en `ARTE`, en el mismo orden. El récord `expedicion` es `terminadas × 1000 + estrellas`; `facil`, `medio` y `dificil` siguen en segundos (menos es mejor).
 - **Nonograma** (V39, `juego-local-27.html`, game-041, BG Kit): reglas puras entre los marcadores (`NM.crear`, `G.poner(lista, v)`, `G.trazo(a, b, pincel)`, `G.pista()`, `NM.bot`). Láminas en `ZONAS` (letras y colores explicados arriba del bloque). `armar()` las resuelve solo con lógica y, si alguna se traba,
   deja azulejos ya pegados (`T.fijas`); los murales van en 4 partes de 8×8. Si cambiás dibujos, corré `estatico/nonograma.test.js`. Lo que queda por la mitad va en `BG.save('curso')`. El récord `taller` es `terminadas × 1000 + estrellas`; `n5`, `n10` y `n15` siguen en segundos (menos es mejor).
+- **Sudoku** (V40, `juego-local-35.html`, game-049, BG Kit): reglas puras entre los marcadores (`SK.crear`, `G.poner/anotar/borrar`, `G.pista()` + `G.aplicar(z)`, `SK.bot`). Páginas en `ZONAS`, trucos (`ret`, `dia`, `ven`, `par`) explicados arriba del bloque. `paso()` es la lógica: la usan el generador, la pista y el bot, así que
+  una hoja solo se entrega si se puede explicar entera. Si tocás `ZONAS`, `CLASICO` o `DIA`, corré `estatico/sudoku.test.js`. La hoja del día sale de la fecha del celu (`semilla` = AAAAMMDD): **cambiar el generador cambia la hoja de ese día**. El récord `cuaderno` es `terminadas × 1000 + estrellas`, `dia` cuenta hojas del día hechas y las 4 dificultades siguen en segundos.
 - **Plan de identidad** (V32): `PLAN-IDENTIDAD.md` dice qué se le hace a cada juego, en qué orden y cuáles están terminados. **Leelo antes de retocar un juego.**
 - **Música** (V32): `kit/musica.js`, documentado en su encabezado. El juego lo carga con `<script src="kit/musica.js?v=N">` (el mismo `?v` que `sw.js`), declara `const CANCIONES = [ … ];` y llama `Musica.tocar(CANCIONES[i])`,
   `Musica.nivel(n)` y `Musica.parar()`. Con BG Kit se conecta solo (`music: true` en `BG.init`); en los demás, `Musica.conectar({ctx, bus, callar})`. `musica.test.js` revisa acordes, notas y duraciones.
@@ -431,6 +433,7 @@ cd tests && npm ci && npm test
 - V29: `navegacion.test.js` (barra, Atrás, amigos en el inicio, enlace de amigo y ▲/▼ del Billar).
 - V30: `futbol-chapas.test.js` (en `estatico/` la física y las reglas; en `e2e/` el online real, trampas y ausencias).
 - V32: `musica.test.js` (canciones de todos los juegos) y `rompeladrillos.test.js` (estático y e2e).
+- V40: `sudoku.test.js` (en `estatico/` páginas, trucos, hoja del día, Clásico y pistas; en `e2e/` escribir, lápiz, número fijo, pista, guardado viejo y nuevo, calendario y premio).
 - V39: `nonograma.test.js` (en `estatico/` láminas, murales, Clásico, trazo y pista; en `e2e/` arrastrar, cruz, deshacer, guardado, pared, Clásico y premio).
 - V38: `buscaminas.test.js` (en `estatico/` tableros sin azar, cámaras, herramientas y guía; en `e2e/` toque, apretar largo, arrastrar, museo, Clásico y premio).
 - V37: `snake.test.js` (en `estatico/` mapas, frutas, choques, rodear y dificultad; en `e2e/` botones y dedo, compras viejas, estrellas y premio).
