@@ -1,5 +1,22 @@
 # AltoVicio — Changelog
 
+## 🎤 V43 — Trivia: El Gran Pico
+
+`pages/games/juego-local-20.html` (`game-034`), rehecho dentro del plan de identidad: un programa de concursos de los 80 conducido por el tucán Tito.
+
+- **20 programas en 4 ciclos** contra dos rivales con su propio atril. Son 6 personajes y cada uno sabe más de un tema. De 1 a 3 estrellas (ganar, con pocos errores y sin comodines).
+- **9 clases de ronda**: pregunta y respuesta, verdad o mentira, banderas, tablero con temas y puntajes, poner en orden, ¿quién soy? con pistas, el número escondido, el colado y una final con apuesta.
+- **Unas 550 preguntas** (antes 134), con un tema nuevo, Animales, y 32 banderas dibujadas. Las que ya salieron no se repiten hasta dar la vuelta.
+- **Cuatro comodines**: Mitad, Público (nuevo), +10 segundos y Cambiar.
+- **20 premios** para la vitrina, uno por programa.
+- **Mano a mano**: dos jugadores en el mismo celu, uno de cada lado, a 7 puntos. No manda puntaje.
+- **Clásico**: 10 preguntas por tema, con el mismo puntaje de antes. El récord sigue valiendo.
+- Salir de la app con una pregunta en pantalla ya no frena el reloj.
+- Cuatro cortinas propias.
+- **Ranking**: se suma "El Gran Pico".
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/trivia.test.js` y `e2e/trivia.test.js`. Caché en `?v=39` y `altovicio-v39`.
+
 ## 🐙 V42 — Cinco Letras: la imprenta de Minerva
 
 `pages/games/juego-local-9.html` (`game-019`), rehecho dentro del plan de identidad y en vertical.

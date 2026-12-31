@@ -6,58 +6,47 @@
 <title>Trivia</title>
 <link rel="stylesheet" href="kit/bg-kit.css">
 <style>
-#wrap { width: min(720px, 100%); padding: 14px; display: flex; flex-direction: column; gap: 14px; }
-#meta { display: flex; justify-content: space-between; align-items: center; font-family: 'Outfit', sans-serif; font-size: 12px; letter-spacing: 1.5px; color: #8b8ba3; }
-#cat { color: #ffd400; }
-#timer { height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
-#timer i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #39ff88, #ffd400); transition: width .1s linear; }
-#timer i.low { background: linear-gradient(90deg, #ff3d6e, #ff9a1f); }
-#q { background: rgba(18,18,40,.9); border: 1px solid rgba(255,255,255,.1); border-radius: 18px; padding: 24px 20px; font-size: clamp(19px, 3.6vw, 25px); font-weight: 700; line-height: 1.3; text-align: center; min-height: 120px; display: flex; align-items: center; justify-content: center; animation: qin .3s ease; }
-@keyframes qin { from { opacity: 0; transform: translateY(10px); } }
-#opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-@media (max-width: 520px) { #opts { grid-template-columns: 1fr; } }
-.op { position: relative; padding: 16px 14px 16px 48px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #fff; font-family: 'Outfit', sans-serif; font-size: 18px; font-weight: 700; text-align: left; cursor: pointer; transition: transform .1s, background .15s, border-color .15s; }
-.op:hover { border-color: #ffd400; background: rgba(255,212,0,.08); }
-.op:active { transform: scale(.98); }
-.op b { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 7px; background: rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center; font-family: 'Outfit', sans-serif; font-size: 11px; }
-.op.ok { background: linear-gradient(135deg, #16a34a, #15803d); border-color: #39ff88; animation: okp .4s; }
-.op.no { background: linear-gradient(135deg, #be123c, #9f1239); border-color: #ff3d6e; animation: shake .4s; }
-.op.gone { opacity: .15; pointer-events: none; }
-.op:disabled { cursor: default; }
-@keyframes okp { 50% { transform: scale(1.04); } }
-@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-#life { display: flex; gap: 8px; justify-content: center; }
-#life .bg-btn { padding: 8px 12px; font-size: 11px; }
-#life .bg-btn:disabled { opacity: .3; }
+/* Identidad: estudio de tele de los 80. Violeta de telón, rosa, turquesa y amarillo, con formas geométricas y lamparitas */
+body.bg-kit { background: #2a1450; } #bg-stage { background: radial-gradient(120% 80% at 50% 0%, #5b2f9c, #2a1450 72%); }
+#bg-top { background: linear-gradient(#43217c, #321763); border-bottom: 5px solid #ff4f8b; } #bg-title { color: #fff; }
+@media (max-width: 640px) { #bg-top { flex-wrap: nowrap; min-height: 0; padding-top: 4px; padding-bottom: 4px; } #bg-player-plato { display: none !important; } }
+#bg-stage canvas.bg-canvas { border-radius: 14px; box-shadow: 0 12px 34px rgba(16,6,40,.55); touch-action: none; }
+.bg-card { background: #fff8ec !important; background-image: radial-gradient(circle at 92% 5%, #1fc8c0 0 34px, transparent 35px), radial-gradient(circle at 6% 12%, #ffd23f 0 15px, transparent 16px) !important; background-repeat: no-repeat !important; border: 3px solid #2a1450 !important; color: #2a1746; } .bg-card::before { content: ''; display: block; height: 10px; margin: -4px 0 12px; background: repeating-linear-gradient(90deg, #ff4f8b 0 22px, #ffd23f 22px 44px, #1fc8c0 44px 66px, #6d3fc0 66px 88px); border-radius: 5px; flex: none; }
+.bg-card h1, .bg-card h2, .bg-card .bg-h1 { color: #2a1746 !important; text-shadow: none !important; background: none !important; -webkit-text-fill-color: #2a1746; }
+.bg-card .sub, .bg-card .bg-help { color: #54416f; } .bg-card .bg-btn { background: #ffffff; border: 2px solid #cdbfe3; color: #2a1746; } .bg-card .bg-btn small { color: #5f4c7c; } .bg-card .bg-btn.primary { background: linear-gradient(135deg, #d92a6b, #b51d57); border-color: #8e1442; color: #fff; } .bg-card .bg-btn.primary small { color: #ffe6ef; } .bg-card .bg-btn.sel { background: #2a1746; border-color: #2a1746; color: #fff; }
+.bg-card .bg-stat { background: #ffffff; border-color: #ddd2ee; } .bg-card .bg-stat b { color: #2a1746; } .bg-card .bg-stat span { color: #5f4c7c; } .bg-card kbd { color: #2a1746; background: #ffffff; border-color: #cdbfe3; }
+.bg-card:has(.zonas) { display: flex; flex-direction: column; } .bg-card:has(.zonas) .bg-btnrow { order: 1; } .zonas { order: 2; text-align: left; margin-top: 12px; } .bg-card:has(.zonas) .bg-help { order: 3; }
+.zona { border-radius: 14px; padding: 10px; margin-bottom: 10px; color: #fff; border: 2px solid rgba(60,40,10,.25); } .zona h4 { font: 900 17px/1.1 'Outfit', system-ui, sans-serif; margin: 0 2px 3px; } .zona p { font: 600 13px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; margin: 0 2px 8px; } .niv { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+@media (max-width: 480px) { .niv { grid-template-columns: repeat(3, 1fr); } .nv:last-child { grid-column: span 2; } }
+.nv { min-height: 56px; min-width: 0; border: 0; border-radius: 10px; background: #fff8ec; color: #2a1746; cursor: pointer; font: 900 19px/1.05 'Outfit', system-ui, sans-serif; padding: 4px 2px; } .nv em { display: block; font-style: normal; font-size: 13px; color: #c26a00; } .nv em i { font-style: normal; color: #dccfa9; } .nv.no { background: rgba(255,255,255,.24); color: rgba(255,255,255,.85); cursor: default; } .nv.sigue { box-shadow: 0 0 0 3px #ffd84a; } .nv:last-child { font-size: 16px; }
+.estrellas { font-size: 44px; letter-spacing: 6px; color: #e09000; line-height: 1.1; } .estrellas i { color: #d6c79c; font-style: normal; } .falta { font: 700 15px/1.45 'Plus Jakarta Sans', system-ui, sans-serif; margin: 6px 0 10px; }
+.pared { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; text-align: center; } .cuadro { grid-column: span 2; min-height: 96px; min-width: 0; background: #fff; border: 2px solid #ddd2ee; border-radius: 12px; padding: 7px 4px; color: #2a1746; font: 700 13px/1.15 'Outfit', system-ui, sans-serif; cursor: pointer; } .cuadro.dos { grid-column: span 3; } .cuadro canvas { display: block; width: 100%; height: 92px; object-fit: contain; margin-bottom: 5px; } .cuadro.no { background: #ece5f5; color: #6a5a80; } .cuadro.sel { border-color: #d92a6b; box-shadow: 0 0 0 2px #d92a6b; } .sala { grid-column: 1 / -1; font: 800 15px/1.2 'Outfit', system-ui, sans-serif; text-align: left; margin-top: 6px; } .dato { min-height: 44px; font: 600 14.5px/1.4 'Plus Jakarta Sans', system-ui, sans-serif; margin: 2px 0 6px; }
+.temas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 12px; } .temas .bg-btn { min-height: 50px; margin: 0; width: 100%; font-size: 15px; padding: 6px 4px; }
+.tapa canvas { display: block; width: 170px; max-width: 60%; margin: 2px auto 6px; } .tabla { margin: 4px 0 10px; } .tabla div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 12px; border-radius: 9px; font: 800 16px/1.2 'Outfit', system-ui, sans-serif; } .tabla .yo { background: #ffd23f; }
 </style>
 </head>
 <body>
-<div id="bg-stage">
-  <div id="wrap">
-    <div id="meta"><span id="cat">—</span><span id="qn">1/10</span></div>
-    <div id="timer"><i id="ti"></i></div>
-    <div id="q">¿Listo?</div>
-    <div id="opts"></div>
-    <div id="life"><button class="bg-btn" id="l50">✂ 50/50</button><button class="bg-btn" id="lt">⏱ +10 s</button><button class="bg-btn" id="ls">⏭ SALTAR</button></div>
-  </div>
-</div>
 <script src="kit/bg-kit.js"></script>
+<script src="kit/musica.js?v=39"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
-//  TRIVIA — AltoVicio
-//  ~130 preguntas en 7 categorías · 10 por partida · 15 s cada una
-//  Puntos por velocidad y racha · comodines 50/50, +10 s y saltar
+//  TRIVIA — El Gran Pico, con el tucán Tito
+//  20 programas en 4 ciclos con 9 clases de ronda, rivales, comodines y premios; Clásico (10 preguntas) y mano a mano en el mismo celu
+//  Más de 500 preguntas propias. Para sumar: TEMAS, VF, ORDEN, NUMERO, COLADO y PISTAS
 // ═══════════════════════════════════════════════════════════════════════════
-const { util: U, sfx: SFX } = BG;
-const BANK = {
-  'GEOGRAFÍA': `¿Cuál es la capital de Australia?|Canberra|Sídney|Melbourne|Perth
+/*REGLAS*/
+// Reglas del programa, sin dibujo ni DOM. TV.crear({prog}|{clasico: tema}) y TV.duelo(): el azar sale de una semilla
+const TV = (() => {
+  // Preguntas por tema: pregunta|correcta|mal|mal|mal. Con * adelante, las difíciles
+  const TEMAS = {
+    'Geografía': `*¿Cuál es la capital de Australia?|Canberra|Sídney|Melbourne|Perth
 ¿Cuál es el río más largo de Sudamérica?|Amazonas|Paraná|Orinoco|Río de la Plata
 ¿En qué continente está Egipto?|África|Asia|Europa|Oceanía
 ¿Cuál es el país más grande del mundo por superficie?|Rusia|Canadá|China|Estados Unidos
 ¿Cuál es la montaña más alta de América?|Aconcagua|Everest|Kilimanjaro|Mont Blanc
-¿Cuál es la capital de Canadá?|Ottawa|Toronto|Montreal|Vancouver
+*¿Cuál es la capital de Canadá?|Ottawa|Toronto|Montreal|Vancouver
 ¿Qué océano baña las costas de Argentina?|Atlántico|Pacífico|Índico|Ártico
-¿Cuál es el desierto no polar más árido del mundo?|Atacama|Sahara|Gobi|Kalahari
+*¿Cuál es el desierto no polar más árido del mundo?|Atacama|Sahara|Gobi|Kalahari
 ¿Cuál es la capital de Japón?|Tokio|Kioto|Osaka|Seúl
 ¿Qué país tiene forma de bota?|Italia|Grecia|Portugal|Croacia
 ¿Entre qué dos países están las Cataratas del Iguazú?|Argentina y Brasil|Argentina y Paraguay|Brasil y Paraguay|Uruguay y Brasil
@@ -68,12 +57,38 @@ const BANK = {
 ¿Qué cordillera recorre el oeste de Sudamérica?|Los Andes|Los Alpes|Los Pirineos|El Himalaya
 ¿En qué país está la Torre Eiffel?|Francia|Bélgica|Italia|Suiza
 ¿Cuál es la capital de Brasil?|Brasilia|Río de Janeiro|San Pablo|Salvador
-¿Qué lago comparten Perú y Bolivia?|Titicaca|Nahuel Huapi|Maracaibo|Poopó
-¿En qué provincia está el glaciar Perito Moreno?|Santa Cruz|Chubut|Tierra del Fuego|Neuquén`,
-  'CIENCIA': `¿Cuál es el planeta más grande del sistema solar?|Júpiter|Saturno|Neptuno|Tierra
+*¿Qué lago comparten Perú y Bolivia?|Titicaca|Nahuel Huapi|Maracaibo|Poopó
+¿En qué provincia está el glaciar Perito Moreno?|Santa Cruz|Chubut|Tierra del Fuego|Neuquén
+¿Cuál es la capital de Francia?|París|Lyon|Marsella|Niza
+¿Cuál es la capital de Chile?|Santiago|Valparaíso|Concepción|Antofagasta
+¿Cuál es la capital de España?|Madrid|Barcelona|Sevilla|Valencia
+¿Cuál es la capital de Italia?|Roma|Milán|Venecia|Nápoles
+¿Cuál es la capital de Colombia?|Bogotá|Medellín|Cali|Cartagena
+¿En qué ciudad está el Obelisco de la avenida 9 de Julio?|Buenos Aires|Rosario|Córdoba|Mendoza
+¿En qué país está el cerro Corcovado, con el Cristo Redentor?|Brasil|Colombia|México|Bolivia
+¿Cuál es la provincia más austral de Argentina?|Tierra del Fuego|Santa Cruz|Chubut|Neuquén
+¿En qué continente está la India?|Asia|África|Oceanía|Europa
+¿Qué mar separa Europa de África?|Mediterráneo|Caribe|Báltico|Negro
+¿En qué país está la Gran Muralla?|China|Japón|Mongolia|Corea del Sur
+¿Qué país queda al otro lado del Río de la Plata, frente a Buenos Aires?|Uruguay|Paraguay|Chile|Bolivia
+*¿Cuál es la capital de Turquía?|Ankara|Estambul|Esmirna|Antalya
+*¿Cuál es la capital de Nueva Zelanda?|Wellington|Auckland|Christchurch|Hamilton
+*¿Cuál es la capital de Marruecos?|Rabat|Casablanca|Marrakech|Fez
+*¿Cuál es la capital de Suiza?|Berna|Zúrich|Ginebra|Basilea
+*¿Cuál es el país más chico del mundo?|Ciudad del Vaticano|Mónaco|San Marino|Malta
+*¿Qué estrecho separa España de Marruecos?|Gibraltar|Bering|Magallanes|Ormuz
+*¿En qué país está el monte Kilimanjaro?|Tanzania|Kenia|Etiopía|Uganda
+*¿Qué río pasa por París?|Sena|Támesis|Danubio|Rin
+*¿Qué río pasa por Londres?|Támesis|Sena|Danubio|Volga
+*¿Cuál es la isla más grande del mundo?|Groenlandia|Madagascar|Borneo|Nueva Guinea
+*¿Con cuántos países limita Argentina?|5|4|6|7
+*¿En qué país está la ciudad antigua de Petra?|Jordania|Egipto|Siria|Turquía
+*¿Cuál es el lago más profundo del mundo?|Baikal|Titicaca|Victoria|Superior
+*¿Cuál es la capital de Islandia?|Reikiavik|Oslo|Helsinki|Nuuk`,
+    'Ciencia': `¿Cuál es el planeta más grande del sistema solar?|Júpiter|Saturno|Neptuno|Tierra
 ¿Qué gas necesitamos respirar para vivir?|Oxígeno|Nitrógeno|Helio|Hidrógeno
-¿Cuál es el símbolo químico del oro?|Au|Ag|Or|Go
-¿Cuántos huesos tiene aproximadamente un adulto?|206|150|300|412
+*¿Cuál es el símbolo químico del oro?|Au|Ag|Or|Go
+*¿Cuántos huesos tiene aproximadamente un adulto?|206|150|300|412
 ¿Qué planeta es conocido como el planeta rojo?|Marte|Venus|Mercurio|Júpiter
 ¿A qué temperatura hierve el agua a nivel del mar?|100 °C|90 °C|80 °C|120 °C
 ¿Cuál es el órgano más grande del cuerpo humano?|La piel|El hígado|El cerebro|El intestino
@@ -82,172 +97,844 @@ const BANK = {
 ¿Qué tipo de animal es la ballena?|Mamífero|Pez|Reptil|Anfibio
 ¿Cuál es el planeta más cercano al Sol?|Mercurio|Venus|Marte|Tierra
 ¿Qué parte de la planta hace principalmente la fotosíntesis?|Las hojas|Las raíces|El tallo|Las flores
-¿Cuál es la fórmula química del agua?|H2O|CO2|O2|NaCl
+*¿Cuál es la fórmula química del agua?|H2O|CO2|O2|NaCl
 ¿Cuántos planetas tiene el sistema solar?|8|9|7|10
-¿Qué vitamina produce el cuerpo con la luz del sol?|Vitamina D|Vitamina C|Vitamina A|Vitamina B12
-¿Qué metal es líquido a temperatura ambiente?|Mercurio|Plomo|Hierro|Aluminio
+*¿Qué vitamina produce el cuerpo con la luz del sol?|Vitamina D|Vitamina C|Vitamina A|Vitamina B12
+*¿Qué metal es líquido a temperatura ambiente?|Mercurio|Plomo|Hierro|Aluminio
 ¿Qué instrumento mide la temperatura?|Termómetro|Barómetro|Higrómetro|Sismógrafo
-¿Cuál es aproximadamente la velocidad de la luz?|300.000 km/s|30.000 km/s|3.000 km/s|1.000.000 km/s
+*¿Cuál es aproximadamente la velocidad de la luz?|300.000 km/s|30.000 km/s|3.000 km/s|1.000.000 km/s
 ¿Qué órgano bombea la sangre?|El corazón|Los pulmones|Los riñones|El hígado
-¿Cuál es el animal terrestre más rápido?|Guepardo|León|Caballo|Gacela`,
-  'HISTORIA': `¿En qué año llegó Colón a América?|1492|1500|1810|1453
+¿Cuál es el animal terrestre más rápido?|Guepardo|León|Caballo|Gacela
+¿Qué astro da vueltas alrededor de la Tierra?|La Luna|El Sol|Marte|Venus
+¿En qué estado está el agua cuando es hielo?|Sólido|Líquido|Gaseoso|Plasma
+¿Qué planeta tiene los anillos más grandes y visibles?|Saturno|Marte|Venus|Mercurio
+¿Con qué órgano pensamos?|El cerebro|El corazón|El hígado|El estómago
+¿Qué fuerza hace que las cosas caigan al suelo?|La gravedad|El magnetismo|La electricidad|La fricción
+¿Cuántos sentidos se enseñan en la escuela?|5|4|3|10
+¿A qué temperatura se congela el agua a nivel del mar?|0 °C|10 °C|-10 °C|4 °C
+¿Qué instrumento se usa para ver cosas muy chiquitas?|Microscopio|Telescopio|Periscopio|Estetoscopio
+¿Qué instrumento se usa para mirar las estrellas?|Telescopio|Microscopio|Termómetro|Barómetro
+¿Qué parte de la planta absorbe el agua del suelo?|La raíz|La flor|La hoja|El fruto
+*¿Cuál es el símbolo químico de la plata?|Ag|Pl|Au|Pt
+*¿Cuál es el símbolo químico del hierro?|Fe|Hi|Ir|H
+*¿Qué gas es el más abundante en el aire?|Nitrógeno|Oxígeno|Dióxido de carbono|Argón
+*¿Qué científica ganó dos premios Nobel por sus trabajos sobre radiactividad?|Marie Curie|Rosalind Franklin|Ada Lovelace|Jane Goodall
+*¿Cuál es el hueso más largo del cuerpo humano?|Fémur|Húmero|Tibia|Radio
+*¿Qué célula de la sangre transporta el oxígeno?|Glóbulo rojo|Glóbulo blanco|Plaqueta|Neurona
+*¿Qué mide la escala de Richter?|Terremotos|Vientos|Mareas|Sonidos
+*¿Cuál es el planeta más caliente del sistema solar?|Venus|Mercurio|Marte|Júpiter
+*¿Cuántas cámaras tiene el corazón humano?|4|2|3|6
+*¿Quién publicó "El origen de las especies"?|Charles Darwin|Gregor Mendel|Louis Pasteur|Isaac Newton
+*¿Qué médico argentino desarrolló el bypass coronario?|René Favaloro|Luis Agote|Bernardo Houssay|César Milstein
+*¿De qué está hecho un diamante?|Carbono|Silicio|Cuarzo|Calcio
+*¿Quién descubrió la penicilina?|Alexander Fleming|Louis Pasteur|Robert Koch|Edward Jenner
+*¿Cuál es el elemento número 1 de la tabla periódica?|Hidrógeno|Helio|Oxígeno|Carbono`,
+    'Historia': `¿En qué año llegó Colón a América?|1492|1500|1810|1453
 ¿En qué año fue la Revolución de Mayo?|1810|1816|1806|1853
 ¿En qué año se declaró la independencia argentina?|1816|1810|1820|1853
 ¿Quién cruzó los Andes para liberar Chile y Perú?|José de San Martín|Manuel Belgrano|Simón Bolívar|Domingo Sarmiento
 ¿Quién creó la bandera argentina?|Manuel Belgrano|José de San Martín|Domingo Sarmiento|Mariano Moreno
 ¿En qué año llegó el ser humano a la Luna?|1969|1959|1979|1972
-¿Qué civilización construyó Machu Picchu?|Inca|Azteca|Maya|Romana
-¿Quién fue el primer emperador romano?|Augusto|Julio César|Nerón|Calígula
-¿En qué año cayó el Muro de Berlín?|1989|1991|1985|1979
+*¿Qué civilización construyó Machu Picchu?|Inca|Azteca|Maya|Romana
+*¿Quién fue el primer emperador romano?|Augusto|Julio César|Nerón|Calígula
+*¿En qué año cayó el Muro de Berlín?|1989|1991|1985|1979
 ¿Qué civilización construyó las pirámides de Giza?|Egipcia|Romana|Griega|Persa
 ¿Quién pintó la Mona Lisa?|Leonardo da Vinci|Miguel Ángel|Rafael|Pablo Picasso
-¿En qué año terminó la Segunda Guerra Mundial?|1945|1939|1918|1950
-¿Qué barco se hundió en 1912 tras chocar con un iceberg?|Titanic|Lusitania|Britannic|Queen Mary
-¿Quién escribió "Don Quijote de la Mancha"?|Miguel de Cervantes|Lope de Vega|Francisco de Quevedo|Garcilaso de la Vega
-¿A quién se llamó "el Libertador" en el norte de Sudamérica?|Simón Bolívar|José de San Martín|Bernardo O'Higgins|José Artigas
+*¿En qué año terminó la Segunda Guerra Mundial?|1945|1939|1918|1950
+*¿Qué barco se hundió en 1912 tras chocar con un iceberg?|Titanic|Lusitania|Britannic|Queen Mary
+*¿Quién escribió "Don Quijote de la Mancha"?|Miguel de Cervantes|Lope de Vega|Francisco de Quevedo|Garcilaso de la Vega
+*¿A quién se llamó "el Libertador" en el norte de Sudamérica?|Simón Bolívar|José de San Martín|Bernardo O'Higgins|José Artigas
 ¿En qué ciudad se declaró la independencia argentina?|San Miguel de Tucumán|Buenos Aires|Córdoba|Rosario
-¿Qué inventó Johannes Gutenberg?|La imprenta de tipos móviles|El teléfono|La brújula|El reloj de péndulo`,
-  'DEPORTES': `¿Cuántos jugadores tiene un equipo de fútbol en la cancha?|11|10|9|12
-¿Cuántos Mundiales de fútbol ganó Argentina hasta 2022?|3|2|4|1
+*¿Qué inventó Johannes Gutenberg?|La imprenta de tipos móviles|El teléfono|La brújula|El reloj de péndulo
+¿Qué se conmemora el 25 de Mayo en Argentina?|La Revolución de 1810|La Independencia|El Día de la Bandera|El cruce de los Andes
+¿Quién comandaba los tres barcos que llegaron a América en 1492?|Cristóbal Colón|Américo Vespucio|Hernán Cortés|Fernando de Magallanes
+¿Cómo se llamaban los reyes del antiguo Egipto?|Faraones|Zares|Emires|Césares
+¿Qué usaban los caballeros medievales para protegerse el cuerpo?|Armadura|Túnica|Kimono|Toga
+¿Quién fue la primera persona en pisar la Luna?|Neil Armstrong|Yuri Gagarin|Buzz Aldrin|Michael Collins
+¿De qué país fue emperador Napoleón?|Francia|Alemania|Inglaterra|Rusia
+¿Qué pueblo navegante llegó desde Escandinavia en barcos largos?|Los vikingos|Los romanos|Los incas|Los samuráis
+¿En qué ciudad estaba el Coliseo de los gladiadores?|Roma|Atenas|Cartago|Alejandría
+¿En qué fecha se recuerda a Manuel Belgrano y la bandera argentina?|20 de junio|9 de julio|17 de agosto|12 de octubre
+¿A qué prócer argentino se recuerda el 17 de agosto?|José de San Martín|Manuel Belgrano|Domingo Sarmiento|Mariano Moreno
+*¿En qué año empezó la Primera Guerra Mundial?|1914|1918|1905|1939
+*¿Qué pueblo construyó la ciudad de Tenochtitlan?|Mexica (azteca)|Maya|Inca|Mapuche
+*¿Quién fue la primera persona en viajar al espacio?|Yuri Gagarin|Neil Armstrong|Valentina Tereshkova|John Glenn
+*¿En qué año empezó la Revolución Francesa?|1789|1810|1492|1848
+*¿Qué ciudad quedó tapada por el Vesubio en el año 79?|Pompeya|Atenas|Cartago|Troya
+*¿Quién fue el primer presidente de los Estados Unidos?|George Washington|Abraham Lincoln|Thomas Jefferson|Benjamin Franklin
+*¿Quién fue el primer presidente argentino, en 1826?|Bernardino Rivadavia|Justo José de Urquiza|Bartolomé Mitre|Domingo Sarmiento
+*¿En qué año volvió la democracia a la Argentina?|1983|1976|1989|1973
+*¿Qué expedición dio la primera vuelta al mundo?|La de Magallanes y Elcano|La de Colón|La de Vasco da Gama|La de James Cook
+*¿Qué líder sudafricano pasó 27 años preso y después fue presidente?|Nelson Mandela|Desmond Tutu|Martin Luther King|Mahatma Gandhi
+*¿En qué ciudad se escondió Ana Frank con su familia?|Ámsterdam|Berlín|París|Varsovia
+*¿Qué ruta comercial unía China con Europa?|La Ruta de la Seda|La Ruta 66|El Camino del Inca|La Vía Apia
+*¿Qué reina gobernó el Reino Unido entre 1837 y 1901?|Victoria|Isabel I|Isabel II|Ana`,
+    'Deportes': `¿Cuántos jugadores tiene un equipo de fútbol en la cancha?|11|10|9|12
+*¿Cuántos Mundiales de fútbol ganó Argentina hasta 2022?|3|2|4|1
 ¿En qué país se jugó el Mundial 2022?|Qatar|Rusia|Brasil|Emiratos Árabes
 ¿Cuántos puntos vale un triple en básquet?|3|2|4|1
 ¿Cada cuántos años se hacen los Juegos Olímpicos de verano?|4|2|3|5
 ¿Qué país ganó más Copas del Mundo de fútbol?|Brasil|Alemania|Italia|Argentina
-¿En qué deporte se usa un volante (o pluma)?|Bádminton|Tenis|Golf|Squash
+*¿En qué deporte se usa un volante (o pluma)?|Bádminton|Tenis|Golf|Squash
 ¿Qué deporte jugaba Manu Ginóbili?|Básquet|Fútbol|Tenis|Rugby
 ¿Cómo se llama la selección argentina de rugby?|Los Pumas|Las Leonas|Los Leones|Los Tigres
 ¿Cómo se llama la selección argentina femenina de hockey?|Las Leonas|Las Pumas|Las Panteras|Las Águilas
 ¿En qué deporte se hace un "ace"?|Tenis|Fútbol|Natación|Boxeo
 ¿Cuánto dura un partido de fútbol sin tiempo agregado?|90 minutos|80 minutos|100 minutos|60 minutos
-¿Qué argentino ganó el US Open de tenis en 2009?|Juan Martín del Potro|Guillermo Vilas|David Nalbandian|Gastón Gaudio
-¿De qué país es originario el judo?|Japón|China|Corea|Tailandia
-¿Cuántos jugadores hay por equipo en cancha en el vóley?|6|5|7|11`,
-  'CINE Y MÚSICA': `¿Cómo se llama el muñeco de nieve de "Frozen"?|Olaf|Sven|Kristoff|Hans
+*¿Qué argentino ganó el US Open de tenis en 2009?|Juan Martín del Potro|Guillermo Vilas|David Nalbandian|Gastón Gaudio
+*¿De qué país es originario el judo?|Japón|China|Corea|Tailandia
+¿Cuántos jugadores hay por equipo en cancha en el vóley?|6|5|7|11
+¿En qué deporte se usan guantes y se pelea en un ring?|Boxeo|Esgrima|Tenis|Rugby
+¿Con qué parte del cuerpo puede agarrar la pelota el arquero en su área?|Las manos|Solo los pies|Solo la cabeza|Solo el pecho
+¿Qué color de tarjeta expulsa a un jugador de fútbol?|Roja|Amarilla|Verde|Azul
+¿De qué país es Lionel Messi?|Argentina|España|Uruguay|Brasil
+¿De qué país es Cristiano Ronaldo?|Portugal|España|Brasil|Italia
+¿En qué deporte se tira al aro?|Básquet|Vóley|Handball|Hockey
+¿Cuántos anillos tiene la bandera olímpica?|5|4|6|7
+¿En qué deporte se compite por la Copa Davis?|Tenis|Golf|Rugby|Polo
+¿En qué deporte se usan tabla y olas?|Surf|Esquí|Remo|Buceo
+¿Qué número usaba Diego Maradona en la selección en 1986?|10|9|7|5
+*¿En qué país se jugó el Mundial de fútbol de 1978?|Argentina|México|España|Alemania
+*¿En qué país se jugó el primer Mundial de fútbol, en 1930?|Uruguay|Italia|Brasil|Francia
+*¿Cuántos kilómetros tiene, más o menos, una maratón?|42|21|50|35
+*¿Qué jamaiquino tiene el récord mundial de los 100 metros?|Usain Bolt|Yohan Blake|Asafa Powell|Carl Lewis
+*¿Cuántos jugadores tiene un equipo de rugby tradicional?|15|13|11|7
+*¿En qué torneo de tenis se juega sobre césped?|Wimbledon|Roland Garros|US Open|Abierto de Australia
+*¿En qué torneo de tenis se juega sobre polvo de ladrillo?|Roland Garros|Wimbledon|US Open|Abierto de Australia
+*¿Cómo se llama la selección femenina argentina de vóley?|Las Panteras|Las Leonas|Las Pumas|Las Gigantes
+*¿En qué ciudad se hicieron los primeros Juegos Olímpicos modernos, en 1896?|Atenas|París|Londres|Roma
+*¿Qué piloto argentino ganó cinco títulos de Fórmula 1?|Juan Manuel Fangio|Carlos Reutemann|José Froilán González|Oscar Gálvez
+*¿Quién hizo el "gol del siglo" contra Inglaterra en 1986?|Diego Maradona|Jorge Valdano|Jorge Burruchaga|Claudio Caniggia
+*¿Cuántos hoyos tiene un recorrido completo de golf?|18|9|12|21
+*¿Cuántos puntos vale un try en el rugby actual?|5|3|7|2
+*¿Qué arte marcial nació en Corea?|Taekwondo|Karate|Judo|Aikido`,
+    'Cine y música': `¿Cómo se llama el muñeco de nieve de "Frozen"?|Olaf|Sven|Kristoff|Hans
 ¿Qué superhéroe es Bruce Wayne?|Batman|Superman|Iron Man|Spider-Man
 ¿Qué superhéroe es Peter Parker?|Spider-Man|Batman|Flash|Hulk
 ¿Cómo se llama el joven mago de la saga de J. K. Rowling?|Harry Potter|Frodo|Merlín|Gandalf
-¿Qué instrumento tiene normalmente 88 teclas?|Piano|Acordeón|Arpa|Xilófono
+*¿Qué instrumento tiene normalmente 88 teclas?|Piano|Acordeón|Arpa|Xilófono
 ¿Cuántas cuerdas tiene una guitarra clásica?|6|4|5|7
-¿Qué banda grabó "Bohemian Rhapsody"?|Queen|The Beatles|The Rolling Stones|AC/DC
-¿De qué ciudad eran los Beatles?|Liverpool|Londres|Manchester|Birmingham
+*¿Qué banda grabó "Bohemian Rhapsody"?|Queen|The Beatles|The Rolling Stones|AC/DC
+*¿De qué ciudad eran los Beatles?|Liverpool|Londres|Manchester|Birmingham
 ¿En qué película un pez payaso busca a su hijo?|Buscando a Nemo|La Sirenita|El Espantatiburones|Moana
 ¿Cómo se llama el vaquero de "Toy Story"?|Woody|Buzz|Rex|Jessie
-¿A qué músico argentino le decían "el Flaco"?|Luis Alberto Spinetta|Charly García|Gustavo Cerati|Fito Páez
-¿Qué banda lideraba Gustavo Cerati?|Soda Stereo|Los Redondos|Sumo|Virus
+*¿A qué músico argentino le decían "el Flaco"?|Luis Alberto Spinetta|Charly García|Gustavo Cerati|Fito Páez
+*¿Qué banda lideraba Gustavo Cerati?|Soda Stereo|Los Redondos|Sumo|Virus
 ¿Cómo se llama el ogro verde de DreamWorks?|Shrek|Hulk|Grinch|Fiona
-¿Qué saga tiene a Luke Skywalker y Darth Vader?|Star Wars|Star Trek|Dune|Avatar`,
-  'VIDEOJUEGOS': `¿Cómo se llama el plomero más famoso de Nintendo?|Mario|Luigi|Wario|Toad
+¿Qué saga tiene a Luke Skywalker y Darth Vader?|Star Wars|Star Trek|Dune|Avatar
+¿Cómo se llama el león que será rey en la película de Disney?|Simba|Mufasa|Scar|Nala
+¿Qué personaje pierde un zapato de cristal?|Cenicienta|Blancanieves|Bella|Aurora
+¿Cómo se llama el muñeco astronauta de "Toy Story"?|Buzz|Woody|Rex|Jessie
+¿De qué color son los Minions?|Amarillos|Azules|Verdes|Rojos
+¿Qué instrumento del tango tiene botones y un fuelle?|Bandoneón|Flauta|Trompeta|Clarinete
+¿Cuántas notas naturales hay en la escala, de do a si?|7|5|8|12
+¿Qué cantante colombiana cantó "Waka Waka"?|Shakira|Karol G|Thalía|Anitta
+¿Quién fue la voz de Queen?|Freddie Mercury|Mick Jagger|David Bowie|Elton John
+¿Qué extraterrestre quería llamar a su casa?|E. T.|Alf|Stitch|Yoda
+¿Cómo se llama la heroína de "Frozen" que tiene poderes de hielo?|Elsa|Anna|Moana|Mérida
+¿Qué instrumento se toca con baquetas y tiene platillos?|Batería|Violín|Bajo|Órgano
+*¿Quién dirigió "Tiburón", "E. T." y "Jurassic Park"?|Steven Spielberg|George Lucas|James Cameron|Ridley Scott
+*¿Qué película argentina ganó el Oscar en 2010?|El secreto de sus ojos|Relatos salvajes|Nueve reinas|El hijo de la novia
+*¿Qué película argentina ganó el Oscar en 1986?|La historia oficial|Camila|Esperando la carroza|Tango
+*¿Quién compuso la Novena Sinfonía con el "Himno a la alegría"?|Beethoven|Mozart|Bach|Vivaldi
+*¿Quién compuso "Las cuatro estaciones"?|Vivaldi|Beethoven|Chopin|Bach
+*¿Qué grupo sueco cantaba "Dancing Queen"?|ABBA|Roxette|Ace of Base|Europe
+*¿Quién es conocido como el Rey del Pop?|Michael Jackson|Elvis Presley|Prince|Freddie Mercury
+*¿Qué compositor argentino escribió "Adiós Nonino"?|Astor Piazzolla|Aníbal Troilo|Carlos Gardel|Mariano Mores
+*¿Qué cantor de tango murió en Medellín en 1935?|Carlos Gardel|Roberto Goyeneche|Julio Sosa|Edmundo Rivero
+*¿Qué auto se usa como máquina del tiempo en "Volver al futuro"?|DeLorean|Ferrari|Mustang|Cadillac
+*¿Cuántas cuerdas tiene un violín?|4|5|6|3
+*¿Qué personaje de "El Señor de los Anillos" dice "mi tesoro"?|Gollum|Frodo|Sauron|Legolas
+*¿Qué actor hace de Jack Sparrow en "Piratas del Caribe"?|Johnny Depp|Orlando Bloom|Tom Cruise|Brad Pitt`,
+    'Videojuegos': `¿Cómo se llama el plomero más famoso de Nintendo?|Mario|Luigi|Wario|Toad
 ¿De qué color es Sonic?|Azul|Rojo|Verde|Amarillo
 ¿En qué juego se construye con bloques en un mundo abierto?|Minecraft|Fortnite|Among Us|FIFA
 ¿Cómo se llama la princesa de la saga de Link?|Zelda|Peach|Daisy|Samus
 ¿Qué juego tiene impostores y tripulantes?|Among Us|Fall Guys|Valorant|Overwatch
-¿Qué pieza del Tetris es una línea de cuatro?|I|O|T|S
-¿En qué año salió el primer Pac-Man?|1980|1975|1985|1990
+*¿Qué pieza del Tetris es una línea de cuatro?|I|O|T|S
+*¿En qué año salió el primer Pac-Man?|1980|1975|1985|1990
 ¿Qué empresa creó PlayStation?|Sony|Nintendo|Microsoft|Sega
-¿Qué empresa creó Xbox?|Microsoft|Sony|Nintendo|Apple
-¿Cuál es el Pokémon eléctrico y amarillo número 25?|Pikachu|Raichu|Jolteon|Electabuzz
-¿En qué ciudad ficticia transcurre GTA V?|Los Santos|Liberty City|Vice City|San Fierro
-¿Qué fantasma de Pac-Man es rojo?|Blinky|Pinky|Inky|Clyde`,
-  'CULTURA GENERAL': `¿Qué se festeja el 9 de julio en Argentina?|Día de la Independencia|Revolución de Mayo|Día de la Bandera|Día del Trabajador
-¿Cuál es la flor nacional argentina?|Ceibo|Jacarandá|Rosa|Girasol
+*¿Qué empresa creó Xbox?|Microsoft|Sony|Nintendo|Apple
+*¿Cuál es el Pokémon eléctrico y amarillo número 25?|Pikachu|Raichu|Jolteon|Electabuzz
+*¿En qué ciudad ficticia transcurre GTA V?|Los Santos|Liberty City|Vice City|San Fierro
+*¿Qué fantasma de Pac-Man es rojo?|Blinky|Pinky|Inky|Clyde
+¿Cómo se llama el hermano de Mario?|Luigi|Wario|Toad|Yoshi
+¿Qué come Pac-Man para comerse a los fantasmas?|Las pastillas grandes|Monedas|Hongos|Estrellas
+¿Qué animal es Sonic?|Erizo|Zorro|Ratón|Gato
+¿Qué se lanza para atrapar un Pokémon?|Poké Ball|Red|Caña|Lazo
+¿Qué criatura verde explota en Minecraft?|Creeper|Enderman|Esqueleto|Zombi
+¿Con qué se arma una mesa de trabajo en Minecraft?|Madera|Piedra|Hierro|Oro
+¿Qué agranda a Mario?|Un hongo|Una moneda|Una banana|Una tortuga
+¿En qué juego hay que hacer líneas completas con piezas que caen?|Tetris|Pong|Snake|Asteroids
+¿En qué juego 100 jugadores saltan de un colectivo volador?|Fortnite|Minecraft|Roblox|Among Us
+¿Qué simulan los juegos de la serie FIFA?|Fútbol|Básquet|Tenis|Carreras
+¿Qué cosa esquiva y salta el dinosaurio de Chrome?|Cactus|Autos|Fantasmas|Barriles
+¿Cómo se llama el dinosaurio verde que acompaña a Mario?|Yoshi|Bowser|Koopa|Birdo
+*¿Qué empresa hizo la consola Game Boy?|Nintendo|Sega|Atari|Sony
+*¿Qué empresa hizo la consola Mega Drive (Genesis)?|Sega|Nintendo|Atari|Sony
+*¿Quién es el villano que secuestra a la princesa Peach?|Bowser|Ganon|Wario|Dr. Robotnik
+*¿Qué juego de paletas de Atari salió en 1972?|Pong|Space Invaders|Asteroids|Breakout
+*¿Quién creó a Mario y a Zelda?|Shigeru Miyamoto|Hideo Kojima|Satoru Iwata|Hironobu Sakaguchi
+*¿Quién creó el Tetris?|Alekséi Pázhitnov|Shigeru Miyamoto|Nolan Bushnell|Sid Meier
+*¿Cómo se llama la protagonista de "Metroid"?|Samus Aran|Lara Croft|Chun-Li|Jill Valentine
+*¿Qué arqueóloga protagoniza "Tomb Raider"?|Lara Croft|Samus Aran|Aloy|Ellie
+*¿Qué personaje lanza el "Hadouken"?|Ryu|Scorpion|Kratos|Link
+*¿Cómo se llama el protagonista de "God of War"?|Kratos|Zeus|Dante|Ares
+*¿En qué juego apareció Mario por primera vez?|Donkey Kong|Super Mario Bros.|Mario Kart|Dr. Mario
+*¿Qué consola de Nintendo salió en 2017?|Switch|Wii|Wii U|GameCube
+*¿Cómo se llama el zorro amigo de Sonic?|Tails|Knuckles|Shadow|Amy
+*¿En qué año se lanzó la primera PlayStation en Japón?|1994|1990|1998|2000`,
+    'Cultura general': `¿Qué se festeja el 9 de julio en Argentina?|Día de la Independencia|Revolución de Mayo|Día de la Bandera|Día del Trabajador
+*¿Cuál es la flor nacional argentina?|Ceibo|Jacarandá|Rosa|Girasol
 ¿Qué bebida se toma con bombilla?|Mate|Café|Té|Chocolate
-¿Quién escribió "El Aleph"?|Jorge Luis Borges|Julio Cortázar|Ernesto Sábato|Adolfo Bioy Casares
-¿Quién escribió "Rayuela"?|Julio Cortázar|Jorge Luis Borges|Ernesto Sábato|Gabriel García Márquez
+*¿Quién escribió "El Aleph"?|Jorge Luis Borges|Julio Cortázar|Ernesto Sábato|Adolfo Bioy Casares
+*¿Quién escribió "Rayuela"?|Julio Cortázar|Jorge Luis Borges|Ernesto Sábato|Gabriel García Márquez
 ¿Qué dulce típico argentino se hace con leche y azúcar?|Dulce de leche|Membrillo|Dulce de batata|Mazapán
 ¿Cuántos días tiene un año bisiesto?|366|365|364|360
-¿Cuál es el idioma con más hablantes nativos del mundo?|Chino mandarín|Inglés|Español|Hindi
+*¿Cuál es el idioma con más hablantes nativos del mundo?|Chino mandarín|Inglés|Español|Hindi
 ¿Cuántos lados tiene un hexágono?|6|5|7|8
 ¿Cuánto es 7 × 8?|56|54|64|48
-¿Qué número es la "L" en números romanos?|50|100|500|10
-¿Cuál es la raíz cuadrada de 144?|12|14|11|16
+*¿Qué número es la "L" en números romanos?|50|100|500|10
+*¿Cuál es la raíz cuadrada de 144?|12|14|11|16
 ¿Cuántos grados tiene un ángulo recto?|90|180|45|360
 ¿Qué día es Navidad?|25 de diciembre|24 de diciembre|1 de enero|6 de enero
-¿Cuántos minutos tiene un día?|1440|1240|1000|2400
-¿Qué color se obtiene mezclando azul y amarillo?|Verde|Violeta|Naranja|Marrón`,
-};
-const Q = Object.fromEntries(Object.entries(BANK).map(([k, v]) => [k, v.trim().split('\n').map(l => { const [q, a, ...w] = l.split('|'); return { q, a, w, k }; })]));
-const TIME = 15, PER = 10;
+*¿Cuántos minutos tiene un día?|1440|1240|1000|2400
+¿Qué color se obtiene mezclando azul y amarillo?|Verde|Violeta|Naranja|Marrón
+¿Cuántas horas tiene un día?|24|12|20|36
+¿Cuántos meses tiene un año?|12|10|11|13
+¿Qué color resulta de mezclar rojo y blanco?|Rosa|Naranja|Violeta|Marrón
+¿Cuántas provincias tiene Argentina?|23|24|20|22
+¿Qué estación del año empieza en diciembre en Argentina?|Verano|Invierno|Otoño|Primavera
+¿Qué se come en Argentina los días 29 por costumbre?|Ñoquis|Milanesas|Locro|Empanadas
+¿Con qué se hace el pan?|Harina|Arroz|Papa|Azúcar impalpable
+¿De qué fruta se hace el vino?|Uva|Manzana|Ciruela|Frutilla
+¿Cuántos colores se dice que tiene el arcoíris?|7|5|6|10
+¿Quién creó a Mafalda?|Quino|Fontanarrosa|Caloi|Maitena
+¿Qué comida no le gusta a Mafalda?|La sopa|El puré|El queso|El helado
+¿Cuántas cartas tiene un mazo de truco?|40|48|52|36
+¿Cuál es la carta más alta del truco argentino?|Ancho de espadas|Ancho de bastos|Siete de espadas|Siete de oro
+*¿Quién escribió "Martín Fierro"?|José Hernández|Leopoldo Lugones|Ricardo Güiraldes|Esteban Echeverría
+*¿Quién escribió "Cien años de soledad"?|Gabriel García Márquez|Mario Vargas Llosa|Juan Rulfo|Julio Cortázar
+*¿Quién escribió "Romeo y Julieta"?|William Shakespeare|Miguel de Cervantes|Charles Dickens|Oscar Wilde
+*¿Quién pintó "La noche estrellada"?|Vincent van Gogh|Claude Monet|Pablo Picasso|Salvador Dalí
+*¿Quién pintó el "Guernica"?|Pablo Picasso|Salvador Dalí|Joan Miró|Francisco de Goya
+*¿Qué pintora mexicana es famosa por sus autorretratos?|Frida Kahlo|Remedios Varo|Tarsila do Amaral|Leonora Carrington
+*¿De qué país es originario el sushi?|Japón|China|Tailandia|Vietnam
+*¿Cuántos lados tiene un dodecágono?|12|10|20|8
+*¿Quién es el dios del rayo en la mitología griega?|Zeus|Poseidón|Hades|Apolo
+*¿Quién es el dios del trueno en la mitología nórdica?|Thor|Odín|Loki|Balder
+*¿Cuánto es el 25 % de 200?|50|25|75|40
+*¿Qué número romano es XC?|90|110|60|40
+¿Qué idioma se habla en Brasil?|Portugués|Español|Italiano|Francés
+*¿Con qué especia amarilla se hace la paella?|Azafrán|Canela|Comino|Orégano`,
+    'Animales': `¿Cuál es el animal más alto del mundo?|Jirafa|Elefante|Avestruz|Camello
+¿Qué animal hace "muuu"?|Vaca|Oveja|Cabra|Caballo
+¿Cómo se llama la cría de la vaca?|Ternero|Potrillo|Cordero|Lechón
+¿Cómo se llama la cría del caballo?|Potrillo|Ternero|Cachorro|Pollito
+¿Qué comen los osos panda casi todo el tiempo?|Bambú|Pescado|Miel|Hormigas
+¿Qué animal fabrica la miel?|Abeja|Avispa|Hormiga|Mariposa
+¿Qué insecto sale de una oruga?|Mariposa|Grillo|Hormiga|Mosca
+¿Qué ave no vuela pero nada muy bien?|Pingüino|Gaviota|Pato|Flamenco
+¿Cuál es el animal más grande del mundo?|Ballena azul|Elefante africano|Tiburón ballena|Calamar gigante
+¿Qué animal lleva su casa a cuestas?|Caracol|Lombriz|Sapo|Lagartija
+¿Qué animal cambia de color para comunicarse y camuflarse?|Camaleón|Tortuga|Perro|Loro
+¿Cuántas patas tiene un insecto?|6|8|4|10
+¿Qué animal es el carpincho?|Un roedor|Un cerdo|Un oso|Un reptil
+¿Dónde llevan a sus crías las hembras de canguro?|En una bolsa|En la espalda|En la boca|En un nido
+¿Qué animal tiene trompa y colmillos?|Elefante|Jirafa|Cebra|León
+¿Cómo se llama el lugar donde viven las abejas?|Colmena|Hormiguero|Madriguera|Nido
+¿Qué animal es famoso por dormir colgado boca abajo?|Murciélago|Búho|Ardilla|Koala
+¿Qué ave construye su nido de barro y es la nacional de Argentina?|Hornero|Zorzal|Benteveo|Gorrión
+*¿Cuántos corazones tiene un pulpo?|3|1|2|8
+*¿Cuál es el pájaro más chico del mundo?|Colibrí zunzuncito|Gorrión|Canario|Ratona
+*¿Cuál es el ave más grande del mundo?|Avestruz|Cóndor|Emú|Ñandú
+*¿Qué mamífero pone huevos?|Ornitorrinco|Canguro|Murciélago|Delfín
+*¿Qué felino es el más grande?|Tigre|León|Jaguar|Puma
+*¿Qué estudia un ornitólogo?|Las aves|Los insectos|Los peces|Las serpientes
+*¿Qué estudia un entomólogo?|Los insectos|Las aves|Los fósiles|Los hongos
+*¿Cómo se llama un grupo de lobos?|Manada|Cardumen|Enjambre|Rebaño
+*¿Cómo se llama un grupo de peces?|Cardumen|Manada|Jauría|Bandada
+*¿Qué animal es el más lento de los mamíferos?|Perezoso|Koala|Oso hormiguero|Puercoespín
+*¿Cuánto dura el embarazo de una elefanta, más o menos?|22 meses|9 meses|12 meses|5 meses
+*¿Qué pez se agarra de los corales con la cola?|Caballito de mar|Pez globo|Pez payaso|Raya
+*¿Qué come un oso hormiguero?|Hormigas y termitas|Frutas|Peces|Miel
+*¿De qué color es la piel del oso polar, debajo del pelo?|Negra|Blanca|Rosada|Gris
+*¿Qué ballena llega cada año a Puerto Madryn?|Franca austral|Azul|Gris|Beluga
+*¿Cuántas vértebras tiene el cuello de una jirafa?|7|14|21|30
+*¿Qué animal tiene huellas digitales casi iguales a las humanas?|Koala|Perro|Gato|Oveja
+*¿A qué grupo pertenecen las arañas?|Arácnidos|Insectos|Crustáceos|Moluscos`,
+  };
+  // Verdadero o falso: frase|V o F
+  const VF = `El sol es una estrella|V
+Los pingüinos viven en el Polo Norte|F
+Los murciélagos son aves|F
+El tomate es una fruta para la botánica|V
+La Luna tiene luz propia|F
+Los delfines son mamíferos|V
+Brasil limita con Chile|F
+Un año bisiesto tiene un día más en febrero|V
+Las arañas son insectos|F
+El ajedrez tiene 64 casillas|V
+Australia es más grande que Rusia|F
+El cuerpo humano tiene más agua que huesos|V
+Roma es la capital de Italia|V
+Los tiburones son peces|V
+El Everest está en América|F
+Una hora tiene 3.600 segundos|V
+El español se habla en más de 15 países|V
+La jirafa duerme la mayor parte del día|F
+El oro se atrae con un imán común|F
+Marte es más chico que la Tierra|V
+Beethoven siguió componiendo cuando ya casi no oía|V
+El rugby se juega con una pelota redonda|F
+La Antártida es un continente|V
+El violín se toca con un arco|V
+En un partido de vóley se patea la pelota al arco|F
+Los pulpos tienen ocho brazos|V
+Los avestruces pueden volar|F
+El mate se toma con yerba|V
+Leonardo da Vinci nació en Francia|F
+El Amazonas desemboca en el Atlántico|V
+Una milla es más corta que un kilómetro|F
+El corazón late más rápido cuando corrés|V
+Los perros ven solo en blanco y negro|F
+El helio hace que tu voz suene más aguda|V
+La Torre Eiffel es de madera|F
+El Titanic completó su primer viaje|F
+En el hemisferio sur, julio es invierno|V
+Las serpientes tienen párpados que se cierran|F
+Un triángulo tiene tres lados|V
+La banana crece en una planta que no es un árbol de verdad|V
+El agua de mar es dulce|F
+Mercurio es el planeta más cercano al Sol|V
+Los gatos tienen bigotes para sentir el espacio|V
+El piano tiene teclas blancas y negras|V
+La Gran Muralla se ve a simple vista desde la Luna|F
+El alfil del ajedrez se mueve en diagonal|V
+La sangre humana es azul adentro del cuerpo|F
+México está en América del Norte|V
+Los koalas son osos|F
+La orca es parte de la familia de los delfines|V
+Un rayo está más caliente que la superficie del Sol|V
+El café se hace con semillas|V
+Buenos Aires está a orillas del océano Pacífico|F
+Portugal y España son vecinos|V
+La miel bien guardada puede durar años sin echarse a perder|V
+Los peces respiran con pulmones, como nosotros|F
+El número cero es par|V
+Todos los números primos son impares|F
+Japón está formado por islas|V
+El Sahara está en África|V
+El Pac-Man original es de color verde|F
+Tetris se creó en la Unión Soviética|V
+Un siglo son mil años|F
+La capital de Brasil es Río de Janeiro|F
+Los elefantes son los únicos animales con rodillas|F
+El dulce de leche lleva leche y azúcar|V
+El maratón olímpico mide unos 10 kilómetros|F
+En la Luna pesarías menos que en la Tierra|V`;
+  // Ordenar: consigna|primero|segundo|tercero|cuarto
+  const ORDEN = `Del más chico al más grande|Hormiga|Gato|Vaca|Elefante
+Del más lento al más rápido|Caracol|Persona corriendo|Caballo|Guepardo
+Del planeta más cercano al Sol al más lejano|Mercurio|Venus|Tierra|Marte
+Del planeta más cercano al Sol al más lejano|Marte|Júpiter|Saturno|Neptuno
+De lo más antiguo a lo más nuevo|La rueda|La imprenta|El teléfono|Internet
+De lo más antiguo a lo más nuevo|Pirámides de Giza|Coliseo de Roma|Torre Eiffel|Burj Khalifa
+De lo más antiguo a lo más nuevo|Pong|Pac-Man|Minecraft|Fortnite
+De lo más antiguo a lo más nuevo|Game Boy|PlayStation|Wii|Nintendo Switch
+De lo más antiguo a lo más nuevo|Llegada de Colón|Revolución de Mayo|Primera Guerra Mundial|Llegada a la Luna
+De lo más antiguo a lo más nuevo|Revolución de Mayo|Independencia argentina|Cruce de los Andes|Constitución de 1853
+De lo más antiguo a lo más nuevo|Mundial de Uruguay|Mundial de Argentina|Mundial de Corea y Japón|Mundial de Qatar
+De lo más antiguo a lo más nuevo|Blancanieves|El Rey León|Shrek|Frozen
+De menos a más patas|Gallina|Perro|Hormiga|Araña
+De menos a más lados|Triángulo|Cuadrado|Pentágono|Hexágono
+De menos a más jugadores en la cancha|Básquet|Vóley|Fútbol|Rugby
+De la unidad más corta a la más larga|Segundo|Minuto|Hora|Día
+De la unidad más corta a la más larga|Milímetro|Centímetro|Metro|Kilómetro
+Del más liviano al más pesado|Pluma|Manzana|Bicicleta|Auto
+De menos a más habitantes|Uruguay|Argentina|Brasil|China
+Del país más chico al más grande|Uruguay|Chile|Argentina|Rusia
+Del más bajo al más alto|Obelisco de Buenos Aires|Torre Eiffel|Aconcagua|Everest
+De norte a sur|Jujuy|Córdoba|Neuquén|Tierra del Fuego
+De norte a sur|México|Colombia|Perú|Chile
+Como vienen en el año|Carnaval|25 de Mayo|9 de Julio|Navidad
+Como crece una mariposa|Huevo|Oruga|Crisálida|Mariposa
+Como crece una planta|Semilla|Brote|Flor|Fruto
+De la nota más grave a la más aguda, desde do|Do|Mi|Sol|Si
+Del número romano más chico al más grande|V|X|L|C
+Del más frío al más caliente|Hielo|Agua de la canilla|Agua hirviendo|Lava
+De la canción de más músicos a la de menos|Orquesta|Cuarteto|Dúo|Solista
+De la carta de truco más baja a la más alta|Cuatro|Rey|Tres|Ancho de espadas
+De los que menos viven a los que más viven|Mosca|Perro|Elefante|Tortuga gigante`;
+  // El número: pregunta|respuesta|mínimo|máximo|paso|unidad
+  const NUMERO = `¿Cuántos metros mide la Torre Eiffel, con antena?|330|50|800|10|m
+¿Cuántos metros mide el Obelisco de Buenos Aires?|67|10|200|1|m
+¿Cuántos metros tiene el Aconcagua?|6960|2000|10000|20|m
+¿Cuántos dientes tiene un adulto con todas las muelas?|32|10|60|1|dientes
+¿Cuántas teclas tiene un piano?|88|40|140|1|teclas
+¿Cuántos huesos tiene un adulto?|206|50|500|2|huesos
+¿En qué año se hundió el Titanic?|1912|1850|1980|1|
+¿En qué año nació Lionel Messi?|1987|1960|2005|1|
+¿En qué año se inauguró la Torre Eiffel?|1889|1700|1980|1|
+¿En qué año salió el primer iPhone?|2007|1985|2020|1|
+¿En qué año salió Super Mario Bros.?|1985|1970|2005|1|
+¿En qué año se jugó el primer Mundial de fútbol?|1930|1880|1990|1|
+¿Cuántas cartas tiene un mazo de póker, sin comodines?|52|20|100|1|cartas
+¿Cuántas casillas tiene un tablero de ajedrez?|64|20|144|1|casillas
+¿Cuántas piezas hay en total al empezar un ajedrez?|32|10|64|1|piezas
+¿Cuántos kilómetros hay de la Tierra a la Luna?|384000|50000|1000000|2000|km
+¿Cuántas semanas tiene un año?|52|20|100|1|semanas
+¿Cuántos países forman las Naciones Unidas?|193|50|400|1|países
+¿Cuántas patas suman 6 arañas y 5 perros?|68|20|120|1|patas
+¿A cuántos kilómetros por hora corre un guepardo a fondo?|110|30|250|5|km/h
+¿Cuántas letras tiene el abecedario español?|27|15|40|1|letras
+¿Cuántos minutos dura un partido de fútbol con alargue?|120|60|240|5|minutos
+¿Cuántos centímetros de alto tiene un aro de básquet?|305|100|600|5|cm
+¿Cuántas provincias y ciudades autónomas suma Argentina?|24|10|50|1|
+¿Cuántas fichas tiene un dominó común?|28|10|60|1|fichas
+¿Cuánto es 13 por 13?|169|80|300|1|
+¿Cuántos grados tiene una vuelta completa?|360|90|720|5|grados
+¿Cuántos kilómetros mide la Ruta 40, más o menos?|5200|1000|12000|50|km
+¿Cuántos años duró preso Nelson Mandela?|27|5|60|1|años
+¿Cuántos minutos tarda la luz del Sol en llegar a la Tierra?|8|1|60|1|minutos
+¿Cuántos huevos hay en tres docenas y media?|42|20|80|1|huevos`;
+  // El colado: consigna|el que no va|va|va|va
+  const COLADO = `Tres son planetas. ¿Cuál no?|Luna|Marte|Venus|Urano
+Tres son mamíferos. ¿Cuál no?|Tiburón|Delfín|Ballena|Murciélago
+Tres son capitales de un país. ¿Cuál no?|Barcelona|Madrid|Lima|Roma
+Tres son capitales de un país. ¿Cuál no?|Sídney|Tokio|Ottawa|Quito
+Tres son instrumentos de cuerda. ¿Cuál no?|Trompeta|Violín|Guitarra|Arpa
+Tres son instrumentos de viento. ¿Cuál no?|Tambor|Flauta|Saxo|Trompeta
+Tres son frutas cítricas. ¿Cuál no?|Banana|Limón|Naranja|Pomelo
+Tres son insectos. ¿Cuál no?|Araña|Hormiga|Mosca|Abeja
+Tres son reptiles. ¿Cuál no?|Sapo|Cocodrilo|Tortuga|Serpiente
+Tres son países de Sudamérica. ¿Cuál no?|México|Perú|Ecuador|Bolivia
+Tres son países de Europa. ¿Cuál no?|Marruecos|Portugal|Grecia|Noruega
+Tres son provincias argentinas. ¿Cuál no?|Montevideo|Salta|Chaco|San Luis
+Tres son próceres argentinos. ¿Cuál no?|Artigas|Belgrano|San Martín|Güemes
+Tres son colores primarios de la pintura. ¿Cuál no?|Verde|Rojo|Azul|Amarillo
+Tres son personajes de Nintendo. ¿Cuál no?|Crash|Mario|Link|Kirby
+Tres son consolas. ¿Cuál no?|Winamp|Xbox|Wii|PlayStation
+Tres eran Beatles. ¿Cuál no?|Mick Jagger|John Lennon|Paul McCartney|Ringo Starr
+Tres son películas de Pixar. ¿Cuál no?|Shrek|Up|Coco|Cars
+Tres son superhéroes de Marvel. ¿Cuál no?|Batman|Hulk|Thor|Iron Man
+Tres son números primos. ¿Cuál no?|9|7|11|13
+Tres son números pares. ¿Cuál no?|37|18|42|60
+Tres son deportes con pelota. ¿Cuál no?|Esgrima|Tenis|Vóley|Rugby
+Tres se juegan con raqueta o paleta. ¿Cuál no?|Handball|Tenis|Bádminton|Pádel
+Tres son metales. ¿Cuál no?|Vidrio|Cobre|Hierro|Plata
+Tres son gases. ¿Cuál no?|Sodio|Oxígeno|Helio|Nitrógeno
+Tres son escritores. ¿Cuál no?|Picasso|Borges|Cortázar|Cervantes
+Tres son pintores. ¿Cuál no?|Mozart|Dalí|Van Gogh|Monet
+Tres son océanos. ¿Cuál no?|Mediterráneo|Pacífico|Índico|Atlántico
+Tres son huesos. ¿Cuál no?|Bíceps|Fémur|Tibia|Costilla
+Tres son planos. ¿Cuál tiene volumen?|Cubo|Círculo|Cuadrado|Triángulo
+Tres son aves que vuelan. ¿Cuál no?|Avestruz|Cóndor|Gaviota|Loro
+Tres son pastas. ¿Cuál no?|Risotto|Ravioles|Ñoquis|Tallarines`;
+  // ¿Quién soy?: respuesta|otra|otra|otra|pista|pista|pista
+  const PISTAS = `Elefante|Hipopótamo|Rinoceronte|Jirafa|Vivo muchos años y tengo buena memoria|Me baño con mi propia manguera|Tengo trompa y orejas enormes
+Pingüino|Gaviota|Foca|Pato|Soy un ave, pero no vuelo|Camino bamboleándome|Parece que siempre estoy de traje
+Murciélago|Búho|Gato|Polilla|Salgo de noche|Me guío con el eco de mis gritos|Soy el único mamífero que vuela de verdad
+Cactus|Rosa|Palmera|Sauce|Soy una planta que aguanta la sed|Vivo cómodo en el desierto|Mejor no me abraces: pincho
+Paraguas|Sombrero|Bastón|Mochila|Paso casi todo el año guardado|Me olvidan en los colectivos|Me abren cuando llueve
+Reloj|Calendario|Brújula|Espejo|Trabajo sin parar un segundo|Tengo agujas, pero no coso|Te digo la hora
+Luna|Sol|Marte|Júpiter|Influyo en las mareas|Cambio de forma todas las semanas|Me ves mejor de noche
+Sol|Luna|Venus|Polaris|Soy una estrella|Si me mirás fijo te hago mal|Salgo a la mañana y me voy a la tarde
+Agua|Aire|Arena|Aceite|Puedo ser dura, blanda o invisible|Cubro la mayor parte del planeta|Me tomás cuando tenés sed
+Italia|Grecia|España|Croacia|Soy un país de Europa|En el mapa parezco un zapato|De acá son la pizza y el Coliseo
+Japón|China|Corea del Sur|Tailandia|Soy un país de islas|Mi bandera tiene un círculo rojo|De acá son el sushi y Nintendo
+Egipto|Marruecos|México|Grecia|Me cruza el río más famoso de África|Tuve faraones|Tengo las pirámides de Giza
+Brasil|Portugal|Colombia|Cuba|Soy el más grande de mi barrio|Hablo portugués|Tengo el carnaval más famoso
+Australia|Nueva Zelanda|Sudáfrica|Canadá|Soy un país y casi un continente|Mi ciudad más famosa tiene una ópera con velas|Acá saltan los canguros
+José de San Martín|Manuel Belgrano|Domingo Sarmiento|Simón Bolívar|Nací en Yapeyú|Le escribí máximas a mi hija|Crucé los Andes con un ejército
+Manuel Belgrano|Mariano Moreno|Cornelio Saavedra|Martín Güemes|Era abogado y terminé siendo general|Doné mi premio para hacer escuelas|Creé la bandera argentina
+Domingo Sarmiento|Bartolomé Mitre|Juan Bautista Alberdi|Justo José de Urquiza|Nací en San Juan|Escribí "Facundo"|Fui presidente y fundé muchísimas escuelas
+Albert Einstein|Isaac Newton|Stephen Hawking|Charles Darwin|Trabajé en una oficina de patentes|Salgo despeinado en las fotos|E = mc²
+Isaac Newton|Galileo Galilei|Albert Einstein|Arquímedes|Estudié la luz y sus colores|Escribí las leyes del movimiento|Dicen que una manzana me dio una idea
+Diego Maradona|Lionel Messi|Mario Kempes|Juan Román Riquelme|Nací en Lanús y crecí en Fiorito|Fui ídolo en Nápoles|Hice un gol con "la mano de Dios"
+Lionel Messi|Diego Maradona|Ángel Di María|Sergio Agüero|Nací en Rosario|Jugué muchos años en Barcelona|Fui el capitán campeón en Qatar 2022
+Emanuel Ginóbili|Luis Scola|Andrés Nocioni|Fabricio Oberto|Nací en Bahía Blanca|Fui campeón olímpico en Atenas 2004|Gané cuatro anillos con San Antonio
+Mafalda|Susanita|Libertad|Isidoro Cañones|Me preocupa el mundo|Tengo un hermanito que se llama Guille|Odio la sopa
+Batman|Superman|Flash|Robin|No tengo superpoderes|Me ayuda un mayordomo|Protejo Ciudad Gótica disfrazado de murciélago
+Spider-Man|Batman|Hulk|Ant-Man|Soy de Nueva York y saco fotos|Vivo con mi tía May|Tiro telarañas
+Pac-Man|Sonic|Mario|Kirby|Nací en un arcade en 1980|Vivo adentro de un laberinto|Me persiguen cuatro fantasmas
+Sonic|Tails|Crash|Mario|Colecciono anillos|Mi enemigo es el doctor Robotnik|Soy azul y corro muchísimo
+Guitarra|Piano|Violín|Bandoneón|Voy bien en los fogones|Tengo trastes, pero no cocino|Tengo seis cuerdas
+Mate|Café|Té|Jugo|Paso de mano en mano|Si estoy lavado, hay que cambiarme|Tengo yerba y bombilla
+Alfajor|Medialuna|Empanada|Chocotorta|Me llevan de regalo cuando vuelven de la costa|Tengo dos tapas|Adentro tengo dulce de leche`;
+  const BANDERAS = ['Argentina', 'Francia', 'Italia', 'Alemania', 'Japón', 'Brasil', 'Suecia', 'Suiza', 'Colombia', 'Perú', 'Chile', 'Uruguay', 'Polonia', 'Irlanda', 'Bélgica', 'Países Bajos', 'Ucrania', 'Austria', 'Dinamarca', 'Finlandia', 'Bolivia', 'Nigeria', 'Turquía', 'Canadá', 'Grecia', 'Estados Unidos', 'Reino Unido', 'Jamaica', 'Noruega', 'Cuba', 'España', 'Panamá'];
+  // Rivales: d = lo que saben, f = su tema
+  const RIVALES = [{ n: 'Nélida', d: 0, f: 'Cine y música' }, { n: 'Beto', d: -.05, f: 'Deportes' }, { n: 'Olga', d: .03, f: 'Animales' }, { n: 'Raúl', d: -.03, f: 'Videojuegos' }, { n: 'Carla', d: .02, f: 'Geografía' }, { n: 'Ignacio', d: .06, f: 'Ciencia' }];
+  // Rondas: tipo, cantidad y tema. e = errores permitidos para la segunda estrella, s = lo que saben los rivales
+  const CICLOS = [
+    { n: 'La función de la tarde', d: 'Preguntas para entrar en calor, banderas y verdadero o falso.', s: .3, prog: [
+      { n: 'Prueba de cámara', r: [['clasica', 4], ['vf', 4]], e: 2, v: [1, 3] },
+      { n: 'Vuelta al mundo', r: [['banderas', 4], ['clasica', 4, 'Geografía']], e: 2, v: [4, 0] },
+      { n: 'Especial animales', r: [['clasica', 4, 'Animales'], ['vf', 5]], e: 2, v: [2, 1] },
+      { n: 'Dale play', r: [['clasica', 3, 'Videojuegos'], ['banderas', 3], ['clasica', 3, 'Cine y música']], e: 3, v: [3, 0] },
+      { n: 'Hoy con tablero', r: [['vf', 5], ['panel', 4]], e: 3, v: [5, 1] }] },
+    { n: 'El horario central', d: 'Tablero, cosas para ordenar, quién soy y una final con apuesta.', s: .4, prog: [
+      { n: 'Todo en orden', r: [['panel', 4], ['orden', 3], ['final', 1]], e: 3, v: [2, 4] },
+      { n: '¿Quién soy?', r: [['pistas', 4], ['vf', 4], ['final', 1]], e: 3, v: [0, 5] },
+      { n: 'Noche de gala', r: [['panel', 4], ['banderas', 3], ['orden', 2], ['final', 1]], e: 3, v: [4, 1] },
+      { n: 'Especial deportes', r: [['clasica', 4, 'Deportes'], ['pistas', 3], ['final', 1]], e: 3, v: [1, 3] },
+      { n: 'Lleno total', r: [['panel', 5], ['pistas', 2], ['orden', 2], ['final', 1]], e: 3, v: [5, 2] }] },
+    { n: 'El especial del sábado', d: 'Se suman el número escondido y el colado.', s: .48, prog: [
+      { n: 'Cuestión de números', r: [['numero', 4], ['colado', 4], ['final', 1]], e: 3, v: [5, 0] },
+      { n: 'Tablero grande', r: [['panel', 6], ['numero', 3], ['final', 1]], e: 3, v: [3, 2] },
+      { n: 'Hay un colado', r: [['colado', 5], ['pistas', 3], ['final', 1]], e: 3, v: [1, 4] },
+      { n: 'Especial historia', r: [['clasica', 4, 'Historia'], ['orden', 3], ['numero', 2], ['final', 1]], e: 4, v: [5, 4] },
+      { n: 'Maratón del sábado', r: [['panel', 5], ['colado', 3], ['numero', 3], ['final', 1]], e: 4, v: [0, 2] }] },
+    { n: 'La gran final', d: 'Preguntas difíciles, menos tiempo y los mejores rivales.', s: .55, dura: true, prog: [
+      { n: 'Octavos de final', r: [['clasica', 5], ['orden', 3], ['final', 1]], e: 3, v: [3, 1] },
+      { n: 'Cuartos de final', r: [['banderas', 4], ['pistas', 3], ['numero', 3], ['final', 1]], e: 4, v: [4, 2] },
+      { n: 'Semifinal', r: [['panel', 6], ['colado', 4], ['final', 1]], e: 4, v: [0, 5] },
+      { n: 'Noche de campeones', r: [['clasica', 4], ['pistas', 3], ['numero', 3], ['final', 1]], e: 4, v: [2, 4] },
+      { n: 'El Gran Pico', r: [['panel', 5], ['orden', 2], ['colado', 3], ['numero', 2], ['final', 1]], e: 4, v: [5, 3] }] },
+  ];
+  const RONDA = { clasica: 'Pregunta y respuesta', vf: '¿Verdad o mentira?', banderas: 'Banderas', panel: 'El tablero', orden: 'Ponelas en orden', pistas: '¿Quién soy?', numero: 'El número escondido', colado: 'El colado', final: 'La final' };
+  const TIEMPO = { clasica: 18, vf: 10, banderas: 14, panel: 18, orden: 28, pistas: 21, numero: 22, colado: 18, final: 25 };
+  const OPS = 'clasica vf banderas panel pistas colado final'.split(' '), lista = s => s.split('\n').map(l => l.split('|')), azar = s => { let k = Math.abs(s | 0) % 2147483646 + 1; return () => (k = (k * 16807) % 2147483647) / 2147483647; };
+  const mezcla = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const huella = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+  // Todo el banco, con la misma forma: q pregunta, a correcta, w las otras, k tema, d difícil, id para no repetir
+  const con = (o, s) => ({ ...o, id: huella(s) }), BANCO = {
+    clasica: Object.entries(TEMAS).flatMap(([k, v]) => lista(v).map(([q, a, ...w]) => con({ q: q.replace('*', ''), a, w, k, d: q[0] === '*' }, q.replace('*', '')))),
+    vf: lista(VF).map(([q, v]) => con({ q, a: v === 'V' ? 'Verdadero' : 'Falso', w: [v === 'V' ? 'Falso' : 'Verdadero'], vf: true }, q)),
+    banderas: BANDERAS.map(a => con({ q: '¿De qué país es esta bandera?', a, w: null, bandera: a, k: 'Geografía' }, 'b' + a)),
+    orden: lista(ORDEN).map(([q, ...o]) => con({ q, o }, q + o[0] + o[1])), colado: lista(COLADO).map(([q, a, ...w]) => con({ q, a, w }, q + a)),
+    pistas: lista(PISTAS).map(([a, b, c, d, ...p]) => con({ q: '¿Quién soy?', a, w: [b, c, d], p }, 'p' + a)),
+    numero: lista(NUMERO).map(([q, n, lo, hi, paso, u]) => con({ q, n: +n, lo: +lo, hi: +hi, paso: +paso, u }, q)),
+  };
+  const NOMBRES = Object.keys(TEMAS);
 
-BG.init({
-  id: 'trivia', title: 'TRIVIA', icon: '❓', accent: '#ffd400', accent2: '#ff3d6e', scroll: true, pausable: false, muteKey: false,
-  subtitle: '10 preguntas, 15 segundos cada una. Cuanto más rápido contestás, más puntos.',
-  hud: [{ id: 'score', label: 'Puntos' }, { id: 'streak', label: 'Racha', color: '#39ff88' }, { id: 'ok', label: 'Correctas', color: '#2ef2ff' }],
-  help: 'Teclas <kbd>1</kbd>-<kbd>4</kbd> (o <kbd>A</kbd>-<kbd>D</kbd>) para responder.',
-});
-let cat = BG.load('cat', 'MEZCLA'), list, idx, score, streak, maxStreak, correct, tLeft, timer, locked, lifes, seen = new Set(BG.load('seen', []));
-const $ = id => document.getElementById(id);
-
-function pickQuestions() {
-  const pool = cat === 'MEZCLA' ? Object.values(Q).flat() : Q[cat];
-  let fresh = pool.filter(x => !seen.has(x.q));
-  if (fresh.length < PER) { pool.forEach(x => seen.delete(x.q)); fresh = pool.slice(); }
-  return U.shuffle(fresh.slice()).slice(0, PER);
-}
-function start() {
-  list = pickQuestions(); idx = 0; score = 0; streak = 0; maxStreak = 0; correct = 0; lifes = { f: true, t: true, s: true };
-  BG.hud.setAll({ score: 0, streak: 0, ok: 0 }); BG.start(); show();
-}
-function show() {
-  const it = list[idx]; locked = false; tLeft = TIME;
-  $('cat').textContent = it.k; $('qn').textContent = `${idx + 1}/${PER}`;
-  const q = $('q'); q.textContent = it.q; q.style.animation = 'none'; void q.offsetWidth; q.style.animation = '';
-  const opts = U.shuffle([it.a, ...it.w]);
-  $('opts').innerHTML = opts.map((o, i) => `<button class="op" data-v="${U.esc(o)}"><b>${'ABCD'[i]}</b>${U.esc(o)}</button>`).join('');
-  $('opts').querySelectorAll('.op').forEach(b => b.onclick = () => answer(b));
-  ['l50', 'lt', 'ls'].forEach((id, k) => $(id).disabled = !lifes['fts'[k]]);
-  clearInterval(timer); timer = setInterval(tick, 100); paintTimer();
-}
-function paintTimer() { const i = $('ti'); i.style.width = (tLeft / TIME * 100) + '%'; i.classList.toggle('low', tLeft < 5); }
-function tick() {
-  tLeft = Math.max(0, tLeft - .1); paintTimer();
-  if (tLeft <= 5 && Math.abs(tLeft - Math.round(tLeft)) < .05) SFX.play('tick');
-  if (tLeft <= 0) answer(null);
-}
-function answer(btn) {
-  if (locked) return; locked = true; clearInterval(timer);
-  const it = list[idx]; seen.add(it.q); BG.save('seen', [...seen].slice(-200));
-  const btns = [...$('opts').querySelectorAll('.op')];
-  btns.forEach(b => { b.disabled = true; if (b.dataset.v === it.a) b.classList.add('ok'); });
-  if (btn && btn.dataset.v === it.a) {
-    streak++; correct++; maxStreak = Math.max(maxStreak, streak);
-    const pts = Math.round((100 + tLeft * 10) * Math.min(2, 1 + (streak - 1) * .15));
-    score += pts; SFX.play('coin'); if (streak >= 3) SFX.play('combo', streak);
-    BG.ui.toast(`+${pts}${streak >= 3 ? `  · RACHA ×${streak}` : ''}`, '#39ff88');
-  } else {
-    if (btn) btn.classList.add('no'); streak = 0; SFX.play('error');
-    BG.ui.toast(btn ? 'Incorrecta' : '¡Tiempo!', '#ff3d6e');
+  // Saca preguntas sin repetir. Primero las que no se vieron en otros programas
+  function bolsa(r, evita) {
+    const usadas = new Set();
+    return (tipo, f = () => true) => { const T = BANCO[tipo].filter(x => !usadas.has(x.id)), ok = T.filter(f), nu = ok.filter(x => !evita.has(x.id)), L = nu.length ? nu : ok.length ? ok : T, x = L[Math.floor(r() * L.length)]; usadas.add(x.id); return x; };
   }
-  BG.hud.set('score', score, true); BG.hud.set('streak', streak); BG.hud.set('ok', correct);
-  setTimeout(next, 1500);
-}
-function next() { idx++; if (idx >= PER) end(); else show(); }
-function end() {
-  BG.stop();
-  const r = score > 0 ? BG.submitScore(score, { won: correct >= 6 }) : { isRecord: false };
-  SFX.play(correct >= 6 ? 'win' : 'lose');
-  const msg = correct === 10 ? '¡PERFECTO! 🤯' : correct >= 8 ? '¡Sos un genio!' : correct >= 6 ? '¡Muy bien!' : correct >= 4 ? 'Nada mal' : 'A seguir aprendiendo';
-  BG.ui.gameOver({ win: correct >= 6, icon: correct >= 8 ? '🧠' : '❓', title: `${correct}/10`, sub: msg, score, isRecord: r.isRecord || r.first, recordText: r.first ? '★ ¡PRIMER RÉCORD! ★' : null,
-    stats: [{ label: 'Racha máx.', value: maxStreak }, { label: 'Récord', value: U.fmt(BG.getBest() || score) }, { label: 'Categoría', value: cat }], onRetry: start, onMenu: showMenu });
-}
-function showMenu() {
-  const cats = ['MEZCLA', ...Object.keys(Q)];
-  BG.ui.show({ icon: '❓', title: 'TRIVIA', sub: BG.game.subtitle,
-    html: `<div class="bg-label">Categoría</div><div class="bg-seg" style="flex-wrap:wrap">${cats.map(c => `<button class="bg-btn ${c === cat ? 'sel' : ''}" data-cat="${c}" style="min-width:120px;font-size:11px;padding:9px">${c}</button>`).join('')}</div>`,
-    buttons: [{ label: '▶ JUGAR', primary: true, onClick: () => { BG.ui.hide(); start(); } }],
-    stats: BG.getBest() ? [{ label: 'Tu récord', value: U.fmt(BG.getBest()) }] : null, help: BG.game.help,
-    onShow: c => c.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { cat = b.dataset.cat; BG.save('cat', cat); c.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('sel', x === b)); SFX.play('tick'); }) });
-}
-$('l50').onclick = () => { if (locked || !lifes.f) return; lifes.f = false; $('l50').disabled = true; const it = list[idx]; U.shuffle([...$('opts').querySelectorAll('.op')].filter(b => b.dataset.v !== it.a)).slice(0, 2).forEach(b => b.classList.add('gone')); SFX.play('swap'); };
-$('lt').onclick = () => { if (locked || !lifes.t) return; lifes.t = false; $('lt').disabled = true; tLeft = Math.min(TIME + 10, tLeft + 10); SFX.play('power'); };
-$('ls').onclick = () => {
-  if (locked || !lifes.s) return; lifes.s = false; $('ls').disabled = true; clearInterval(timer);
-  const pool = (cat === 'MEZCLA' ? Object.values(Q).flat() : Q[cat]).filter(x => !list.includes(x));
-  if (pool.length) list[idx] = U.pick(pool); SFX.play('whoosh'); show();
-};
-BG.input.onKey((e, code, down) => { if (!down || e.repeat || BG.ui.open) return; const m = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, KeyA: 0, KeyB: 1, KeyC: 2, KeyD: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 }[code]; if (m != null) { const b = $('opts').querySelectorAll('.op')[m]; if (b && !b.classList.contains('gone')) answer(b); } });
+  const armar = (x, r) => { const p = { ...x }; if (x.bandera) p.w = mezcla(BANDERAS.filter(b => b !== x.a), r).slice(0, 3); if (x.vf) p.op = ['Verdadero', 'Falso']; else if (x.o) { do p.op = mezcla(x.o, r); while (p.op.every((s, i) => s === x.o[i])); } else if (x.a) p.op = mezcla([x.a, ...p.w], r); return p; };
 
-if (BG.thumb) { list = pickQuestions(); idx = 3; lifes = { f: true, t: false, s: true }; show(); clearInterval(timer); tLeft = 9; paintTimer(); $('opts').querySelectorAll('.op')[0].classList.add('ok'); }
-else BG.ready.then(showMenu);
+  function crear(o = {}) {
+    const semilla = o.semilla ?? (1 + Math.random() * 1e9 | 0), r = azar(semilla), saca = bolsa(r, new Set(o.evita || [])), clas = o.clasico != null, C = clas ? null : CICLOS[Math.floor(o.prog / 5)], x = clas ? { n: 'Clásico', r: [['clasica', 10, NOMBRES.includes(o.clasico) ? o.clasico : undefined]], e: 9, v: [] } : C.prog[o.prog % 5];
+    const total = x.r.reduce((a, q) => a + q[1], 0), nivel = clas ? 0 : o.prog;
+    const G = { semilla, clas, x, C, nivel, total, fase: 'ronda', ir: 0, iq: 0, hechas: 0, puntos: 0, racha: 0, maxRacha: 0, bien: 0, fallos: 0, tiempo: 0, tmax: 1, P: null, vistas: [], panel: null, apuesta: 0, ayudas: 0, com: { mitad: true, publico: true, tiempo: true, cambiar: true }, fuera: [], sala: null, elegidas: [], ult: null, fin: null, ev: [], riv: x.v.map(i => ({ ...RIVALES[i], i, puntos: 0, ult: null })) };
+    const avisa = (e, d) => { G.ev.push({ e, ...d }); }, R = () => x.r[G.ir], dura = q => C && C.dura ? q.d || r() < .15 : !q.d || !clas && r() < G.nivel * .02 || clas;
+    G.tipo = () => R()[0]; G.cant = () => R()[1]; G.ops = () => G.P && OPS.includes(G.tipo());
+    const temaRonda = () => R()[2];
+    // El rival decide apenas aparece la pregunta: si acierta y cuánto tarda
+    const piensa = () => { for (const v of G.riv) { const t = G.tipo(), p = Math.min(.92, C.s + v.d + (G.P.k === v.f ? .22 : 0) + (t === 'vf' ? .22 : 0) - (G.P.d ? .1 : 0) + (nivel % 5) * .015); v.ok = r() < p; v.tarda = .22 + r() * .6; v.op = v.ok ? G.P.a : G.P.w ? G.P.w[Math.floor(r() * G.P.w.length)] : null; v.listo = false; if (t === 'numero') { const e = (v.ok ? .02 + r() * .08 : .1 + r() * .22) * (r() < .5 ? -1 : 1) * (G.P.hi - G.P.lo); v.num = Math.round(Math.max(G.P.lo, Math.min(G.P.hi, G.P.n + e)) / G.P.paso) * G.P.paso; } } };
+    const abre = q => { G.P = armar(q, r); G.vistas.push(q.id); G.fuera = []; G.sala = null; G.elegidas = []; G.ult = null; G.tmax = clas ? 15 : TIEMPO[G.tipo()] * (C.dura ? .8 : 1); G.tiempo = G.tmax; G.valor = G.tipo() === 'panel' ? G.casilla.v : { vf: 60, pistas: 200, orden: 160, numero: 150 }[G.tipo()] || 100; piensa(); G.fase = 'pregunta'; avisa('pregunta'); };
+    const nueva = () => { const t = G.tipo(); if (t === 'panel') { if (!G.panel) { const K = mezcla(NOMBRES, r).slice(0, 3); G.panel = [100, 200].flatMap(v => K.map(k => ({ k, v, hecha: false }))); } G.fase = 'panel'; avisa('panel'); return; } if (t === 'final') { G.prox = saca('clasica', q => C.dura ? q.d : !q.d || r() < .3); G.fase = 'apuesta'; avisa('apuesta'); return; } const k = temaRonda(); abre(saca(t === 'clasica' ? 'clasica' : t, q => (!k || q.k === k) && (t !== 'clasica' || dura(q)))); };
+    G.elegir = i => { const c = G.panel && G.panel[i]; if (G.fase !== 'panel' || !c || c.hecha) return false; c.hecha = true; G.casilla = c; abre(saca('clasica', q => q.k === c.k && q.d === (c.v > 100))); return true; };
+    // Final: 0 nada, 1 la mitad, 2 todo. Los rivales también apuestan
+    G.apostar = n => { if (G.fase !== 'apuesta' || ![0, 1, 2].includes(n)) return false; G.apuesta = Math.round(G.puntos * n / 2); const top = Math.max(G.puntos, ...G.riv.map(v => v.puntos)); for (const v of G.riv) v.apuesta = Math.round(v.puntos * (v.puntos >= top ? .3 : .6)); abre(G.prox); return true; };
+    G.vale = () => { const q = G.tiempo / G.tmax; if (G.tipo() === 'pistas') return [200, 150, 100][G.pistas() - 1]; return G.valor; };
+    G.pistas = () => Math.min(3, 1 + Math.floor((G.tmax - G.tiempo) / (G.tmax / 3.5)));
+    const suma = (t, rest) => t === 'final' ? 0 : t === 'pistas' ? 0 : t === 'numero' ? 0 : Math.round(G.valor * .5 * rest);
+    function cierra(ok, dato) {
+      const t = G.tipo(), rest = G.tiempo / G.tmax; let pts = 0;
+      if (clas) { if (ok) { G.racha++; pts = Math.round((100 + Math.min(25, G.tiempo) * 10) * Math.min(2, 1 + (G.racha - 1) * .15)); } }
+      else if (t === 'final') pts = ok ? G.apuesta : -G.apuesta; else if (t === 'numero') pts = dato.pts; else if (t === 'orden') pts = ok ? G.valor + suma(t, rest) : dato.lugar * 30; else if (ok) pts = G.vale() + suma(t, rest);
+      if (ok) { if (!clas) G.racha++; G.bien++; if (!clas && G.racha >= 3 && t !== 'final') pts += 20; } else { G.racha = 0; G.fallos++; } G.maxRacha = Math.max(G.maxRacha, G.racha); G.puntos += pts;
+      for (const v of G.riv) { let q = 0; const f = 1 - v.tarda; if (t === 'final') q = v.ok ? v.apuesta : -v.apuesta; else if (t === 'numero') q = v.pts; else if (t === 'orden') q = v.ok ? G.valor + suma(t, f) : 60; else if (t === 'pistas') q = v.ok ? [200, 150, 100][Math.min(2, Math.floor(v.tarda * 3.5))] : 0; else if (v.ok) q = G.valor + suma(t, f); v.puntos += q; v.ult = q; v.listo = true; }
+      G.ult = { ok, pts, ...dato }; G.fase = 'respuesta'; G.hechas++; avisa('respuesta', { ok, pts, t });
+    }
+    // Respuesta: índice de la opción, número elegido o, para ordenar, de a una
+    G.responder = v => {
+      if (G.fase !== 'pregunta') return false; const t = G.tipo();
+      if (t === 'numero') { if (typeof v !== 'number' || !isFinite(v)) return false; const L = [{ yo: 1, d: Math.abs(v - G.P.n) }, ...G.riv.map(q => ({ q, d: Math.abs(q.num - G.P.n) }))], mejor = Math.min(...L.map(q => q.d)); for (const q of L) q.pts = q.d === 0 ? 250 : q.d === mejor ? 150 : q.d <= (G.P.hi - G.P.lo) * .08 ? 60 : 0; for (const q of L) if (q.q) { q.q.pts = q.pts; q.q.ok = q.d === mejor; } cierra(L[0].d === mejor || L[0].pts > 0, { num: v, pts: L[0].pts, cerca: L[0].d === mejor }); return true; }
+      if (t === 'orden') { if (!G.P.op[v]) return false; const k = G.elegidas.indexOf(v); if (k >= 0) { G.elegidas.splice(k, 1); avisa('quita'); return true; } G.elegidas.push(v); avisa('pone', { n: G.elegidas.length }); if (G.elegidas.length === 4) { const l = G.elegidas.filter((q, i) => G.P.op[q] === G.P.o[i]).length; cierra(l === 4, { lugar: l }); } return true; }
+      if (!G.P.op[v] || G.fuera.includes(v)) return false; cierra(G.P.op[v] === G.P.a, { i: v }); return true;
+    };
+    G.paso = dt => { if (G.fase !== 'pregunta') return; const n = G.tipo() === 'pistas' ? G.pistas() : 0; G.tiempo = Math.max(0, G.tiempo - dt); for (const v of G.riv) if (!v.listo && 1 - G.tiempo / G.tmax >= v.tarda) { v.listo = true; avisa('rival', { i: v.i }); } if (n && G.pistas() > n) avisa('pista'); if (G.tiempo <= 0) { if (G.tipo() === 'numero') for (const v of G.riv) v.pts = v.ok ? 150 : 0; cierra(false, { tarde: true, lugar: 0, pts: 0 }); } };
+    G.seguir = () => { if (G.fase === 'ronda') { nueva(); return true; } if (G.fase !== 'respuesta') return false; G.iq++; if (G.iq >= G.cant()) { G.ir++; G.iq = 0; G.panel = null; if (G.ir >= x.r.length) { G.ir--; G.fase = 'fin'; G.fin = clas ? (G.bien >= 6 ? 'gana' : 'pierde') : G.riv.every(v => G.puntos >= v.puntos) && G.puntos > 0 ? 'gana' : 'pierde'; avisa('fin'); return true; } G.fase = 'ronda'; avisa('ronda'); return true; } nueva(); return true; };
+    G.puede = k => G.fase === 'pregunta' && G.com[k] && (k === 'tiempo' || G.ops() && G.P.op.length === 4 && (k !== 'cambiar' || G.tipo() !== 'final') && !(k === 'mitad' && G.fuera.length));
+    G.comodin = k => {
+      if (!G.puede(k)) return false; G.com[k] = false; G.ayudas++; const mal = [0, 1, 2, 3].filter(i => G.P.op[i] !== G.P.a);
+      if (k === 'mitad') G.fuera = mezcla(mal, r).slice(0, 2); if (k === 'tiempo') { G.tiempo += 10; G.tmax = Math.max(G.tmax, G.tiempo); }
+      if (k === 'publico') { const L = G.P.op.map((s, i) => G.fuera.includes(i) ? 0 : (s === G.P.a ? 1.5 + r() * (G.P.d ? .9 : 2) : .2 + r() * .9)), s = L.reduce((a, b) => a + b); G.sala = L.map(v => Math.round(v / s * 100)); }
+      if (k === 'cambiar') { const t = G.tipo(), y = G.P; abre(saca(t === 'panel' ? 'clasica' : t, q => (!y.k || !!y.bandera || q.k === y.k) && !!q.d === !!y.d)); } avisa('comodin', { k }); return true;
+    };
+    G.estrellas = () => G.fin !== 'gana' ? 0 : 1 + (G.fallos <= x.e ? 1 : 0) + (G.ayudas ? 0 : 1);
+    G.puesto = () => 1 + G.riv.filter(v => v.puntos > G.puntos).length;
+    return G;
+  }
+
+  // Mano a mano en el mismo celu: gana quien acierta primero. El que falla queda afuera de esa pregunta
+  function duelo(o = {}) {
+    const r = azar(o.semilla ?? (1 + Math.random() * 1e9 | 0)), saca = bolsa(r, new Set(o.evita || [])), G = { duelo: true, meta: 7, p: [0, 0], n: 0, P: null, no: [false, false], toco: [null, null], tiempo: 0, tmax: 15, fase: 'respuesta', gana: null, fin: null, vistas: [], ev: [] };
+    const cierra = l => { G.gana = l; if (l != null) G.p[l]++; G.fase = 'respuesta'; if (l != null && G.p[l] >= G.meta) G.fin = l; else if (G.n >= 30) G.fin = G.p[0] === G.p[1] ? 'empate' : G.p[0] > G.p[1] ? 0 : 1; G.ev.push({ e: 'punto', l }); };
+    G.seguir = () => { if (G.fase !== 'respuesta' || G.fin != null) return false; const t = r() < .2 ? 'banderas' : r() < .22 ? 'colado' : 'clasica'; G.P = armar(saca(t, q => !q.d), r); G.vistas.push(G.P.id); G.n++; G.no = [false, false]; G.toco = [null, null]; G.gana = null; G.tiempo = G.tmax; G.fase = 'pregunta'; G.ev.push({ e: 'pregunta' }); return true; };
+    G.toca = (l, i) => { if (G.fase !== 'pregunta' || G.no[l] || !G.P.op[i]) return false; G.toco[l] = i; if (G.P.op[i] === G.P.a) cierra(l); else { G.no[l] = true; G.ev.push({ e: 'mal', l }); if (G.no[0] && G.no[1]) cierra(null); } return true; };
+    G.paso = dt => { if (G.fase !== 'pregunta') return; G.tiempo = Math.max(0, G.tiempo - dt); if (!G.tiempo) cierra(null); };
+    return G;
+  }
+  // Juega solo: sabe = de 0 a 1, cuánto acierta
+  const bot = (G, r = Math.random, sabe = .75) => { if (G.fin != null) return false; if (G.duelo) { if (G.fase === 'respuesta') return G.seguir(); G.paso(2); const l = r() < .5 ? 0 : 1; return G.fase !== 'pregunta' || G.toca(l, r() < sabe ? G.P.op.indexOf(G.P.a) : Math.floor(r() * 4)) || true; }
+    if (G.fase === 'panel') { const L = G.panel.map((c, i) => i).filter(i => !G.panel[i].hecha); return G.elegir(L[Math.floor(r() * L.length)]); } if (G.fase === 'apuesta') { const top = Math.max(...G.riv.map(v => v.puntos)); return G.apostar(G.puntos > top * 1.6 ? 0 : G.puntos > top ? 1 : 2); } if (G.fase !== 'pregunta') return G.seguir();
+    G.paso(G.tmax * (.25 + r() * .35)); if (G.fase !== 'pregunta') return true; const ok = r() < sabe - (G.P.d ? .15 : 0) + (G.P.vf ? .1 : 0), t = G.tipo(); if (t === 'numero') return G.responder(Math.round((G.P.n + (ok ? .04 : .2) * (r() * 2 - 1) * (G.P.hi - G.P.lo)) / G.P.paso) * G.P.paso); if (t === 'orden') { const L = ok ? G.P.o.map(s => G.P.op.indexOf(s)) : mezcla([0, 1, 2, 3], r); for (const i of L) G.responder(i); return true; } const i = ok ? G.P.op.indexOf(G.P.a) : G.P.op.findIndex((s, i) => s !== G.P.a && !G.fuera.includes(i)); return G.responder(i); };
+  return { CICLOS, RIVALES, RONDA, NOMBRES, BANCO, BANDERAS, crear, duelo, bot };
+})();
+/*REGLAS:FIN*/
+const { util: U, draw: D, fx: FX, sfx: SFX } = BG, W = 460, H = 785;
+const ROSA = '#ff4f8b', TURQ = '#1fc8c0', AMAR = '#ffd23f', VIO = '#6d3fc0', NEGRO = '#2a1746', CREMA = '#fff8ec', OK = '#23864f', MAL = '#c8324a', CICLO = ['#d92a6b', '#0f7f86', '#6d3fc0', '#2a1746'];
+BG.init({
+  id: 'trivia', title: 'TRIVIA', icon: '🎤', accent: '#6d3fc0', accent2: '#ff4f8b', music: true, pausable: false, muteKey: false, subtitle: 'El Gran Pico, el programa de preguntas del tucán Tito.', hud: [],
+  help: 'Respondé con <kbd>1</kbd> a <kbd>4</kbd> o <kbd>A</kbd> a <kbd>D</kbd>. <kbd>Enter</kbd> sigue y <kbd>←</kbd> <kbd>→</kbd> mueven el número.',
+  helpTouch: 'Tocá la respuesta. Cuanto más rápido, más puntos. Cada comodín sirve una vez por programa.',
+  onRestart: () => { const m = modo; cerrar(); if (m && !m.demo) start(m); else showMenu(); }, onMenu: () => { cerrar(); showMenu(); },
+});
+const view = BG.canvas(W, H, { pad: 4 }), ctx = view.ctx;
+let G = null, state = 'menu', modo = null, t = 0, fondo = null, polvo = [], anillos = [], cartel = null, dice = null, gesto = 'ok', gestoT = 0, apB = null, apT = 0, esp = 0, espD = 0, tiembla = 0, entra = 0, num = 0, arr = false, marca = [0, 0, 0], finT = 0, luces = 0, tic = 0, botT = 1, escondida = 0;
+view.onResize = () => { fondo = null; };
+const circ = (c, x, y, r, f) => { c.beginPath(); c.arc(x, y, r, 0, 6.284); c.fillStyle = f; c.fill(); }, elip = (c, x, y, a, b, r, f) => { c.beginPath(); c.ellipse(x, y, a, b, r, 0, 6.284); c.fillStyle = f; c.fill(); }, caja = (c, x, y, w, h, r, f) => { D.rr(c, x, y, w, h, r); c.fillStyle = f; c.fill(); }, linea = (c, p, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }, forma = (c, p, f) => { c.fillStyle = f; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); }, arco = (c, x, y, r, a, b, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, a, b); c.stroke(); }, tx = (c, s, x, y, q, col, al = 'center', p = 800) => { c.font = `${p} ${q}px 'Outfit', system-ui, sans-serif`; c.textAlign = al; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, x, y); }, curva = (c, d, col, w) => { const p = new Path2D(d); if (w) { c.strokeStyle = col; c.lineWidth = w; c.stroke(p); } else { c.fillStyle = col; c.fill(p); } };
+const suerte = s => { let k = s % 2147483646 + 1; return () => (k = (k * 16807) % 2147483647) / 2147483647; }, son = f => { if (!BG.thumb) f(); }, vib = n => { if (!BG.thumb && navigator.vibrate && !SFX.muted) try { navigator.vibrate(n); } catch (e) { } };
+const aviso = (s, col = '#fff', k = 34, d = 1.5, sub = '') => { cartel = { s, col, k, d, sub, t: 0 }; }, decir = s => { dice = { s, t: 0 }; }, cara = (g, d = 1.2) => { gesto = g; gestoT = d; };
+const echar = (x, y, cs, n, v, q = 1, d = 1) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = v * (.25 + Math.random() * .75); polvo.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: (1.4 + Math.random() * 2.8) * q, c: U.pick(cs), t: 0, d: (.35 + Math.random() * .5) * d }); } if (polvo.length > 260) polvo.splice(0, polvo.length - 260); };
+const partir = (c, s, an) => { const o = ['']; for (const p of s.split(' ')) { const k = (o[o.length - 1] + ' ' + p).trim(); if (c.measureText(k).width > an && o[o.length - 1]) o.push(p); else o[o.length - 1] = k; } return o; };
+const hablar = (s, d = 5) => { decir(s); dice.d = d; }, cuadro = (c, x, y, w, h, r, f, b, g = 2) => { caja(c, x, y, w, h, r, f); D.rr(c, x, y, w, h, r); c.strokeStyle = b; c.lineWidth = g; c.stroke(); }, estrella = (c, x, y, r, f, n = 5, k = .42) => { c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -1.5708 + i * Math.PI / n, q = i % 2 ? r * k : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fillStyle = f; c.fill(); };
+// Texto que se achica hasta entrar
+function parrafo(c, s, x, y, an, al, q, col, min = 15, p = 800) { let L; for (; ; q -= .5) { c.font = `${p} ${q}px 'Outfit', system-ui, sans-serif`; L = partir(c, s, an); if (q <= min || L.length * q * 1.16 <= al && L.every(l => c.measureText(l).width <= an)) break; } L.forEach((l, i) => tx(c, l, x, y + (i - (L.length - 1) / 2) * q * 1.16, q, col, 'center', p)); return L.length; }
+// ── Tito, el tucán conductor ──
+function tito(c, x, y, k, g) {
+  c.save(); c.translate(x, y); c.scale(k, k); c.lineCap = c.lineJoin = 'round'; const m = Math.sin(t * 2.4), habla = dice && dice.t < Math.min(dice.d, 1.8) ? Math.abs(Math.sin(t * 13)) : 0, N = '#1d1430'; elip(c, 0, 42, 22, 3.6, 0, 'rgba(10,4,30,.35)');
+  linea(c, [[-5, 32], [-5, 40]], '#e58a1f', 3); linea(c, [[5, 32], [5, 40]], '#e58a1f', 3); linea(c, [[-9, 41], [-2, 41]], '#e58a1f', 3); linea(c, [[2, 41], [9, 41]], '#e58a1f', 3);
+  c.translate(0, m * .6); curva(c, 'M-13 24 L-22 38 L-9 33 Z', N); curva(c, 'M-15 2 Q-19 34 0 35 Q19 34 15 2 Z', '#d92a6b'); const r = suerte(9); for (let i = 0; i < 26; i++) { const a = r() * 26 - 13, b = 5 + r() * 26; c.globalAlpha = .35 + .65 * Math.abs(Math.sin(t * 3 + i)); circ(c, a, b, .9, i % 3 ? '#ffc2d8' : '#fff'); } c.globalAlpha = 1;
+  curva(c, 'M-7 1 L0 20 L7 1 Z', '#fff'); forma(c, [[-6, 6], [0, 9], [6, 6], [6, 12], [0, 9], [-6, 12]], '#1fc8c0');
+  curva(c, g === 'mal' ? 'M-14 8 Q-24 12 -20 22' : `M-14 8 Q-26 ${8 - m * 2} -25 ${-3 - m * 3}`, '#a81c54', 6.5);
+  curva(c, 'M-15 2 Q-17 -25 1 -26 Q17 -25 15 2 Q0 9 -15 2 Z', N); curva(c, 'M-3 3 Q-6 -12 6 -14 Q16 -12 14 2 Q6 7 -3 3 Z', '#fff'); curva(c, 'M-6 -25 Q-10 -33 -14 -30 M-2 -26 Q-3 -35 -8 -35', N, 3);
+  const ab = habla * 5 + (g === 'bien' ? 4 : 0); curva(c, `M10 ${-5 + ab * .3} Q26 ${-4 + ab} 36 ${3 + ab} Q22 ${5 + ab} 10 ${2 + ab * .4} Z`, '#e5761a'); curva(c, 'M9 -14 Q30 -20 40 -3 Q42 3 37 4 Q26 -5 9 -3 Z', '#ffb01f'); curva(c, 'M34 -11 Q42 -4 40 3 Q38 5 36 3 Q36 -4 30 -9 Z', N); curva(c, 'M12 -11 Q24 -15 31 -9', '#ffe08a', 2);
+  circ(c, 3, -11, 6.6, '#39a7e8'); if (g === 'bien') arco(c, 3, -9, 3.4, 3.5, 5.9, N, 2); else if (t % 4 < .13) linea(c, [[0, -11], [6, -11]], N, 2); else { circ(c, 3, -11, 4.4, '#fff'); circ(c, 4, -10.6, 2.6, N); circ(c, 3.2, -11.6, .9, '#fff'); if (g === 'mal') linea(c, [[-3, -14], [8, -17]], N, 2.6); }
+  c.save(); c.translate(19, 14); c.rotate(-.35); curva(c, 'M-6 -6 L-2 3', '#a81c54', 6.5); caja(c, -2, -4, 4.4, 15, 2, '#3a3350'); circ(c, 0, -7, 5, '#b9c3d6'); circ(c, -1.4, -8.4, 1.5, '#eef2fa'); c.restore(); c.restore();
+}
+// ── Quienes juegan ── (0 a 5 son los rivales, -1 sos vos)
+function bicho(c, i, x, y, k, g) {
+  c.save(); c.translate(x, y); c.scale(k, k); c.lineCap = c.lineJoin = 'round'; const N = '#2a1746', B = ['#f3dfe6', '#b87842', '#8f98a8', '#5aa845', '#e9762b', '#8a6444'][i] || '#ffcf33', m = Math.sin(t * 2 + i * 1.7); c.translate(0, g === 'bien' ? -Math.abs(Math.sin(t * 9)) * 5 : m * .7);
+  curva(c, 'M-17 26 Q-17 11 0 11 Q17 11 17 26 Z', ['#7a4fb0', '#d23b3b', '#0f7f86', '#ffb01f', '#26634b', '#3a4a6a'][i] || '#fff');
+  if (i === 0) for (const s of [-1, 1]) { c.save(); c.translate(s * 6, -10); c.rotate(s * (.16 + m * .03)); elip(c, 0, -13, 4.6, 14, 0, B); elip(c, 0, -13, 2.2, 10, 0, '#f0a8bd'); c.restore(); }
+  if (i === 2 || i === 4) for (const s of [-1, 1]) { forma(c, [[s * 4, -11], [s * 15, -23], [s * 15, -3]], B); forma(c, [[s * 8, -11], [s * 13, -18], [s * 13, -7]], i === 4 ? '#2a1746' : '#f0a8bd'); }
+  if (i === 5) for (const s of [-1, 1]) forma(c, [[s * 5, -13], [s * 13, -20], [s * 14, -6]], B); if (i === 3) for (const s of [-1, 1]) circ(c, s * 8, -12, 6, B); if (i === -1) curva(c, 'M0 -14 Q-6 -22 -1 -23 M0 -14 Q2 -24 6 -21', '#e0a512', 3);
+  elip(c, 0, 0, i === 3 ? 17 : 15, 14.5, 0, B); if (i === 1) { for (const s of [-1, 1]) elip(c, s * 14, 1, 4.6, 10, s * -.2, '#7d4a24'); caja(c, -14.6, -11, 29.2, 5, 2, '#fff'); caja(c, -14.6, -9.4, 29.2, 1.8, 0, '#d23b3b'); } if (i === 4) { elip(c, -8, 6, 7, 5.6, .4, '#fff'); elip(c, 8, 6, 7, 5.6, -.4, '#fff'); }
+  const ey = i === 3 ? -12 : -1.5, ex = i === 3 ? 8 : 5.6; if (i === 5) for (const s of [-1, 1]) circ(c, s * 6.2, -2, 6.6, '#f0dcc0'); for (const s of [-1, 1]) { if (g === 'bien') arco(c, s * ex, ey + 1.4, 3, 3.5, 5.9, N, 2); else if (g === 'mal') { linea(c, [[s * ex - 2.4, ey - 2], [s * ex + 2.4, ey + 2]], N, 1.8); linea(c, [[s * ex + 2.4, ey - 2], [s * ex - 2.4, ey + 2]], N, 1.8); } else if ((t + i) % 3.7 < .12) linea(c, [[s * ex - 2, ey], [s * ex + 2, ey]], N, 1.8); else { circ(c, s * ex, ey, i === 3 ? 4 : 3.1, '#fff'); circ(c, s * ex, ey + .3, 1.9, N); } }
+  if (i === 2) { for (const s of [-1, 1]) arco(c, s * 5.8, -1.4, 4.8, 0, 6.3, '#d92a6b', 1.6); linea(c, [[-1, -1.6], [1, -1.6]], '#d92a6b', 1.6); } if (i === -1 || i === 5) forma(c, [[-3, 3], [3, 3], [0, 7.6]], '#e5761a'); else if (i !== 3) elip(c, 0, 3.6, 2, 1.5, 0, i === 0 || i === 2 ? '#d9708f' : N);
+  if (g === 'bien') curva(c, i === 3 ? 'M-9 3 Q0 13 9 3 Z' : 'M-3.6 8 Q0 12 3.6 8 Z', '#7d1f3c'); else if (i === 3) arco(c, 0, 0, 7, .5, 2.6, N, 1.7); else if (i !== -1 && i !== 5) arco(c, 0, g === 'mal' ? 11 : 6.4, 2.8, g === 'mal' ? 3.7 : .5, g === 'mal' ? 5.7 : 2.6, N, 1.6);
+  if (i === 0) for (let q = -2; q < 3; q++) circ(c, q * 4, 14 + 2 - Math.abs(q) * .9, 1.7, '#fff'); if (i === 5) forma(c, [[-7, 12], [0, 15], [7, 12], [7, 19], [0, 15], [-7, 19]], ROSA); if (i === 4) caja(c, -11, 12, 22, 5, 2.4, AMAR); if (i === 3) { curva(c, 'M-12 -17 Q0 -24 12 -17 L12 -15 L-12 -15 Z', '#c8324a'); } if (i === -1) estrella(c, 0, 19, 5, ROSA); c.restore();
+}
+// ── Banderas ──
+function bandera(c, n, x, y, w, h) {
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); const R = (a, b, d, e, f) => { c.fillStyle = f; c.fillRect(a * w, b * h, d * w + .4, e * h + .4); }, HH = (cs, p = cs.map(() => 1)) => { const s = p.reduce((a, b) => a + b); let y = 0; cs.forEach((q, i) => { R(0, y / s, 1, p[i] / s, q); y += p[i]; }); }, V = (cs, p = cs.map(() => 1)) => { const s = p.reduce((a, b) => a + b); let y = 0; cs.forEach((q, i) => { R(y / s, 0, p[i] / s, 1, q); y += p[i]; }); }, cruz = (f, a, b) => { R(0, 0, 1, 1, f); const z = (g, col) => { c.fillStyle = col; c.fillRect(0, h / 2 - g * h / 2, w, g * h); c.fillRect(w * .36 - g * h / 2, 0, g * h, h); }; z(b ? .26 : .19, a); if (b) z(.13, b); }, sol = (a, b, r, f = '#f6b40e') => { estrella(c, a * w, b * h, r * h * 1.75, f, 16, .5); circ(c, a * w, b * h, r * h, f); }, B = '#fff';
+  const F = {
+    Argentina() { HH(['#74acdf', B, '#74acdf']); sol(.5, .5, .075); }, Francia() { V(['#0055a4', B, '#ef4135']); }, Italia() { V(['#009246', B, '#ce2b37']); }, Alemania() { HH(['#111', '#dd0000', '#ffce00']); }, 'Japón'() { R(0, 0, 1, 1, B); circ(c, w / 2, h / 2, h * .3, '#bc002d'); },
+    Brasil() { R(0, 0, 1, 1, '#009b3a'); forma(c, [[w * .08, h / 2], [w / 2, h * .1], [w * .92, h / 2], [w / 2, h * .9]], '#fedf00'); circ(c, w / 2, h / 2, h * .23, '#002776'); arco(c, w * .42, h * .95, h * .5, 4.2, 5.7, B, h * .045); }, Suecia() { cruz('#006aa7', '#fecc00'); }, Dinamarca() { cruz('#c8102e', B); }, Finlandia() { cruz(B, '#003580'); }, Noruega() { cruz('#ba0c2f', B, '#00205b'); }, Suiza() { R(0, 0, 1, 1, '#da291c'); c.fillStyle = B; c.fillRect(w / 2 - h * .1, h * .19, h * .2, h * .62); c.fillRect(w / 2 - h * .31, h * .4, h * .62, h * .2); },
+    Colombia() { HH(['#fcd116', '#003893', '#ce1126'], [2, 1, 1]); }, 'Perú'() { V(['#d91023', B, '#d91023']); }, Chile() { HH([B, '#d52b1e']); R(0, 0, .34, .5, '#0039a6'); estrella(c, w * .17, h * .25, h * .14, B); }, Uruguay() { for (let i = 0; i < 9; i++) R(0, i / 9, 1, 1 / 9, i % 2 ? '#0038a8' : B); R(0, 0, .37, 5 / 9, B); sol(.185, .275, .11); }, Polonia() { HH([B, '#dc143c']); }, Irlanda() { V(['#169b62', B, '#ff883e']); }, 'Bélgica'() { V(['#111', '#fae042', '#ed2939']); }, 'Países Bajos'() { HH(['#ae1c28', B, '#21468b']); }, Ucrania() { HH(['#0057b7', '#ffd700']); }, Austria() { HH(['#c8102e', B, '#c8102e']); },
+    Bolivia() { HH(['#d52b1e', '#f9e300', '#007934']); }, Nigeria() { V(['#008751', B, '#008751']); }, 'Turquía'() { R(0, 0, 1, 1, '#e30a17'); circ(c, w * .36, h / 2, h * .26, B); circ(c, w * .405, h / 2, h * .205, '#e30a17'); c.save(); c.translate(w * .575, h / 2); c.rotate(-.31); estrella(c, 0, 0, h * .13, B); c.restore(); },
+    'Canadá'() { V(['#d52b1e', B, '#d52b1e'], [1, 2, 1]); const k = h / 100; c.save(); c.translate(w / 2, h / 2); c.scale(k, k); curva(c, 'M0 -34 L6 -22 L14 -26 L11 -8 L20 -17 L23 -11 L33 -13 L29 -2 L34 2 L18 15 L20 21 L2 18 L2 34 L-2 34 L-2 18 L-20 21 L-18 15 L-34 2 L-29 -2 L-33 -13 L-23 -11 L-20 -17 L-11 -8 L-14 -26 L-6 -22 Z', '#d52b1e'); c.restore(); },
+    Grecia() { for (let i = 0; i < 9; i++) R(0, i / 9, 1, 1 / 9, i % 2 ? B : '#0d5eaf'); c.fillStyle = '#0d5eaf'; const q = h * 5 / 9; c.fillRect(0, 0, q, q); c.fillStyle = B; c.fillRect(q * .4, 0, q * .2, q); c.fillRect(0, q * .4, q, q * .2); }, 'Estados Unidos'() { for (let i = 0; i < 13; i++) R(0, i / 13, 1, 1 / 13, i % 2 ? B : '#b22234'); R(0, 0, .42, 7 / 13, '#3c3b6e'); for (let a = 0; a < 5; a++) for (let b = 0; b < 6; b++) estrella(c, w * (.042 + b * .067), h * (.058 + a * .105), h * .034, B); },
+    'Reino Unido'() { R(0, 0, 1, 1, '#012169'); const X = (g, col) => { linea(c, [[0, 0], [w, h]], col, g * h); linea(c, [[w, 0], [0, h]], col, g * h); }; X(.2, B); X(.07, '#c8102e'); R(0, .33, 1, .34, B); c.fillStyle = B; c.fillRect(w / 2 - h * .17, 0, h * .34, h); c.fillStyle = '#c8102e'; c.fillRect(0, h * .4, w, h * .2); c.fillRect(w / 2 - h * .1, 0, h * .2, h); }, Jamaica() { R(0, 0, 1, 1, '#009b3a'); forma(c, [[0, 0], [w / 2, h / 2], [0, h]], '#111'); forma(c, [[w, 0], [w / 2, h / 2], [w, h]], '#111'); linea(c, [[0, 0], [w, h]], '#fed100', h * .16); linea(c, [[w, 0], [0, h]], '#fed100', h * .16); },
+    Cuba() { for (let i = 0; i < 5; i++) R(0, i / 5, 1, .2, i % 2 ? B : '#002a8f'); forma(c, [[0, 0], [h * .866, h / 2], [0, h]], '#cf142b'); estrella(c, h * .29, h / 2, h * .16, B); }, 'España'() { HH(['#aa151b', '#f1bf00', '#aa151b'], [1, 2, 1]); caja(c, w * .27, h * .37, h * .17, h * .24, h * .05, '#aa151b'); caja(c, w * .27 + h * .03, h * .4, h * .11, h * .08, 1, B); caja(c, w * .27 + h * .03, h * .32, h * .11, h * .05, 1, '#c8941a'); }, 'Panamá'() { R(0, 0, 1, 1, B); R(.5, 0, .5, .5, '#d21034'); R(0, .5, .5, .5, '#005293'); estrella(c, w * .25, h * .25, h * .13, '#005293'); estrella(c, w * .75, h * .75, h * .13, '#d21034'); },
+  }; F[n](); c.restore(); c.strokeStyle = 'rgba(42,23,70,.45)'; c.lineWidth = 1.5; c.strokeRect(x, y, w, h);
+}
+// ── Premios: uno por programa ──
+const PREMIOS = ['Una cámara instantánea', 'Un globo terráqueo', 'Una pecera con Pepe', 'Un joystick', 'Un tele a color', 'Un despertador', 'Una lupa de detective', 'Una bola de espejos', 'Una bicicleta', 'Un radiograbador', 'Una calculadora gigante', 'Una heladera', 'Un antifaz de gala', 'Un reloj cucú', 'Unos patines', 'Una guitarra', 'Una valija para viajar', 'Una moto', 'Un auto 0 km', 'El Pico de Oro'];
+function premio(c, k, x, y, s) {   // casillero de 100 x 100, centrado
+  c.save(); c.translate(x, y); c.scale(s, s); c.lineCap = c.lineJoin = 'round'; const N = NEGRO, r = (a, b, w, h, q, f) => cuadro(c, a, b, w, h, q, f, N, 3), o = (a, b, q, f) => { circ(c, a, b, q, f); arco(c, a, b, q, 0, 6.3, N, 3); }, p = (d, f) => { curva(c, d, f); curva(c, d, N, 3); };
+  [() => { r(-36, -22, 72, 50, 9, '#fff'); r(-36, -4, 72, 10, 0, ROSA); r(-22, -34, 22, 13, 3, AMAR); o(2, 4, 17, '#8fb5d8'); circ(c, -3, -2, 5, '#fff'); r(-20, 28, 40, 14, 2, '#dfeef2'); },
+    () => { linea(c, [[0, 24], [0, 38]], N, 6); r(-22, 35, 44, 8, 3, '#b87842'); o(0, -4, 29, '#3aa6e0'); curva(c, 'M-20 -18 Q-8 -30 0 -20 Q-4 -8 -14 -6 Z M4 2 Q18 -6 20 6 Q14 20 6 16 Z M-12 6 L-4 10 L-8 18 Z', '#5cb85c'); arco(c, 0, -4, 35, -1.1, 1.9, AMAR, 5); },
+    () => { o(0, 2, 34, '#c9efff'); c.save(); c.beginPath(); c.arc(0, 2, 32, 0, 6.3); c.clip(); caja(c, -40, -10, 80, 60, 0, '#5ec4ee'); caja(c, -40, 24, 80, 20, 0, '#e8c987'); c.restore(); const m = Math.sin(t * 2) * 6; elip(c, m, 6, 12, 8, 0, '#ff8a2a'); forma(c, [[m - 10, 6], [m - 20, -1], [m - 20, 13]], '#ff8a2a'); circ(c, m + 6, 4, 2, N); r(-20, -36, 40, 8, 4, '#fff'); },
+    () => { r(-32, 12, 64, 24, 8, '#3a3350'); linea(c, [[-8, 14], [-8, -14]], N, 8); linea(c, [[-8, 14], [-8, -14]], '#b9c3d6', 4); o(-8, -22, 12, MAL); o(18, 16, 8, AMAR); },
+    () => { linea(c, [[0, -22], [-16, -42]], N, 3); linea(c, [[0, -22], [18, -42]], N, 3); r(-40, -24, 80, 58, 9, '#b87842'); r(-33, -17, 52, 44, 8, '#fff'); [ROSA, AMAR, TURQ, VIO].forEach((f, i) => caja(c, -30 + i * 11.6, -14, 11.8, 38, 0, f)); o(29, -8, 5, '#fff'); o(29, 8, 5, '#fff'); },
+    () => { o(-20, -26, 10, AMAR); o(20, -26, 10, AMAR); linea(c, [[-18, 26], [-26, 38]], N, 6); linea(c, [[18, 26], [26, 38]], N, 6); o(0, 2, 32, ROSA); o(0, 2, 24, '#fff'); linea(c, [[0, 2], [0, -14]], N, 4); linea(c, [[0, 2], [12, 8]], N, 4); },
+    () => { linea(c, [[14, 14], [36, 36]], N, 14); linea(c, [[14, 14], [36, 36]], '#b87842', 8); o(-6, -8, 27, '#cdeefa'); arco(c, -6, -8, 27, 0, 6.3, '#c8941a', 6); arco(c, -6, -8, 18, 3.4, 4.6, '#fff', 4); },
+    () => { linea(c, [[0, -46], [0, -28]], N, 3); o(0, 4, 33, '#b9c3d6'); for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) if (i * i + j * j < 7) { c.globalAlpha = .4 + .6 * Math.abs(Math.sin(t * 2 + i * 2 + j * 3)); caja(c, i * 11 - 4.5, 4 + j * 11 - 4.5, 9, 9, 1.5, [ROSA, '#fff', TURQ, AMAR][(i + j * 3 + 12) % 4]); } c.globalAlpha = 1; },
+    () => { arco(c, -24, 18, 17, 0, 6.3, N, 4); arco(c, 25, 18, 17, 0, 6.3, N, 4); curva(c, 'M-24 18 L-10 -10 L16 -10 L2 18 Z M-10 -10 L2 18 M25 18 L14 -20 L24 -22 M-10 -10 L-13 -18', ROSA, 5); linea(c, [[-20, -19], [-6, -19]], N, 5); circ(c, 2, 18, 5, AMAR); },
+    () => { arco(c, 0, -20, 20, 3.2, 6.2, N, 5); r(-42, -20, 84, 50, 7, '#3a3350'); o(-24, 6, 14, '#b9c3d6'); o(24, 6, 14, '#b9c3d6'); circ(c, -24, 6, 5, N); circ(c, 24, 6, 5, N); r(-9, -4, 18, 14, 2, AMAR); [ROSA, TURQ, AMAR].forEach((f, i) => caja(c, -9 + i * 7, 16, 5, 6, 1, f)); },
+    () => { r(-28, -40, 56, 80, 7, '#0f7f86'); r(-21, -33, 42, 18, 3, '#cfe8b8'); tx(c, '80085'.slice(0, 2), 15, -23.5, 16, N, 'right', 900); for (let i = 0; i < 12; i++) caja(c, -21 + i % 3 * 15, -8 + (i / 3 | 0) * 11.5, 12, 8.5, 2, i === 11 ? ROSA : '#fff'); },
+    () => { r(-24, -42, 48, 82, 8, '#bfeae6'); linea(c, [[-24, -12], [24, -12]], N, 3); linea(c, [[-15, -32], [-15, -22]], N, 5); linea(c, [[-15, -3], [-15, 16]], N, 5); estrella(c, 8, 12, 8, ROSA); circ(c, 9, -28, 4, AMAR); },
+    () => { linea(c, [[28, 34], [28, -4]], AMAR, 4); p('M-36 -14 Q-20 -24 0 -10 Q20 -24 36 -14 Q36 14 16 14 Q4 12 0 4 Q-4 12 -16 14 Q-36 14 -36 -14 Z', '#d92a6b'); elip(c, -17, -2, 9, 6, .2, '#fff8ec'); elip(c, 17, -2, 9, 6, -.2, '#fff8ec'); p('M0 -14 Q-10 -36 2 -40 Q10 -32 0 -14', TURQ); },
+    () => { forma(c, [[-34, -14], [0, -42], [34, -14]], N); r(-24, -16, 48, 42, 4, '#b87842'); o(0, 6, 14, '#fff'); linea(c, [[0, 6], [0, -3]], N, 3); linea(c, [[0, 6], [6, 9]], N, 3); circ(c, 0, -23, 5, AMAR); linea(c, [[-8, 26], [-8, 38]], '#c8941a', 3); linea(c, [[8, 26], [8, 42]], '#c8941a', 3); elip(c, -8, 40, 4, 6, 0, '#7d4a24'); elip(c, 8, 43, 4, 6, 0, '#7d4a24'); },
+    () => { p('M-22 -34 L6 -34 L6 -8 Q30 -4 32 14 L-22 14 Z', '#fff'); caja(c, -20, -24, 24, 6, 0, ROSA); caja(c, -20, -14, 24, 6, 0, TURQ); r(-26, 14, 60, 6, 2, N); for (const a of [-17, 5, 25]) o(a, 28, 8, AMAR); },
+    () => { c.rotate(.6); linea(c, [[0, 0], [0, -44]], N, 11); linea(c, [[0, 0], [0, -43]], '#7d4a24', 6); r(-8, -52, 16, 12, 3, '#7d4a24'); p('M0 -8 Q-18 -10 -14 6 Q-26 14 -22 28 Q-14 42 0 42 Q14 42 22 28 Q26 14 14 6 Q18 -10 0 -8 Z', '#e58a1f'); circ(c, 0, 12, 8, N); caja(c, -9, 27, 18, 4, 1, N); },
+    () => { arco(c, 0, -22, 12, 3.2, 6.2, N, 5); r(-38, -22, 76, 54, 8, '#0f7f86'); caja(c, -24, -20, 7, 50, 0, AMAR); caja(c, 17, -20, 7, 50, 0, AMAR); estrella(c, 0, 2, 11, '#fff'); linea(c, [[-10, 20], [10, 20]], '#fff', 4); },
+    () => { o(-26, 20, 16, '#3a3350'); o(27, 20, 16, '#3a3350'); circ(c, -26, 20, 6, '#b9c3d6'); circ(c, 27, 20, 6, '#b9c3d6'); p('M-34 -2 Q-20 -14 -6 -6 L10 -6 L16 -14 L22 6 L8 18 L-14 18 Q-18 4 -34 -2 Z', MAL); linea(c, [[27, 20], [14, -24], [4, -26]], N, 5); circ(c, 19, -12, 5, AMAR); },
+    () => { p('M-44 14 Q-44 -2 -28 -4 L-16 -22 Q-14 -24 -10 -24 L12 -24 Q16 -24 18 -21 L28 -4 Q44 -2 44 14 Q44 18 40 18 L-40 18 Q-44 18 -44 14 Z', ROSA); p('M-19 -5 L-10 -18 L-2 -18 L-2 -5 Z', '#cdeefa'); p('M4 -5 L4 -18 L11 -18 L19 -5 Z', '#cdeefa'); o(-24, 18, 11, '#3a3350'); o(24, 18, 11, '#3a3350'); circ(c, -24, 18, 4, '#fff'); circ(c, 24, 18, 4, '#fff'); circ(c, 40, 6, 4, AMAR); },
+    () => { r(-24, 30, 48, 12, 3, '#6d3fc0'); r(-13, 20, 26, 11, 2, '#6d3fc0'); p('M-22 14 Q-26 -30 10 -30 Q38 -28 38 4 Q38 14 30 14 Q22 -4 -2 -2 Q-4 20 -22 14 Z', '#ffc21f'); curva(c, 'M-12 -8 Q-8 -22 10 -22', '#fff0b0', 5); p('M30 -16 Q40 0 36 12 Q30 16 28 10 Q30 0 22 -8 Z', '#c8850c'); estrella(c, -28, -30, 9, '#fff'); }][k](); c.restore();
+}
+// ── El estudio ──
+function pintarFondo(c) {
+  const z = modo && modo.z != null ? modo.z : 0, g = c.createLinearGradient(0, 0, 0, H), A = [['#7a3fc0', '#3a1b70'], ['#147f8c', '#123a58'], ['#8a3fa8', '#3c1a63'], ['#3b2466', '#170b33']][z]; g.addColorStop(0, A[0]); g.addColorStop(1, A[1]); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const r = suerte(z * 31 + 5), F = [ROSA, TURQ, AMAR, '#fff']; for (let i = 0; i < 46; i++) { const x = r() * W, y = r() * H, f = F[r() * 4 | 0], q = r() * 4 | 0; c.save(); c.translate(x, y); c.rotate(r() * 6.3); c.globalAlpha = .13; if (q === 0) arco(c, 0, 0, 10 + r() * 14, 0, 3.14, f, 5); else if (q === 1) linea(c, [[-20, 0], [-12, -9], [-4, 0], [4, -9], [12, 0], [20, -9]], f, 4.5); else if (q === 2) forma(c, [[-11, 9], [11, 9], [0, -11]], f); else for (let a = 0; a < 9; a++) circ(c, a % 3 * 8 - 8, (a / 3 | 0) * 8 - 8, 2, f); c.restore(); } c.globalAlpha = 1;
+  if (modo && modo.duelo) return; g.addColorStop(0, A[0]); for (const s of [0, 1]) for (let i = 0; i < 4; i++) { const x = s ? W - 11 - i * 11 : i * 11; caja(c, x, 0, 11, 236 - i * 14, 5, i % 2 ? '#a81c54' : '#c9296a'); }
+  forma(c, [[0, 236], [38, 196], [W - 38, 196], [W, 236]], 'rgba(255,255,255,.13)'); caja(c, 82, 5, 296, 37, 18, '#1d0f3a'); D.rr(c, 82, 5, 296, 37, 18); c.strokeStyle = AMAR; c.lineWidth = 2; c.stroke();
+}
+function letrero(c) { tx(c, 'EL GRAN PICO', 230, 25, 23, AMAR, 'center', 900); for (let i = 0; i < 34; i++) { const u = i / 34 * 2 * (262 + 37), q = u < 262 ? [99 + u, 5] : u < 299 ? [370, 5 + u - 262] : u < 561 ? [361 - (u - 299), 42] : [90, 42 - (u - 561)]; circ(c, q[0], q[1], 2.6, (i + Math.floor(t * (luces > 0 ? 14 : 3))) % 3 ? '#8a5a2a' : '#fff3b8'); } }
+const ORD = ['1.º', '2.º', '3.º'];
+function atriles(c) {
+  if (G.clas) { atril(c, 230, -1, G.puntos, 'Vos', G.ult && G.ult.ok ? 'bien' : G.ult ? 'mal' : '', true); [['Racha', G.racha], ['Bien', G.bien]].forEach(([n, v], i) => { const x = 318 + i * 68; cuadro(c, x, 146, 60, 66, 8, '#1d0f3a', TURQ); tx(c, n, x + 30, 161, 16, '#d8c8f4', 'center', 700); tx(c, v, x + 30, 189, 27, AMAR, 'center', 900); }); return; }
+  const re = G.fase === 'respuesta', mx = Math.max(G.puntos, ...G.riv.map(v => v.puntos)); atril(c, 197, -1, marca[0], 'Vos', re ? G.ult.ok ? 'bien' : 'mal' : '', G.fase !== 'pregunta', G.puntos === mx && mx > 0, re ? G.ult.pts : null); G.riv.forEach((v, i) => atril(c, 296 + i * 99, v.i, marca[i + 1], v.n, re ? v.ok ? 'bien' : 'mal' : '', v.listo, v.puntos === mx && mx > 0, re ? v.ult : null));
+}
+function atril(c, x, i, p, n, g, listo, lider, d) {
+  bicho(c, i, x, 117, 1.42, g); const col = i < 0 ? ROSA : TURQ; caja(c, x - 46, 148, 92, 76, 9, 'rgba(20,8,45,.45)'); caja(c, x - 46, 144, 92, 76, 9, i < 0 ? '#a81c54' : '#0f7f86'); caja(c, x - 46, 144, 92, 8, 4, listo ? '#fff3b8' : col); caja(c, x - 39, 157, 78, 31, 5, '#1d0f3a'); tx(c, Math.round(p), x, 173.5, 23, g === 'bien' ? '#8ff0b8' : AMAR, 'center', 900); tx(c, n, x, 204, 17.5, '#fff', 'center', 800);
+  if (lider) { const y = i === 0 ? 62 : 84; forma(c, [[x - 13, y], [x - 15, y - 13], [x - 6, y - 7], [x, y - 16], [x + 6, y - 7], [x + 15, y - 13], [x + 13, y]], AMAR); } if (d != null && esp > 0) { const u = Math.min(1, (espD - esp) * 3); c.globalAlpha = u; const s = (d > 0 ? '+' : '') + d; caja(c, x - 33, 134 - u * 5, 66, 25, 12, d > 0 ? OK : d < 0 ? MAL : '#54416f'); tx(c, s, x, 147 - u * 5, 18, '#fff', 'center', 900); c.globalAlpha = 1; }
+}
+function globo(c) {
+  cuadro(c, 6, 230, W - 12, 47, 14, CREMA, NEGRO); forma(c, [[74, 232], [84, 219], [98, 232]], CREMA); linea(c, [[74, 230], [84, 218], [98, 230]], NEGRO, 2); const s = dice && dice.t < dice.d ? dice.s : G.clas ? `Pregunta ${Math.min(10, G.hechas + 1)} de 10` : `Ronda ${G.ir + 1} de ${G.x.r.length}: ${TV.RONDA[G.tipo()]}`; parrafo(c, s, 230, 254, W - 36, 42, 18, NEGRO, 15, 700);
+}
+const CX = 10, CY = 288, CW = 440, CH = 166;
+function luz(c, f, x = CX, y = CY, w = CW, h = CH) {   // las lamparitas marcan el tiempo
+  const n = 44, per = 2 * (w + h); for (let i = 0; i < n; i++) { let u = (i + .5) / n * per, q = u < w ? [x + u, y] : (u -= w) < h ? [x + w, y + u] : (u -= h) < w ? [x + w - u, y + h] : [x, y + h - (u - w)]; const on = i / n < f; circ(c, q[0], q[1], 4.6, '#1d0f3a'); circ(c, q[0], q[1], 3.5, on ? f < .3 ? '#ff6b6b' : '#ffe27a' : '#54416f'); }
+}
+function tarjeta(c) {
+  const P = G.P, ti = G.tipo(), k = Math.min(1, entra * 4); c.save(); c.translate(230, CY + CH / 2); c.scale(.92 + k * .08, k); c.translate(-230, -CY - CH / 2); caja(c, CX, CY + 5, CW, CH, 18, 'rgba(16,6,40,.5)'); caja(c, CX, CY, CW, CH, 18, CREMA);
+  if (P.k && !P.bandera) { c.font = "800 16px 'Outfit', system-ui, sans-serif"; const w = c.measureText(P.k).width + 24; caja(c, 24, CY + 12, w, 25, 12, VIO); tx(c, P.k, 24 + w / 2, CY + 25, 16, '#fff'); }
+  const v = G.clas ? '' : ti === 'final' ? `Apostaste ${G.apuesta}` : `${G.vale()} puntos`; if (v) tx(c, v, 436, CY + 25, 16.5, '#a81c54', 'right', 900); if (P.d && !G.clas) tx(c, '★ difícil', 24 + (c.font = "800 16px 'Outfit', system-ui, sans-serif", c.measureText(P.k || '').width) + 36, CY + 25, 15.5, '#8a5a00', 'left', 800);
+  if (P.bandera) { tx(c, '¿De qué país es?', 24, CY + 25, 19, NEGRO, 'left', 900); bandera(c, P.bandera, 142, CY + 43, 176, 110); }
+  else if (P.p) { tx(c, '¿Quién soy?', 24, CY + 25, 19, NEGRO, 'left', 900); const n = G.fase === 'pregunta' ? G.pistas() : 3; P.p.forEach((s, i) => { const y = CY + 60 + i * 35; caja(c, 22, y - 15, 416, 31, 8, i < n ? ['#ffe3ee', '#d5f5f2', '#fff0b8'][i] : '#ece5f5'); if (i < n) parrafo(c, s, 230, y + 1, 400, 30, 18, NEGRO, 14, 700); else tx(c, `Pista ${i + 1}`, 230, y + 1, 16.5, '#75648f', 'center', 700); }); }
+  else { const alto = P.k || v ? 112 : 140; parrafo(c, P.q, 230, CY + (P.k || v ? 98 : 84), 404, alto, 27, NEGRO, 16); } c.restore(); luz(c, G.fase === 'pregunta' ? G.tiempo / G.tmax : 0);
+}
+// ── Botones ──
+const COM = [['mitad', 'Mitad'], ['publico', 'Público'], ['tiempo', '+10 seg'], ['cambiar', 'Cambiar']], OY = 466;
+function BOT() {
+  const o = [], f = G.fase, ti = G.tipo && G.tipo(); if (G.duelo) { for (const l of [0, 1]) for (let i = 0; i < 4; i++) o.push({ k: `d${l}${i}`, l, i, ...zonaD(l, i) }); return o; }
+  if (f === 'ronda') return [{ k: 'dale', x: 110, y: 596, w: 240, h: 74 }]; if (f === 'panel') return G.panel.map((p, i) => ({ k: 'c' + i, i, p, x: 14 + i % 3 * 146, y: 400 + (i / 3 | 0) * 150, w: 140, h: 142 })); if (f === 'apuesta') return ['Nada', 'La mitad', 'Todo'].map((n, i) => ({ k: 'a' + i, i, n, x: 30, y: 476 + i * 86, w: 400, h: 76 }));
+  if (f !== 'pregunta' && f !== 'respuesta') return o; if (ti === 'numero') { if (f === 'pregunta') { o.push({ k: 'barra', x: 14, y: 548, w: 432, h: 58 }); [['-10', '« −'], ['-1', '−'], ['+1', '+'], ['+10', '+ »']].forEach(([k, n], i) => o.push({ k, n, x: 14 + i * 110, y: 616, w: 102, h: 60 })); o.push({ k: 'listo', x: 90, y: 690, w: 280, h: 74 }); } return o; }
+  const P = G.P, n = P.op.length; P.op.forEach((s, i) => o.push(n === 2 ? { k: 'o' + i, i, s, x: 10 + i * 224, y: OY + 20, w: 216, h: 190 } : { k: 'o' + i, i, s, x: 10, y: OY + i * 60, w: 440, h: 56 })); COM.forEach(([k, n], i) => o.push({ k, n, x: 10 + i * 111, y: 712, w: 107, h: 68 })); return o;
+}
+function icono(c, k, x, y) { c.save(); c.translate(x, y); c.lineCap = c.lineJoin = 'round'; if (k === 'mitad') { circ(c, 0, 0, 12, '#fff'); c.beginPath(); c.arc(0, 0, 12, -1.57, 1.57); c.fillStyle = ROSA; c.fill(); arco(c, 0, 0, 12, 0, 6.3, NEGRO, 2); linea(c, [[0, -15], [0, 15]], NEGRO, 2.4); } else if (k === 'publico') [[-10, 2, TURQ], [10, 2, AMAR], [0, -1, ROSA]].forEach(([a, b, f]) => { curva(c, `M${a - 8} ${b + 13} Q${a - 8} ${b + 2} ${a} ${b + 2} Q${a + 8} ${b + 2} ${a + 8} ${b + 13} Z`, f); circ(c, a, b - 4, 5.4, '#ffe0c2'); arco(c, a, b - 4, 5.4, 0, 6.3, NEGRO, 1.5); }); else if (k === 'tiempo') { circ(c, 0, 1, 12, '#fff'); arco(c, 0, 1, 12, 0, 6.3, NEGRO, 2.6); linea(c, [[0, 1], [0, -6]], NEGRO, 2.6); linea(c, [[0, 1], [5, 3]], MAL, 2.6); linea(c, [[-3, -14], [3, -14]], NEGRO, 3); } else { arco(c, 0, 0, 10, .4, 3, NEGRO, 3.2); arco(c, 0, 0, 10, 3.6, 6.1, NEGRO, 3.2); forma(c, [[-15, 3], [-5, 3], [-10, -5]], NEGRO); forma(c, [[15, -3], [5, -3], [10, 5]], NEGRO); } c.restore(); }
+function tecla(c, b, col, bor, dy = 5) { const ap = apB === b.k && apT > 0 ? 3 : 0; caja(c, b.x, b.y + dy, b.w, b.h - dy, 14, bor); caja(c, b.x, b.y + ap, b.w, b.h - dy, 14, col); return b.y + ap + (b.h - dy) / 2; }
+function opciones(c) {
+  const f = G.fase, ti = G.tipo(), P = G.P, re = f === 'respuesta';
+  for (const b of BOT()) {
+    if (b.k === 'barra') { const u = (num - P.lo) / (P.hi - P.lo), x = 34 + u * 392; caja(c, 34, 570, 392, 14, 7, '#1d0f3a'); caja(c, 34, 570, Math.max(14, u * 392), 14, 7, TURQ); circ(c, x, 580, 21, 'rgba(16,6,40,.5)'); circ(c, x, 577, 21, AMAR); circ(c, x, 577, 13, '#fff'); tx(c, fmt(P.lo, P), 34, 538, 17, '#e6daf8', 'left', 700); tx(c, fmt(P.hi, P), 426, 538, 17, '#e6daf8', 'right', 700); continue; }
+    if (b.k === 'listo') { tx(c, '¡Es mi número!', 230, tecla(c, b, '#23864f', '#114a2a'), 27, '#fff', 'center', 900); continue; } if (/^[+-]/.test(b.k)) { tx(c, b.n, b.x + b.w / 2, tecla(c, b, CREMA, '#b7a6d2'), 27, NEGRO, 'center', 900); continue; }
+    if (b.s == null) { const si = G.puede(b.k), us = !G.com[b.k], y = tecla(c, b, us ? '#4b3a6b' : CREMA, us ? '#36275180' : '#b7a6d2'); c.globalAlpha = si ? 1 : us ? .35 : .5; icono(c, b.k, b.x + b.w / 2, y - 11); c.globalAlpha = 1; tx(c, us ? 'Usado' : b.n, b.x + b.w / 2, y + 19, 16.5, us ? '#cbbbe6' : NEGRO, 'center', 800); continue; }
+    const ele = G.elegidas.indexOf(b.i), bien = b.s === P.a, mia = re && G.ult.i === b.i, fuera = G.fuera.includes(b.i); let col = CREMA, bo = '#b7a6d2', te = NEGRO; if (ti === 'orden') { const ok = re && P.op[G.elegidas[ele]] === P.o[ele]; if (re) { col = ele < 0 ? '#54416f' : ok ? OK : MAL; te = '#fff'; bo = '#1d0f3a'; } else if (ele >= 0) { col = AMAR; bo = '#b98a10'; } } else if (re) { if (bien) { col = OK; bo = '#114a2a'; te = '#fff'; } else if (mia) { col = MAL; bo = '#7a1628'; te = '#fff'; } else { col = '#5d4a80'; bo = '#36275a'; te = '#d9cdf0'; } } else if (fuera) { col = '#4b3a6b'; bo = '#36275a'; te = '#7f6fa0'; }
+    const sx = mia && !G.ult.ok && tiembla ? Math.sin(tiembla * 50) * 6 : 0; c.save(); c.translate(sx, 0); const y = tecla(c, b, col, bo);
+    if (P.op.length === 2) { const v = b.s === 'Verdadero', X = b.x + b.w / 2; c.lineCap = c.lineJoin = 'round'; circ(c, X, y - 24, 40, v ? OK : MAL); if (v) linea(c, [[X - 17, y - 24], [X - 5, y - 11], [X + 18, y - 38]], '#fff', 9); else { linea(c, [[X - 14, y - 38], [X + 14, y - 10]], '#fff', 9); linea(c, [[X + 14, y - 38], [X - 14, y - 10]], '#fff', 9); } tx(c, v ? 'Verdad' : 'Mentira', X, y + 48, 29, te, 'center', 900); c.restore(); continue; }
+    if (G.sala && !re && !fuera) { caja(c, b.x + 52, b.y + b.h - 17, 372 * G.sala[b.i] / 100, 7, 3.5, ROSA); } const Lx = b.x + 28; circ(c, Lx, y, 17, re || fuera ? 'rgba(255,255,255,.2)' : ti === 'orden' ? ele >= 0 ? NEGRO : '#e3d8f3' : [ROSA, TURQ, AMAR, '#b38cf0'][b.i]); if (ti === 'orden') tx(c, ele >= 0 ? ele + 1 : '', Lx, y + 1, 20, '#fff', 'center', 900); else if (re && (bien || mia)) { c.lineCap = 'round'; if (bien) linea(c, [[Lx - 7, y], [Lx - 2, y + 5], [Lx + 8, y - 6]], '#fff', 4); else { linea(c, [[Lx - 6, y - 6], [Lx + 6, y + 6]], '#fff', 4); linea(c, [[Lx + 6, y - 6], [Lx - 6, y + 6]], '#fff', 4); } } else tx(c, 'ABCD'[b.i], Lx, y + 1, 19, re || fuera ? te : NEGRO, 'center', 900);
+    const s = ti === 'orden' && re ? `${b.s}  (${P.o.indexOf(b.s) + 1}.º)` : b.s; parrafo(c, s, b.x + 52 + (b.w - (G.sala && !re ? 122 : 66)) / 2, y + (G.sala && !re ? -3 : 1), b.w - (G.sala && !re ? 126 : 74), 46, 22, te, 15); if (G.sala && !re && !fuera) tx(c, G.sala[b.i] + ' %', b.x + b.w - 14, y, 20, '#a81c54', 'right', 900);
+    if (re && ti !== 'orden') { let X = b.x + b.w - 24; for (const v of G.riv) if (v.op === b.s && P.op.length > 2) { circ(c, X, y, 18, 'rgba(255,255,255,.28)'); bicho(c, v.i, X, y + 2, .82, ''); X -= 38; } } c.restore();
+  }
+}
+const fmt = (n, P) => (P.u ? n.toLocaleString('es-AR') : String(n)) + (P.u && P.u.length < 5 ? ' ' + P.u : '');
+function numero(c) {   // el número grande y, al responder, dónde quedó cada uno
+  const P = G.P, re = G.fase === 'respuesta'; caja(c, 70, 462, 320, 60, 14, '#1d0f3a'); D.rr(c, 70, 462, 320, 60, 14); c.strokeStyle = re ? '#8ff0b8' : AMAR; c.lineWidth = 3; c.stroke(); const s = fmt(re ? P.n : num, P); parrafo(c, s, 230, 493, 300, 50, 38, re ? '#8ff0b8' : AMAR, 20, 900); if (!re) return; tx(c, 'Era ese. Miren qué cerca quedaron:', 230, 546, 18.5, '#fff', 'center', 700);
+  const L = [{ i: -1, n: 'Vos', v: G.ult.num, p: G.ult.pts }, ...G.riv.map(v => ({ i: v.i, n: v.n, v: v.num, p: v.ult }))].sort((a, b) => (a.v == null) - (b.v == null) || Math.abs(a.v - P.n) - Math.abs(b.v - P.n)); L.forEach((q, i) => { const y = 566 + i * 62; caja(c, 24, y, 412, 56, 14, q.i < 0 ? AMAR : CREMA); bicho(c, q.i, 54, y + 29, .95, i ? '' : 'bien'); tx(c, q.n, 84, y + 29, 21, NEGRO, 'left', 900); tx(c, q.v == null ? 'Sin tiempo' : fmt(q.v, P), 260, y + 29, 21, NEGRO, 'center', 700); tx(c, '+' + (q.p || 0), 420, y + 29, 21, '#a81c54', 'right', 900); });
+}
+const EXP = { clasica: 'Elegí una de las cuatro. Rápido vale más.', vf: 'Tito dice algo. ¿Es verdad o te está mintiendo?', banderas: 'Mirá la bandera y decí de qué país es.', panel: 'Elegí tema y puntos. Las de 200 son difíciles.', orden: 'Tocá las cuatro en el orden que pide.', pistas: 'Tres pistas. Con menos pistas, más puntos.', numero: 'Poné el número que te parezca. Gana quien queda más cerca.', colado: 'Una de las cuatro no va con las demás.', final: 'Una sola pregunta. Vos decidís cuánto apostás.' };
+function placa(c, tit, sub, y = 300, h = 180) { caja(c, 24, y + 6, 412, h, 22, 'rgba(16,6,40,.5)'); caja(c, 24, y, 412, h, 22, CREMA); caja(c, 24, y, 412, 50, 22, ROSA); caja(c, 24, y + 28, 412, 22, 0, ROSA); parrafo(c, tit, 230, y + 27, 390, 40, 25, '#fff', 17, 900); if (sub) parrafo(c, sub, 230, y + 50 + (h - 50) / 2, 376, h - 64, 24, NEGRO, 16, 700); }
+function fases(c) {
+  const f = G.fase; if (f === 'ronda') { const n = G.cant(), k = Math.min(1, entra * 3); c.save(); c.translate(230, 420); c.scale(k, k); c.translate(-230, -420); placa(c, G.clas ? 'Diez preguntas' : `Ronda ${G.ir + 1} de ${G.x.r.length}`, null, 306, 262); tx(c, TV.RONDA[G.tipo()], 230, 398, TV.RONDA[G.tipo()].length > 17 ? 31 : 37, NEGRO, 'center', 900); parrafo(c, EXP[G.tipo()], 230, 463, 370, 72, 23, '#54416f', 16, 700); tx(c, `${n} ${n === 1 ? 'pregunta' : 'preguntas'}${G.x.r[G.ir][2] ? ` · ${G.x.r[G.ir][2]}` : ''}`, 230, 535, 20, '#a81c54', 'center', 900); c.restore(); const b = BOT()[0]; tx(c, '¡Dale, Tito!', 230, tecla(c, b, AMAR, '#b98a10', 7), 30, NEGRO, 'center', 900); }
+  if (f === 'panel') { tx(c, `Te quedan ${G.cant() - G.iq}. ¿Cuál elegís?`, 230, 305, 22, '#fff', 'center', 900); for (const b of BOT()) { const p = b.p; if (b.i < 3) { caja(c, b.x, 326, b.w, 66, 12, [ROSA, TURQ, AMAR][b.i]); parrafo(c, p.k, b.x + 70, 360, 128, 58, 21, NEGRO, 15, 900); } if (p.hecha) { cuadro(c, b.x, b.y, b.w, b.h - 4, 14, 'rgba(20,8,45,.4)', 'rgba(255,255,255,.18)'); continue; } const y = tecla(c, b, '#1d0f3a', '#0c0520', 6); tx(c, p.v, b.x + 70, y - 6, 46, AMAR, 'center', 900); tx(c, p.v > 100 ? '★ difícil' : 'fácil', b.x + 70, y + 34, 18, '#e6daf8', 'center', 700); } }
+  if (f === 'apuesta') { placa(c, 'La última pregunta', `El tema es ${G.prox.k}. Tenés ${G.puntos} puntos. ¿Cuánto apostás?`, 296, 164); for (const b of BOT()) { const y = tecla(c, b, [CREMA, AMAR, '#d92a6b'][b.i], ['#b7a6d2', '#b98a10', '#8e1442'][b.i], 7), te = b.i === 2 ? '#fff' : NEGRO; tx(c, b.n, b.x + 26, y, 27, te, 'left', 900); tx(c, b.i ? `± ${Math.round(G.puntos * b.i / 2)}` : 'Te plantás', b.x + b.w - 26, y, 24, te, 'right', 800); } }
+}
+// ── Mano a mano: una mitad de la pantalla para cada uno ──
+const mitadD = l => l ? { x: 0, y: 0 } : { x: 0, y: 418 }, zonaD = (l, i) => { const x = 10 + i % 2 * 222, y = 172 + (i / 2 | 0) * 96, b = { x, y: 418 + y, w: 218, h: 90 }; return l ? { x: W - x - 218, y: H - (418 + y) - 90, w: 218, h: 90 } : b; };
+function dibujaDuelo(c) {
+  const P = G.P; for (const l of [0, 1]) {
+    c.save(); if (l) { c.translate(W, H); c.rotate(Math.PI); } const col = l ? TURQ : ROSA, re = G.fase === 'respuesta'; caja(c, 4, 414, W - 8, 367, 18, l ? '#0d5f66' : '#8e1a4c'); bicho(c, l ? 3 : -1, 44, 444, 1.02, G.gana === l ? 'bien' : G.no[l] ? 'mal' : ''); for (let i = 0; i < G.meta; i++) { circ(c, 96 + i * 34, 440, 12.5, '#1d0f3a'); if (i < G.p[l]) estrella(c, 96 + i * 34, 440, 11, AMAR); } tx(c, G.p[l], 436, 441, 34, '#fff', 'right', 900);
+    if (P) { caja(c, 10, 474, 440, 110, 14, CREMA); if (P.bandera) { bandera(c, P.bandera, 290, 481, 150, 96); parrafo(c, '¿De qué país es esta bandera?', 150, 530, 240, 90, 25, NEGRO, 16); } else parrafo(c, P.q, 230, 530, 412, 98, 25, NEGRO, 15);
+      for (let i = 0; i < 4; i++) { const b = zonaD(0, i), bien = P.op[i] === P.a, mia = G.toco[l] === i; let f = CREMA, bo = '#b7a6d2', te = NEGRO; if (re) { if (bien) { f = OK; bo = '#114a2a'; te = '#fff'; } else if (mia) { f = MAL; bo = '#7a1628'; te = '#fff'; } else { f = 'rgba(255,255,255,.2)'; bo = 'rgba(0,0,0,.2)'; te = '#fff'; } } else if (G.no[l]) { f = mia ? MAL : 'rgba(255,255,255,.2)'; bo = 'rgba(0,0,0,.2)'; te = '#fff'; } caja(c, b.x, b.y + 5, b.w, b.h - 5, 14, bo); caja(c, b.x, b.y, b.w, b.h - 5, 14, f); parrafo(c, P.op[i], b.x + b.w / 2, b.y + 43, b.w - 18, 74, 23, te, 15); } }
+    if (G.n === 0) parrafo(c, 'Pónganse uno de cada lado. Gana el punto quien acierta primero.', 230, 600, 380, 120, 25, '#fff', 17); c.restore(); }
+  caja(c, 0, 373, W, 39, 0, '#1d0f3a'); caja(c, 14, 387, 432, 12, 6, '#54416f'); if (G.fase === 'pregunta') { const u = G.tiempo / G.tmax; caja(c, 230 - 216 * u, 387, 432 * u, 12, 6, u < .3 ? '#ff6b6b' : AMAR); }
+}
+// ── Sonidos y lo que dice Tito ──
+const tono = (f, f2, dur, type, vol, delay = 0) => SFX.tone({ f, f2, dur, type, vol, delay }), nota = (n, v = .16, d = 0, dur = .28) => { const f = 261.63 * 2 ** (n / 12); tono(f, f, dur, 'triangle', v, d); tono(f * 2, f * 2, dur * .6, 'square', v * .12, d); }, acorde = (L, v, d) => L.forEach(n => nota(n, v, d));
+const S = { bien() { nota(12, .17); nota(16, .17, .09); nota(19, .17, .18, .4); }, mal() { tono(150, 140, .4, 'sawtooth', .14); tono(112, 105, .4, 'sawtooth', .14); }, pone(n) { nota([0, 4, 7, 12][n - 1] ?? 0, .14); }, rival() { tono(880, 880, .07, 'square', .045); }, aplauso(d = 0, n = 16) { for (let i = 0; i < n; i++) SFX.noise({ f: 1300 + Math.random() * 1500, dur: .05, vol: .07, delay: d + i * .055 + Math.random() * .04 }); }, redoble(n = 14) { for (let i = 0; i < n; i++) SFX.noise({ f: 330, dur: .05, vol: .07 + i * .006, delay: i * .055 }); } };
+const uno = L => L[Math.floor(Math.random() * L.length)], BIEN = ['¡Correcto!', '¡Esa es!', '¡Qué memoria!', '¡Aplausos para esa!', '¡Con seguridad!'], NO = ['No era esa', '¡Uy, casi!', 'Esa se te voló', 'La próxima sale'];
+const pasoD = d => { esp = espD = d; };
+const EV = {
+  ronda() { entra = 0; son(() => { acorde([0, 4, 7], .1); acorde([5, 9, 12], .1, .18); }); hablar(uno(['¡Cambiamos de juego!', 'Atención, que esto sigue', '¡Volvemos con otra ronda!']), 3); }, panel() { entra = 0; hablar('Elegí tema y puntaje en el tablero', 4); }, apuesta() { entra = 0; hablar('¡Llegó la final! ¿Cuánto te animás a apostar?', 5); son(() => S.redoble()); },
+  pregunta() { entra = 0; tic = 9; tiembla = 0; if (G.duelo) { son(() => nota(7, .1)); return; } if (G.tipo() === 'numero') num = medio(G.P); if (dice && G.hechas) dice.t = dice.d; son(() => { nota(7, .09); nota(12, .09, .07); }); },
+  pista() { son(() => nota(9, .13)); }, rival({ i }) { son(S.rival); }, pone({ n }) { son(() => S.pone(n)); vib(8); }, quita() { son(() => nota(-5, .1)); }, comodin({ k }) { cara('bien', 1); son(() => { nota(4, .13); nota(11, .13, .08); }); hablar({ mitad: 'Saco dos que no van', publico: 'La gente de la tribuna opina…', tiempo: 'Diez segundos más. ¡Pensala!', cambiar: 'Listo, cambiamos la pregunta' }[k], 2.4); if (k === 'publico') son(() => S.aplauso(0, 8)); },
+  respuesta({ ok, pts, t: ti }) {
+    const u = G.ult; pasoD(ti === 'numero' ? 4.4 : ti === 'orden' && !ok ? 4.6 : ok ? 2.1 : 3.4); if (ok) { cara('bien', 2); luces = 1.6; son(() => { S.bien(); if (G.racha >= 3 || ti === 'final') S.aplauso(.2); }); vib([12, 20, 12]); for (let i = 0; i < 26; i++) echar(30 + Math.random() * 400, 280 + Math.random() * 40, [ROSA, TURQ, AMAR, '#fff'], 1, 170, 1.5, 1.6); } else { cara('mal', 2); tiembla = .4; son(S.mal); vib(60); }
+    hablar(u.tarde ? `¡Se acabó el tiempo!${G.P.a ? ` Era ${G.P.a}` : ''}` : ti === 'numero' ? u.pts === 250 ? '¡Clavado! ¡El número justo!' : u.cerca ? '¡Quedaste más cerca que nadie!' : u.pts ? 'Muy cerca, pero no alcanzó' : 'Lejos esta vez' : ti === 'orden' && !ok ? `${u.lugar ? `${u.lugar} en su lugar` : 'Ninguna en su lugar'}. Mirá cómo iban` : G.P.vf ? ok ? uno(BIEN) : `Era ${G.P.a.toLowerCase()}` : ok ? G.racha >= 3 && !G.clas ? `¡${G.racha} seguidas! Premio de 20 puntos` : uno(BIEN) : `${uno(NO)}: es ${G.P.a}`, 6);
+  },
+  fin() { terminar(); }, mal({ l }) { son(S.mal); vib(40); }, punto({ l }) { pasoD(l == null ? 2.6 : 2); if (l == null) son(S.mal); else { son(S.bien); for (let i = 0; i < 20; i++) echar(30 + Math.random() * 400, l ? 200 : 590, [l ? TURQ : ROSA, AMAR, '#fff'], 1, 200, 1.6, 1.4); } if (G.fin != null) terminar(); },
+};
+const medio = P => Math.round((P.lo + P.hi) / 2 / P.paso) * P.paso;
+// ── Cortinas del programa ──
+const CANCIONES = [
+  { bpm: 124, forma: 'AABA', partes: { A: { acordes: ['C', 'Am7', 'FM7', 'G7'], melodia: 'G4:2 C5:2 E5:4 D5:2 C5:2 G4:4 | A4:2 C5:2 E5:4 C5:8 | F4:2 A4:2 C5:4 E5:4 C5:4 | D5:6 B4:2 G4:4 _:4' }, B: { acordes: ['F', 'G', 'Em7', 'Am'], melodia: 'A4:4 C5:4 F5:6 E5:2 | D5:4 B4:4 G4:8 | G4:4 B4:4 E5:6 D5:2 | C5:8 A4:4 _:4' } },
+    capas: { bateria: { K: 'x...x...x...x...', S: '....x.......x...', H: '..x...x...x...x.', vol: .22 }, bajo: { ins: 'slap', pat: '1..1..8.1..5..8.', oct: 2, vol: .8 }, acordes: { ins: 'rhodes', pat: '..x...x...x...x.', oct: 4, vol: .18 }, melodia: { ins: 'metales', vol: .21, eco: .25 }, arpegio: { ins: 'pulso', pat: '1.3.5.8.5.3.5.3.', oct: 5, vol: .045, desde: 2 } } },
+  { bpm: 112, forma: 'AABA', partes: { A: { acordes: ['Am7', 'FM7', 'Dm7', 'E7'], melodia: 'E5:3 D5:1 C5:4 A4:8 | C5:3 A4:1 F4:4 A4:8 | D5:3 C5:1 A4:4 F4:4 A4:4 | B4:4 G#4:4 E4:4 _:4' }, B: { acordes: ['C', 'G', 'F', 'E7'], melodia: 'G4:4 C5:4 E5:8 | D5:4 B4:4 G4:8 | A4:4 C5:4 F5:4 E5:4 | E5:6 D5:2 B4:4 _:4' } },
+    capas: { bateria: { K: 'x.....x.x.......', S: '....x.......x...', H: 'x.x.x.x.x.x.x.x.', vol: .2 }, bajo: { ins: 'bajo', pat: '1.1.1.1.1.1.5.7.', oct: 2, vol: .6 }, acordes: { ins: 'colchon', pat: 'x---------------', oct: 4, vol: .21 }, melodia: { ins: 'saxo', vol: .24, eco: .35 }, arpegio: { ins: 'campana', pat: '1...5...3...8...', oct: 5, vol: .05, desde: 2 } } },
+  { bpm: 118, swing: .12, forma: 'AABA', partes: { A: { acordes: ['Dm9', 'G9', 'CM7', 'A7'], melodia: 'F4:2 A4:2 C5:2 E5:6 D5:4 | B4:4 A4:2 G4:2 B4:8 | E4:2 G4:2 B4:2 D5:6 B4:4 | C#5:4 A4:4 G4:4 _:4' }, B: { acordes: ['FM7', 'Em7', 'Dm7', 'G7'], melodia: 'C5:4 A4:4 E5:8 | B4:4 G4:4 D5:8 | A4:4 F4:4 C5:4 D5:4 | B4:6 A4:2 G4:4 _:4' } },
+    capas: { bateria: { K: 'x..x..x.x..x....', S: '....x.......x..x', H: 'x.xxx.xxx.xxx.xx', vol: .2 }, bajo: { ins: 'slap', pat: '1...8.1.5..7..8.', oct: 2, vol: .8 }, acordes: { ins: 'puas', pat: 'x..x..x...x..x..', oct: 4, vol: .18 }, melodia: { ins: 'metales', vol: .19, eco: .3 }, colchon: { ins: 'colchon', pat: 'x---------------', oct: 4, vol: .07, desde: 2 } } },
+  { bpm: 104, forma: 'AABA', partes: { A: { acordes: ['Cm', 'G#', 'D#', 'G7'], melodia: 'G4:4 C5:4 D#5:6 D5:2 | C5:8 G#4:8 | G4:4 A#4:4 D#5:6 F5:2 | D5:8 B4:4 _:4' }, B: { acordes: ['Fm7', 'A#', 'D#M7', 'G7'], melodia: 'G#4:4 C5:4 F5:8 | D5:4 F5:4 A#4:8 | G5:4 F5:4 D#5:8 | D5:6 C5:2 B4:4 _:4' } },
+    capas: { bateria: { K: 'x.....x.x...x...', S: '....x.......x...', H: 'x.x.x.x.x.x.x.x.', vol: .2 }, bajo: { ins: 'bajo', pat: '1..1..1.1..1..5.', oct: 2, vol: .6 }, acordes: { ins: 'colchon', pat: 'x---------------', oct: 3, vol: .24 }, melodia: { ins: 'metales', vol: .21, eco: .4 }, arpegio: { ins: 'pulso', pat: '1.5.8.5.3.5.8.5.', oct: 4, vol: .045, desde: 2 } } },
+];
+// ── Partida ──
+const CUENTO = ['¡Bienvenidos! Soy Tito y hoy jugás vos', 'Los comodines de abajo sirven una vez cada uno', '¡Hoy el estudio parece un zoológico!', 'Con tres seguidas te llevás 20 puntos de premio', 'Estrenamos el tablero: elegís tema y puntaje', 'Desde hoy hay final con apuesta. ¡Ojo!', 'Con la primera pista vale 200. ¿Te animás?', 'Noche de gala. ¡Qué elegancia!', 'Beto entrenó toda la semana para esto', '¡No entra un alfiler en la tribuna!', 'Hoy hay que adivinar números. Vale acercarse', '¡Seis casillas en el tablero!', 'Alguien se coló en el programa…', 'Hoy viajamos al pasado', 'El programa más largo del ciclo', 'Empieza la gran final: preguntas difíciles', 'Quedan pocos. ¡Concentración!', 'A un paso de la final', 'Si ganás hoy, vas por el Pico de Oro', 'El último programa. ¡A todo o nada!'];
+const obj = k => { const o = BG.load(k, {}); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }, est = () => { const o = obj('programas'), q = {}; for (let i = 0; i < 20; i++) { const v = Math.floor(+o[i]); if (v > 0) q[i] = Math.min(3, v); } return q; }, rec = () => Math.max(0, Math.floor(+BG.getBest('programa') || 0));
+const hechos = () => { const s = est(); let n = 0; while (n < 20 && s[n]) n++; return Math.max(n, Math.min(20, Math.floor(rec() / 1000))); }, estre = () => { const s = est(); let n = 0; for (let i = 0; i < 20; i++) n += s[i] || 0; return Math.max(n, rec() % 1000); }, puntaje = () => hechos() * 1000 + estre();
+const vistas = () => { const v = BG.load('vistas', []); return Array.isArray(v) ? v.filter(s => typeof s === 'string') : []; }, anota = () => { if (G && !modo.demo && G.vistas.length) BG.save('vistas', [...G.vistas, ...vistas().filter(s => !G.vistas.includes(s))].slice(0, 260)); };
+const temaCl = () => { const v = String(BG.load('cat', '')).toLowerCase(); return TV.NOMBRES.find(n => n.toLowerCase() === v) || ''; };
+function limpiar() { polvo = []; anillos = []; cartel = dice = null; gesto = 'ok'; gestoT = 0; fondo = null; apB = null; esp = tiembla = entra = finT = luces = 0; arr = false; marca = [0, 0, 0]; escondida = 0; FX.clear(); }
+function start(m) {
+  modo = { ...m }; if (m.k != null) modo.z = Math.floor(m.k / 5); else modo.z = m.duelo ? 2 : 0; limpiar(); const evita = vistas(); G = m.duelo ? TV.duelo({ evita, semilla: m.semilla }) : m.clas != null ? TV.crear({ clasico: m.clas, evita, semilla: m.semilla }) : TV.crear({ prog: m.k, evita, semilla: m.semilla }); state = 'play'; BG.start(); if (window.Musica && !BG.thumb) { Musica.tocar(CANCIONES[modo.z]); Musica.nivel(1); update.n = 1; }
+  if (m.duelo) pasoD(3.4); else if (m.k != null) { aviso(G.x.n, '#fff', G.x.n.length > 16 ? 33 : 40, 1.5, `Programa ${m.k + 1}`); hablar(CUENTO[m.k], 6); son(() => S.aplauso(.1, 20)); } else hablar('Diez preguntas. ¡Cuanto más rápido, mejor!', 5);
+}
+function cerrar() { if (state === 'play') { anota(); state = 'menu'; } }
+function terminar() {
+  if (modo.demo) { setTimeout(demo, 2500); return; } if (state !== 'play') return; anota(); state = 'over'; finT = t; const g = G, m = modo; let r = {}; if (window.Musica) Musica.parar(); cartel = null;
+  if (g.duelo) { SFX.play('win'); setTimeout(() => { if (G === g && state === 'over') finDuelo(); }, 1900); return; }
+  const si = g.fin === 'gana'; cara(si ? 'bien' : 'mal', 9); son(() => { SFX.play(si ? 'win' : 'lose'); if (si) S.aplauso(.2, 40); }); if (g.clas) { if (g.puntos > 0) r = BG.submitScore(g.puntos, { won: si }); hablar(si ? '¡Un aplauso enorme!' : '¡Gracias por jugar!', 9); }
+  else if (si) { const s = est(), e = g.estrellas(); if ((s[m.k] || 0) < e) { s[m.k] = e; BG.save('programas', s); } r = BG.submitScore(puntaje(), { mode: 'programa', order: 'desc', won: true }); hablar(`¡Ganaste! Y te llevás… ¡${PREMIOS[m.k].replace(/^U/, 'u').replace(/^E/, 'e')}!`, 9); vib([20, 40, 20]); for (let i = 0; i < 70; i++) echar(Math.random() * W, 290 + Math.random() * 60, [ROSA, TURQ, AMAR, '#fff'], 1, 260, 1.9, 2.6); } else hablar('¡Gracias por venir! Te esperamos en el próximo programa', 9);
+  setTimeout(() => { if (state === 'over' && G === g) final(si, r); }, si && !g.clas ? 3300 : 1300);
+}
+const cuadroPremio = (k, w = 200) => { const cv = document.createElement('canvas'); cv.width = cv.height = w; const c = cv.getContext('2d'); premio(c, k, w / 2, w / 2, w / 104); return cv; };
+const min = s => s[0].toLowerCase() + s.slice(1);
+function final(si, r) {
+  const g = G, m = modo; BG.stop(); const box = document.createElement('div'); box.className = 'tapa';
+  if (g.clas) { BG.ui.gameOver({ win: si, icon: '🎤', title: `${g.bien} DE 10`, sub: g.bien === 10 ? '¡Perfecto! Tito se quedó sin palabras.' : g.bien >= 8 ? '¡Qué cabeza!' : g.bien >= 6 ? '¡Muy bien!' : g.bien >= 4 ? 'Nada mal.' : 'La próxima sale mejor.', score: g.puntos, isRecord: r.isRecord || r.first, stats: [{ label: 'Mejor racha', value: g.maxRacha }, { label: 'Tu récord', value: U.fmt(BG.getBest() || g.puntos) }, { label: 'Tema', value: m.clas || 'Todos' }], onRetry: () => { BG.ui.hide(); start(m); }, onMenu: showMenu }); return; }
+  const e = g.estrellas(), sig = si && m.k < 19, L = [{ n: 'Vos', p: g.puntos, yo: 1 }, ...g.riv.map(v => ({ n: v.n, p: v.puntos }))].sort((a, b) => b.p - a.p || (b.yo || 0) - (a.yo || 0)), d = document.createElement('div'); if (si) box.appendChild(cuadroPremio(m.k, 340)); d.innerHTML = `${si ? `<div class="estrellas">${'★'.repeat(e)}<i>${'★'.repeat(3 - e)}</i></div>${e < 3 ? `<div class="falta">${[g.fallos > g.x.e ? `Con ${g.x.e} errores o menos sacás otra estrella.` : '', g.ayudas ? 'Sin comodines sacás otra estrella.' : ''].join(' ').trim()}</div>` : ''}` : '<div class="falta">Para ganar tenés que terminar con más puntos que los otros dos.</div>'}<div class="tabla">${L.map((q, i) => `<div class="${q.yo ? 'yo' : ''}"><span>${ORD[i]} ${q.n}</span><span>${q.p}</span></div>`).join('')}</div>`; box.appendChild(d);
+  BG.ui.gameOver({ win: si, icon: '🎤', title: si ? m.k === 19 ? '¡EL PICO DE ORO!' : '¡GANASTE!' : `${ORD[g.puesto() - 1]} PUESTO`, sub: si ? `Te llevás ${min(PREMIOS[m.k])}.` : '', score: null, isRecord: false, html: box, stats: [{ label: 'Correctas', value: `${g.bien} de ${g.total}` }, { label: 'Comodines', value: g.ayudas }], retryLabel: sig ? '▶ PRÓXIMO PROGRAMA' : '↻ OTRA VEZ', onRetry: () => { BG.ui.hide(); start({ k: sig ? m.k + 1 : m.k }); }, onMenu: showMenu });
+}
+function finDuelo() { const g = G; BG.stop(); BG.ui.show({ title: g.fin === 'empate' ? '¡EMPATE!' : g.fin ? '¡GANÓ CELESTE!' : '¡GANÓ ROSA!', tone: 'good', sub: `Rosa ${g.p[0]} · Celeste ${g.p[1]}`, buttons: [{ label: 'Revancha', primary: true, onClick: () => { BG.ui.hide(); start({ duelo: true }); } }, { label: 'Menú', onClick: showMenu }] }); }
+function showMenu() {
+  state = 'menu'; BG.stop(); if (window.Musica) Musica.parar(); const n = hechos(), g = est(), k = Math.min(19, n), box = document.createElement('div'); box.className = 'zonas';
+  TV.CICLOS.forEach((q, z) => { const d = document.createElement('div'); d.className = 'zona'; d.style.background = CICLO[z]; d.innerHTML = `<h4>${q.n}</h4><p>${q.d}</p><div class="niv"></div>`; q.prog.forEach((L, i) => { const j = z * 5 + i, ok = j <= n, s = g[j] || 0, b = document.createElement('button'); b.className = 'nv' + (ok ? '' : ' no') + (j === n ? ' sigue' : ''); b.dataset.k = j; b.setAttribute('aria-label', `Programa ${j + 1}, ${L.n}${ok ? '' : ', cerrado'}`); b.innerHTML = `${j + 1}${ok ? `<em>${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></em>` : ''}`; b.onclick = () => { if (!ok) { SFX.play('error'); return; } SFX.play('select'); BG.ui.hide(); start({ k: j }); }; d.lastChild.appendChild(b); }); box.appendChild(d); });
+  BG.ui.show({ title: 'TRIVIA', sub: BG.game.subtitle, html: box, buttons: [{ label: n >= 20 ? 'Repetir la final' : n ? 'Próximo programa' : 'Empezar', small: `Programa ${k + 1} · ${TV.CICLOS[Math.floor(k / 5)].prog[k % 5].n}`, primary: true, onClick: () => { BG.ui.hide(); start({ k }); } }, { label: 'Mano a mano', small: '2 jugadores en el mismo celu', onClick: () => { BG.ui.hide(); start({ duelo: true }); } }, { label: 'Clásico', small: BG.getBest() ? `10 preguntas · Récord: ${U.fmt(BG.getBest())}` : '10 preguntas por tema', onClick: clasico }, { label: 'Tus premios', small: `${n} de 20`, onClick: vitrina }], help: BG.isTouch ? BG.game.helpTouch : BG.game.help });
+}
+function clasico() { let q = temaCl(); const box = document.createElement('div'); box.className = 'temas'; ['', ...TV.NOMBRES].forEach(n => { const b = document.createElement('button'); b.className = 'bg-btn' + (n === q ? ' sel' : ''); b.textContent = n || 'Todos los temas'; if (!n) b.style.gridColumn = '1 / -1'; b.onclick = () => { q = n; BG.save('cat', n); SFX.play('tick'); box.querySelectorAll('.bg-btn').forEach(x => x.classList.toggle('sel', x === b)); }; box.appendChild(b); }); BG.ui.show({ title: 'CLÁSICO', sub: '10 preguntas, 15 segundos cada una.', html: box, buttons: [{ label: '▶ JUGAR', primary: true, onClick: () => { BG.ui.hide(); start({ clas: q }); } }, { label: 'Volver', onClick: showMenu }] }); }
+function vitrina() { const n = hechos(), box = document.createElement('div'); box.innerHTML = '<div class="dato" aria-live="polite">Cada programa que ganás te deja un premio.</div><div class="pared"></div>'; const dato = box.firstChild, m = box.lastChild; TV.CICLOS.forEach((z, a) => { const h = document.createElement('div'); h.className = 'sala'; h.textContent = z.n; m.appendChild(h); z.prog.forEach((x, i) => { const k = a * 5 + i, ok = k < n, b = document.createElement('button'); b.className = 'cuadro' + (ok ? '' : ' no') + (i > 2 ? ' dos' : ''); b.dataset.k = k; if (ok) b.appendChild(cuadroPremio(k)); else { const q = document.createElement('canvas'); q.width = q.height = 200; tx(q.getContext('2d'), '?', 100, 104, 120, '#b7a6d2', 'center', 900); b.appendChild(q); } b.appendChild(document.createTextNode(`Programa ${k + 1}`)); b.onclick = () => { SFX.play('select'); m.querySelectorAll('.sel').forEach(q => q.classList.remove('sel')); b.classList.add('sel'); dato.textContent = ok ? `${PREMIOS[k]}. Lo ganaste en «${x.n}».` : 'Todavía no lo ganaste.'; dato.scrollIntoView({ block: 'nearest' }); }; m.appendChild(b); }); }); BG.ui.show({ title: 'TUS PREMIOS', sub: `${n} de 20`, html: box, buttons: [{ label: 'Volver', primary: true, onClick: showMenu }] }); }
+// ── Cuadro a cuadro ──
+function correrEv() { const L = G.ev; G.ev = []; for (const e of L) if (EV[e.e]) EV[e.e](e); }
+function sigue() { esp = 0; G.seguir(); correrEv(); }
+function update(dt) {
+  t += dt; entra += dt; luces = Math.max(0, luces - dt); if (cartel && (cartel.t += dt) > cartel.d) cartel = null; if (dice) dice.t += dt; if (gestoT > 0 && (gestoT -= dt) <= 0) gesto = 'ok'; apT = Math.max(0, apT - dt); tiembla = Math.max(0, tiembla - dt); for (const p of polvo) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; const v = Math.exp(-2.4 * dt); p.vx *= v; p.vy = p.vy * v + 160 * dt; } polvo = polvo.filter(p => p.t < p.d);
+  if (!G) return; if (!G.duelo) [G.puntos, ...G.riv.map(v => v.puntos)].forEach((v, i) => { marca[i] += (v - marca[i]) * Math.min(1, dt * 7); if (Math.abs(v - marca[i]) < 1) marca[i] = v; }); if (state !== 'play' || BG.ui.open) return;
+  if (G.fase === 'pregunta') { G.paso(dt); const s = Math.ceil(G.tiempo); if (G.fase === 'pregunta' && s <= 5 && s < tic && s > 0) { tic = s; son(() => tono(s % 2 ? 900 : 1100, 900, .05, 'square', .07)); } correrEv(); } else if (G.fase === 'respuesta' && G.fin == null && esp > 0 && (esp -= dt) <= 0) sigue();
+  if (modo.demo && G.fase !== 'respuesta' && G.fin == null && (botT -= dt) < 0) { botT = 2.4; TV.bot(G, Math.random, .85); correrEv(); }
+  if (window.Musica && !BG.thumb) { const n = G.duelo ? Math.max(...G.p) > 4 ? 2 : 1 : G.tipo() === 'final' || G.hechas > G.total * .6 ? 2 : 1; if (n !== update.n) { update.n = n; Musica.nivel(n); } }
+}
+function render() {
+  const c = ctx; if (!G) return; if (!fondo) { fondo = document.createElement('canvas'); fondo.width = view.canvas.width; fondo.height = view.canvas.height; const q = fondo.getContext('2d'); q.scale(view.scale, view.scale); pintarFondo(q); } c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(fondo, 0, 0); c.restore();
+  if (G.duelo) dibujaDuelo(c); else {
+    letrero(c); atriles(c); tito(c, 78, 158, 1.72, gesto); globo(c); if (G.fase === 'pregunta' || G.fase === 'respuesta') { tarjeta(c); if (G.tipo() === 'numero') numero(c); opciones(c); } else fases(c);
+    if (G.fin && finT) { const q = Math.min(1, (t - finT) * 2.2); if (G.fin === 'gana' && !G.clas) { c.save(); c.beginPath(); c.rect(0, 281, W, H); c.clip(); c.translate(230, 520); c.globalAlpha = q; for (let i = 0; i < 14; i++) { c.rotate(6.2832 / 14); forma(c, [[0, 0], [-34, -330], [34, -330]], i % 2 ? 'rgba(255,210,63,.22)' : 'rgba(255,79,139,.2)'); } c.restore(); circ(c, 230, 520, 118 * q, CREMA); arco(c, 230, 520, 118 * q, 0, 6.3, AMAR, 7); c.save(); c.translate(230, 520); c.scale(q, q); premio(c, modo.k, 0, 0, 1.7); c.restore(); caja(c, 40, 660, 380, 62, 16, '#d92a6b'); parrafo(c, `¡${PREMIOS[modo.k]}!`, 230, 692, 360, 50, 27, '#fff', 18, 900); } else placa(c, 'Fin del programa', G.clas ? `${G.bien} correctas de 10` : `Quedaste en el ${ORD[G.puesto() - 1]} puesto`, 330, 180); }
+  }
+  for (const p of polvo) { c.save(); c.globalAlpha = Math.min(1, (1 - p.t / p.d) * 1.6); c.translate(p.x, p.y); c.rotate(p.t * 7 + p.r); c.fillStyle = p.c; c.fillRect(-p.r * 1.3, -p.r * .8, p.r * 2.6, p.r * 1.6); c.restore(); } c.globalAlpha = 1;
+  FX.draw(c); if (cartel && !modo.demo) { const a = Math.min(1, cartel.t * 7), q0 = cartel.t > cartel.d - .25 ? (cartel.d - cartel.t) * 4 : 1; c.save(); c.globalAlpha = U.clamp(q0, 0, 1); c.fillStyle = 'rgba(29,15,58,.82)'; c.fillRect(0, 288, W, 330); c.translate(W / 2, 440); const k = .55 + a * .45; c.scale(k, k); if (cartel.sub) D.text(c, cartel.sub, 0, -46, { size: 23, color: AMAR, stroke: NEGRO, strokeW: 7 }); D.text(c, cartel.s, 0, 0, { size: cartel.k, color: cartel.col, stroke: NEGRO, strokeW: 9 }); c.restore(); } FX.drawFlash(c, W, H);
+}
+// ── Mandos ──
+const pos = e => view.toLocal(e.clientX, e.clientY), activa = () => state === 'play' && G.fin == null && !modo.demo && !BG.ui.open, desliza = x => { const P = G.P, v = P.lo + U.clamp((x - 34) / 392, 0, 1) * (P.hi - P.lo); num = Math.round(v / P.paso) * P.paso; };
+function boton(k) {
+  const f = G.fase; if (/^d\d\d$/.test(k)) { G.toca(+k[1], +k[2]); correrEv(); return; } if (k === 'dale') sigue(); else if (k[0] === 'c' && f === 'panel') G.elegir(+k[1]); else if (k[0] === 'a' && f === 'apuesta') G.apostar(+k[1]); else if (f !== 'pregunta') return; else if (/^o\d$/.test(k)) { if (!G.responder(+k[1])) return; } else if (k === 'listo') G.responder(num); else if (/^[+-]\d+$/.test(k)) { num = U.clamp(num + k * G.P.paso, G.P.lo, G.P.hi); son(() => nota(+k > 0 ? 4 : 0, .07)); } else if (COM.some(q => q[0] === k) && !G.comodin(k)) { SFX.play('error'); hablar(!G.com[k] ? 'Ese comodín ya lo usaste' : 'Ese comodín no sirve en esta ronda', 2); } correrEv();
+}
+view.canvas.addEventListener('contextmenu', e => e.preventDefault());
+view.canvas.addEventListener('pointerdown', e => { if (!activa()) return; e.preventDefault(); const p = pos(e); if (G.fase === 'respuesta') { if (espD - esp > .7 && !G.duelo) sigue(); return; } if (entra < .22 && G.fase !== 'pregunta') return; const b = BOT().find(q => p.x >= q.x - 2 && p.x <= q.x + q.w + 2 && p.y >= q.y - 2 && p.y <= q.y + q.h + 2); if (!b) return; apB = b.k; apT = .14; if (b.k === 'barra') { arr = e.pointerId; try { view.canvas.setPointerCapture(e.pointerId); } catch (x) { } desliza(p.x); } else boton(b.k); });
+view.canvas.addEventListener('pointermove', e => { if (arr === e.pointerId && activa() && G.fase === 'pregunta' && G.tipo() === 'numero') desliza(pos(e).x); }); for (const n of ['pointerup', 'pointercancel']) view.canvas.addEventListener(n, () => { arr = false; });
+BG.input.onKey((e, code, down) => { if (!down || !activa() || G.duelo || e.ctrlKey || e.metaKey || e.altKey) return; const i = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3, KeyA: 0, KeyB: 1, KeyC: 2, KeyD: 3 }[code], ti = G.tipo(); if (ti === 'numero' && G.fase === 'pregunta' && /^Arrow(Left|Right|Up|Down)$/.test(code)) { e.preventDefault && e.preventDefault(); boton({ ArrowLeft: '-1', ArrowRight: '+1', ArrowDown: '-10', ArrowUp: '+10' }[code]); return; } if (e.repeat) return; if (code === 'Enter' || code === 'Space') { e.preventDefault && e.preventDefault(); if (G.fase === 'ronda') boton('dale'); else if (G.fase === 'respuesta' && espD - esp > .7) sigue(); else if (G.fase === 'pregunta' && ti === 'numero') boton('listo'); return; } if (i != null) boton(G.fase === 'panel' ? 'c' + i : G.fase === 'apuesta' ? 'a' + i : 'o' + i); });
+// Salir de la app con una pregunta en pantalla no frena el reloj
+document.addEventListener('visibilitychange', () => { if (document.hidden) escondida = activa() && G.fase === 'pregunta' ? Date.now() : 0; else if (escondida) { const s = (Date.now() - escondida) / 1000; escondida = 0; if (activa() && G.fase === 'pregunta') { G.paso(s); correrEv(); } } });
+window.addEventListener('pagehide', () => { if (state === 'play') anota(); });
+BG.on('portal', () => { if (state === 'menu' && BG.ui.open && document.querySelector('.zonas')) showMenu(); });
+function demo() { const k = [0, 7, 1, 12][demo.i = ((demo.i ?? -1) + 1) % 4]; modo = { k, z: Math.floor(k / 5), demo: true }; limpiar(); G = TV.crear({ prog: k, semilla: 11 + k }); state = 'play'; G.seguir(); if (G.fase === 'panel') G.elegir(1); G.ev = []; entra = 1; botT = 2.6; hablar('¡Bienvenidos a El Gran Pico!', 99); }
+if (BG.thumb) demo(); else { modo = { k: 0, z: 0 }; G = TV.crear({ prog: 0 }); BG.ready.then(showMenu); }
+BG.loop(update, render);
 </script>
 </body>
 </html>
