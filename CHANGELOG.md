@@ -1,5 +1,21 @@
 # AltoVicio — Changelog
 
+## ⛏️ V36 — Rocas Espaciales: la cooperativa minera
+
+`pages/games/juego-local-14.html` (`game-028`), rehecho dentro del plan de identidad. Era el asteroids de siempre, acostado; ahora sos una nave minera, en vertical.
+
+- **20 turnos en 4 zonas** (Cinturón de barro, Los anillos, Cueva de geodas y El Fogón): cada uno pide minerales. Se rompen rocas, se junta y se lleva a la base antes de quedarse sin aire. De 1 a 3 estrellas.
+- **5 rocas distintas**: barro, hielo (se parte en tres), dorada (dura), geoda y lava (explota y rompe lo de al lado).
+- **4 jefes** con placas que giran: Don Cascote, La Heladera, Doña Geoda y El Fogón. Hay que romper una placa y pegarles por el hueco.
+- **Taller**: 6 mejoras (láser, motor, bodega, casco, imán y dinamita) que se pagan con vales, uno por turno y uno por estrella. No son VicioCoins. Se pueden devolver y elegir de nuevo.
+- **El chatarrero** viene a robarse el mineral suelto; bajándolo se recupera. Cada 8 entregas la base repara un golpe.
+- **Turno extra**: el modo sin fin, donde cada entrega da aire. Todos juegan con la misma nave, para que el ranking sea parejo.
+- Palanca flotante a la izquierda, láser y dinamita a la derecha. Mientras se dispara la nave casi no avanza, así se puede apuntar.
+- Cuatro canciones propias, con theremin y yunques.
+- **Ranking**: "Turnos" y "Turno extra". El récord del juego anterior no se muestra más, porque los puntos se cuentan distinto.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/rocas-espaciales.test.js` y `e2e/rocas-espaciales.test.js`.
+
 ## 🖍️ V35 — Curvas Locas: tizas en el patio
 
 `pages/games/juego-local-26.html` (`game-040`), rehecho dentro del plan de identidad. Era una arena de neón acostada; ahora es el patio de la escuela, parado para el celu.
