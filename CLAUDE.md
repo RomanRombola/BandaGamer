@@ -96,6 +96,8 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
   Turnos en `ZONAS` (`q` pedido, `t` aire, `m` rocas a la vez, `j` jefe). El récord `turnos` es `cumplidos × 1000 + estrellas` y de ahí salen los vales del taller (`vales()`): no cambies esa cuenta. El Turno extra usa siempre la nave `EXTRA`.
 - **Snake** (V37, `juego-local-1.html`, game-011, BG Kit): reglas puras entre los marcadores (`VB.crear`, `G.paso`, `G.girar(d)`, `VB.bot`); `d` es 0 derecha, 1 abajo, 2 izquierda, 3 arriba. Toda casilla vecina sale de `G.sigue(x, y, d)` (borde abierto y puertas). Mapas y tareas en `ZONAS`, explicados arriba del bloque.
   Al jefe se lo atrapa si `G.encierro()` da `CERCO` casillas o menos. Los ids de `COSM` sin `est` ya están comprados: no se tocan; los que tienen `est` se ganan con estrellas. El récord `monte` es `cumplidas × 1000 + estrellas`.
+- **Buscaminas** (V38, `juego-local-8.html`, game-018, BG Kit): reglas puras entre los marcadores (`BM.crear`, `G.abrir/marcar/racimo/usarPincel/usarFarol(i)`, `G.guia()`, `BM.bot`). El tablero se arma en el primer toque y **solo se entrega si `resolver()` lo termina sin adivinar**:
+  si cambiás trampas, mapas o `niv`, corré `estatico/buscaminas.test.js`. Mapas en `ZONAS` (letras explicadas arriba del bloque); una reliquia por excavación en `RELIQUIAS` y su dibujo en `ARTE`, en el mismo orden. El récord `expedicion` es `terminadas × 1000 + estrellas`; `facil`, `medio` y `dificil` siguen en segundos (menos es mejor).
 - **Plan de identidad** (V32): `PLAN-IDENTIDAD.md` dice qué se le hace a cada juego, en qué orden y cuáles están terminados. **Leelo antes de retocar un juego.**
 - **Música** (V32): `kit/musica.js`, documentado en su encabezado. El juego lo carga con `<script src="kit/musica.js?v=N">` (el mismo `?v` que `sw.js`), declara `const CANCIONES = [ … ];` y llama `Musica.tocar(CANCIONES[i])`,
   `Musica.nivel(n)` y `Musica.parar()`. Con BG Kit se conecta solo (`music: true` en `BG.init`); en los demás, `Musica.conectar({ctx, bus, callar})`. `musica.test.js` revisa acordes, notas y duraciones.
@@ -427,6 +429,7 @@ cd tests && npm ci && npm test
 - V29: `navegacion.test.js` (barra, Atrás, amigos en el inicio, enlace de amigo y ▲/▼ del Billar).
 - V30: `futbol-chapas.test.js` (en `estatico/` la física y las reglas; en `e2e/` el online real, trampas y ausencias).
 - V32: `musica.test.js` (canciones de todos los juegos) y `rompeladrillos.test.js` (estático y e2e).
+- V38: `buscaminas.test.js` (en `estatico/` tableros sin azar, cámaras, herramientas y guía; en `e2e/` toque, apretar largo, arrastrar, museo, Clásico y premio).
 - V37: `snake.test.js` (en `estatico/` mapas, frutas, choques, rodear y dificultad; en `e2e/` botones y dedo, compras viejas, estrellas y premio).
 - V36: `rocas-espaciales.test.js` (en `estatico/` rocas, carga, base, jefes y dificultad; en `e2e/` palanca y láser a la vez, taller, estrellas y premio).
 - V35: `curvas-locas.test.js` (en `estatico/` choques, salto, cosas y dificultad; en `e2e/` táctil de a uno y de a dos, estrellas, compras y premio).

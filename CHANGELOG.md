@@ -1,5 +1,18 @@
 # AltoVicio — Changelog
 
+## 🏺 V38 — Buscaminas: la expedición del topo Anselmo
+
+`pages/games/juego-local-8.html` (`game-018`), rehecho dentro del plan de identidad y en vertical.
+
+- **Nunca hace falta adivinar**: cada tablero se arma y se resuelve solo con lógica antes de dárselo al jugador. Si se traba, se corre una trampa y se prueba de nuevo. Vale también para el Clásico.
+- **20 excavaciones en 4 lugares**: El desierto, La selva, La ciudad hundida (el mar borró números, que muestran `?`) y La tumba del emperador (cámaras cerradas que se abren con llaves escondidas). La última de cada lugar es contra reloj. De 1 a 3 estrellas (terminar, a tiempo y sin pisar trampas).
+- **20 reliquias y un museo**: cada excavación tiene una enterrada, que aparece de a pedazos.
+- **Herramientas**: pala, bandera, pincel (prueba una losa sin riesgo), farol (muestra lo que hay alrededor) y guía (marca el próximo paso y explica por qué; suma 10 segundos).
+- En la expedición hay 3 corazones: pisar una trampa ya no corta la partida.
+- **Clásico**: los mismos tres tableros (9×9, 16×16 y 30×16), con un solo corazón. En el celu los grandes se arrastran y se acercan con dos dedos, así las losas se tocan bien. En pausa se tapan con una lona.
+- Cuatro canciones propias, una por lugar.
+- **Ranking**: se suma "Expedición". Los récords de Principiante, Intermedio y Experto siguen valiendo.
+
 ## 🐍 V37 — Snake: la víbora del monte misionero
 
 `pages/games/juego-local-1.html` (`game-011`), rehecho dentro del plan de identidad y en vertical.
