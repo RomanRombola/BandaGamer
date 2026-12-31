@@ -1,5 +1,22 @@
 # AltoVicio — Changelog
 
+## 🐙 V42 — Cinco Letras: la imprenta de Minerva
+
+`pages/games/juego-local-9.html` (`game-019`), rehecho dentro del plan de identidad y en vertical.
+
+- **20 encargos en 4 turnos**: a cada afiche le faltan palabras de cinco letras y la frase da una idea. Carteles del barrio (una palabra), Frases largas (tres en cadena: cada una arranca con la anterior impresa), A dos moldes (dos palabras a la vez) y Turno de noche (en cada línea una letra sale manchada). De 1 a 3 estrellas (terminar, con pocas hojas y sin pistas).
+- **El afiche sale de la prensa** al terminar, con letras de madera, y queda en "Tus afiches". Cada hueco tiene varias palabras posibles: si repetís un encargo, cambia.
+- **Acepta 10.850 palabras** (antes unas 1.100 y rechazaba muchas correctas). La lista sale de `an-array-of-spanish-words` (licencia MIT, con su aviso en el archivo).
+- **Palabra del día**: la misma para todos, ahora con calendario. Sin pistas, en 6 intentos, como antes.
+- **Libre**: sin límite. Lo que dejás por la mitad se guarda; ya no se puede salir para salvar la racha.
+- **Se entiende sin distinguir los colores**: la letra en su lugar lleva una esquina blanca y la que va en otro lugar, un punto.
+- **Pista** (solo en los encargos): hasta dos letras por palabra.
+- Se quitó la opción de aceptar cualquier palabra: con el diccionario nuevo no hace falta.
+- Cuatro canciones propias con contrabajo.
+- **Ranking**: se suma "La imprenta". La mejor racha y las estadísticas de antes siguen valiendo.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/cinco-letras.test.js` y `e2e/cinco-letras.test.js`.
+
 ## 📰 V41 — Crucigrama: El Picotazo, el diario de Pluma
 
 `pages/games/juego-local-29.html` (`game-043`), rehecho dentro del plan de identidad y en vertical.

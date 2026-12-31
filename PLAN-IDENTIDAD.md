@@ -26,7 +26,7 @@ Primero los más pelados. ✅ terminado.
 | ✅ | Nonograma | Taller de mosaicos de la lagartija Azulina | 20 láminas a color, 4 murales, pared, pista que explica, partida guardada, Clásico | Guitarra: milonga, puerto, vals y noche andaluza |
 | ✅ | Sudoku | El cuaderno de Punta, el lápiz | 20 páginas (retazos, diagonales, ventanas, pares), hoja del día con calendario, pista que explica, Clásico | Lo-fi: tarde de escuela, bossa, papel madera y noche |
 | ✅ | Crucigrama | El Picotazo, el diario de la paloma Pluma | 20 páginas por tema con titular escondido, tapas para juntar, edición del día, Clásico | Tango: domingo, milonga, vals y función de noche |
-| 10 | Cinco Letras | Imprenta de tipos | Racha y palabra del día | Contrabajo |
+| ✅ | Cinco Letras | La imprenta de Minerva, la pulpa | 20 afiches (una, cadena de tres, dos a la vez, tipos gastados), palabra del día con calendario, Libre, 10.850 palabras | Contrabajo: swing, paseo, vals y noche |
 | 11 | Trivia | Programa de tele de los 80 | Comodines, categorías, conductor | Cortina de tele |
 | 12 | Blackjack | Salón de barco | Desafíos y crupier con gestos | Swing |
 | 13 | Bodeguero | Depósito nocturno | Mundos, deshacer, estrellas | Bossa |
