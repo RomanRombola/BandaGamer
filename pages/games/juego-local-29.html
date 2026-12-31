@@ -6,65 +6,39 @@
 <title>Crucigrama</title>
 <link rel="stylesheet" href="kit/bg-kit.css">
 <style>
-#wrap { display: flex; gap: 16px; padding: 10px; width: 100%; height: 100%; align-items: center; justify-content: center; }
-#wrap.col { flex-direction: column; justify-content: flex-start; overflow-y: auto; }
-#left { display: flex; flex-direction: column; gap: 8px; align-items: center; }
-#clueBar { width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 12px; background: rgba(255,140,0,.12); border: 1px solid rgba(255,140,0,.35); font-weight: 700; font-size: 15px; line-height: 1.25; display: flex; align-items: center; gap: 8px; }
-#clueBar b { font-family: 'Outfit', sans-serif; color: #ffb347; font-size: 12px; white-space: nowrap; }
-#grid { display: grid; gap: 2px; padding: 6px; border-radius: 12px; background: #0b0b1c; box-shadow: 0 0 0 1px rgba(255,140,0,.3), 0 14px 40px rgba(0,0,0,.6); user-select: none; }
-.cw { position: relative; width: var(--cs); height: var(--cs); }
-.cw.on { background: #f4f1ff; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-family: 'Outfit', sans-serif; font-weight: 900; font-size: calc(var(--cs) * .52); color: #1b1b30; transition: background .1s; }
-.cw.on .n { position: absolute; top: 1px; left: 3px; font-family: 'Outfit', sans-serif; font-size: calc(var(--cs) * .27); font-weight: 700; color: #6b6b8a; }
-.cw.word { background: #ffe2b8; }
-.cw.cur { background: #ffb347; box-shadow: inset 0 0 0 2px #ff7a00; }
-.cw.bad { color: #e11d48; }
-.cw.good { color: #059669; }
-.cw.rev { color: #7c3aed; }
-.cw.win { animation: wincell .6s ease; }
-@keyframes wincell { 50% { transform: scale(1.15); background: #86efac; } }
-#clues { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 520px; max-height: 100%; overflow-y: auto; }
-#wrap.col #clues { grid-template-columns: 1fr; max-height: none; width: 100%; }
-#clues h3 { font-family: 'Outfit', sans-serif; font-size: 11px; letter-spacing: 2px; color: #ffb347; margin-bottom: 6px; }
-.clue { padding: 5px 8px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; line-height: 1.25; color: #d8d8ee; }
-.clue:hover { background: rgba(255,255,255,.05); }
-.clue.sel { background: rgba(255,140,0,.2); color: #fff; }
-.clue.done { color: #6b6b8a; text-decoration: line-through; }
-.clue b { color: #ffb347; margin-right: 4px; }
-#tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-#tools .bg-btn { padding: 8px 10px; font-size: 11px; }
-#okb { display: none; width: 100%; max-width: 520px; flex-direction: column; gap: 5px; }
-body.touchdev #okb { display: flex; }
-.okr { display: flex; gap: 4px; justify-content: center; }
-.okr button { flex: 1; max-width: 40px; height: 44px; border: none; border-radius: 7px; background: #3a3a58; color: #fff; font-weight: 700; font-size: 16px; font-family: 'Outfit', sans-serif; }
-.okr button.w { max-width: 64px; flex: 1.6; font-size: 12px; }
+/* Identidad: diario del domingo. Papel prensa, tinta negra y un rojo de imprenta */
+body.bg-kit { background: #4a3a30; } #bg-stage { background: radial-gradient(120% 80% at 50% 0%, #9c7f68, #4a3a30 72%); }
+#bg-top { background: linear-gradient(#35302c, #221e1b); border-bottom: 5px solid #b8342b; } #bg-title { color: #fff6df; }
+@media (max-width: 640px) { #bg-top { flex-wrap: nowrap; min-height: 0; padding-top: 4px; padding-bottom: 4px; } #bg-player-plato { display: none !important; } }
+#bg-stage canvas.bg-canvas { border-radius: 14px; box-shadow: 0 12px 34px rgba(30,16,6,.5); touch-action: none; }
+.bg-card { background: #f6f0e2 !important; background-image: radial-gradient(rgba(60,45,30,.10) 1px, transparent 1.3px) !important; background-size: 6px 6px !important; border: 3px solid #221e1b !important; color: #221e1b; } .bg-card::before { content: ''; display: block; height: 14px; margin: -4px 0 12px; border-radius: 7px; background: linear-gradient(#221e1b 0 3px, transparent 3px 6px, #221e1b 6px 7px, transparent 7px); flex: none; }
+.bg-card h1, .bg-card h2, .bg-card .bg-h1 { color: #221e1b !important; text-shadow: none !important; background: none !important; -webkit-text-fill-color: #221e1b; }
+.bg-card .sub, .bg-card .bg-help { color: #4b4138; } .bg-card .bg-btn { background: #ffffff; border: 2px solid #cfc3ab; color: #221e1b; } .bg-card .bg-btn small { color: #5c5145; } .bg-card .bg-btn.primary { background: linear-gradient(135deg, #b8342b, #93251e); border-color: #6d1914; color: #fff; } .bg-card .bg-btn.primary small { color: #ffe6e0; }
+.bg-card .bg-stat { background: #ffffff; border-color: #d9ceb8; } .bg-card .bg-stat b { color: #221e1b; } .bg-card .bg-stat span { color: #5c5145; } .bg-card kbd { color: #221e1b; background: #ffffff; border-color: #cfc3ab; }
+.bg-card:has(.zonas) { display: flex; flex-direction: column; } .bg-card:has(.zonas) .bg-btnrow { order: 1; } .zonas { order: 2; text-align: left; margin-top: 12px; } .bg-card:has(.zonas) .bg-help { order: 3; }
+.zona { border-radius: 14px; padding: 10px; margin-bottom: 10px; color: #fff; border: 2px solid rgba(60,40,10,.25); } .zona h4 { font: 900 17px/1.1 'Outfit', system-ui, sans-serif; margin: 0 2px 3px; } .zona p { font: 600 13px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; margin: 0 2px 8px; } .niv { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+@media (max-width: 480px) { .niv { grid-template-columns: repeat(3, 1fr); } .nv:last-child { grid-column: span 2; } }
+.nv { min-height: 56px; min-width: 0; border: 0; border-radius: 10px; background: #fff8e4; color: #221e1b; cursor: pointer; font: 900 19px/1.05 'Outfit', system-ui, sans-serif; padding: 4px 2px; } .nv em { display: block; font-style: normal; font-size: 13px; color: #c26a00; } .nv em i { font-style: normal; color: #dccfa9; } .nv.no { background: rgba(255,255,255,.24); color: rgba(255,255,255,.85); cursor: default; } .nv.sigue { box-shadow: 0 0 0 3px #ffd84a; } .nv:last-child { font-size: 16px; }
+.estrellas { font-size: 44px; letter-spacing: 6px; color: #e09000; line-height: 1.1; } .estrellas i { color: #d6c79c; font-style: normal; } .falta { font: 700 15px/1.45 'Plus Jakarta Sans', system-ui, sans-serif; margin: 6px 0 10px; }
+.pared { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; text-align: center; } .cuadro { grid-column: span 2; min-height: 96px; min-width: 0; background: #fff; border: 2px solid #d9ceb8; border-radius: 12px; padding: 7px 4px; color: #221e1b; font: 700 13px/1.15 'Outfit', system-ui, sans-serif; cursor: pointer; } .cuadro.dos { grid-column: span 3; } .cuadro canvas { display: block; width: 100%; height: 104px; object-fit: contain; margin-bottom: 5px; } .cuadro.no { background: #e9e0cd; color: #6a5e50; } .cuadro.sel { border-color: #b8342b; box-shadow: 0 0 0 2px #b8342b; } .sala { grid-column: 1 / -1; font: 800 15px/1.2 'Outfit', system-ui, sans-serif; text-align: left; margin-top: 6px; } .dato { min-height: 44px; font: 600 14.5px/1.4 'Plus Jakarta Sans', system-ui, sans-serif; margin: 2px 0 6px; }
+.tapa canvas { display: block; width: 210px; max-width: 78%; margin: 4px auto 10px; box-shadow: 0 8px 20px rgba(30,20,10,.35); transform: rotate(-1.5deg); }
+.pistas { text-align: left; } .pistas h4 { font: 900 16px/1.2 'Outfit', system-ui, sans-serif; margin: 10px 2px 4px; color: #b8342b; } .pistas button { display: flex; gap: 8px; width: 100%; min-height: 48px; align-items: center; text-align: left; background: none; border: 0; border-bottom: 1px solid #d9ceb8; padding: 6px 4px; color: #221e1b; font: 600 15px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; } .pistas button b { min-width: 26px; font-family: 'Outfit', system-ui, sans-serif; } .pistas button.ok { color: #7d7264; text-decoration: line-through; } .pistas button.aca { background: #ffe9a8; }
+.cal { max-width: 340px; margin: 0 auto; } .mes { display: flex; align-items: center; justify-content: space-between; font: 800 17px/1 'Outfit', system-ui, sans-serif; } .mes button { width: 48px; height: 48px; border: 2px solid #cfc3ab; border-radius: 12px; background: #fff; color: #221e1b; font: 900 20px/1 'Outfit', system-ui, sans-serif; cursor: pointer; } .mes button:disabled { opacity: .3; cursor: default; }
+.dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 8px 0; } .dias span { aspect-ratio: 1; display: grid; place-items: center; border-radius: 9px; background: #fff; border: 1.5px solid #e0d6c2; color: #4b4138; font: 700 14px/1 'Outfit', system-ui, sans-serif; } .dias .dn { background: none; border: 0; aspect-ratio: auto; font-size: 12px; } .dias .va { visibility: hidden; } .dias .hoy { box-shadow: 0 0 0 3px #d9a02a; } .dias .si { border-color: #d42f2f; color: #d42f2f; font-weight: 900; border-radius: 50%; background: #ffece6; } .dias .fut { opacity: .45; }
 </style>
 </head>
 <body>
-<div id="bg-stage">
-  <div id="wrap">
-    <div id="left">
-      <div id="clueBar"><b>—</b><span>Elegí una casilla para empezar</span></div>
-      <div id="grid"></div>
-      <div id="tools">
-        <button class="bg-btn" id="t-check">✔ COMPROBAR</button>
-        <button class="bg-btn" id="t-hint">💡 LETRA</button>
-        <button class="bg-btn" id="t-word">📖 PALABRA</button>
-        <button class="bg-btn" id="t-new">↻ NUEVO</button>
-      </div>
-      <div id="okb"></div>
-    </div>
-    <div id="clues"><div><h3>HORIZONTALES</h3><div id="ch"></div></div><div><h3>VERTICALES</h3><div id="cv"></div></div></div>
-  </div>
-</div>
 <script src="kit/bg-kit.js"></script>
+<script src="kit/musica.js?v=38"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
-//  CRUCIGRAMA — AltoVicio
-//  Generador propio: cruza palabras horizontales y verticales · uno distinto
-//  cada partida · ~170 palabras con definiciones · comprobar, pistas, timer
+//  CRUCIGRAMA — El Picotazo, el diario de Pluma
+//  20 páginas en 4 secciones con un titular escondido en las casillas con círculo, crucigrama del día con calendario y el Clásico
+//  Las grillas se arman en el momento con 540 palabras propias. Lo que dejás por la mitad queda guardado
 // ═══════════════════════════════════════════════════════════════════════════
-const { util: U, sfx: SFX } = BG;
-const BANK = `SOL|Estrella que ilumina la Tierra
+/*REGLAS*/
+const BANCO = {
+  general: `SOL|Estrella que ilumina la Tierra
 LUNA|Satélite natural de la Tierra
 MAR|Gran masa de agua salada
 RIO|Corriente de agua que desemboca en el mar
@@ -82,11 +56,11 @@ AVION|Vehículo con alas que vuela
 BARCO|Embarcación grande
 NUBE|Masa de vapor de agua en el cielo
 LLUVIA|Agua que cae de las nubes
-NIEVE|Agua helada que cae en copos
+NIEVE|Cae en copos y se hace muñeco
 FUEGO|Da calor y luz al quemar
 AGUA|Líquido vital: H2O
 TIERRA|Nuestro planeta
-MANZANA|Fruta que le cayó a Newton
+MANZANA|Fruta que, dicen, inspiró a Newton
 BANANA|Fruta amarilla y alargada
 NARANJA|Fruta cítrica y también un color
 LIMON|Cítrico amarillo y ácido
@@ -116,20 +90,20 @@ INVIERNO|La estación más fría
 OTOÑO|Estación en que caen las hojas
 PRIMAVERA|Estación de las flores
 ROJO|Color de la sangre
-AZUL|Color del cielo despejado
+AZUL|Color del mar profundo
 VERDE|Color del pasto
 AMARILLO|Color del sol en los dibujos
 NEGRO|El color de la noche
 BLANCO|Color de la nieve
 CORAZON|Órgano que bombea la sangre
 CEREBRO|Órgano con el que pensamos
-MANO|Tiene cinco dedos
+MANO|Saluda y tiene cinco dedos
 PIE|Parte del cuerpo con la que caminamos
 OJO|Órgano de la vista
 OREJA|Parte externa del oído
 NARIZ|Órgano del olfato
 BOCA|Por donde comemos
-DIENTE|Pieza dura para masticar
+DIENTE|El ratón Pérez viene por él
 PELO|Crece en la cabeza
 MEDICO|Profesional que cura enfermos
 MAESTRO|Enseña en la escuela
@@ -214,7 +188,7 @@ VENTANA|Abertura en la pared para mirar afuera
 ESPEJO|Refleja tu imagen
 CAMA|Mueble para dormir
 ALMOHADA|Donde apoyás la cabeza para dormir
-ZAPATO|Calzado
+ZAPATO|Se ata con cordones
 SOMBRERO|Se usa en la cabeza
 PARAGUAS|Te protege de la lluvia
 VIENTO|Aire en movimiento
@@ -246,269 +220,588 @@ HELADO|Postre frío que se derrite
 SOPA|Comida líquida y caliente
 ARROZ|Grano blanco que se hierve
 TOMATE|Fruto rojo de la ensalada
-PAPA|Tubérculo de las papas fritas
+PAPA|Se come frita, en puré o en tortilla
 CEBOLLA|Te hace llorar al cortarla
 ZANAHORIA|Verdura naranja que comen los conejos
 NUMERO|El siete es uno
-LETRA|La A es la primera
-PALABRA|Conjunto de letras con significado
+LETRA|En cada casilla va una
+PALABRA|El diccionario las tiene a todas
 IDIOMA|El español es uno
 MAPA|Dibujo de un territorio
 BRUJULA|Siempre marca el norte
 VIAJE|Ir de un lugar a otro
-MALETA|Valija para viajar
+MALETA|Otra forma de decir valija
 FOTO|Imagen que saca una cámara
 CINE|Lugar donde se ven películas
 TEATRO|Lugar donde actúan en vivo
 PAYASO|Hace reír en el circo
-CIRCO|Espectáculo con payasos y malabaristas`;
-const norm = s => s.toUpperCase().replace(/Ñ/g, '#').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/#/g, 'Ñ');
-const WORDS = BANK.split('\n').map(l => { const [w, c] = l.split('|'); return { w: norm(w.trim()), clue: c.trim() }; }).filter(o => o.w.length >= 3 && o.w.length <= 10);
-
-BG.init({
-  id: 'crucigrama', title: 'CRUCIGRAMA', icon: '📝', accent: '#ff8c00', accent2: '#ffd400', scroll: true, muteKey: false,
-  subtitle: 'Completá las palabras horizontales y verticales a partir de las definiciones.',
-  hud: [{ id: 'time', label: 'Tiempo', value: '0:00' }, { id: 'left', label: 'Faltan', color: '#ffd400' }, { id: 'pen', label: 'Penalización', color: '#ff4d6d', value: '0s' }],
-  help: 'Clic en una casilla y escribí · clic otra vez (o <kbd>Espacio</kbd>) cambia de dirección · <kbd>Tab</kbd> siguiente palabra · <kbd>←↑↓→</kbd> moverse',
-  onRestart: () => newPuzzle(), onMenu: () => newPuzzle(),
-});
-if (BG.isTouch) document.body.classList.add('touchdev');
-BG.input.map.pause = ['Escape'];   // la P se usa para escribir
-
-// ── Generador ─────────────────────────────────────────────────────────────
-const MAXS = 15;
-function tryBuild(target) {
-  const pool = U.shuffle(WORDS.slice());
-  const grid = new Map(); const dirAt = new Map(); const placed = [];
-  const key = (r, c) => r + ',' + c;
-  function canPlace(w, r, c, dr, dc) {
-    let cross = 0;
-    if (grid.has(key(r - dr, c - dc)) || grid.has(key(r + dr * w.length, c + dc * w.length))) return -1;
-    for (let k = 0; k < w.length; k++) {
-      const rr = r + dr * k, cc = c + dc * k, kk = key(rr, cc), ch = grid.get(kk);
-      if (ch) { if (ch !== w[k] || (dirAt.get(kk) || '').includes(dr ? 'v' : 'h')) return -1; cross++; }
-      else {
-        const s1 = dr ? key(rr, cc - 1) : key(rr - 1, cc), s2 = dr ? key(rr, cc + 1) : key(rr + 1, cc);
-        if (grid.has(s1) || grid.has(s2)) return -1;
-      }
-    }
-    // tamaño máximo
-    const cells = [...grid.keys()].map(s => s.split(',').map(Number)).concat([[r, c], [r + dr * (w.length - 1), c + dc * (w.length - 1)]]);
-    const rs = cells.map(x => x[0]), cs = cells.map(x => x[1]);
-    if (Math.max(...rs) - Math.min(...rs) >= MAXS || Math.max(...cs) - Math.min(...cs) >= MAXS) return -1;
-    return cross;
+CIRCO|Espectáculo con payasos y malabaristas`,
+  cocina: `AJO|Espanta vampiros y perfuma el sofrito
+ACEITE|Sale de la aceituna y nunca se mezcla con el agua
+VINAGRE|Ácido compañero del aceite en la ensalada
+PEREJIL|Hierba verde que acompaña al ajo en la provenzal
+OREGANO|La hierba infaltable arriba de la pizza
+CANELA|Corteza molida que se espolvorea en el arroz con leche
+VAINILLA|Orquídea que perfuma helados y budines
+PIMIENTA|La pareja de la sal, y hace estornudar
+HARINA|Trigo hecho polvo
+LEVADURA|Hace crecer la masa
+MANTECA|Se unta en la tostada
+CREMA|La parte más grasa de la leche; batida, es un postre
+YOGUR|Leche fermentada que se come con cereales
+FIDEO|Pasta larga y finita
+RAVIOL|Pasta cuadrada con sorpresa adentro
+ÑOQUI|Pasta de papa que se come los días 29
+LASAÑA|Pasta en capas, al horno
+CHORIZO|El corazón del choripán
+MORCILLA|Embutido negro de la parrilla
+JAMON|Va con el queso en el sándwich de miga
+SALAME|Fiambre redondo; también, persona distraída
+ACEITUNA|Fruto del olivo, con carozo
+LECHUGA|Hojas verdes de la ensalada
+ESPINACA|Le daba fuerza a un marinero de dibujitos
+ACELGA|Verdura de hoja ancha para tartas y buñuelos
+APIO|Tallo crujiente y con hilos
+ZAPALLO|Hortaliza naranja del puré y el locro
+CHOCLO|Mazorca tierna de maíz
+LENTEJA|Legumbre chiquita y chata, de guiso
+GARBANZO|Legumbre con la que se hace el hummus
+POROTO|Legumbre; también sirve para anotar en el truco
+MANI|Se come con cáscara en la cancha
+NUEZ|Fruto seco que parece un cerebro
+ALMENDRA|Fruto seco del turrón y el mazapán
+PERA|Fruta verde, más ancha abajo que arriba
+DURAZNO|Fruta de piel con pelusa
+CIRUELA|Fruta violeta que, seca, es una pasa
+CEREZA|Va arriba del postre, de a pares en la rama
+MELON|Fruta de verano que va con jamón
+SANDIA|Verde por fuera, roja por dentro
+ANANA|Fruta tropical con corona de hojas
+KIWI|Fruta verde y peluda, tocaya de un pájaro
+MANGO|Fruta tropical; también, la parte por donde se agarra la sartén
+PALTA|Fruto del guacamole
+HIGO|Fruto dulce que se seca o se hace en almíbar
+OLLA|Recipiente hondo para el puchero
+SARTEN|Ahí se hacen los panqueques
+HORNO|Se prende a 180 grados para el bizcochuelo
+COLADOR|Deja pasar el agua, pero no los fideos
+CUCHARA|Cubierto para la sopa
+TENEDOR|Cubierto con dientes
+CUCHILLO|Cubierto que corta
+PLATO|Se lava después de comer
+VASO|De vidrio, para tomar agua
+TAZA|Tiene asa y espera al café
+MANTEL|Viste la mesa
+SERVILLETA|Limpia la boca y se dobla al lado del plato
+DELANTAL|Lo que se pone el cocinero para no mancharse
+FLAN|Postre que tiembla; va con dulce de leche
+ALFAJOR|Dos tapas con dulce de leche en el medio
+BIZCOCHO|Acompaña el mate, dulce o salado
+MEDIALUNA|Factura con nombre de fase lunar
+GUISO|Comida de olla para el invierno
+LOCRO|Plato patrio de maíz blanco y zapallo
+PURE|Papa pisada
+TARTA|Masa redonda con relleno, dulce o salada
+SALSA|Va sobre la pasta; también es un baile
+JUGO|Fruta exprimida
+SODA|Agua con burbujas, en sifón
+HIELO|Agua en cubitos
+HAMBRE|Se te pasa comiendo
+POSTRE|Lo mejor viene al final
+CHEF|Manda en la cocina del restaurante
+ENSALADA|Mezcla de verduras crudas
+CENA|La última comida del día`,
+  mundo: `PERU|País de Machu Picchu
+CHILE|País larguísimo al otro lado de los Andes
+BRASIL|El país más grande de Sudamérica
+URUGUAY|País vecino, del otro lado del Río de la Plata
+PARAGUAY|País donde se habla guaraní y se toma tereré
+BOLIVIA|País del Salar de Uyuni
+ECUADOR|País con nombre de línea imaginaria
+CUBA|Isla del Caribe, cuna del son
+MEXICO|País de los mariachis y los tacos
+CANADA|País con una hoja de arce en la bandera
+ESPAÑA|País del flamenco y la paella
+FRANCIA|País de la baguette y el perfume
+ITALIA|País con forma de bota
+GRECIA|País donde nacieron los Juegos Olímpicos
+EGIPTO|País de las pirámides y los faraones
+JAPON|País del sol naciente
+CHINA|País de la Gran Muralla
+INDIA|País del Taj Mahal
+RUSIA|El país más extenso del mundo
+SUIZA|País de los relojes, el chocolate y la neutralidad
+SUECIA|País nórdico cuya capital es Estocolmo
+NORUEGA|País de los fiordos
+IRLANDA|La isla verde de los tréboles
+PORTUGAL|País vecino de España, cuna del fado
+ALEMANIA|País cuya capital es Berlín
+TURQUIA|País entre Europa y Asia, con capital en Ankara
+KENIA|País africano de los safaris y los maratonistas
+LIMA|Capital de Perú; también, una fruta cítrica
+ROMA|Ciudad del Coliseo; al revés, amor
+PARIS|Ciudad de la Torre Eiffel
+MADRID|Capital de España
+LONDRES|Ciudad del Big Ben
+BERLIN|Ciudad que estuvo dividida por un muro
+ATENAS|Capital griega con nombre de diosa
+TOKIO|Capital de Japón
+LISBOA|Capital de Portugal, famosa por sus tranvías
+VIENA|Capital de Austria, ciudad del vals
+PRAGA|Capital de la República Checa
+OSLO|Capital de Noruega
+QUITO|Capital de Ecuador
+BOGOTA|Capital de Colombia
+HABANA|La capital de Cuba, sin el artículo
+MOSCU|Capital de Rusia
+DUBLIN|Capital de Irlanda
+ASIA|El continente más grande
+AFRICA|Continente del Sahara y los leones
+EUROPA|Continente de Francia, Italia y Grecia
+OCEANIA|Continente de Australia
+ANDES|Cordillera del Aconcagua
+ALPES|Montañas que comparten Suiza, Italia y Austria
+EVEREST|La montaña más alta sobre el nivel del mar
+SAHARA|El desierto cálido más grande
+NILO|Río de Egipto
+AMAZONAS|El río más caudaloso del mundo
+SENA|El río que cruza París
+DANUBIO|El río azul de un vals famoso
+CARIBE|Mar cálido de palmeras y corales
+PACIFICO|El océano más grande
+ATLANTICO|Océano entre América y África
+POLO|Cada punta helada del planeta
+NORTE|Lo que marca la brújula
+SUR|Punto cardinal de la Patagonia
+ESTE|Por donde sale el sol
+OESTE|Por donde se pone el sol
+BANDERA|Se iza en un mástil
+CAPITAL|Ciudad donde suele estar el gobierno
+FRONTERA|Línea que separa dos países
+PAIS|Argentina es uno
+GLACIAR|Río de hielo, como el Perito Moreno
+CATARATA|Gran caída de agua
+LAGO|El Nahuel Huapi es uno
+GOLFO|Entrada grande del mar en la costa
+CABO|Punta de tierra que entra en el mar
+DELTA|Islas en la desembocadura de un río
+VALLE|Tierra baja entre montañas
+SALTA|Provincia argentina apodada «la linda»
+CORDOBA|Provincia de las sierras y la tonada
+MENDOZA|Provincia del vino y del Aconcagua
+ROSARIO|Ciudad santafesina del Monumento a la Bandera
+USHUAIA|Ciudad argentina conocida como «el fin del mundo»
+IGUAZU|Cataratas de Misiones
+EURO|Moneda que comparten muchos países de Europa
+DOLAR|Moneda de Estados Unidos
+YEN|Moneda japonesa
+PESO|Moneda argentina; también lo marca la balanza
+PASAPORTE|Documento que se sella al viajar
+ADUANA|Control de equipaje al cruzar de país
+HOTEL|Alojamiento con recepción y llaves
+MURALLA|Pared enorme que protegía ciudades
+PUERTO|Donde amarran los barcos`,
+  ciencia: `ATOMO|Pieza diminuta con núcleo y electrones
+MOLECULA|Grupo de átomos unidos
+CELULA|La unidad mínima de los seres vivos
+GEN|Trocito de ADN que se hereda
+ADN|Molécula con forma de doble hélice
+VIRUS|Causa la gripe; también ataca computadoras
+BACTERIA|Ser vivo de una sola célula
+OXIGENO|El gas que necesitamos respirar
+HELIO|Gas que hace flotar a los globos
+CARBONO|Elemento del grafito y del diamante
+COBRE|Metal rojizo de los cables
+MERCURIO|El planeta más cercano al Sol
+VENUS|El planeta más caliente del sistema solar
+MARTE|El planeta rojo
+JUPITER|El planeta más grande del sistema solar
+SATURNO|El planeta famoso por sus anillos
+URANO|Planeta que gira acostado
+NEPTUNO|El planeta más lejano del Sol
+PLUTON|Dejó de ser planeta en 2006
+ORBITA|Camino de un planeta alrededor del Sol
+GALAXIA|La Vía Láctea es una
+ECLIPSE|Cuando la Luna tapa al Sol, por ejemplo
+ASTRONAUTA|Trabaja en el espacio
+TELESCOPIO|Sirve para mirar las estrellas de cerca
+IMAN|Atrae al hierro
+ENERGIA|No se crea ni se destruye: se transforma
+GRAVEDAD|Por ella las cosas caen
+FUERZA|Masa por aceleración, según Newton
+LUZ|Lo más rápido que existe
+SONIDO|Viaja por el aire, pero no por el vacío
+ECO|El sonido que rebota y vuelve
+CALOR|Lo que sentimos en enero en Buenos Aires
+VAPOR|Agua en forma de gas
+GAS|Ni sólido ni líquido
+LASER|Rayo de luz muy fino que lee discos
+PRISMA|Separa la luz en colores
+LUPA|Agranda lo chiquito
+FOSIL|Resto de un ser vivo de hace millones de años
+LAVA|Roca derretida que sale del volcán
+MAGMA|Roca derretida bajo tierra
+SISMO|Temblor de la Tierra
+CUARZO|Mineral de muchos relojes
+ROCA|Granito o mármol, por ejemplo
+ARENA|Se junta en médanos
+HUESO|Un adulto tiene 206
+MUSCULO|El bíceps es uno
+PULMON|Se llena de aire al respirar
+HIGADO|El órgano interno más grande
+RIÑON|Órgano doble que filtra la sangre
+VENA|Lleva la sangre de vuelta al corazón
+SANGRE|Líquido rojo que recorre el cuerpo
+PIEL|El órgano más grande del cuerpo
+NEURONA|Célula del cerebro
+SEMILLA|De ahí nace la planta
+RAIZ|La parte de la planta que toma agua del suelo
+TALLO|Sostiene las hojas y la flor
+FLOR|La rosa o el jazmín
+POLEN|Polvito que llevan las abejas de flor en flor
+HONGO|Crece con humedad; algunos tienen sombrero
+ALGA|Vive en el agua y envuelve al sushi
+CACTUS|Planta con espinas que guarda agua
+PINO|Árbol que da piñas
+SAPO|Croa y, en los cuentos, espera un beso
+DELFIN|Mamífero marino que salta y hace piruetas
+AGUILA|Ave rapaz de vista increíble
+BUHO|Ave nocturna de ojos enormes
+SERPIENTE|Se arrastra y cambia de piel
+TORTUGA|Reptil con caparazón
+CANGURO|Salta y lleva a su cría en una bolsa
+PANDA|Oso blanco y negro que come bambú
+KOALA|Marsupial que duerme abrazado al eucalipto
+CAMELLO|Tiene dos jorobas
+CEBRA|Parece un caballo en pijama
+PINGUINO|Ave que no vuela y viste de etiqueta
+MURCIELAGO|Mamífero que vuela y tiene las cinco vocales
+LUCIERNAGA|Bichito que se prende y se apaga
+GRILLO|Insecto que canta de noche
+MOSCA|Insecto molesto que ronda la comida
+CARACOL|Va despacio y con la casa a cuestas
+RADAR|Detecta aviones; se lee igual al revés
+SUMA|Cuenta con el signo más
+RESTA|Cuenta con el signo menos
+CERO|Número que no vale nada a la izquierda
+ANGULO|El recto mide 90 grados
+CUBO|Tiene seis caras iguales
+ESFERA|Tiene forma de pelota
+METRO|Cien centímetros
+GRAMO|Hay mil en un kilo
+LITRO|Mil mililitros
+VACUNA|Pinchazo que previene enfermedades`,
+  cultura: `POEMA|Texto en versos
+VERSO|Cada renglón de una poesía
+RIMA|Lo que hacen «canción» y «corazón»
+NOVELA|Historia larga, en libro o en la tele
+CUENTO|Empieza con «había una vez»
+FABULA|Historia con animales y moraleja
+AUTOR|Quien escribe el libro
+PAGINA|Se da vuelta al leer
+EDITOR|Decide qué se publica
+LIBRERIA|Negocio donde se venden novelas
+DIARIO|Lo que estás leyendo ahora mismo
+REVISTA|Publicación que sale cada semana o cada mes
+NOTICIA|La busca el periodista
+PINTOR|Van Gogh fue uno
+PINCEL|Lo usa el artista para dar color
+OLEO|Pintura con aceite
+ACUARELA|Pintura que se diluye en agua
+MUSEO|Edificio donde se exponen obras
+CUADRO|Se cuelga en la pared; también, un equipo
+RETRATO|Pintura de la cara de alguien
+ESCULTURA|El Pensador, de Rodin, es una
+MURAL|Pintura hecha sobre una pared
+MARMOL|Piedra de las estatuas griegas
+ACTOR|Interpreta un personaje
+ESCENA|Parte de una obra o de una película
+GUION|Texto de la película; también, una rayita
+TELON|Sube cuando empieza la función
+APLAUSO|El ruido que quiere oír todo artista
+COMEDIA|Obra para reírse
+DRAMA|Obra para llorar
+OPERA|Teatro cantado, como «La flauta mágica»
+BALLET|Danza en puntas de pie
+VIOLIN|Se toca con arco y apoyado en el hombro
+FLAUTA|Se sopla; la dulce se toca en la escuela
+TAMBOR|Se toca con palillos
+ARPA|Instrumento de muchas cuerdas que tocan los ángeles
+TROMPETA|Instrumento de viento de metal, brillante
+BANDONEON|El instrumento del tango
+SAXO|Instrumento de viento típico del jazz
+CORO|Grupo que canta junto
+TENOR|Voz aguda de hombre en la ópera
+NOTA|Do, re o mi
+RITMO|Lo marca la batería
+ROCK|Música de guitarras eléctricas
+JAZZ|Música que nació en Nueva Orleans
+CUMBIA|Ritmo colombiano infaltable en los casamientos
+SAMBA|El ritmo del carnaval de Río
+ZAMBA|Danza argentina que se baila con pañuelo
+MILONGA|Prima alegre del tango, y lugar donde se baila
+MURGA|Bombos, saltos y levitas de colores
+CARNAVAL|Fiesta de febrero con disfraces y espuma
+DISCO|De vinilo o compacto
+RADIO|Se escucha, pero no se ve
+TELEVISION|Tiene canales y control remoto
+CAMARA|Filma o saca fotos
+PELICULA|Se ve con pochoclos
+ESTRENO|La primera función
+BUTACA|Asiento del teatro
+QUIJOTE|Hidalgo que peleó contra molinos
+HAMLET|Príncipe del «ser o no ser»
+ROMEO|El enamorado de Julieta
+DRACULA|Conde que duerme de día y no se ve en el espejo
+PINOCHO|Muñeco al que le crece la nariz
+ODISEA|El largo regreso de Ulises
+ILIADA|Poema de Homero sobre la guerra de Troya
+ZEUS|El dios griego del rayo
+HERCULES|Héroe de los doce trabajos
+MEDUSA|Tenía serpientes en vez de cabellos
+TROYA|Ciudad del famoso caballo de madera
+HEROE|Salva el día en las historietas
+HADA|Madrina de Cenicienta
+BRUJA|Vuela en escoba
+OGRO|Gigante malhumorado de los cuentos
+DUENDE|Personaje chiquito y travieso del bosque
+LEYENDA|Historia tradicional, mitad verdad, mitad fantasía
+MITO|Relato de dioses y héroes
+AJEDREZ|Juego de reyes en 64 casillas
+TORRE|Pieza que se mueve derecho en el tablero
+PEON|Hay ocho por bando y se sacrifican primero
+ALFIL|Pieza que se mueve en diagonal
+JAQUE|Aviso de que el rey está en peligro
+TRUCO|Juego de naipes con envido y retruco
+NAIPE|Cada carta del mazo
+DADO|Tiene seis caras y rueda
+RAYUELA|Se juega a los saltos, de la tierra al cielo
+TROMPO|Gira si lo tirás con piolín
+BARRILETE|Vuela atado a un hilo`
+};
+// Reglas puras, sin dibujo ni DOM. BANCO tiene una palabra por renglón: PALABRA|pista (de 3 a 10 letras, sin tildes, con Ñ; ninguna repetida entre secciones).
+// Cada página: q = palabras cruzadas, m = tamaño máximo de la grilla, s = la palabra del titular (se arma con las casillas con círculo), t = el titular.
+const CR = (() => {
+  const ZONAS = [
+    { n: 'Cocina', b: 'cocina', d: 'Recetas, frutas y la mesa del domingo', paginas: [{ q: 6, m: 9, s: 'TORTA', t: 'Cortan la {} en partes iguales y nadie se queja' }, { q: 7, m: 9, s: 'RECETA', t: 'Aparece la {} de la abuela: decía «a ojo»' }, { q: 8, m: 10, s: 'TOSTADA', t: 'Cae una {} y, por primera vez, no del lado de la manteca' }, { q: 9, m: 10, s: 'FIDEOS', t: 'Cocinan {} de más por décimo domingo seguido' }, { q: 10, m: 11, s: 'MILANESA', t: 'La {} más grande del barrio no entra en la foto' }] },
+    { n: 'El mundo', b: 'mundo', d: 'Países, ciudades, ríos y montañas', paginas: [{ q: 8, m: 10, s: 'MALETA', t: 'Cierran una {} en el primer intento' }, { q: 9, m: 10, s: 'TURISTA', t: 'Un {} pide indicaciones y termina en un asado' }, { q: 11, m: 11, s: 'IDIOMA', t: 'Dos vecinos no comparten {}, pero sí el mate' }, { q: 12, m: 11, s: 'PLANETA', t: 'Dan la vuelta al {} y llegan justo para la merienda' }, { q: 13, m: 11, s: 'AVENTURA', t: 'Sale a comprar pan y vuelve de una {} por tres países' }] },
+    { n: 'Ciencia', b: 'ciencia', d: 'Planetas, bichos, el cuerpo y los números', paginas: [{ q: 10, m: 11, s: 'COHETE', t: 'Un {} de botella llega hasta el techo del vecino' }, { q: 11, m: 11, s: 'HORMIGA', t: 'Una {} pide franco: «Ni un domingo libre»' }, { q: 13, m: 11, s: 'MARCIANO', t: 'Un {} baja, mira el tránsito y vuelve a subir' }, { q: 14, m: 11, s: 'TORMENTA', t: 'Anuncian {} y sale el sol apenas compran paraguas' }, { q: 14, m: 11, s: 'ELEFANTE', t: 'Un {} se acuerda de dónde dejaron todos las llaves' }] },
+    { n: 'Cultura', b: 'cultura', d: 'Libros, música, teatro y juegos', paginas: [{ q: 12, m: 11, s: 'POETA', t: 'Una {} busca hace años una rima para «murciélago»' }, { q: 13, m: 11, s: 'CANCION', t: 'La {} del verano ya no sale de ninguna cabeza' }, { q: 14, m: 11, s: 'PINTORA', t: 'Una {} retrata a su gato: él pide más perfil' }, { q: 14, m: 11, s: 'BATUTA', t: 'Pierde la {}, dirige con un cucharón y suena mejor' }, { q: 15, m: 11, s: 'DOMINGO', t: 'Completan el diario entero y declaran {} toda la semana' }] },
+  ];
+  const TODO = {}, PISTA = {}; for (const [k, t] of Object.entries(BANCO)) TODO[k] = t.split('\n').map(l => { const [a, p] = l.split('|'), w = norm(a); PISTA[w] = p; return w; });
+  function norm(s) { return s.toUpperCase().replace(/Ñ/g, '#').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/#/g, 'Ñ'); }
+  const CLASICO = { q: 14, m: 12 }, DIA = { q: 12, m: 11 }, OCULTAS = ['VERANO', 'AMIGOS', 'SONRISA', 'PASEO', 'SIESTA', 'MERIENDA', 'CARTERO', 'LOTERIA', 'MASCOTA', 'PLAZA', 'TESORO', 'CAMINO', 'RETIRO', 'MISTERIO', 'FERIADO', 'VECINO', 'SORPRESA', 'PATIO', 'ESQUINA', 'TRANVIA'];
+  const azar = s => { let k = (s >>> 0) % 2147483646 + 1; for (let i = 0; i < 3; i++) k = k * 16807 % 2147483647; return () => (k = k * 16807 % 2147483647) / 2147483647; }, mezcla = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function cruzar(pool, q, M, r) {   // pone palabras de a una, siempre cruzadas, eligiendo el lugar que más cruza y menos agranda
+    const L = 2 * M + 1, g = Array(L * L).fill(''), dirs = new Uint8Array(L * L), P = []; let y0 = M, y1 = M, x0 = M, x1 = M;
+    const entra = (w, y, x, v) => { const dy = v ? 1 : 0, dx = v ? 0 : 1, n = w.length, Y = y + dy * (n - 1), X = x + dx * (n - 1); if (Math.max(y1, Y) - Math.min(y0, y) >= M || Math.max(x1, X) - Math.min(x0, x) >= M || y < 1 || x < 1 || Y > L - 2 || X > L - 2) return null; if (g[(y - dy) * L + x - dx] || g[(Y + dy) * L + X + dx]) return null; let c = 0; for (let k = 0; k < n; k++) { const i = (y + dy * k) * L + x + dx * k; if (g[i]) { if (g[i] !== w[k] || dirs[i] & (v ? 2 : 1)) return null; c++; } else if (g[i - (v ? 1 : L)] || g[i + (v ? 1 : L)]) return null; } if (c === n || (P.length && !c)) return null; return c * 9 - (Math.max(y1, Y) - Math.min(y0, y) - y1 + y0) - (Math.max(x1, X) - Math.min(x0, x) - x1 + x0) + r() * 3; };
+    const pone = (w, y, x, v) => { for (let k = 0; k < w.length; k++) { const i = (y + (v ? k : 0)) * L + x + (v ? 0 : k); g[i] = w[k]; dirs[i] |= v ? 2 : 1; } y0 = Math.min(y0, y); x0 = Math.min(x0, x); y1 = Math.max(y1, y + (v ? w.length - 1 : 0)); x1 = Math.max(x1, x + (v ? 0 : w.length - 1)); P.push({ w, y, x, v }); };
+    const a = pool.slice(0, 6).filter(w => w.length <= M).sort((p, s) => s.length - p.length)[0]; pone(a, M, M - (a.length >> 1), false);
+    for (let vuelta = 0; vuelta < 2; vuelta++) for (const w of pool) { if (P.length >= q) break; if (P.some(p => p.w === w)) continue; let b = null; for (const p of P) for (let i = 0; i < p.w.length; i++) for (let j = 0; j < w.length; j++) if (w[j] === p.w[i]) { const v = !p.v, y = p.y + (p.v ? i : 0) - (v ? j : 0), x = p.x + (p.v ? 0 : i) - (v ? 0 : j), s = entra(w, y, x, v); if (s != null && (!b || s > b.s)) b = { s, y, x, v }; } if (b) pone(w, b.y, b.x, b.v); }
+    return P.map(p => ({ w: p.w, y: p.y - y0, x: p.x - x0, v: p.v }));
   }
-  function put(o, r, c, dr, dc) {
-    for (let k = 0; k < o.w.length; k++) { const kk = key(r + dr * k, c + dc * k); grid.set(kk, o.w[k]); dirAt.set(kk, (dirAt.get(kk) || '') + (dr ? 'v' : 'h')); }
-    placed.push({ ...o, r, c, dir: dr ? 'v' : 'h' });
+  // De las palabras puestas a la grilla: casillas, números y quién cruza a quién
+  function hoja(P, sec) { const W = Math.max(...P.map(p => p.x + (p.v ? 1 : p.w.length))), H = Math.max(...P.map(p => p.y + (p.v ? p.w.length : 1))), sol = Array(W * H).fill(''), nums = {}; let n = 0; P = P.map(p => ({ ...p, cel: [...p.w].map((_, k) => (p.y + (p.v ? k : 0)) * W + p.x + (p.v ? 0 : k)) })).sort((a, b) => a.cel[0] - b.cel[0] || a.v - b.v); for (const p of P) { p.cel.forEach((i, k) => { sol[i] = p.w[k]; }); if (!nums[p.cel[0]]) nums[p.cel[0]] = ++n; p.num = nums[p.cel[0]]; p.p = PISTA[p.w]; } P.sort((a, b) => a.v - b.v || a.num - b.num); return { W, H, sol, P, nums, sec: sec || [] }; }
+  function esconder(X, s, r) { const l = mezcla(X.sol.map((c, i) => c ? i : -1).filter(i => i >= 0), r), o = []; for (const c of s) { const k = l.findIndex(i => X.sol[i] === c); if (k < 0) return null; o.push(l[k]); l.splice(k, 1); } return o; }
+  function armar(o, r, x, bancos, s, evita) { let mejor = null; for (let v = 0; v < 90; v++) { const todas = mezcla(bancos.flatMap(b => TODO[b]).filter(w => w !== s && w.length <= x.m), r), pool = evita ? [...todas.filter(w => !evita.includes(w)), ...todas.filter(w => evita.includes(w))] : todas, P = cruzar(pool, x.q, x.m, r), X = hoja(P); if (s && !(X.sec = esconder(X, s, r))) continue; const cr = P.reduce((a, p) => a + p.w.length, 0) - X.sol.filter(Boolean).length, pts = P.length * 10 + cr; if (!mejor || pts > mejor.pts) mejor = { X, pts }; if (P.length >= x.q && v >= 12) break; } return mejor.X; }
+  function valida(h) { try { if (!h || !Array.isArray(h.P) || h.P.length < 2 || h.P.length > 30) return null; const P = h.P.map(([w, y, x, v]) => { if (!PISTA[w] || ![y, x].every(n => Number.isInteger(n) && n >= 0 && n < 20)) throw 0; return { w, y, x, v: !!v }; }), X = hoja(P); if (P.some(p => [...p.w].some((c, k) => X.sol[(p.y + (p.v ? k : 0)) * X.W + p.x + (p.v ? 0 : k)] !== c))) return null; X.sec = (h.sec || []).filter(i => X.sol[i]); return X; } catch (e) { return null; } }
+  function crear(o = {}) {
+    const x = o.clasico ? CLASICO : o.dia ? DIA : ZONAS[o.zona || 0].paginas[o.n || 0], r = azar(o.semilla || 1), s = o.clasico ? '' : o.dia ? OCULTAS[Math.floor(r() * OCULTAS.length)] : x.s, X = o.hoja || armar(o, r, x, o.clasico || o.dia ? Object.keys(BANCO) : [ZONAS[o.zona || 0].b], s, o.evita), T = X.sol.length;
+    const G = { ...X, x, T, C: Array(T).fill(''), fija: Array(T).fill(false), dada: Array(T).fill(false), rev: Array(T).fill(false), lista: X.P.map(() => false), t: 0, ev: [], fin: null, ayudas: 0, empezo: false, oculta: X.sec.map(i => X.sol[i]).join(''), par: 5 * Math.round(X.P.length * 26 / 5), sel: 0, k: 0 }, avisa = (q, d) => G.ev.push({ k: q, ...d }), { P } = G;
+    G.exportar = () => ({ P: P.map(p => [p.w, p.y, p.x, p.v ? 1 : 0]), sec: G.sec }); G.en = i => P.map((p, k) => p.cel.includes(i) ? k : -1).filter(k => k >= 0);
+    G.ir = (k, i) => { G.k = (k + P.length) % P.length; const c = P[G.k].cel; G.sel = i ?? c.find(q => !G.C[q]) ?? c.find(q => !G.fija[q]) ?? c[0]; };
+    G.tocar = i => { if (!G.sol[i]) return false; const l = G.en(i); if (i === G.sel && l.length > 1) G.k = l.find(k => k !== G.k); else if (!l.includes(G.k)) G.k = l.find(k => !G.lista[k]) ?? l[0]; G.sel = i; return true; };
+    G.girar = () => { const l = G.en(G.sel); if (l.length < 2) return false; G.k = l.find(k => k !== G.k); return true; };
+    G.otra = d => { let k = G.k; for (let n = 0; n < P.length; n++) { k = (k + d + P.length) % P.length; if (!G.lista[k]) break; } G.ir(k); };
+    G.mover = (dx, dy) => { const v = !!dy, l = G.en(G.sel).find(k => P[k].v === v); if (l != null && l !== G.k) { G.k = l; return; } let x = G.sel % G.W + dx, y = (G.sel / G.W | 0) + dy; while (x >= 0 && y >= 0 && x < G.W && y < G.H) { const i = y * G.W + x; if (G.sol[i]) { G.sel = i; const q = G.en(i); if (!q.includes(G.k)) G.k = q[0]; return; } x += dx; y += dy; } };
+    // Al completar bien una palabra, queda impresa. La hoja termina cuando están todas
+    function revisar() { P.forEach((p, k) => { if (!G.lista[k] && p.cel.every(i => G.C[i] === G.sol[i])) { G.lista[k] = true; p.cel.forEach(i => { G.fija[i] = true; G.rev[i] = false; }); avisa('palabra', { n: k }); } }); if (G.lista.every(Boolean)) { G.fin = 'gana'; avisa('fin', {}); } else if (G.C.every((c, i) => c || !G.sol[i])) avisa('llena', {}); }
+    const sigue = () => { const c = P[G.k].cel, a = c.indexOf(G.sel); if (G.lista[G.k]) { if (!G.fin) G.otra(1); return; } const n = c.slice(a + 1).find(i => !G.fija[i]); if (n != null) G.sel = n; };
+    G.escribir = ch => { ch = norm(ch); if (G.fin || !/^[A-ZÑ]$/.test(ch)) return false; G.empezo = true; const i = G.sel; if (!G.fija[i]) { G.C[i] = ch; G.rev[i] = false; avisa('letra', { i }); revisar(); } sigue(); return true; };
+    G.borrar = () => { if (G.fin) return false; const c = P[G.k].cel; let i = G.sel; if (!G.C[i] || G.fija[i]) { const a = c.slice(0, c.indexOf(i)).reverse().find(q => !G.fija[q]); if (a == null) return false; i = a; } G.sel = i; if (!G.C[i]) return true; G.C[i] = ''; G.rev[i] = false; avisa('borra', { i }); return true; };
+    const da = i => { if (G.fija[i]) return; G.C[i] = G.sol[i]; G.fija[i] = G.dada[i] = true; G.rev[i] = false; avisa('dada', { i }); };
+    // Ayudas: revisar suma 10 s; una letra, 20; la palabra entera, 60
+    G.revisar = () => { if (G.fin) return -1; G.t += 10; G.empezo = true; let n = 0; G.C.forEach((c, i) => { G.rev[i] = !!c && c !== G.sol[i]; if (G.rev[i]) n++; }); return n; };
+    G.letra = () => { if (G.fin) return false; let i = G.sel; if (G.fija[i]) i = P[G.k].cel.find(q => !G.fija[q]) ?? -1; if (i < 0) return false; G.sel = i; G.t += 20; G.ayudas++; G.empezo = true; da(i); revisar(); sigue(); return true; };
+    G.palabra = () => { if (G.fin || G.lista[G.k]) return false; G.t += 60; G.ayudas++; G.empezo = true; P[G.k].cel.forEach(da); revisar(); sigue(); return true; };
+    G.estrellas = () => G.fin !== 'gana' ? 0 : 1 + (G.t <= G.par ? 1 : 0) + (G.ayudas ? 0 : 1);
+    G.volver = d => { if (!d || !Array.isArray(d.C) || d.C.length !== T) return false; G.C = d.C.map((c, i) => G.sol[i] && /^[A-ZÑ]$/.test(c) ? c : ''); (Array.isArray(d.dada) ? d.dada : []).forEach((v, i) => { if (v && G.sol[i]) { G.dada[i] = G.fija[i] = true; G.C[i] = G.sol[i]; } }); revisar(); G.ev = []; if (G.fin) return false; G.t = Math.max(0, +d.t || 0); G.ayudas = Math.max(0, d.ayudas | 0); G.empezo = true; G.otra(1); return true; };
+    G.paso = dt => { if (G.empezo && !G.fin) G.t += dt; }; G.ir(0); return G;
   }
-  const first = pool.slice(0, 8).sort((a, b) => b.w.length - a.w.length)[0];
-  put(first, 0, 0, 0, 1); pool.splice(pool.indexOf(first), 1);
-  for (const o of pool) {
-    if (placed.length >= target) break;
-    if (placed.some(p => p.w === o.w)) continue;
-    let best = null;
-    for (const p of placed) for (let i = 0; i < o.w.length; i++) for (let j = 0; j < p.w.length; j++) {
-      if (o.w[i] !== p.w[j]) continue;
-      const pr = p.dir === 'h' ? p.r : p.r + j, pc = p.dir === 'h' ? p.c + j : p.c;
-      const dr = p.dir === 'h' ? 1 : 0, dc = p.dir === 'h' ? 0 : 1;
-      const r = pr - dr * i, c = pc - dc * i;
-      const s = canPlace(o.w, r, c, dr, dc);
-      if (s > 0 && (!best || s > best.s || (s === best.s && Math.random() < .3))) best = { r, c, dr, dc, s };
-    }
-    if (best) put(o, best.r, best.c, best.dr, best.dc);
-  }
-  return placed;
-}
-function generate() {
-  let best = null;
-  for (let i = 0; i < 40; i++) {
-    const p = tryBuild(14);
-    const score = p.length * 10 + p.reduce((n, w) => n + w.w.length, 0) / 10;
-    if (!best || score > best.score) best = { p, score };
-    if (p.length >= 14) break;
-  }
-  const p = best.p;
-  const minR = Math.min(...p.map(w => w.r)), minC = Math.min(...p.map(w => w.c));
-  p.forEach(w => { w.r -= minR; w.c -= minC; });
-  const R = Math.max(...p.map(w => w.dir === 'v' ? w.r + w.w.length : w.r + 1)), C = Math.max(...p.map(w => w.dir === 'h' ? w.c + w.w.length : w.c + 1));
-  // numeración en orden de lectura
-  const starts = new Map();
-  p.slice().sort((a, b) => a.r - b.r || a.c - b.c).forEach(w => { const k = w.r + ',' + w.c; if (!starts.has(k)) starts.set(k, starts.size + 1); w.num = starts.get(k); });
-  return { words: p, R, C };
-}
-
-// ── Estado ────────────────────────────────────────────────────────────────
-let P, sol, inp, cellsEl, sel = null, dir = 'h', t0, timerId, pen = 0, over = false, revealed = new Set();
-const gridEl = document.getElementById('grid');
-function cellKey(r, c) { return r * 100 + c; }
-
-function newPuzzle() {
-  P = generate(); sol = new Map(); inp = new Map(); revealed = new Set(); pen = 0; over = false;
-  P.words.forEach(w => { for (let k = 0; k < w.w.length; k++) { const r = w.r + (w.dir === 'v' ? k : 0), c = w.c + (w.dir === 'h' ? k : 0); sol.set(cellKey(r, c), w.w[k]); } });
-  buildGrid(); buildClues();
-  const first = P.words.slice().sort((a, b) => a.num - b.num)[0];
-  dir = first.dir; select(first.r, first.c);
-  clearInterval(timerId); t0 = performance.now();
-  timerId = setInterval(() => { if (!over && !BG.paused) BG.hud.set('time', U.fmtTime((performance.now() - t0) / 1000 + pen)); }, 300);
-  BG.hud.set('pen', '0s'); updLeft(); BG.start();
-}
-BG.on('pause', () => { BG._pauseAt = performance.now(); gridEl.style.filter = 'blur(8px)'; }).on('resume', () => { if (BG._pauseAt) t0 += performance.now() - BG._pauseAt; gridEl.style.filter = ''; });
-
-function sizeGrid() {
-  const st = BG.stage.getBoundingClientRect();
-  const row = st.width > 820;
-  document.getElementById('wrap').classList.toggle('col', !row);
-  const aw = row ? st.width - 560 : st.width - 30, ah = row ? st.height - 140 : Math.min(st.height * .62, st.height - 200);
-  const cs = Math.floor(Math.max(22, Math.min(46, (aw - 12) / P.C - 2, (ah - 12) / P.R - 2)));
-  document.documentElement.style.setProperty('--cs', cs + 'px');
-}
-function buildGrid() {
-  gridEl.innerHTML = ''; cellsEl = new Map();
-  gridEl.style.gridTemplateColumns = `repeat(${P.C}, var(--cs))`;
-  const nums = new Map(); P.words.forEach(w => nums.set(cellKey(w.r, w.c), w.num));
-  for (let r = 0; r < P.R; r++) for (let c = 0; c < P.C; c++) {
-    const d = document.createElement('div'); const k = cellKey(r, c);
-    d.className = 'cw' + (sol.has(k) ? ' on' : '');
-    if (sol.has(k)) { d.dataset.r = r; d.dataset.c = c; if (nums.has(k)) d.innerHTML = `<span class="n">${nums.get(k)}</span>`; d.appendChild(document.createElement('span')).className = 'l'; cellsEl.set(k, d); }
-    gridEl.appendChild(d);
-  }
-  sizeGrid();
-}
-function buildClues() {
-  for (const [id, d] of [['ch', 'h'], ['cv', 'v']]) {
-    document.getElementById(id).innerHTML = P.words.filter(w => w.dir === d).sort((a, b) => a.num - b.num)
-      .map(w => `<div class="clue" data-num="${w.num}" data-dir="${d}"><b>${w.num}.</b>${U.esc(w.clue)}<span style="color:#6b6b8a">(${w.w.length})</span></div>`).join('');
-  }
-}
-function wordAt(r, c, d) { return P.words.find(w => w.dir === d && (d === 'h' ? (w.r === r && c >= w.c && c < w.c + w.w.length) : (w.c === c && r >= w.r && r < w.r + w.w.length))); }
-function select(r, c) {
-  if (!sol.has(cellKey(r, c))) return;
-  if (!wordAt(r, c, dir)) dir = dir === 'h' ? 'v' : 'h';
-  sel = { r, c }; paint();
-}
-function paint() {
-  const w = sel && wordAt(sel.r, sel.c, dir);
-  cellsEl.forEach((d, k) => { d.classList.remove('cur', 'word'); });
-  if (w) for (let k = 0; k < w.w.length; k++) { const rr = w.r + (w.dir === 'v' ? k : 0), cc = w.c + (w.dir === 'h' ? k : 0); cellsEl.get(cellKey(rr, cc)).classList.add('word'); }
-  if (sel) cellsEl.get(cellKey(sel.r, sel.c)).classList.add('cur');
-  document.querySelectorAll('.clue').forEach(el => el.classList.toggle('sel', !!w && +el.dataset.num === w.num && el.dataset.dir === w.dir));
-  if (w) { document.querySelector('#clueBar b').textContent = `${w.num} ${w.dir === 'h' ? 'HORIZ.' : 'VERT.'}`; document.querySelector('#clueBar span').textContent = w.clue; }
-  P.words.forEach(x => { const el = document.querySelector(`.clue[data-num="${x.num}"][data-dir="${x.dir}"]`); if (el) el.classList.toggle('done', wordFilled(x)); });
-  const cur = document.querySelector('.clue.sel'); if (cur && !BG.isTouch) cur.scrollIntoView({ block: 'nearest' });
-}
-function wordFilled(w) { for (let k = 0; k < w.w.length; k++) { const rr = w.r + (w.dir === 'v' ? k : 0), cc = w.c + (w.dir === 'h' ? k : 0); if (inp.get(cellKey(rr, cc)) !== w.w[k]) return false; } return true; }
-function setLetter(r, c, ch) {
-  const k = cellKey(r, c), d = cellsEl.get(k);
-  if (revealed.has(k)) return;
-  if (ch) inp.set(k, ch); else inp.delete(k);
-  d.querySelector('.l').textContent = ch || '';
-  d.classList.remove('bad', 'good');
-}
-function step(delta) {
-  const w = wordAt(sel.r, sel.c, dir); if (!w) return;
-  const idx = dir === 'h' ? sel.c - w.c : sel.r - w.r, n = idx + delta;
-  if (n >= 0 && n < w.w.length) { sel = dir === 'h' ? { r: w.r, c: w.c + n } : { r: w.r + n, c: w.c }; }
-}
-function typeLetter(ch) {
-  if (!sel || over) return;
-  setLetter(sel.r, sel.c, ch); SFX.play('click');
-  step(1); paint(); updLeft(); checkWin();
-}
-function backspace() {
-  if (!sel || over) return;
-  const k = cellKey(sel.r, sel.c);
-  if (!inp.get(k) || revealed.has(k)) step(-1);
-  setLetter(sel.r, sel.c, null); paint(); updLeft();
-}
-function nextWord(back) {
-  const list = P.words.slice().sort((a, b) => (a.dir === b.dir ? 0 : a.dir === 'h' ? -1 : 1) || a.num - b.num);
-  const w = wordAt(sel.r, sel.c, dir); let i = list.indexOf(w);
-  for (let n = 0; n < list.length; n++) { i = (i + (back ? -1 : 1) + list.length) % list.length; if (!wordFilled(list[i])) break; }
-  dir = list[i].dir; sel = { r: list[i].r, c: list[i].c }; paint();
-}
-function updLeft() { BG.hud.set('left', P.words.filter(w => !wordFilled(w)).length); }
-function addPen(s) { pen += s; BG.hud.set('pen', pen + 's'); BG.ui.toast(`+${s}s`, '#ff4d6d'); }
-function check() {
-  let bad = 0;
-  inp.forEach((ch, k) => { const d = cellsEl.get(k); if (revealed.has(k)) return; const ok = sol.get(k) === ch; d.classList.toggle('bad', !ok); d.classList.toggle('good', ok); if (!ok) bad++; });
-  SFX.play(bad ? 'error' : 'select'); BG.ui.toast(bad ? `${bad} letra${bad > 1 ? 's' : ''} mal` : '¡Todo bien hasta ahora!', bad ? '#ff4d6d' : '#39ff88');
-  addPen(10);
-}
-function hintLetter() {
-  if (!sel || over) return;
-  const k = cellKey(sel.r, sel.c);
-  revealed.delete(k); setLetter(sel.r, sel.c, sol.get(k)); revealed.add(k); cellsEl.get(k).classList.add('rev');
-  addPen(20); SFX.play('power'); step(1); paint(); updLeft(); checkWin();
-}
-function revealWord() {
-  const w = sel && wordAt(sel.r, sel.c, dir); if (!w || over) return;
-  for (let k = 0; k < w.w.length; k++) { const rr = w.r + (w.dir === 'v' ? k : 0), cc = w.c + (w.dir === 'h' ? k : 0), kk = cellKey(rr, cc); revealed.delete(kk); setLetter(rr, cc, w.w[k]); revealed.add(kk); cellsEl.get(kk).classList.add('rev'); }
-  addPen(60); SFX.play('power'); paint(); updLeft(); checkWin();
-}
-function checkWin() {
-  for (const [k, ch] of sol) if (inp.get(k) !== ch) return;
-  over = true; clearInterval(timerId); BG.stop();
-  const secs = Math.round((performance.now() - t0) / 1000 + pen);
-  let i = 0; cellsEl.forEach(d => setTimeout(() => d.classList.add('win'), (i++) * 18));
-  SFX.play('win');
-  const r = BG.submitScore(secs, { order: 'asc', won: true });
-  setTimeout(() => BG.ui.gameOver({
-    win: true, icon: '📝', title: '¡COMPLETO!', score: secs, scoreText: U.fmtTime(secs), scoreLabel: 'TIEMPO (CON PENALIZACIÓN)',
-    isRecord: r.isRecord || r.first, recordText: r.first ? '★ ¡PRIMER RÉCORD! ★' : null,
-    stats: [{ label: 'Récord', value: U.fmtTime(BG.getBest() || secs) }, { label: 'Palabras', value: P.words.length }, { label: 'Penalización', value: pen + 's' }],
-    onRetry: newPuzzle, retryLabel: '↻ OTRO CRUCIGRAMA',
-  }), 1200);
-}
-
-// ── Entrada ───────────────────────────────────────────────────────────────
-gridEl.addEventListener('pointerdown', e => {
-  const d = e.target.closest('.cw.on'); if (!d) return;
-  const r = +d.dataset.r, c = +d.dataset.c;
-  if (sel && sel.r === r && sel.c === c && wordAt(r, c, dir === 'h' ? 'v' : 'h')) dir = dir === 'h' ? 'v' : 'h';
-  select(r, c); SFX.play('tick');
-});
-document.getElementById('clues').addEventListener('click', e => { const el = e.target.closest('.clue'); if (!el) return; const w = P.words.find(x => x.num === +el.dataset.num && x.dir === el.dataset.dir); dir = w.dir; sel = { r: w.r, c: w.c }; paint(); });
-BG.input.onKey((e, code, down) => {
-  if (!down || BG.ui.open || !sel) return;
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key;
-  if (k === 'Backspace' || k === 'Delete') { backspace(); return; }
-  if (k === 'Tab') { e.preventDefault && e.preventDefault(); nextWord(e.shiftKey); return; }
-  if (k === ' ') { if (wordAt(sel.r, sel.c, dir === 'h' ? 'v' : 'h')) { dir = dir === 'h' ? 'v' : 'h'; paint(); } return; }
-  const mv = { ArrowLeft: [0, -1, 'h'], ArrowRight: [0, 1, 'h'], ArrowUp: [-1, 0, 'v'], ArrowDown: [1, 0, 'v'] }[k];
-  if (mv) {
-    if (dir !== mv[2] && wordAt(sel.r, sel.c, mv[2])) { dir = mv[2]; paint(); return; }
-    let r = sel.r + mv[0], c = sel.c + mv[1];
-    while (r >= 0 && c >= 0 && r < P.R && c < P.C && !sol.has(cellKey(r, c))) { r += mv[0]; c += mv[1]; }
-    if (sol.has(cellKey(r, c))) select(r, c);
-    return;
-  }
-  if (k && k.length === 1) { const ch = norm(k); if (/^[A-ZÑ]$/.test(ch)) typeLetter(ch); }
-});
-window.addEventListener('keydown', e => { if (e.key === 'Tab') e.preventDefault(); });
-// teclado en pantalla (celulares)
-(function () {
-  const okb = document.getElementById('okb');
-  ['QWERTYUIOP', 'ASDFGHJKLÑ', '⇄ZXCVBNM⌫'].forEach(row => {
-    const d = document.createElement('div'); d.className = 'okr';
-    [...row].forEach(ch => { const b = document.createElement('button'); b.textContent = ch === '⇄' ? '⇄ DIR' : ch; if (ch === '⇄' || ch === '⌫') b.className = 'w';
-      b.addEventListener('click', () => { if (ch === '⌫') backspace(); else if (ch === '⇄') { if (sel && wordAt(sel.r, sel.c, dir === 'h' ? 'v' : 'h')) { dir = dir === 'h' ? 'v' : 'h'; paint(); } } else typeLetter(ch); });
-      d.appendChild(b); });
-    okb.appendChild(d);
-  });
+  const bot = G => { if (G.fin) return false; if (G.lista[G.k] || G.fija[G.sel]) G.otra(1); return G.escribir(G.sol[G.sel]); };
+  return { ZONAS, TODO, PISTA, OCULTAS, CLASICO, crear, bot, valida, norm };
 })();
-document.getElementById('t-check').onclick = check;
-document.getElementById('t-hint').onclick = hintLetter;
-document.getElementById('t-word').onclick = revealWord;
-document.getElementById('t-new').onclick = () => { SFX.play('select'); newPuzzle(); };
-new ResizeObserver(() => { if (P) sizeGrid(); }).observe(BG.stage);
-
-if (BG.thumb) {
-  newPuzzle(); BG.stop();
-  let i = 0; for (const [k, ch] of sol) { if (i++ % 3 !== 0) { const r = Math.floor(k / 100), c = k % 100; setLetter(r, c, ch); } }
-  document.getElementById('tools').style.display = 'none'; paint();
-} else BG.ready.then(newPuzzle);
+/*REGLAS:FIN*/
+const { util: U, draw: D, fx: FX, sfx: SFX } = BG, W = 460, H = 785, AX = 8, AY = 98, AW = 444, AH = 412;
+const TAPA = [{ c: '#b8342b', p: '#f5eedd', l: '#d9cdb4' }, { c: '#1d5b86', p: '#f8e4d2', l: '#e0c4ab' }, { c: '#2b6e4a', p: '#e9eedd', l: '#c9d2b8' }, { c: '#6f3b78', p: '#efe6ea', l: '#d6c6cf' }, { c: '#8a5a12', p: '#f3f1ea', l: '#d3cfc3' }], NEGRO = '#2a2521';
+BG.init({
+  id: 'crucigrama', title: 'CRUCIGRAMA', icon: '📰', accent: '#b8342b', accent2: '#d9a02a', pausable: true, music: true, muteKey: false, subtitle: 'El Picotazo, el diario de Pluma: resolvé las pistas y descubrí el titular escondido.', hud: [],
+  help: 'Escribí con el teclado. <kbd>Espacio</kbd> cambia de sentido, <kbd>Tab</kbd> pasa a la próxima palabra, <kbd>←↑↓→</kbd> moverse.',
+  helpTouch: 'Tocá una casilla y escribí. Si la tocás otra vez, cambia de sentido. Las casillas con círculo arman el titular.',
+  onRestart: () => { const m = modo; olvidar(); start(m); }, onMenu: () => { cerrar(); showMenu(); },
+});
+BG.input.map.pause = ['Escape'];   // la P se usa para escribir
+const view = BG.canvas(W, H, { pad: 4 }), ctx = view.ctx;
+let G = null, state = 'menu', modo = { z: 0, n: 0 }, t = 0, fondo = null, polvo = [], anillos = [], cartel = null, dice = null, gesto = 'ok', gestoT = 0, ayuda = false, anim = {}, apB = null, apT = 0, finT = 0, botT = 0, luces = [], tiembla = 0, semilla = 1, portada = null, llenaT = 0, Q = { cs: 40, ox: 10, oy: 100 };
+view.onResize = () => { fondo = null; };
+const tema = m => m.clas ? 4 : m.dia ? dow(m.dia) % 4 : m.z, T = () => TAPA[tema(modo)];
+// ── Fechas: el crucigrama del día es el mismo para todos ──
+const clave2 = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, hoy = () => clave2(new Date()), fecha = k => { const [a, m, d] = k.split('-').map(Number); return new Date(a, m - 1, d, 12); }, dow = k => fecha(k).getDay(), MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const circ = (c, x, y, r, f) => { c.beginPath(); c.arc(x, y, r, 0, 6.284); c.fillStyle = f; c.fill(); }, elip = (c, x, y, a, b, r, f) => { c.beginPath(); c.ellipse(x, y, a, b, r, 0, 6.284); c.fillStyle = f; c.fill(); }, caja = (c, x, y, w, h, r, f) => { D.rr(c, x, y, w, h, r); c.fillStyle = f; c.fill(); }, linea = (c, p, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }, forma = (c, p, f) => { c.fillStyle = f; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); }, arco = (c, x, y, r, a, b, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, a, b); c.stroke(); }, tx = (c, s, x, y, q, col, al = 'center', p = 800) => { c.font = `${p} ${q}px 'Outfit', system-ui, sans-serif`; c.textAlign = al; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, x, y); }, curva = (c, d, col, w) => { const p = new Path2D(d); if (w) { c.strokeStyle = col; c.lineWidth = w; c.stroke(p); } else { c.fillStyle = col; c.fill(p); } };
+const suerte = s => { let k = s % 2147483646 + 1; return () => (k = (k * 16807) % 2147483647) / 2147483647; }, son = f => { if (!BG.thumb) f(); }, vib = n => { if (!BG.thumb && navigator.vibrate && !SFX.muted) try { navigator.vibrate(n); } catch (e) { } };
+const aviso = (s, col = '#fff', k = 34, d = 1.5, sub = '') => { cartel = { s, col, k, d, sub, t: 0 }; }, decir = s => { dice = { s, t: 0 }; }, cara = (g, d = 1.2) => { gesto = g; gestoT = d; };
+const echar = (x, y, cs, n, v, q = 1, d = 1) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = v * (.25 + Math.random() * .75); polvo.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: (1.4 + Math.random() * 2.8) * q, c: U.pick(cs), t: 0, d: (.35 + Math.random() * .5) * d }); } if (polvo.length > 260) polvo.splice(0, polvo.length - 260); };
+const partir = (c, s, an) => { const o = ['']; for (const p of s.split(' ')) { const k = (o[o.length - 1] + ' ' + p).trim(); if (c.measureText(k).width > an && o[o.length - 1]) o.push(p); else o[o.length - 1] = k; } return o; };
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
+// ── Pluma, la paloma reportera ──
+function pluma(c, x, y, k, g) {
+  c.save(); c.translate(x, y); c.scale(k, k); c.lineCap = c.lineJoin = 'round'; const m = Math.sin(t * 2.3), A = '#8fa3b8', B = '#64788f', N = '#231f2b'; elip(c, 0, 30, 17, 3.4, 0, 'rgba(30,20,10,.22)');
+  for (const s of [-1, 1]) { linea(c, [[s * 5, 22], [s * 5, 29]], '#d9694f', 2.6); linea(c, [[s * 5 - 4, 30], [s * 5, 28.6], [s * 5 + 4, 30]], '#d9694f', 2.2); }
+  curva(c, 'M12 12 Q28 14 27 24 Q18 24 10 21 Z', B); elip(c, 0, 11, 16, 14.5, 0, A); elip(c, -2, 14, 10, 10, 0, '#c9d4df'); c.save(); c.translate(12, 9); c.rotate(g === 'bien' ? -1.5 + m * .25 : g === 'mal' ? .5 : .15 + m * .05); curva(c, 'M-3 -5 Q10 -3 8 13 Q0 13 -4 5 Z', B); c.restore();
+  c.save(); c.translate(-14, 8); c.rotate(g === 'bien' ? 1.2 : .1); curva(c, 'M3 -4 Q-8 0 -6 11 Q2 11 5 4 Z', B); c.restore(); c.save(); c.translate(-10, 15); c.rotate(-.18); caja(c, -8, -6, 15, 13, 1.5, '#fffdf4'); for (let i = 0; i < 3; i++) linea(c, [[-5, -2.6 + i * 3], [4 - i, -2.6 + i * 3]], '#8d8577', 1.1); c.restore();
+  c.translate(0, m * .5); curva(c, 'M-10 2 Q0 9 10 2 L9 -4 H-9 Z', '#4f9a86'); curva(c, 'M-9 5 Q0 10 9 5', '#8a5aa8', 2.4); circ(c, 0, -9, 13, A);
+  curva(c, 'M-15 -14 Q0 -20 15 -14 L16 -11 Q0 -16 -16 -11 Z', '#5a4030'); curva(c, 'M-10 -15 Q-9 -28 0 -26 Q9 -28 10 -15 Q0 -19 -10 -15 Z', '#7a573f'); curva(c, 'M-10 -16.4 Q0 -20.6 10 -16.4', '#2d211a', 2.6); c.save(); c.translate(8, -22); c.rotate(.32); caja(c, -6, -4, 13, 8, 1, '#fffdf4'); c.fillStyle = '#b8342b'; c.fillRect(-4.4, -1.4, 9.6, 1.3); c.fillStyle = '#8d8577'; c.fillRect(-4.4, 1, 7, 1.1); c.restore();
+  const cie = t % 4.3 < .12; for (const s of [-1, 1]) { if (g === 'bien') arco(c, s * 5.4, -7, 3.2, 3.5, 5.9, N, 2.1); else if (g === 'mal') { linea(c, [[s * 8, -11.4], [s * 3, -9]], N, 2); circ(c, s * 5.4, -7.4, 1.8, N); } else if (cie) linea(c, [[s * 5.4 - 3, -8.4], [s * 5.4 + 3, -8.4]], N, 1.9); else { circ(c, s * 5.4, -8.6, 4.4, '#ffb347'); circ(c, s * 5.4 + Math.sin(t * .8), -8.4, 2.5, N); circ(c, s * 5.4 - .8 + Math.sin(t * .8), -9.4, .8, '#fff'); } }
+  if (g === 'bien') { forma(c, [[-3.6, -4], [3.6, -4], [0, -1]], '#e8a33a'); forma(c, [[-2.8, -1.4], [2.8, -1.4], [0, 3.6]], '#c9782a'); } else forma(c, [[-3.6, -4.4], [3.6, -4.4], [0, 2.4]], '#e8a33a'); circ(c, 0, -4.6, 2, '#f5f0e6'); c.restore();
+}
+// ── La tapa del diario, para el final, la colección y la portada ──
+function tapa(c, w, h, o) {
+  const k = w / 300, P = TAPA[o.z]; c.save(); c.scale(k, k); const A = h / k; c.fillStyle = P.p; c.fillRect(0, 0, 300, A); c.strokeStyle = 'rgba(60,45,30,.35)'; c.lineWidth = 1.5; c.strokeRect(.75, .75, 298.5, A - 1.5); c.lineCap = 'butt';
+  tx(c, 'EL PICOTAZO', 150, 31, 37, NEGRO, 'center', 900); linea(c, [[14, 54], [286, 54]], NEGRO, 3); linea(c, [[14, 70], [286, 70]], NEGRO, 1); tx(c, o.izq, 14, 62.5, 10.5, '#4b4138', 'left', 700); tx(c, o.der, 286, 62.5, 10.5, '#4b4138', 'right', 700);
+  let q = 34, L; const pal = o.tit.split(' '); for (; ; q -= 1) { c.font = `900 ${q}px 'Outfit', system-ui, sans-serif`; L = partir(c, o.tit, 270); if ((L.length * q * 1.03 < A * .39 && L.every(l => c.measureText(l).width <= 272)) || q < 15) break; } L.forEach((l, i) => { c.font = `900 ${q}px 'Outfit', system-ui, sans-serif`; let x = 14; const y = 80 + q * .55 + i * q * 1.03; for (const p of l.split(' ')) { c.font = `900 ${q}px 'Outfit', system-ui, sans-serif`; const on = o.pal && p.includes(o.pal), an = c.measureText(p + ' ').width; if (on) { c.globalAlpha = .2; c.fillStyle = P.c; c.fillRect(x - 2, y + q * .08, c.measureText(p).width + 4, q * .38); c.globalAlpha = 1; } tx(c, p, x, y, q, on ? P.c : NEGRO, 'left', 900); x += an; } });
+  const y0 = 90 + L.length * q * 1.03, hi = A - y0 - 14; c.save(); c.beginPath(); c.rect(14, y0, 150, hi); c.clip(); c.fillStyle = P.l; c.fillRect(14, y0, 150, hi); c.globalAlpha = .28; for (let y = y0; y < y0 + hi; y += 5) for (let x = 14; x < 165; x += 5) circ(c, x + (y / 5 & 1) * 2.5, y, .5 + (y - y0) / hi * 1.7, P.c); c.globalAlpha = 1; pluma(c, 89, y0 + hi * .54, Math.min(2.5, hi / 66), 'bien'); c.restore(); c.strokeStyle = NEGRO; c.lineWidth = 1.4; c.strokeRect(14, y0, 150, hi);
+  const r = suerte(o.tit.length * 7 + 3); for (let y = y0 + 3; y < y0 + hi - 1; y += 7) { c.fillStyle = 'rgba(60,48,38,.42)'; c.fillRect(174, y, 112 * (r() < .2 ? .5 : 1), 2.6); } c.restore();
+}
+const hacerTapa = (o, w = 420, h = 540) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const q = t; t = 1; tapa(cv.getContext('2d'), w, h, o); t = q; return cv; };
+const deTapa = (m, g) => { if (m.clas) return { z: 4, izq: 'EDICIÓN CLÁSICA', der: 'CRUCIGRAMAS', tit: `Completan las ${g.P.length} palabras en ${mmss(Math.round(g.t))}`, pal: '' }; if (m.dia) return { z: tema(m), izq: `${+m.dia.slice(8)} DE ${MES[+m.dia.slice(5, 7) - 1].toUpperCase()}`, der: 'EDICIÓN DEL DÍA', tit: `La palabra que todos buscaban hoy era ${g.oculta}`, pal: g.oculta }; const x = SK0(m); return { z: m.z, izq: `PÁGINA ${m.z * 5 + m.n + 1}`, der: CR.ZONAS[m.z].n.toUpperCase(), tit: x.t.replace('{}', x.s), pal: x.s }; }, SK0 = m => CR.ZONAS[m.z].paginas[m.n];
+// ── Fondo: papel prensa, columnas de texto y la grilla ──
+function pintarFondo(c) {
+  const P = T(), r = suerte(tema(modo) * 23 + 7), { cs: s, ox, oy } = Q; c.fillStyle = P.p; c.fillRect(0, 0, W, H); c.globalAlpha = .5; for (let i = 0; i < 900; i++) { c.fillStyle = r() < .5 ? 'rgba(90,70,45,.16)' : 'rgba(255,255,255,.5)'; c.fillRect(r() * W, r() * H, 1.5, 1.5); } c.globalAlpha = 1;
+  for (let k = 0; k < 4; k++) for (let y = AY + 6; y < AY + AH; y += 9) { c.fillStyle = P.l; c.fillRect(10 + k * 112, y, 102 * (r() < .16 ? .55 : 1), 3.4); } for (let k = 1; k < 4; k++) linea(c, [[5 + k * 112, AY + 2], [5 + k * 112, AY + AH - 2]], P.l, 1);
+  c.fillStyle = '#fffdf6'; c.fillRect(4, 4, W - 8, 88); linea(c, [[4, 5], [W - 4, 5]], NEGRO, 3); linea(c, [[4, 88], [W - 4, 88]], NEGRO, 1.4); linea(c, [[4, 92], [W - 4, 92]], NEGRO, 3);
+  const w = s * G.W, h = s * G.H; c.fillStyle = 'rgba(50,35,20,.25)'; c.fillRect(ox - 1, oy + 2, w + 8, h + 6); c.fillStyle = NEGRO; c.fillRect(ox - 4, oy - 4, w + 8, h + 8); c.fillStyle = 'rgba(255,255,255,.06)'; for (let i = 0; i < G.T; i++) if (!G.sol[i]) { const x = ox + i % G.W * s, y = oy + (i / G.W | 0) * s; for (let a = 3; a < s; a += 6) for (let b = 3; b < s; b += 6) c.fillRect(x + a, y + b, 1.6, 1.6); }
+  for (let i = 0; i < G.T; i++) if (G.sol[i]) { c.fillStyle = '#fffdf6'; c.fillRect(ox + i % G.W * s + .8, oy + (i / G.W | 0) * s + .8, s - 1.6, s - 1.6); }
+}
+function medir() { const s = Math.min((AW - 12) / G.W, (AH - 10) / G.H, 56); Q = { cs: s, ox: (W - s * G.W) / 2, oy: AY + (AH - s * G.H) / 2 }; fondo = null; }
+const xy = i => [Q.ox + i % G.W * Q.cs, Q.oy + (i / G.W | 0) * Q.cs], cual = (x, y) => { const a = Math.floor((x - Q.ox) / Q.cs), b = Math.floor((y - Q.oy) / Q.cs), va = (a, b) => a >= 0 && b >= 0 && a < G.W && b < G.H && G.sol[b * G.W + a]; if (va(a, b)) return b * G.W + a; let o = -1, m = Q.cs * .95; for (let i = 0; i < G.T; i++) if (G.sol[i]) { const [p, q] = xy(i), d = Math.hypot(p + Q.cs / 2 - x, q + Q.cs / 2 - y); if (d < m) { m = d; o = i; } } return o; };   // si el dedo cae en negro, toma la blanca de al lado
+// ── Teclas de máquina de escribir y barra de la pista ──
+const BY = 517, KY = 592;
+const BOT = () => { const o = [{ k: 'ant', x: 4, y: BY, w: 65, h: 70 }, { k: 'lista', x: 72, y: BY, w: 316, h: 70 }, { k: 'sig', x: 391, y: BY, w: 65, h: 70 }]; if (ayuda) [['revisar', 'Revisar', '+10 s', 'Marca las que están mal'], ['letra', 'Una letra', '+20 s', 'En la casilla elegida'], ['palabra', 'La palabra', '+60 s', 'Te la escribe entera']].forEach(([k, n, p, d], i) => o.push({ k, n, p, d, x: 5 + i * 151, y: KY, w: 148, h: 122 })); else ['QWERTYUIOP', 'ASDFGHJKLÑ'].forEach((f, y) => [...f].forEach((k, x) => o.push({ k, x: 4 + x * 45.3, y: KY + y * 63, w: 43.6, h: 60 }))); o.push({ k: 'ayuda', n: ayuda ? 'Cerrar' : 'Ayuda', x: 4, y: KY + 126, w: 66, h: 62 }); if (!ayuda) [...'ZXCVBNM'].forEach((k, x) => o.push({ k, x: 73 + x * 45, y: KY + 126, w: 43.4, h: 62 })); o.push({ k: 'borrar', n: 'Borrar', x: 390, y: KY + 126, w: 66, h: 62 }); return o; };
+function teclas(c) {
+  const P = T(); caja(c, 0, KY - 5, W, H - KY + 6, 0, '#3a322c'); let pop = null; const w = G.P[G.k];
+  for (const b of BOT()) {
+    const ap = apB === b.k && apT > 0, X = b.x + b.w / 2, y = b.y + (ap ? 3 : 0); if (b.k === 'lista') { caja(c, b.x, b.y, b.w, b.h, 8, '#fff3c4'); D.rr(c, b.x + 1, b.y + 1, b.w - 2, b.h - 2, 7); c.strokeStyle = '#c9a23c'; c.lineWidth = 2; c.stroke(); caja(c, b.x + 7, b.y + 8, 48, 54, 6, P.c); tx(c, w.num, b.x + 31, b.y + 26, 23, '#fff', 'center', 900); c.lineCap = c.lineJoin = 'round'; if (w.v) { linea(c, [[b.x + 31, b.y + 41], [b.x + 31, b.y + 55]], '#fff', 3); linea(c, [[b.x + 25, b.y + 50], [b.x + 31, b.y + 56], [b.x + 37, b.y + 50]], '#fff', 3); } else { linea(c, [[b.x + 22, b.y + 49], [b.x + 39, b.y + 49]], '#fff', 3); linea(c, [[b.x + 34, b.y + 43], [b.x + 40, b.y + 49], [b.x + 34, b.y + 55]], '#fff', 3); }
+      let q = 18, L; for (; q >= 14; q--) { c.font = `700 ${q}px 'Outfit', system-ui, sans-serif`; L = partir(c, `${w.p} (${w.w.length})`, 246); if (L.length * (q + 2) <= 62) break; } L.forEach((l, i) => tx(c, l, b.x + 63, b.y + 36 + (i - (L.length - 1) / 2) * (q + 2), q, NEGRO, 'left', 700)); continue; }
+    if (b.k === 'ant' || b.k === 'sig') { caja(c, b.x, b.y + 4, b.w, b.h - 4, 9, '#221e1b'); caja(c, b.x, y, b.w, b.h - 5, 9, P.c); const s = b.k === 'sig' ? 1 : -1; c.lineCap = c.lineJoin = 'round'; linea(c, [[X - 7 * s, y + 20], [X + 7 * s, y + 32], [X - 7 * s, y + 44]], '#fff', 5.5); continue; }
+    if (b.d) { caja(c, b.x, b.y + 4, b.w, b.h - 4, 12, '#17120f'); caja(c, b.x, y, b.w, b.h - 5, 12, '#fff3c4'); tx(c, b.n, X, y + 25, 20, NEGRO, 'center', 900); tx(c, b.p, X, y + 50, 18, '#b8342b', 'center', 800); c.font = "600 16px 'Outfit', system-ui, sans-serif"; partir(c, b.d, b.w - 12).forEach((l, i) => tx(c, l, X, y + 76 + i * 18, 16, '#4b4138', 'center', 600)); continue; }
+    const letra = b.k.length === 1; caja(c, b.x, b.y + 4, b.w, b.h - 4, letra ? 15 : 12, '#17120f'); caja(c, b.x, y, b.w, b.h - 6, letra ? 15 : 12, letra ? '#d8cfbd' : b.k === 'ayuda' ? '#d9a02a' : '#8d8274'); caja(c, b.x + 2.5, y + 2.5, b.w - 5, b.h - 11, letra ? 13 : 10, letra ? '#fdf9ee' : b.k === 'ayuda' ? '#ffd66b' : '#efe7d6'); if (letra) { tx(c, b.k, X, y + b.h / 2 - 2, 27, NEGRO, 'center', 800); if (ap) pop = b; continue; }
+    c.save(); c.translate(X, y + 20); c.lineCap = c.lineJoin = 'round'; if (b.k === 'ayuda') { if (ayuda) { linea(c, [[-8, -7], [8, 9]], NEGRO, 4); linea(c, [[8, -7], [-8, 9]], NEGRO, 4); } else { circ(c, 0, -2, 10, '#fff8d8'); arco(c, 0, -2, 10, 0, 6.3, '#a8741a', 1.8); caja(c, -4.5, 7, 9, 7, 2, '#7d7264'); curva(c, 'M-4 0 Q0 -8 4 0', '#a8741a', 2.2); } } else { forma(c, [[-17, 1], [-7, -9], [16, -9], [16, 11], [-7, 11]], NEGRO); linea(c, [[-2, -3], [7, 6]], '#fff', 3); linea(c, [[7, -3], [-2, 6]], '#fff', 3); } c.restore(); tx(c, b.n, X, y + 45, 16.5, NEGRO);
+  }
+  if (pop) { const X = U.clamp(pop.x + pop.w / 2, 32, W - 32); caja(c, X - 28, pop.y - 58, 56, 62, 12, '#17120f'); caja(c, X - 26, pop.y - 56, 52, 56, 10, '#fdf9ee'); tx(c, pop.k, X, pop.y - 27, 36, P.c, 'center', 900); }
+}
+const titulo = m => m.clas ? 'Clásico' : m.dia ? `Del día · ${+m.dia.slice(8)}/${+m.dia.slice(5, 7)}` : `Página ${m.z * 5 + m.n + 1} · ${CR.ZONAS[m.z].n}`;
+function cabezal(c) {
+  const P = T(), y = 27; pluma(c, 46, 53, 1.16, gesto); tx(c, titulo(modo), 96, y + 1, 20, P.c, 'left', 900); if (!modo.clas) tx(c, '★', 344, y, 21, G.t <= G.par ? '#d08a14' : '#d3cabb'); circ(c, 368, y, 10.5, NEGRO); circ(c, 368, y, 8, '#fff'); const a = G.t * .6; linea(c, [[368, y], [368 + Math.sin(a) * 5.4, y - Math.cos(a) * 5.4]], '#b8342b', 2); tx(c, mmss(G.t), 384, y + 1, 21, NEGRO, 'left', 900);
+  const n = G.lista.filter(Boolean).length; caja(c, 94, 43, 346, 5, 2.5, '#e6dcc8'); if (n) caja(c, 94, 43, 346 * n / G.P.length, 5, 2.5, P.c);
+  if (dice && dice.t < dice.d) { c.font = "700 16.5px 'Outfit', system-ui, sans-serif"; const L = partir(c, dice.s, 344).slice(0, 2); c.globalAlpha = Math.min(1, dice.t * 6, (dice.d - dice.t) * 4); L.forEach((q, i) => tx(c, q, 96, L.length > 1 ? 58 + i * 18 : 67, 16.5, NEGRO, 'left', 700)); c.globalAlpha = 1; } else if (G.sec.length) { tx(c, 'Titular', 96, 68, 17, '#5c5145', 'left', 800); G.sec.forEach((i, k) => { const x = 160 + k * 34, v = G.C[i], ok = G.fija[i]; circ(c, x + 15, 68, 15, P.c); circ(c, x + 15, 68, 12.6, ok ? '#ffe9a8' : '#fffdf6'); if (v) tx(c, v, x + 15, 69, 19, ok ? NEGRO : '#2a56b0', 'center', 900); else tx(c, k + 1, x + 15, 69, 13, '#a89a86', 'center', 700); }); } else tx(c, G.P.length - n === 1 ? 'Falta una sola palabra' : `Faltan ${G.P.length - n} palabras`, 96, 68, 17, '#5c5145', 'left', 800);
+}
+// ── Lo que pasa ──
+const tono = (f, f2, dur, type, vol, delay = 0) => SFX.tone({ f, f2, dur, type, vol, delay }); let ult = {}; const suena = (k, f, cada = .05) => { if (BG.thumb || t - (ult[k] ?? -9) < cada) return; ult[k] = t; f(); };
+const tecla = (v = .15) => { SFX.noise({ f: 2400, dur: .03, vol: v }); tono(190, 120, .04, 'square', v * .35); }, campana = (d = 0) => { tono(1568, 1560, .7, 'sine', .15, d); tono(3136, 0, .3, 'sine', .05, d); }, nota = (n, v = .18, d = 0) => { const f = 293.66 * 2 ** (n / 12); tono(f, f, .4, 'triangle', v, d); };
+const hablar = (s, d = 4.5) => { decir(s); dice.d = d; };
+const EV = {
+  letra({ i }) { anim[i] = t; suena('let', () => tecla(), .02); vib(8); }, borra() { suena('bor', () => SFX.noise({ f: 1500, dur: .05, vol: .1 })); }, dada({ i }) { anim[i] = t; const [x, y] = xy(i); echar(x + Q.cs / 2, y + Q.cs / 2, ['#ffd66b', '#fff', T().c], 5, 70); },
+  palabra({ n }) { const p = G.P[n]; luces.push({ c: p.cel, t: 0 }); cara('bien', 1); suena('pal', () => { SFX.noise({ f: 1100, dur: .12, vol: .1 }); campana(.05); nota([0, 2, 4, 5, 7, 9, 11, 12][G.lista.filter(Boolean).length % 8], .14, .08); }); vib([12, 20, 12]); if (!G.fin && G.sec.length && G.sec.every(i => G.fija[i]) && !G.vio) { G.vio = true; aviso(`¡${G.oculta}!`, '#ffe08a', 38, 1.5, 'Ya tenés la palabra del titular'); } },
+  llena() { if (t - llenaT < 1) return; llenaT = t; cara('mal', 1.6); hablar('Está llena, pero algo no cierra. En Ayuda podés revisar'); suena('lle', () => tono(220, 150, .25, 'triangle', .2)); },
+};
+// ── Música: tangos suaves de domingo ──
+const CANCIONES = [
+  { bpm: 104, forma: 'AABA', partes: { A: { acordes: ['Am', 'Dm', 'E7', 'Am'], melodia: 'E5:3 F5:1 E5:2 D5:2 C5:4 A4:4 | D5:3 E5:1 F5:4 A5:4 F5:4 | E5:2 D5:2 B4:4 G#4:4 B4:4 | C5:4 B4:2 A4:6 _:4' }, B: { acordes: ['Am', 'G', 'F', 'E7'], melodia: 'C6:4 B5:2 A5:2 E5:8 | B5:4 A5:2 G5:2 D5:8 | A5:4 G5:2 F5:2 C5:8 | G#5:4 F5:2 E5:6 _:4' } },
+    capas: { bateria: { P: 'x.......x.....x.', vol: .12 }, bajo: { ins: 'contrabajo', pat: '1...5...1...5...', oct: 2, vol: .66 }, acordes: { ins: 'puas', pat: 'x...x...x...x...', oct: 4, vol: .12 }, melodia: { ins: 'acordeon', vol: .2, eco: .35 }, arpegio: { ins: 'guitarra', pat: '..3...5...3...5.', oct: 4, vol: .1, desde: 2 } } },
+  { bpm: 92, forma: 'AABA', partes: { A: { acordes: ['Dm', 'Gm', 'A7', 'Dm'], melodia: 'D5:3 F5:3 A5:4 G5:2 F5:4 | G5:3 A#5:3 D6:4 C6:2 A#5:4 | A5:3 G5:3 E5:4 C#5:2 E5:4 | F5:4 E5:2 D5:6 _:4' }, B: { acordes: ['A#', 'C', 'F', 'A7'], melodia: 'D6:6 A#5:2 F5:8 | C6:6 G5:2 E5:8 | A5:6 C6:2 F5:8 | E5:4 G5:4 C#5:4 _:4' } },
+    capas: { bateria: { P: 'x..x..x.x..x..x.', vol: .13 }, bajo: { ins: 'contrabajo', pat: '1..5..8.1..5..8.', oct: 2, vol: .6 }, arpegio: { ins: 'guitarra', pat: '1.3.5.3.8.5.3.5.', oct: 3, vol: .15 }, melodia: { ins: 'flauta', vol: .16, eco: .4 }, acordes: { ins: 'acordeon', pat: 'x.....x.........', oct: 4, vol: .07, desde: 2 } } },
+  { bpm: 112, pasos: 12, forma: 'AABA', partes: { A: { acordes: ['Em', 'Am', 'B7', 'Em'], melodia: 'B5:6 G5:6 | C6:6 A5:6 | B5:4 A5:4 F#5:4 | G5:8 _:4' }, B: { acordes: ['G', 'D', 'Am', 'B7'], melodia: 'D6:6 B5:6 | A5:6 F#5:6 | E5:4 A5:4 C6:4 | B5:8 _:4' } },
+    capas: { bateria: { C: '....x...x...', vol: .14 }, bajo: { ins: 'contrabajo', pat: '1...........', oct: 2, vol: .68 }, acordes: { ins: 'guitarra', pat: '....x...x...', oct: 4, vol: .13 }, melodia: { ins: 'acordeon', vol: .19, eco: .45 }, arpegio: { ins: 'kalimba', pat: '1.3.5.8.5.3.', oct: 5, vol: .08, desde: 2 } } },
+  { bpm: 70, forma: 'AABA', partes: { A: { acordes: ['Cm', 'Fm', 'G7', 'Cm'], melodia: 'G5:6 D#5:2 C5:4 _:4 | G#5:6 F5:2 C5:4 _:4 | F5:4 D5:4 B4:4 _:4 | D#5:4 D5:2 C5:6 _:4' }, B: { acordes: ['G#', 'A#', 'D#', 'G7'], melodia: 'C6:6 G#5:2 D#5:8 | D6:6 A#5:2 F5:8 | G5:6 A#5:2 D#5:8 | F5:4 D5:4 B4:4 _:4' } },
+    capas: { bateria: { C: 'x...x...x...x.x.', vol: .14 }, bajo: { ins: 'contrabajo', pat: '1...5...1...5...', oct: 2, vol: .62 }, acordes: { ins: 'rhodes', pat: 'x.......x.......', oct: 4, vol: .13 }, melodia: { ins: 'acordeon', vol: .2, eco: .55 }, colchon: { ins: 'colchon', pat: 'x---------------', oct: 3, vol: .12, desde: 2 } } },
+];
+// ── Partida ──
+const CUENTO = { 0: 'Tocá una casilla y escribí. Tocala otra vez para cambiar de sentido', 1: 'Las casillas con círculo arman el titular del diario', 2: 'Tocá la pista amarilla para ver la lista completa', 3: '¿Trabado? En Ayuda podés pedir una letra', 4: 'Si adivinás el titular, ya tenés varias letras', 5: 'Pasamos a la sección El mundo. ¡A viajar!', 10: 'Sección Ciencia: planetas, bichos y números', 15: 'Sección Cultura: libros, música y teatro', 19: 'La última página. ¡Cerramos la edición!' };
+const est = () => { const o = BG.load('diario', {}); return o && typeof o === 'object' ? o : {}; }, dias = () => { const o = BG.load('dias', {}); return o && typeof o === 'object' ? o : {}; };
+const hechos = () => { const s = est(); let n = 0; while (n < 20 && s[n]) n++; return Math.max(n, Math.min(20, Math.floor((BG.getBest('diario') || 0) / 1000))); }, estre = () => { const s = est(); let n = 0; for (let i = 0; i < 20; i++) n += s[i] || 0; return Math.max(n, (BG.getBest('diario') || 0) % 1000); }, puntaje = () => hechos() * 1000 + estre();
+const racha = () => { const D0 = dias(), f = new Date(); f.setHours(12, 0, 0, 0); if (!D0[clave2(f)]) f.setDate(f.getDate() - 1); let n = 0; while (D0[clave2(f)]) { n++; f.setDate(f.getDate() - 1); } return n; };
+const clave = m => m.clas ? 'c' : m.dia ? 'd' + m.dia : 'p' + (m.z * 5 + m.n), curso = () => { const d = BG.load('curso', null); return d && d.m && CR.valida(d.h) && (d.m.clas || (d.m.dia ? /^\d{4}-\d\d-\d\d$/.test(d.m.dia) : CR.ZONAS[d.m.z] && CR.ZONAS[d.m.z].paginas[d.m.n])) ? d : null; }, olvidar = () => BG.save('curso', null), vistas = () => { const v = BG.load('vistas', []); return Array.isArray(v) ? v : []; };
+function guardar() { if (BG.thumb || !G || state !== 'play' || G.fin || !G.empezo) return; BG.save('curso', { m: modo, h: G.exportar(), C: G.C, dada: G.dada, t: Math.round(G.t * 10) / 10, ayudas: G.ayudas }); }
+function limpiar() { polvo = []; anillos = []; anim = {}; luces = []; cartel = dice = portada = null; gesto = 'ok'; gestoT = 0; ayuda = false; fondo = null; ult = {}; apB = null; finT = tiembla = 0; llenaT = -9; FX.clear(); }
+const opciones = m => m.clas ? { clasico: 1 } : m.dia ? { dia: 1 } : { zona: m.z, n: m.n };
+function start(m) {
+  modo = { ...m }; const d = curso(), sigue = d && clave(d.m) === clave(m); semilla = m.dia ? +m.dia.replace(/-/g, '') : 1 + Math.random() * 1e9 | 0; G = null; let vuelve = false; if (sigue) { G = CR.crear({ ...opciones(m), hoja: CR.valida(d.h) }); vuelve = G.volver(d); } if (!vuelve) { G = CR.crear({ ...opciones(m), semilla, evita: m.dia ? null : vistas() }); if (!m.dia) BG.save('vistas', [...G.P.map(p => p.w), ...vistas()].slice(0, m.clas ? 160 : 90)); } G.vio = G.sec.length && G.sec.every(i => G.fija[i]); limpiar(); medir(); state = 'play'; BG.start(); if (window.Musica) { Musica.tocar(CANCIONES[tema(modo) % 4]); Musica.nivel(1); update.n = 1; }
+  aviso(m.clas ? 'Clásico' : m.dia ? 'Edición del día' : `Página ${m.z * 5 + m.n + 1}`, '#fff', 38, 1.4, vuelve ? 'Donde la habías dejado' : m.clas ? 'De todos los temas' : m.dia ? 'Igual para todos' : CR.ZONAS[m.z].n); const s = vuelve ? 'Te la guardé tal cual la dejaste' : m.clas ? 'Contra reloj. Cada ayuda suma segundos' : m.dia ? 'De todos los temas. El titular va en los círculos' : CUENTO[m.z * 5 + m.n]; if (s) hablar(s, 6);
+}
+function cerrar() { guardar(); if (state === 'play') state = 'menu'; }
+function terminar() {
+  finT = t; const g = G, m = modo; portada = hacerTapa(deTapa(m.demo ? { z: m.z, n: m.n } : m, g)); if (m.demo) { setTimeout(demo, 3600); return; } if (state !== 'play') return; state = 'over'; olvidar(); const k = m.z * 5 + m.n, secs = Math.max(1, Math.round(G.t)), e = G.estrellas(); let r = {}; ayuda = false; cartel = null; if (window.Musica) Musica.parar(); cara('bien', 9); hablar(e === 3 ? '¡Paren las rotativas! Página perfecta' : '¡Paren las rotativas!', 9);
+  son(() => { for (let i = 0; i < 9; i++) SFX.noise({ f: 700 + i * 60, dur: .05, vol: .1, delay: i * .07 }); SFX.play('win'); [0, 4, 7, 12].forEach((n, i) => nota(n, .16, .8 + i * .1)); campana(1.2); }); vib([20, 40, 20]);
+  if (m.clas) r = BG.submitScore(secs, { order: 'asc', won: true }); else if (m.dia) { const s = dias(), nuevo = !s[m.dia]; s[m.dia] = Math.max(s[m.dia] || 0, e); BG.save('dias', s); if (nuevo) BG.submitScore(Math.max(Object.keys(s).length, (BG.getBest('dia') || 0) + 1), { mode: 'dia', order: 'desc', won: true }); } else { const s = est(); if ((s[k] || 0) < e) { s[k] = e; BG.save('diario', s); } r = BG.submitScore(puntaje(), { mode: 'diario', order: 'desc', won: true }); }
+  setTimeout(() => {
+    if (state !== 'over' || G !== g) return; BG.stop(); const sig = m.z != null && k < 19, box = document.createElement('div'); box.className = 'tapa'; if (!m.clas) { const f = [g.t > g.par ? `Hacela en ${mmss(g.par)} y sacás otra estrella.` : '', g.ayudas ? 'Sin pedir letras ni palabras sacás otra estrella.' : ''].join(' ').trim(), d = document.createElement('div'); d.innerHTML = `<div class="estrellas">${'★'.repeat(e)}<i>${'★'.repeat(3 - e)}</i></div>${m.dia ? `<div class="falta">Racha: ${racha()} ${racha() === 1 ? 'día' : 'días'}</div>` : ''}${f ? `<div class="falta">${f}</div>` : ''}`; box.appendChild(d); } box.appendChild(portada);
+    BG.ui.gameOver({ win: true, icon: '📰', title: k === 19 ? '¡DIARIO COMPLETO!' : '¡EXTRA, EXTRA!', score: m.clas ? secs : null, scoreText: m.clas ? mmss(secs) : undefined, scoreLabel: 'TIEMPO', isRecord: !!m.clas && !!(r.isRecord || r.first), html: box, stats: [m.clas ? { label: 'Récord', value: mmss(BG.getBest() || secs) } : { label: 'Tiempo', value: mmss(secs) }, { label: 'Palabras', value: g.P.length }, { label: 'Ayudas', value: g.ayudas }], retryLabel: sig ? '▶ PÁGINA SIGUIENTE' : m.dia ? '📅 CALENDARIO' : '↻ OTRO CRUCIGRAMA', onRetry: () => { BG.ui.hide(); if (m.dia) return calendario(); start(sig ? { z: Math.floor((k + 1) / 5), n: (k + 1) % 5 } : m); }, onMenu: showMenu });
+  }, 3400);
+}
+function showMenu() {
+  state = 'menu'; BG.stop(); if (window.Musica) Musica.parar(); const n = hechos(), g = est(), k = Math.min(19, n), d0 = curso(), prox = { z: Math.floor(k / 5), n: k % 5 }, ya = !!dias()[hoy()], ra = racha(), rec = BG.getBest(), box = document.createElement('div'); box.className = 'zonas';
+  CR.ZONAS.forEach((q, z) => { const d = document.createElement('div'); d.className = 'zona'; d.style.background = TAPA[z].c; d.innerHTML = `<h4>${q.n}</h4><p>${q.d}</p><div class="niv"></div>`; q.paginas.forEach((L, i) => { const j = z * 5 + i, ok = j <= n, s = g[j] || 0, b = document.createElement('button'); b.className = 'nv' + (ok ? '' : ' no') + (j === n ? ' sigue' : ''); b.dataset.k = j; b.setAttribute('aria-label', `Página ${j + 1}${ok ? '' : ', cerrada'}`); b.innerHTML = `${j + 1}${ok ? `<em>${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></em>` : ''}`; b.onclick = () => { if (!ok) { SFX.play('error'); return; } SFX.play('select'); BG.ui.hide(); start({ z, n: i }); }; d.lastChild.appendChild(b); }); box.appendChild(d); });
+  const otra = d0 && clave(d0.m) !== clave(prox); BG.ui.show({ title: 'CRUCIGRAMA', sub: BG.game.subtitle, html: box, buttons: [...(d0 ? [{ label: 'Seguir donde dejé', small: `${titulo(d0.m)} · ${mmss(d0.t || 0)}`, primary: true, onClick: () => { BG.ui.hide(); start(d0.m); } }] : []), ...(!d0 || otra ? [{ label: n ? 'Próxima página' : 'Abrir el diario', small: `Página ${k + 1} · ${CR.ZONAS[prox.z].n}`, primary: !d0, onClick: () => { BG.ui.hide(); start(prox); } }] : []), { label: 'Edición del día', small: ya ? `Hecha ✓ · Racha: ${ra}` : ra ? `Racha: ${ra}. ¡No la cortes!` : 'Una por día, igual para todos', onClick: () => calendario() }, { label: 'Clásico', small: `Contra reloj · ${rec ? 'Récord ' + mmss(rec) : 'sin récord'}`, onClick: () => { BG.ui.hide(); start({ clas: 1 }); } }, { label: 'Tus tapas', small: `${n} de 20 titulares`, onClick: tapas }], help: BG.isTouch ? BG.game.helpTouch : BG.game.help });
+}
+function tapas() {
+  state = 'menu'; const n = hechos(), s = est(), box = document.createElement('div'); box.innerHTML = '<div class="dato" aria-live="polite">Tocá una tapa para leer el titular.</div><div class="pared"></div>'; const dato = box.firstChild, m = box.lastChild; CR.ZONAS.forEach((z, a) => { const h = document.createElement('div'); h.className = 'sala'; h.textContent = z.n; m.appendChild(h); z.paginas.forEach((x, i) => { const k = a * 5 + i, ok = !!s[k] || k < n, b = document.createElement('button'), o = deTapa({ z: a, n: i }, {}); b.className = 'cuadro' + (ok ? '' : ' no') + (i > 2 ? ' dos' : ''); b.dataset.k = k; b.appendChild(hacerTapa(ok ? o : { ...o, tit: '¿ ? ¿ ? ¿ ?', pal: '' }, 180, 232)); b.appendChild(document.createTextNode(ok ? x.s : `Página ${k + 1}`)); b.onclick = () => { SFX.play('select'); m.querySelectorAll('.sel').forEach(q => q.classList.remove('sel')); b.classList.add('sel'); dato.textContent = ok ? `«${o.tit}».` : 'Todavía no salió: el titular es sorpresa.'; dato.scrollIntoView({ block: 'nearest' }); }; m.appendChild(b); }); });
+  BG.ui.show({ title: 'TUS TAPAS', sub: `${n} de 20 titulares`, html: box, buttons: [{ label: 'Volver', primary: true, onClick: showMenu }] });
+}
+function lista() {
+  const box = document.createElement('div'); box.className = 'pistas'; const g = G; for (const v of [false, true]) { const h = document.createElement('h4'); h.textContent = v ? 'Verticales' : 'Horizontales'; box.appendChild(h); G.P.forEach((p, k) => { if (p.v !== v) return; const b = document.createElement('button'); b.className = (G.lista[k] ? 'ok ' : '') + (k === G.k ? 'aca' : ''); b.innerHTML = `<b>${p.num}</b><span>${p.p} (${p.w.length})</span>`; b.onclick = () => { if (G !== g) return; SFX.play('select'); BG.ui.hide(); G.ir(k); }; box.appendChild(b); }); }
+  BG.ui.show({ title: 'PISTAS', html: box, buttons: [{ label: 'Volver a la grilla', primary: true, onClick: () => BG.ui.hide() }] }); const a = box.querySelector('.aca'); if (a) a.scrollIntoView({ block: 'center' });
+}
+function calendario(atras = 0) {
+  state = 'menu'; const s = dias(), h = hoy(), ya = !!s[h], f = new Date(); f.setHours(12, 0, 0, 0); f.setDate(1); f.setMonth(f.getMonth() - atras); const a = f.getFullYear(), m = f.getMonth(), n = new Date(a, m + 1, 0).getDate(), p = (f.getDay() + 6) % 7, primero = Object.keys(s).sort()[0] || h, box = document.createElement('div'); box.className = 'cal'; let c = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(q => `<span class="dn">${q}</span>`).join('') + '<span class="va"></span>'.repeat(p); for (let d = 1; d <= n; d++) { const k = clave2(new Date(a, m, d, 12)); c += `<span class="${s[k] ? 'si ' : ''}${k === h ? 'hoy ' : ''}${k > h ? 'fut' : ''}">${s[k] ? '✓' : d}</span>`; }
+  box.innerHTML = `<div class="mes"><button aria-label="Mes anterior">‹</button><span>${MES[m]} ${a}</span><button aria-label="Mes siguiente">›</button></div><div class="dias">${c}</div>`; const [x, y] = box.querySelectorAll('.mes button'); x.disabled = clave2(f) <= primero; y.disabled = !atras; x.onclick = () => { SFX.play('select'); calendario(atras + 1); }; y.onclick = () => { SFX.play('select'); calendario(atras - 1); }; const ra = racha();
+  BG.ui.show({ title: 'EDICIÓN DEL DÍA', sub: ya ? `La de hoy ya está. Racha: ${ra} ${ra === 1 ? 'día' : 'días'}. Mañana hay otra.` : `Doce palabras de todos los temas y un titular escondido.${ra ? ` Racha: ${ra} ${ra === 1 ? 'día' : 'días'}.` : ''}`, html: box, buttons: [...(ya ? [] : [{ label: 'Abrir la de hoy', primary: true, onClick: () => { BG.ui.hide(); start({ dia: hoy() }); } }]), { label: 'Volver', primary: ya, onClick: showMenu }] });
+}
+// ── Cuadro a cuadro ──
+function correr() { const L = G.ev; G.ev = []; for (const e of L) if (EV[e.k]) EV[e.k](e); if (L.some(e => e.k === 'fin')) terminar(); }
+function update(dt) {
+  t += dt; if (cartel && (cartel.t += dt) > cartel.d) cartel = null; if (dice) dice.t += dt; if (gestoT > 0 && (gestoT -= dt) <= 0) gesto = 'ok'; apT = Math.max(0, apT - dt); for (const q of luces) q.t += dt; luces = luces.filter(q => q.t < 1); for (const p of polvo) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; const v = Math.exp(-2.4 * dt); p.vx *= v; p.vy = p.vy * v + 120 * dt; } polvo = polvo.filter(p => p.t < p.d);
+  if (!G || state !== 'play') return; if (modo.demo && !G.fin && (botT -= dt) < 0) { botT = .16; CR.bot(G); apB = G.C[G.sel]; } G.paso(dt); correr(); if (window.Musica && !BG.thumb && state === 'play') { const n = G.lista.filter(Boolean).length >= G.P.length * .5 ? 2 : 1; if (n !== update.n) { update.n = n; Musica.nivel(n); } }
+}
+function grilla(c) {
+  const s = Q.cs, P = T(), w = G.P[G.k], en = new Set(G.fin ? [] : w.cel); for (let i = 0; i < G.T; i++) { if (!G.sol[i]) continue; const [x, y] = xy(i), v = G.C[i], a = U.clamp((t - (anim[i] ?? -9)) / .14, 0, 1), k = G.sec.indexOf(i); if (en.has(i)) { c.fillStyle = '#fff0b0'; c.fillRect(x + .8, y + .8, s - 1.6, s - 1.6); } if (i === G.sel && !G.fin) { c.fillStyle = '#ffcf4a'; c.fillRect(x + .8, y + .8, s - 1.6, s - 1.6); }
+    if (k >= 0) { arco(c, x + s / 2, y + s / 2, s * .44, 0, 6.284, P.c, 2); } if (G.nums[i]) tx(c, G.nums[i], x + 3, y + s * .17, Math.max(11, s * .29), '#5c5145', 'left', 800);
+    if (v) { const mal = G.rev[i], col = mal ? '#d02f24' : G.dada[i] ? P.c : G.fija[i] ? NEGRO : '#2a56b0'; tx(c, v, x + s / 2, y + s * .56 - (1 - a) * 7, s * (.6 + (1 - a) * .3), col, 'center', G.fija[i] ? 900 : 700); if (mal) linea(c, [[x + s * .2, y + s * .8], [x + s * .8, y + s * .24]], '#d02f24', 2.6); }
+    if (i === G.sel && !G.fin) { c.strokeStyle = '#b8342b'; c.lineWidth = 3; c.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3); if (!v && t % 1 < .55) { c.fillStyle = '#b8342b'; c.fillRect(x + s * .32, y + s * .8, s * .36, 2.6); } } }
+  for (const q of luces) q.c.forEach((i, j) => { const f = U.clamp(1 - Math.abs(q.t * 15 - j) / 2.4, 0, 1); if (f) { const [x, y] = xy(i); c.globalAlpha = f * .75; c.fillStyle = '#8fe09a'; c.fillRect(x + 1, y + 1, s - 2, s - 2); c.globalAlpha = 1; tx(c, G.C[i], x + s / 2, y + s * .56, s * (.6 + f * .16), NEGRO, 'center', 900); } });
+}
+function render() {
+  const c = ctx; if (!G) return; if (!fondo) { fondo = document.createElement('canvas'); fondo.width = view.canvas.width; fondo.height = view.canvas.height; const q = fondo.getContext('2d'); q.scale(view.scale, view.scale); pintarFondo(q); } c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(fondo, 0, 0); c.restore();
+  if (BG.paused && state === 'play') { caja(c, AX, AY + 4, AW, AH - 8, 4, '#e8dfcb'); linea(c, [[AX, AY + AH / 2], [AX + AW, AY + AH / 2]], '#cdbf9f', 3); tx(c, 'EL PICOTAZO', W / 2, AY + 90, 48, NEGRO, 'center', 900); tx(c, 'Diario doblado: estamos en pausa', W / 2, AY + 140, 20, '#5c5145'); } else grilla(c);
+  for (const p of polvo) { c.globalAlpha = Math.min(1, (1 - p.t / p.d) * 1.6); c.save(); c.translate(p.x, p.y); c.rotate(p.t * 7 + p.vx); caja(c, -p.r, -p.r * .6, p.r * 2, p.r * 1.2, 1, p.c); c.restore(); } c.globalAlpha = 1; cabezal(c); teclas(c);
+  if (portada && G.fin) { const q = t - finT - .55; if (q > 0) { const p = U.clamp(q / .95, 0, 1), e = 1 - (1 - p) ** 3; c.fillStyle = `rgba(30,20,14,${.55 * p})`; c.fillRect(0, 95, W, H - 95); c.save(); c.translate(W / 2, 420); c.rotate((1 - e) * 12.4 - .05); const k = .06 + e * .94 + Math.sin(U.clamp((q - .95) * 6, 0, 3.14)) * .04; c.scale(k, k); c.fillStyle = 'rgba(20,10,5,.4)'; c.fillRect(-190, -240, 396, 506); c.drawImage(portada, -198, -254, 396, 509); c.restore(); } }
+  FX.draw(c); if (cartel && !modo.demo) { const a = Math.min(1, cartel.t * 7), q0 = cartel.t > cartel.d - .25 ? (cartel.d - cartel.t) * 4 : 1; c.save(); c.globalAlpha = U.clamp(q0, 0, 1); c.translate(W / 2, AY + 150); const k = .55 + a * .45 + Math.sin(Math.min(1, cartel.t * 5) * 3.14) * .12; c.scale(k, k); let q = cartel.k; c.font = `900 ${q}px 'Outfit', sans-serif`; const an = c.measureText(cartel.s).width; if (an > 405) q *= 405 / an; D.text(c, cartel.s, 0, 0, { size: q, color: cartel.col, stroke: NEGRO, strokeW: 9 }); if (cartel.sub) D.text(c, cartel.sub, 0, q * .5 + 17, { size: 19, color: '#fff', stroke: NEGRO, strokeW: 6 }); c.restore(); } FX.drawFlash(c, W, H);
+}
+// ── Mandos ──
+const pos = e => view.toLocal(e.clientX, e.clientY), activa = () => state === 'play' && !G.fin && !modo.demo && !BG.paused && !BG.ui.open;
+function boton(k) {
+  if (k.length === 1) { const f = G.fija[G.sel]; G.escribir(k); if (f) suena('let', () => tecla(.07), .02); correr(); guardar(); return; } if (k === 'borrar') { if (G.borrar()) { correr(); guardar(); } return; } if (k === 'ant' || k === 'sig') { G.otra(k === 'sig' ? 1 : -1); SFX.play('click'); return; } if (k === 'lista') { SFX.play('select'); lista(); return; } if (k === 'ayuda') { ayuda = !ayuda; SFX.play('click'); return; }
+  ayuda = false; if (k === 'revisar') { const n = G.revisar(); SFX.play(n ? 'error' : 'select'); cara(n ? 'mal' : 'bien', 1.4); hablar(n ? (n === 1 ? 'Hay una letra mal. La taché en rojo' : `Hay ${n} letras mal. Las taché en rojo`) : 'Todo bien hasta acá'); } else { if (!G[k]()) return; hablar(k === 'letra' ? 'Va una letra' : 'Va la palabra entera', 2.5); } correr(); guardar();
+}
+view.canvas.addEventListener('contextmenu', e => e.preventDefault());
+view.canvas.addEventListener('pointerdown', e => { if (!activa()) return; e.preventDefault(); const p = pos(e); if (p.y >= BY - 3) { let b = null, m = 34; for (const q of BOT()) { const d = Math.max(q.x - p.x, p.x - q.x - q.w, q.y - p.y, p.y - q.y - q.h, 0); if (d < m) { m = d; b = q; } } if (b) { apB = b.k; apT = .14; boton(b.k); } return; } if (ayuda) { ayuda = false; } const i = p.y > AY - 6 ? cual(p.x, p.y) : -1; if (i >= 0 && G.tocar(i)) suena('tic', () => tono(700, 0, .02, 'triangle', .08)); });
+window.addEventListener('keydown', e => {
+  if (!activa()) return; if (e.key === 'Tab') { e.preventDefault(); boton(e.shiftKey ? 'ant' : 'sig'); return; } if (e.ctrlKey || e.metaKey || e.altKey) return; const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code]; if (mv) { e.preventDefault(); G.mover(...mv); return; } if (e.key === ' ') { e.preventDefault(); G.girar(); return; } if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); boton('borrar'); return; } if (e.key.length === 1) { const k = CR.norm(e.key); if (/^[A-ZÑ]$/.test(k)) { e.preventDefault(); boton(k); } }
+});
+window.addEventListener('pagehide', guardar);
+BG.on('portal', () => { if (state === 'menu' && BG.ui.open && document.querySelector('.zonas')) showMenu(); });
+function demo() { modo = { z: 0, n: 4, demo: true }; G = CR.crear({ zona: 0, n: 4, semilla: 5 }); limpiar(); medir(); state = 'play'; for (let i = 0; i < 24; i++) CR.bot(G); G.ev = []; hablar('¿Qué titular se esconde?', 99); botT = .5; }
+if (BG.thumb) demo(); else { G = CR.crear({ zona: 0, n: 0 }); medir(); BG.ready.then(showMenu); }
+BG.loop(update, render);
 </script>
 </body>
 </html>

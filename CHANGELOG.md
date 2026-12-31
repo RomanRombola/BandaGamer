@@ -1,5 +1,22 @@
 # AltoVicio — Changelog
 
+## 📰 V41 — Crucigrama: El Picotazo, el diario de Pluma
+
+`pages/games/juego-local-29.html` (`game-043`), rehecho dentro del plan de identidad y en vertical.
+
+- **20 páginas en 4 secciones**: Cocina, El mundo, Ciencia y Cultura, cada una con su papel y sus palabras. De 1 a 3 estrellas (terminar, a tiempo y sin pedir letras).
+- **Un titular escondido**: las casillas con círculo arman una palabra. Al terminar sale la tapa del diario con el titular completo y queda en "Tus tapas".
+- **540 palabras con pistas propias** (antes 198). Las que ya salieron quedan para el final, así tardan en repetirse.
+- **Edición del día**: una por día, igual para todos, con calendario y racha.
+- **Más cómodo en el celu**: teclado propio de tamaño fijo, la pista siempre a la vista con flechas para pasar de palabra, y lista completa de pistas. Cada palabra bien puesta queda impresa y ya no se borra.
+- **Ayuda**: revisar (+10 s), una letra (+20 s) o la palabra entera (+60 s), los mismos tiempos de antes. Si la grilla está llena y algo no cierra, avisa.
+- **Lo que dejás por la mitad se guarda** y se sigue desde el menú. En pausa se tapa.
+- **Clásico**: 14 palabras de todos los temas contra reloj, como antes.
+- Cuatro tangos suaves propios, uno por sección.
+- **Ranking**: se suman "El Picotazo" y "Ediciones del día". El récord de tiempo de antes sigue valiendo en Clásico.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/crucigrama.test.js` y `e2e/crucigrama.test.js`. La prueba de dificultad de Duelo de Paletas usa azar fijo y más partidas: fallaba sola cada tanto.
+
 ## ✏️ V40 — Sudoku: el cuaderno de Punta
 
 `pages/games/juego-local-35.html` (`game-049`), rehecho dentro del plan de identidad y en vertical.

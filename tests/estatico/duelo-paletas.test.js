@@ -36,7 +36,9 @@ test('cada tiro especial hace lo suyo', () => {
   const G = listo(); G.mover(2, 60, 60); correr(G, .4); G.discos.push({ ...G.discos[0], x: 220, y: 120, vx: 0, vy: -700, falso: true, lado: 1 }); correr(G, .4); assert.deepEqual(G.goles, [0, 0, 0], 'el disco de mentira no vale gol');
 });
 
-test('la dificultad crece: un jugador parejo le gana a los primeros y sufre con los últimos', () => {
-  const dif = R => { let s = 0; for (let i = 1; i <= 6; i++) { const G = mesa(R, { semilla: i }); while (!G.fin && G.t < 400) { TJ.ia(G, 1, YO, 1 / 60); TJ.ia(G, 2, R, 1 / 60); G.paso(1 / 60); G.ev.length = 0; } s += G.goles[1] - G.goles[2]; } return s / 6; };
+test('la dificultad crece: un jugador parejo le gana a los primeros y sufre con los últimos', t => {
+  // La IA usa Math.random: con azar fijo y 18 partidas el resultado no depende de la suerte (con 6 fallaba 1 de cada 25 veces)
+  let k = 12345; const azar = Math.random; Math.random = () => (k = k * 16807 % 2147483647) / 2147483647; t.after(() => { Math.random = azar; });
+  const dif = R => { let s = 0; for (let i = 1; i <= 18; i++) { const G = mesa(R, { semilla: i }); while (!G.fin && G.t < 400) { TJ.ia(G, 1, YO, 1 / 60); TJ.ia(G, 2, R, 1 / 60); G.paso(1 / 60); G.ev.length = 0; } s += G.goles[1] - G.goles[2]; } return s / 18; };
   const a = dif(TJ.RIVALES[0]), b = dif(TJ.RIVALES[7]); assert.ok(a > 1, `Don Tito: ${a}`); assert.ok(b < 0, `La Zurda: ${b}`);
 });
