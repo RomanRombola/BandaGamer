@@ -21,7 +21,7 @@ Primero los más pelados. ✅ terminado.
 | ✅ | Explota Burbujas | Gaseosería artesanal | 24 recetas con pedido, vasos que se llenan, botella que se sacude, burbujas especiales | Bossa con campanas, playa, matiné y máquina |
 | ✅ | Curvas Locas | Tizas en el patio de la escuela | 8 grados con patio y compañeros propios, salto, 6 cosas para agarrar, Recreo largo, 2 en el mismo celu | Kalimba y palmas, fiesta de egresados y recreo |
 | ✅ | Rocas Espaciales | Cooperativa minera de asteroides | 20 turnos con pedido y aire, 5 rocas, 4 jefes, taller con 6 mejoras, Turno extra | Theremin y yunques, hielo, geodas y jefe |
-| 5 | Snake | Víbora del monte misionero | Mundos, frutas con efecto, tareas | Marimba y tambores |
+| ✅ | Snake | Víbora del monte misionero | 20 tareas en 4 lugares, 5 frutas con efecto, 4 jefes que se rodean, Clásico, 2 pieles por estrellas | Chamamé, arroyo, barroco de las misiones y tambores |
 | 6 | Buscaminas | Arqueólogos | Reliquias, herramientas, tablero sin azar | Oriente, guitarra |
 | 7 | Nonograma | Taller de mosaicos | Láminas a color y colección | Guitarra tranquila |
 | 8 | Sudoku | Cuaderno de papel | Notas, ayudas que explican, desafío del día | Lo-fi |

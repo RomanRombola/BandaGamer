@@ -1,5 +1,21 @@
 # AltoVicio — Changelog
 
+## 🐍 V37 — Snake: la víbora del monte misionero
+
+`pages/games/juego-local-1.html` (`game-011`), rehecho dentro del plan de identidad y en vertical.
+
+- **20 tareas en 4 lugares**: El monte, El arroyo, Las ruinas y Las cataratas. Hay que comer lo que pide la tablita, seguir el canasto en orden, crecer o cazar ranas. De 1 a 3 estrellas (cumplir, hacerlo a tiempo y no chocar).
+- **4 jefes que se vencen rodeándolos** con el cuerpo, tres veces: el Coatí (roba fruta), el Carpincho (nada), el Tatú (cava) y el Yaguareté (acecha y salta).
+- **Chocar ya no corta la partida**: se pierde un corazón y la víbora espera a que elijas para dónde seguir. Además hay un instante de gracia para doblar justo antes del choque.
+- **Frutas del lugar con efecto**: ají (rápido y puntos dobles), mburucuyá (pasar sobre el propio cuerpo), mate (todo más lento), hongo (achica) y ananá (puntos).
+- Agua para nadar, yacarés que cortan la cola, rejas que abren y cierran, puertas de a pares y piso que se cae.
+- **Clásico**: sin fin y con una sola vida.
+- Cuatro botones grandes o deslizar el dedo. Cuatro canciones propias; la primera es un chamamé con acordeón.
+- **Las compras siguen valiendo**: las 4 pieles y los 3 terrenos tienen los mismos ids y precios, redibujados. Los terrenos se ven en el Clásico. Se suman dos pieles que no se venden: Yarará (20 estrellas) y Coral (45).
+- **Ranking**: "El monte" y "Clásico". Los récords de los modos anteriores no se muestran más, porque los puntos se cuentan distinto.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/snake.test.js` y `e2e/snake.test.js`.
+
 ## ⛏️ V36 — Rocas Espaciales: la cooperativa minera
 
 `pages/games/juego-local-14.html` (`game-028`), rehecho dentro del plan de identidad. Era el asteroids de siempre, acostado; ahora sos una nave minera, en vertical.
