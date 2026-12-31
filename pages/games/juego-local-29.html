@@ -628,7 +628,7 @@ const CR = (() => {
     G.volver = d => { if (!d || !Array.isArray(d.C) || d.C.length !== T) return false; G.C = d.C.map((c, i) => G.sol[i] && /^[A-ZÑ]$/.test(c) ? c : ''); (Array.isArray(d.dada) ? d.dada : []).forEach((v, i) => { if (v && G.sol[i]) { G.dada[i] = G.fija[i] = true; G.C[i] = G.sol[i]; } }); revisar(); G.ev = []; if (G.fin) return false; G.t = Math.max(0, +d.t || 0); G.ayudas = Math.max(0, d.ayudas | 0); G.empezo = true; G.otra(1); return true; };
     G.paso = dt => { if (G.empezo && !G.fin) G.t += dt; }; G.ir(0); return G;
   }
-  const bot = G => { if (G.fin) return false; if (G.lista[G.k] || G.fija[G.sel]) G.otra(1); return G.escribir(G.sol[G.sel]); };
+  const bot = G => { if (G.fin) return false; if (G.lista[G.k]) G.otra(1); const i = G.P[G.k].cel.find(q => G.C[q] !== G.sol[q]); if (i != null) G.sel = i; return G.escribir(G.sol[G.sel]); };
   return { ZONAS, TODO, PISTA, OCULTAS, CLASICO, crear, bot, valida, norm };
 })();
 /*REGLAS:FIN*/
