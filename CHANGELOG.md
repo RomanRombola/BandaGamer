@@ -1,5 +1,21 @@
 # AltoVicio — Changelog
 
+## 🖍️ V35 — Curvas Locas: tizas en el patio
+
+`pages/games/juego-local-26.html` (`game-040`), rehecho dentro del plan de identidad. Era una arena de neón acostada; ahora es el patio de la escuela, parado para el celu.
+
+- **8 grados**, de 1.º a Egresados, cada uno con su patio (macetas, mástil, bancos, arenero que frena, charcos donde la tiza no marca, canteros, mesas de la fiesta) y sus compañeros. De 1 a 3 estrellas según la diferencia.
+- **8 compañeros** con cara, frases y manera de jugar propia: Juanchi, Caro, Rulo, Mili, Tobi, Nacho, Luz y Beto.
+- **Saltar**: un botón nuevo para pasar por arriba de una raya. Tarda 6 segundos en volver.
+- **6 cosas para agarrar**: goma de borrar, borrador, mareo, portón abierto, tiza gorda y timbre.
+- **Recreo largo**: el modo sin fin. La tiza se borra a los 9 segundos, entran compañeros y se juntan figuritas.
+- **2 en el mismo celu**, uno de cada lado con sus botones: mano a mano o con dos compañeros.
+- Tres canciones propias, con kalimba, palmas y acordeón.
+- **Lo comprado se mantiene**: las 4 estelas ahora son tizas del mismo color y las 2 arenas son el patio de día y el de noche. Mismos ids y precios.
+- **Ranking**: "Grados" y "Recreo largo". El récord del juego anterior no se muestra más, porque los puntos se cuentan distinto.
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/curvas-locas.test.js` y `e2e/curvas-locas.test.js`.
+
 ## 🥤 V34 — Explota Burbujas: la gaseosería
 
 `pages/games/juego-local-28.html` (`game-042`), rehecho dentro del plan de identidad.

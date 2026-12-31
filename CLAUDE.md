@@ -90,6 +90,8 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
   `MESAS`, `CARA` y `DICE`. Tiro nuevo: `TIROS` y `tirar()`. El récord `copa` es `vecinos ganados × 1000 + estrellas`; el modo de 2 jugadores no manda `bg-score`.
 - **Explota Burbujas** (V34, `juego-local-28.html`, game-042, BG Kit): reglas puras entre los marcadores (`GB.crear`, `G.tirar(ang)`, `G.paso`, `GB.bot`). `G.camino(ang)` da el recorrido y la casilla final: lo usan la mira **y** el tiro, así siempre
   coinciden. `G.efecto()` calcula qué explota y qué cae sin tocar nada. Niveles en `ZONAS` (filas de 11 y 10 intercaladas; letras explicadas arriba del bloque). El récord `recetas` es `niveles × 1000 + estrellas`.
+- **Curvas Locas** (V35, `juego-local-26.html`, game-040, BG Kit): reglas puras entre los marcadores (`CL.crear`, `G.paso`, `G.saltar(i)`, `CL.cerebro(id, s)`); cada chico se maneja con `dir` (-1, 0, 1). La tiza se guarda en una grilla de 2 px (`due`, `cuando`)
+  y se dibuja aparte, a partir de `G.trazos`. Patio nuevo: `MAPAS`, `GRADOS` y `MUEBLE`. Compañero nuevo: `CHICOS`, `CARA` y `DICE`. Los ids de `COSM` (`cf_*`, `ar_*`) ya están comprados: no se tocan. El récord `grados` es `ganados × 1000 + estrellas`.
 - **Plan de identidad** (V32): `PLAN-IDENTIDAD.md` dice qué se le hace a cada juego, en qué orden y cuáles están terminados. **Leelo antes de retocar un juego.**
 - **Música** (V32): `kit/musica.js`, documentado en su encabezado. El juego lo carga con `<script src="kit/musica.js?v=N">` (el mismo `?v` que `sw.js`), declara `const CANCIONES = [ … ];` y llama `Musica.tocar(CANCIONES[i])`,
   `Musica.nivel(n)` y `Musica.parar()`. Con BG Kit se conecta solo (`music: true` en `BG.init`); en los demás, `Musica.conectar({ctx, bus, callar})`. `musica.test.js` revisa acordes, notas y duraciones.
@@ -421,6 +423,7 @@ cd tests && npm ci && npm test
 - V29: `navegacion.test.js` (barra, Atrás, amigos en el inicio, enlace de amigo y ▲/▼ del Billar).
 - V30: `futbol-chapas.test.js` (en `estatico/` la física y las reglas; en `e2e/` el online real, trampas y ausencias).
 - V32: `musica.test.js` (canciones de todos los juegos) y `rompeladrillos.test.js` (estático y e2e).
+- V35: `curvas-locas.test.js` (en `estatico/` choques, salto, cosas y dificultad; en `e2e/` táctil de a uno y de a dos, estrellas, compras y premio).
 - V34: `explota-burbujas.test.js` (en `estatico/` mapas, mira, especiales y dificultad; en `e2e/` táctil, estrellas y premio).
 - V33: `duelo-paletas.test.js` (en `estatico/` física, tiros y dificultad; en `e2e/` táctil de a uno y de a dos).
 - V31: `ultima-vida.test.js` (en `estatico/` mapas, reglas y dificultad; en `e2e/` táctil, guardado y premio).

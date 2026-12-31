@@ -19,7 +19,7 @@ Primero los más pelados. ✅ terminado.
 | ✅ | Rompeladrillos | Obra en demolición | Derrumbes, bola de demolición, máquinas jefe | Funk, ska, industrial y jazz |
 | ✅ | Duelo de Paletas | Mesa de tejo del club de barrio | 8 vecinos con mesa propia, tiros especiales, Rey de la mesa, 2 enfrentados en el mismo celu | Rocanrol, surf, rock y funk |
 | ✅ | Explota Burbujas | Gaseosería artesanal | 24 recetas con pedido, vasos que se llenan, botella que se sacude, burbujas especiales | Bossa con campanas, playa, matiné y máquina |
-| 3 | Curvas Locas | Tizas en el patio de la escuela | Potenciadores, rondas, torneo | Kalimba y palmas |
+| ✅ | Curvas Locas | Tizas en el patio de la escuela | 8 grados con patio y compañeros propios, salto, 6 cosas para agarrar, Recreo largo, 2 en el mismo celu | Kalimba y palmas, fiesta de egresados y recreo |
 | 4 | Rocas Espaciales | Minería de asteroides | Recolectar mineral y mejorar la nave | Ambiente con theremin |
 | 5 | Snake | Víbora del monte misionero | Mundos, frutas con efecto, tareas | Marimba y tambores |
 | 6 | Buscaminas | Arqueólogos | Reliquias, herramientas, tablero sin azar | Oriente, guitarra |
