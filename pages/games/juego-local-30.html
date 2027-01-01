@@ -6,238 +6,396 @@
 <title>Blackjack</title>
 <link rel="stylesheet" href="kit/bg-kit.css">
 <style>
-#ctl { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 5; flex-wrap: wrap; justify-content: center; width: min(760px, 96%); }
-#ctl .bg-btn { padding: 11px 14px; font-size: 12px; }
-.chip { width: 58px; height: 58px; border-radius: 50%; border: 4px dashed rgba(255,255,255,.7); color: #fff; font-family: 'Outfit', sans-serif; font-weight: 900; font-size: 13px; cursor: pointer; box-shadow: 0 6px 14px rgba(0,0,0,.4), inset 0 0 0 4px rgba(0,0,0,.15); transition: transform .1s; }
-.chip:hover { transform: translateY(-4px); } .chip:active { transform: scale(.94); } .chip:disabled { opacity: .3; transform: none; }
+/* Identidad: salón de juegos de un transatlántico de los años 30. Azul de ultramar, bronce, crema y coral */
+body.bg-kit { background: #0c2033; } #bg-stage { background: radial-gradient(120% 80% at 50% 0%, #1f4a68, #0c2033 72%); }
+#bg-top { background: linear-gradient(#173a56, #102a41); border-bottom: 4px double #d9a441; } #bg-title { color: #fbf3e0; }
+@media (max-width: 640px) { #bg-top { flex-wrap: nowrap; min-height: 0; padding-top: 4px; padding-bottom: 4px; } #bg-player-plato { display: none !important; } }
+#bg-stage canvas.bg-canvas { border-radius: 12px; box-shadow: 0 12px 34px rgba(2,10,20,.55); touch-action: none; }
+.bg-card { background: #fbf3e0 !important; border: 3px solid #102a41 !important; box-shadow: inset 0 0 0 6px #fbf3e0, inset 0 0 0 8px #d9a441, 0 20px 60px rgba(0,0,0,.5) !important; color: #14293d; padding-top: 26px !important; } .bg-card::before { content: ''; display: block; width: 128px; height: 20px; margin: 0 auto 8px; background: linear-gradient(#102a41, #102a41) center / 100% 2px no-repeat, radial-gradient(circle at 50% 50%, #e2583e 0 7px, #fbf3e0 7.5px 10px, transparent 10.5px); flex: none; }
+.bg-card h1, .bg-card h2, .bg-card .bg-h1 { color: #14293d !important; text-shadow: none !important; background: none !important; -webkit-text-fill-color: #14293d; }
+.bg-card .sub, .bg-card .bg-help { color: #43586b; } .bg-card .bg-btn { background: #ffffff; border: 2px solid #c9b88f; color: #14293d; } .bg-card .bg-btn small { color: #51647a; } .bg-card .bg-btn.primary { background: linear-gradient(135deg, #c9452c, #a33220); border-color: #7f2415; color: #fff; } .bg-card .bg-btn.primary small { color: #ffe9df; }
+.bg-card .bg-stat { background: #ffffff; border-color: #e0d2ac; } .bg-card .bg-stat b { color: #14293d; } .bg-card .bg-stat span { color: #51647a; } .bg-card kbd { color: #14293d; background: #ffffff; border-color: #c9b88f; }
+.bg-card:has(.zonas) { display: flex; flex-direction: column; } .bg-card:has(.zonas) .bg-btnrow { order: 1; } .zonas { order: 2; text-align: left; margin-top: 12px; } .bg-card:has(.zonas) .bg-help { order: 3; }
+.zona { border-radius: 12px; padding: 10px; margin-bottom: 10px; color: #fff; border: 2px solid #d9a441; } .zona h4 { font: 900 17px/1.1 'Outfit', system-ui, sans-serif; margin: 0 2px 3px; } .zona p { font: 600 13px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; margin: 0 2px 8px; } .niv { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+@media (max-width: 480px) { .niv { grid-template-columns: repeat(3, 1fr); } .nv:last-child { grid-column: span 2; } }
+.nv { min-height: 58px; min-width: 0; border: 0; border-radius: 9px; background: #fbf3e0; color: #14293d; cursor: pointer; font: 900 13.5px/1.1 'Outfit', system-ui, sans-serif; padding: 5px 1px; } .nv em { display: block; font-style: normal; font-size: 14px; color: #b06a00; margin-top: 2px; } .nv em i { font-style: normal; color: #d8c9a0; } .nv.no { background: rgba(255,255,255,.2); color: #fff; cursor: default; } .nv.sigue { box-shadow: 0 0 0 3px #ffd36b; }
+.estrellas { font-size: 44px; letter-spacing: 6px; color: #d08a00; line-height: 1.1; } .estrellas i { color: #d6c79c; font-style: normal; } .falta { font: 700 15px/1.45 'Plus Jakarta Sans', system-ui, sans-serif; margin: 6px 0 10px; }
+.pared { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; text-align: center; } .cuadro { min-height: 96px; min-width: 0; background: #fff; border: 2px solid #e0d2ac; border-radius: 8px; padding: 6px; color: #14293d; font: 700 14px/1.15 'Outfit', system-ui, sans-serif; cursor: pointer; } .cuadro canvas { display: block; width: 100%; margin-bottom: 5px; } .cuadro.no { background: #ece4cf; color: #5c6672; } .sala { grid-column: 1 / -1; font: 800 15px/1.2 'Outfit', system-ui, sans-serif; text-align: left; margin-top: 6px; }
+.tapa canvas { display: block; width: 250px; max-width: 86%; margin: 2px auto 8px; transform: rotate(-2deg); box-shadow: 0 5px 14px rgba(20,41,61,.3); }
 </style>
 </head>
 <body>
-<div id="bg-stage"><div id="ctl"></div></div>
 <script src="kit/bg-kit.js"></script>
+<script src="kit/musica.js?v=39"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
-//  BLACKJACK — AltoVicio
-//  Zapato de 6 mazos · el crupier se planta en 17 · blackjack paga 3:2
-//  Doblar · dividir pares · tus fichas se guardan · consejo de estrategia básica
+//  BLACKJACK — La travesía del Doña Marea
+//  20 puertos con su regla, 4 crupieres que se delatan con la cara, 3 favores y postales · Mesa libre (la de siempre) · 2 jugadores en el mismo celu
+//  Zapato de 6 mazos · el crupier se planta en 17 · el blackjack paga 3 a 2 · las fichas son del juego: no se compran ni se cambian por nada
 // ═══════════════════════════════════════════════════════════════════════════
-const { util: U, draw: D, fx: FX, sfx: SFX } = BG;
-const W = 820, H = 560, CW = 92, CH = 130, START = 1000;
-const SUITS = [{ s: '♠', c: '#1b1b2e' }, { s: '♥', c: '#e11d48' }, { s: '♦', c: '#e11d48' }, { s: '♣', c: '#1b1b2e' }];
-const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+/*REGLAS*/
+// Reglas puras: sin dibujo ni DOM. BJ.crear({nivel}|{libre,banco}|{duo}) → G. Todo lo que pasa se avisa en G.ev y las cartas salen de a una con G.paso(dt) (G.correr() las saca todas juntas)
+const BJ = (() => {
+  // Una escala por puerto. n: nombre, r: regla de la mesa, x: encargo (segunda estrella), m: manos.
+  // g: manos que hay que ganar (sin apuestas) · f: fichas con las que empezás, meta: a cuánto hay que llegar, min: apuesta mínima
+  const TRAMOS = [
+    { n: 'Del Plata a Brasil', d: 'Reparte Nacho, el cangrejo. Se le nota todo en la cara.', c: 0, cara: 1, L: [{ n: 'Buenos Aires', g: 3, m: 10, x: 'plantado' }, { n: 'Montevideo', g: 4, m: 11, x: 'dos' }, { n: 'Río de Janeiro', f: 200, meta: 280, min: 10, m: 11, x: 'cuatro' }, { n: 'Salvador', r: 'cinco', f: 200, meta: 290, min: 10, m: 11, x: 'dos' }, { n: 'Recife', r: 'corazon', f: 200, meta: 310, min: 10, m: 11, x: 'sobra' }] },
+    { n: 'El cruce del Atlántico', d: 'Reparte Marisa, la foca. Casi siempre se le escapa el gesto.', c: 1, cara: .85, L: [{ n: 'Cabo Verde', r: 'ola', f: 200, meta: 290, min: 10, m: 11, x: 'veintiuno' }, { n: 'Tenerife', r: 'dos', f: 200, meta: 300, min: 10, m: 9, x: 'doblar' }, { n: 'Lisboa', r: 'vista', f: 200, meta: 300, min: 10, m: 12, x: 'cuatro' }, { n: 'Tánger', r: 'reloj', f: 200, meta: 300, min: 10, m: 12, x: 'tres' }, { n: 'Barcelona', r: 'sindiez', f: 200, meta: 310, min: 10, m: 12, x: 'veintiuno' }] },
+    { n: 'Mediterráneo', d: 'Reparte Ramón, el pelícano. A veces actúa: no le creas siempre.', c: 2, cara: .7, L: [{ n: 'Marsella', r: 'niebla', f: 200, meta: 300, min: 10, m: 12, x: 'plantado' }, { n: 'Nápoles', r: 'cinco', f: 200, meta: 320, min: 20, m: 12, x: 'cuatro' }, { n: 'Venecia', r: 'ola', f: 200, meta: 320, min: 20, m: 12, x: 'doblar' }, { n: 'Atenas', r: 'dos', f: 200, meta: 320, min: 10, m: 9, x: 'tres' }, { n: 'Estambul', r: 'vista', f: 200, meta: 320, min: 20, m: 13, x: 'sobra' }] },
+    { n: 'Rumbo a Oriente', d: 'Reparte el capitán Bigotes, la morsa. Dicen que pone la cara al revés.', c: 3, cara: .1, L: [{ n: 'Alejandría', f: 200, meta: 330, min: 20, m: 13, x: 'tres' }, { n: 'Bombay', r: 'corazon', f: 200, meta: 350, min: 20, m: 13, x: 'doblar' }, { n: 'Singapur', r: 'reloj', f: 200, meta: 330, min: 20, m: 13, x: 'veintiuno' }, { n: 'Hong Kong', r: 'sindiez', f: 200, meta: 340, min: 20, m: 13, x: 'sobra' }, { n: 'Yokohama', r: 'niebla', f: 200, meta: 350, min: 20, m: 14, x: 'tres' }] },
+  ];
+  const REGLA = { cinco: ['Mesa de cinco', 'Con cinco cartas sin pasarte, ganás'], corazon: ['Noche de corazones', 'Si ganás con un corazón, cobrás la mitad más'], ola: ['Mar movido', 'Cada tres manos, una ola cambia tu primera carta por la del crupier'], dos: ['Dos manos', 'Jugás dos manos a la vez, con la misma apuesta en cada una'], vista: ['Cartas a la vista', 'El crupier muestra las dos, pero gana los empates'], reloj: ['Hora pico', 'Ocho segundos por jugada. Si no, te plantás'], sindiez: ['Mazo sin dieces', 'No hay dieces, y tu 21 gana siempre'], niebla: ['Niebla', 'Las dos cartas del crupier van tapadas: mirale la cara'] };
+  const ENCARGO = { plantado: 'Ganá plantándote con 16 o menos', dos: 'Ganá dos seguidas', tres: 'Ganá tres seguidas', cuatro: 'Ganá con cuatro cartas o más', doblar: 'Ganá una mano doblando', veintiuno: 'Ganá con 21', sobra: 'Llegá con seis manos de sobra' };
+  const suerte = s => { let k = Math.abs(Math.floor(s)) % 2147483646 + 1; for (let i = 0; i < 4; i++) k = k * 16807 % 2147483647; return () => (k = k * 16807 % 2147483647) / 2147483647; };
+  const val = r => r === 0 ? 11 : r >= 9 ? 10 : r + 1;
+  const total = h => { let t = 0, a = 0; for (const c of h) { t += val(c.r); if (c.r === 0) a++; } while (t > 21 && a) { t -= 10; a--; } return { t, soft: a > 0 }; };
+  const esBJ = h => h.length === 2 && total(h).t === 21;
+  // Estrategia básica (6 mazos, el crupier se planta en 17). up = valor de la carta a la vista, o null si no se ve. Devuelve la jugada y el porqué
+  function consejo(h, up, puede = {}) {
+    const { t, soft } = total(h), dos = h.length === 2, D = puede.doblar, P = puede.dividir, a = up === 11 ? 'un as' : 'un ' + up; if (up == null) return t >= 16 || soft && t >= 18 ? ['plantarse', `Con ${t} y sin ver sus cartas, mejor plantate`] : t >= 12 && !soft ? ['pedir', `Con ${t} y a ciegas conviene una más`] : ['pedir', `Con ${t} no te podés pasar: pedí`];
+    if (P) { const p = val(h[0].r); if (p === 11 || p === 8) return ['dividir', p === 11 ? 'Dos ases separados valen mucho más: dividí' : 'Dieciséis es la peor mano: dividí los ochos']; if (p === 9 && ![7, 10, 11].includes(up) || (p === 2 || p === 3 || p === 7) && up <= 7 || p === 6 && up <= 6) return ['dividir', `Contra ${a}, este par rinde más separado: dividí`]; }
+    if (soft) { if (t >= 19) return ['plantarse', `${t} ya es muy buena mano: plantate`]; if (t === 18) return up >= 9 ? ['pedir', `18 no alcanza contra ${a}, y con el as no te pasás: pedí`] : D && up >= 3 && up <= 6 ? ['doblar', `El crupier muestra ${a}, está flojo: doblá`] : ['plantarse', '18 alcanza: plantate']; return D && up >= 4 && up <= 6 ? ['doblar', `Con el as no te pasás y él está flojo: doblá`] : ['pedir', 'Con el as no te podés pasar: pedí']; }
+    if (t >= 17) return ['plantarse', `Con ${t} es muy fácil pasarse: plantate`]; if (t >= 12 && up <= 6 && (t > 12 || up >= 4)) return ['plantarse', `El crupier muestra ${a}: dejá que se pase él`]; if (t >= 12) return ['pedir', `Contra ${a}, ${t} no alcanza: pedí`];
+    if (D && (t === 11 || t === 10 && up <= 9 || t === 9 && up >= 3 && up <= 6)) return ['doblar', `Con ${t} una carta alta te deja arriba: doblá`]; return ['pedir', `Con ${t} no te podés pasar: pedí`];
+  }
+  // Lo mismo cuando se conocen las dos cartas del crupier (a la vista o con el catalejo). suyo: gana los empates
+  function aSabiendas(h, d, suyo, puede = {}) {
+    const { t, soft } = total(h); if (d >= 17) return t > d || t === d && !suyo ? ['plantarse', t > d ? `El crupier tiene ${d} y se planta: ya ganás` : `El crupier tiene ${d}: con ${t} empatás`] : ['pedir', `El crupier ya tiene ${d}: con ${t} perdés, así que pedí`]; if (d < 12) return null;
+    if (puede.doblar && !soft && t >= 9 && t <= 11) return ['doblar', `El crupier tiene ${d} y se puede pasar: doblá`]; return !soft && t >= 12 || t >= 18 ? ['plantarse', `El crupier tiene ${d} y va a pedir: dejá que se pase`] : ['pedir', `Con ${t} no te podés pasar: pedí`];
+  }
+  function crear(o = {}) {
+    const rnd = suerte(o.semilla ?? Math.random() * 2e9), z = o.nivel != null ? TRAMOS[Math.floor(o.nivel / 5)] : null, L = z ? z.L[o.nivel % 5] : o.duo ? { m: 8, f: 200, min: 10 } : { m: Infinity, min: 10 }, regla = L.r || '', cola = [];
+    const G = { ev: [], L, regla, nivel: o.nivel ?? null, duo: !!o.duo, libre: !!o.libre, crupier: z ? z.c : 3, jug: o.duo ? [{ f: L.f }, { f: L.f }] : [{ f: o.libre ? o.banco ?? 1000 : L.f ?? 0 }], manos: [], banca: [], hi: 0, fase: 'apuesta', turno: 0, mano: 0, max: L.m, ganadas: 0, racha: 0, maxRacha: 0, encargo: false, com: { catalejo: !!z, timon: !!z, salvavidas: !!z }, ayudas: 0, favor: false, gesto: '', visto: false, resta: 0, fin: null, neto: 0, zapato: [], pico: 0 };
+    const ev = (e, d = {}) => G.ev.push({ e, ...d }), luego = (s, f) => cola.push([s, f]);
+    G.mezclar = () => { const M = []; for (let k = 0; k < 6; k++) for (let s = 0; s < 4; s++) for (let r = 0; r < 13; r++) if (regla !== 'sindiez' || r !== 9) M.push({ r, s }); for (let i = M.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [M[i], M[j]] = [M[j], M[i]]; } G.zapato = M; ev('mezcla'); };
+    const sacar = up => { if (G.zapato.length < 1) G.mezclar(); const c = G.zapato.pop(); return { r: c.r, s: c.s, up }; }, dar = (h, up = true) => { const c = sacar(up); h.push(c); ev('carta', { c, mia: h !== G.banca }); return c; };
+    const limpio = G.mezclar; G.ap = [0, 0];
+    G.minimo = () => L.g ? 0 : L.min; G.tope = () => { const f = G.jug[G.turno].f; return regla === 'dos' ? Math.floor(f / 2) : f; };
+    G.apostar = n => {
+      if (G.fase !== 'apuesta' || cola.length) return false; n = Math.floor(n); if (!L.g && !(n >= Math.min(L.min, G.tope()) && n <= G.tope() && n > 0)) return false; if (L.g) n = 0; G.ap[G.turno] = n; ev('apuesta', { n });
+      if (G.duo && G.turno === 0 && G.jug[1].f >= L.min) { G.turno = 1; return true; } if (G.duo) { G.turno = 0; } repartir(); return true;
+    };
+    function repartir() {
+      G.fase = 'reparto'; if (G.zapato.length < 78) limpio(); G.mano++; G.banca = []; G.hi = 0; G.gesto = ''; G.visto = false; G.favor = false; G.olaya = false; G.manos = []; const pon = (j, b) => { G.jug[j].f -= b; G.manos.push({ j, c: [], bet: b, hecha: false, res: null }); };
+      if (G.duo) { for (const j of [0, 1]) if (G.ap[j] > 0) pon(j, G.ap[j]); } else { pon(0, G.ap[0]); if (regla === 'dos') pon(0, G.ap[0]); }
+      for (let k = 0; k < 2; k++) { for (const h of G.manos) luego(.26, () => dar(h.c)); luego(.26, () => { dar(G.banca, regla === 'niebla' ? false : k === 0 || regla === 'vista'); }); }
+      if (regla === 'ola' && G.mano % 3 === 0) luego(.7, () => { const a = G.manos[0].c, x = a[0]; a[0] = G.banca[0]; G.banca[0] = x; G.olaya = true; ev('ola'); });
+      luego(.5, () => { const bj = esBJ(G.banca); if (bj || G.manos.every(h => esBJ(h.c))) { mostrar(); G.fase = 'crupier'; luego(.9, pagar); return; } for (const h of G.manos) if (esBJ(h.c)) h.hecha = true; gesto(); G.fase = 'juego'; turno(); });
+    }
+    const mostrar = () => { if (G.banca.some(c => !c.up)) { G.banca.forEach(c => { c.up = true; }); ev('destapa'); } };
+    // La cara del crupier cuando mira su carta: contento con 17 o más, preocupado de 12 a 16. Cuánto dice la verdad depende de quién reparte
+    function gesto() { if (!z || regla === 'vista') return; const t = total(G.banca).t, v = t >= 17 ? 'bien' : t >= 12 ? 'mal' : ''; G.gesto = rnd() < z.cara ? v : v === 'bien' ? 'mal' : v === 'mal' ? 'bien' : rnd() < .5 ? 'bien' : 'mal'; ev('gesto', { g: G.gesto }); }
+    function turno() { while (G.hi < G.manos.length && G.manos[G.hi].hecha) G.hi++; if (G.hi >= G.manos.length) { G.hi = G.manos.length - 1; crupier(); return; } G.fase = 'juego'; G.resta = 8; ev('turno', { i: G.hi }); }
+    const sigue = s => { G.fase = 'espera'; luego(s, turno); };
+    const H = () => G.fase === 'juego' && !cola.length ? G.manos[G.hi] : null;
+    G.puede = k => { const h = H(); if (!h) return false; const f = G.jug[h.j].f; if (k === 'pedir' || k === 'plantarse') return true; if (k === 'doblar') return h.c.length === 2 && f >= h.bet && !(h.dividida && h.c[0].r === 0); if (k === 'dividir') return h.c.length === 2 && val(h.c[0].r) === val(h.c[1].r) && G.manos.length < 4 && f >= h.bet; if (k === 'catalejo') return G.com[k] && G.banca.some(c => !c.up) && !G.visto; if (k === 'timon') return G.com[k]; if (k === 'salvavidas') return G.com[k] && !G.favor; return false; };
+    function mira(h) {   // después de recibir carta
+      const t = total(h.c).t; if (t > 21) { if (G.favor) { G.favor = false; const c = h.c.pop(); G.zapato.unshift(c); ev('salva', { c }); G.resta = 8; return; } h.hecha = true; h.res = 'pasada'; ev('pasada', { i: G.hi }); sigue(.8); } else if (regla === 'cinco' && h.c.length >= 5) { h.hecha = true; h.res = 'cinco'; ev('cinco'); sigue(.7); } else if (t === 21 || h.doblada) { h.hecha = true; sigue(.55); } else G.resta = 8;
+    }
+    G.pedir = () => { const h = H(); if (!h) return false; dar(h.c); mira(h); return true; };
+    G.plantarse = () => { const h = H(); if (!h) return false; h.hecha = true; h.plantado = true; ev('plantado'); sigue(.15); return true; };
+    G.doblar = () => { if (!G.puede('doblar')) return false; const h = H(); G.jug[h.j].f -= h.bet; h.bet *= 2; h.doblada = true; ev('doblar'); dar(h.c); if (G.favor && total(h.c).t > 21) { mira(h); h.hecha = true; sigue(.6); } else mira(h); return true; };
+    G.dividir = () => { if (!G.puede('dividir')) return false; const h = H(), as = h.c[0].r === 0; G.jug[h.j].f -= h.bet; const n = { j: h.j, c: [h.c.pop()], bet: h.bet, hecha: false, res: null, dividida: true }; h.dividida = true; G.manos.splice(G.hi + 1, 0, n); ev('dividir'); G.fase = 'espera'; luego(.3, () => dar(h.c)); luego(.3, () => { dar(n.c); for (const q of [h, n]) if (as || total(q.c).t === 21) q.hecha = true; }); luego(.35, turno); return true; };
+    G.usar = k => { if (!G.puede(k) || !(k in G.com)) return false; const h = H(); G.com[k] = false; G.ayudas++; ev('favor', { k }); if (k === 'catalejo') { G.visto = true; } else if (k === 'salvavidas') G.favor = true; else { const c = h.c.pop(); G.zapato.unshift(c); dar(h.c); mira(h); } return true; };
+    function crupier() {
+      G.fase = 'crupier'; const vivas = G.manos.some(h => h.res !== 'pasada' && h.res !== 'cinco' && !(esBJ(h.c) && !h.dividida) && !(regla === 'sindiez' && total(h.c).t === 21)); luego(.35, () => { mostrar(); const saca = () => { if (vivas && total(G.banca).t < 17) luego(.6, () => { dar(G.banca); saca(); }); else luego(.55, pagar); }; saca(); });
+    }
+    function pagar() {
+      const d = total(G.banca).t, dBJ = esBJ(G.banca); let hubo = 0, perdio = 0; G.neto = [0, 0]; for (const h of G.manos) {
+        const p = total(h.c).t, pBJ = esBJ(h.c) && !h.dividida; let k; if (h.res === 'pasada') k = 0; else if (h.res === 'cinco') k = 2; else if (pBJ && !dBJ) { h.res = 'bj'; k = 2.5; } else if (regla === 'sindiez' && p === 21) { h.res = 'gana'; k = 2; } else if (dBJ && !pBJ) { h.res = 'pierde'; k = 0; } else if (d > 21 || p > d) { h.res = 'gana'; k = 2; } else if (p === d && regla !== 'vista') { h.res = 'empate'; k = 1; } else { h.res = 'pierde'; k = 0; }
+        if (k >= 2 && regla === 'corazon' && h.c.some(c => c.s === 1)) { k += .5; h.premio = true; } const v = Math.floor(h.bet * k); h.cobra = v; G.jug[h.j].f += v; G.neto[h.j] += v - h.bet;
+        if (k >= 2) { hubo++; G.ganadas++; const x = L.x; if (x === 'plantado' && h.plantado && p <= 16 || x === 'cuatro' && h.c.length >= 4 || x === 'doblar' && h.doblada || x === 'veintiuno' && p === 21) cumple(); } else if (k < 1) perdio++;
+      }
+      if (hubo > perdio) { G.racha++; G.maxRacha = Math.max(G.maxRacha, G.racha); } else if (perdio) G.racha = 0; if (L.x === 'dos' && G.racha >= 2 || L.x === 'tres' && G.racha >= 3) cumple();
+      G.pico = Math.max(G.pico, G.jug[0].f); G.fase = 'pago'; ev('pago', { bj: G.manos.some(h => h.res === 'bj') }); const ok = L.g ? G.ganadas >= L.g : L.meta ? G.jug[0].f >= L.meta : false; G.llego = ok; if (ok && L.x === 'sobra' && G.mano <= L.m - 6) cumple();
+    }
+    const cumple = () => { if (!G.encargo) { G.encargo = true; ev('encargo'); } };
+    G.seguir = () => {
+      if (G.fase !== 'pago') return false; const q = G.max - G.mano; G.turno = 0; G.ap = [0, 0]; if (G.duo) { const v = G.jug.map(j => j.f >= L.min); if (!q || !v[0] && !v[1]) { G.fase = 'fin'; G.fin = G.jug[0].f === G.jug[1].f ? 'empate' : G.jug[0].f > G.jug[1].f ? 0 : 1; } else { G.fase = 'apuesta'; if (!v[0]) G.turno = 1; } }
+      else if (G.llego) { G.fase = 'fin'; G.fin = 'gana'; } else if (G.libre ? G.jug[0].f < L.min : !q || (L.g ? L.g - G.ganadas > q * 4 : G.tope() < 1)) { G.fase = 'fin'; G.fin = 'pierde'; } else G.fase = 'apuesta'; if (G.fin != null) ev('fin'); else { G.manos = []; G.banca = []; G.gesto = ''; } return true;
+    };
+    G.estrellas = () => G.fin !== 'gana' ? 0 : 1 + (G.encargo ? 1 : 0) + (G.ayudas ? 0 : 1);
+    G.consejo = () => { const h = H(); if (!h) return null; const q = { doblar: G.puede('doblar'), dividir: G.puede('dividir') }, s = regla === 'vista' || G.visto ? aSabiendas(h.c, total(G.banca).t, regla === 'vista', q) : null; return s || consejo(h.c, regla === 'niebla' && !G.visto ? null : val(G.banca[0].r), q); };
+    G.paso = dt => { if (cola.length) { cola[0][0] -= dt; if (cola[0][0] <= 0) cola.shift()[1](); } else if (G.fase === 'juego' && regla === 'reloj') { G.resta -= dt; if (G.resta <= 0) { ev('tarde'); G.plantarse(); } } }; G.correr = () => { let n = 0; while (cola.length && n++ < 200) cola.shift()[1](); }; G.quieto = () => !cola.length;
+    limpio(); G.ev = []; return G;
+  }
+  // Juega solo: estrategia básica y, si lee = true, le cree a la cara de quien reparte (al capitán, al revés)
+  function bot(G, lee = false) {
+    G.correr(); if (G.fase === 'apuesta') { const L = G.L; if (L.g) G.apostar(0); else { const t = G.tope(), falta = L.meta ? L.meta - G.jug[0].f : 0, q = G.max - G.mano, k = G.regla === 'dos' ? 2 : 1, a = L.meta ? Math.max(L.min, q <= 2 ? falta / k : Math.min(falta / k, t * .34)) : L.min * 2; G.apostar(Math.min(t, Math.ceil(a / 5) * 5)); } G.correr(); return; }
+    if (G.fase === 'pago') { G.seguir(); return; } if (G.fase !== 'juego') return; let [k] = G.consejo(); const h = G.manos[G.hi], { t, soft } = total(h.c), cara = !lee || !G.gesto ? '' : G.crupier === 3 ? G.gesto === 'bien' ? 'mal' : 'bien' : G.gesto; if (cara === 'mal' && !soft && t >= 12) k = 'plantarse'; else if (cara === 'mal' && t >= 9 && t <= 11 && G.puede('doblar')) k = 'doblar'; else if (cara === 'bien' && !soft && t >= 12 && t <= 16) k = 'pedir'; if (G.regla === 'cinco' && h.c.length === 4 && t <= 15) k = 'pedir'; G[k](); G.correr();
+  }
+  return { TRAMOS, REGLA, ENCARGO, crear, consejo, total, esBJ, val, bot };
+})();
+/*REGLAS:FIN*/
+const { util: U, draw: D, fx: FX, sfx: SFX } = BG, W = 460, H = 785;
+const MAR = '#102a41', BRONCE = '#d9a441', CREMA = '#fbf3e0', CORAL = '#c9452c', TURQ = '#0f7c86', NEGRO = '#14293d', OK = '#1f7a4a', MAL = '#b5303a', ORO = '#ffd36b', TRAMO = ['#1b6a63', '#24507e', '#8a3b2e', '#4b2f6b'];
 BG.init({
-  id: 'blackjack', title: 'BLACKJACK', icon: '🂡', accent: '#ffd400', accent2: '#22c55e', pausable: false,
-  subtitle: 'Llegá lo más cerca posible de 21 sin pasarte y ganale al crupier.',
-  hud: [{ id: 'bank', label: 'Fichas' }, { id: 'bet', label: 'Apuesta', color: '#22c55e' }, { id: 'best', label: 'Máximo', color: '#2ef2ff' }],
-  help: '<kbd>H</kbd> pedir · <kbd>S</kbd> plantarse · <kbd>D</kbd> doblar · <kbd>P</kbd> dividir · <kbd>Espacio</kbd> repartir',
+  id: 'blackjack', title: 'BLACKJACK', icon: '🂡', accent: BRONCE, accent2: CORAL, music: true, pausable: false, menu: true, subtitle: 'La travesía del Doña Marea: llegá a 21 sin pasarte y mirale la cara al crupier.', hud: [],
+  help: '<kbd>H</kbd> pedir · <kbd>S</kbd> plantarse · <kbd>D</kbd> doblar · <kbd>P</kbd> dividir · <kbd>C</kbd> consejo · <kbd>1</kbd> a <kbd>5</kbd> fichas · <kbd>Espacio</kbd> repartir',
+  helpTouch: 'Pedí cartas hasta acercarte a 21. Las figuras valen 10 y el as, 1 u 11. Las fichas son del juego: no se compran.',
+  onRestart: () => { const m = modo; cerrar(); if (m && !m.demo) start(m); else showMenu(); }, onMenu: () => { cerrar(); showMenu(); },
 });
 BG.input.map.pause = ['Escape'];
-const view = BG.canvas(W, H, { reserveH: 80 });
-const ctx = view.ctx;
-const ctl = document.getElementById('ctl');
-
-let shoe = [], bank = BG.load('bank', START), bet = 0, lastBet = 50, hands = [], hi = 0, dealer = [], phase = 'bet', msg = '', msgT = 0, flying = [], hintTxt = '';
-const val = r => r === 0 ? 11 : r >= 9 ? 10 : r + 1;
-function total(h) { let t = 0, aces = 0; for (const c of h) { t += val(c.r); if (c.r === 0) aces++; } while (t > 21 && aces) { t -= 10; aces--; } return { t, soft: aces > 0 && t <= 21 }; }
-const isBJ = h => h.length === 2 && total(h).t === 21;
-function newShoe() { shoe = U.shuffle(Array.from({ length: 6 }, () => SUITS.flatMap((s, si) => RANKS.map((r, ri) => ({ r: ri, si })))).flat()); say('Zapato nuevo mezclado'); }
-function draw1() { if (shoe.length < 78) newShoe(); return shoe.pop(); }
-function say(m) { msg = m; msgT = 2.6; }
-function hud() { BG.hud.set('bank', bank, true); BG.hud.set('bet', bet); BG.hud.set('best', Math.max(bank, BG.getBest() || 0)); BG.save('bank', bank); }
-
-// ── Controles según la fase ───────────────────────────────────────────────
-function buildCtl() {
-  if (phase === 'bet') {
-    const chips = [[10, '#2e8bff'], [25, '#22c55e'], [100, '#1b1b2e'], [500, '#c04dff']];
-    ctl.innerHTML = chips.map(([v, c]) => `<button class="chip" data-v="${v}" style="background:${c}">${v}</button>`).join('') +
-      `<button class="bg-btn" id="b-clear">✕ BORRAR</button><button class="bg-btn" id="b-rep">↻ ${lastBet}</button><button class="bg-btn primary" id="b-deal">🂠 REPARTIR</button>`;
-    ctl.querySelectorAll('.chip').forEach(b => { b.disabled = +b.dataset.v > bank - bet; b.onclick = () => { bet += +b.dataset.v; SFX.play('coin'); hud(); buildCtl(); }; });
-    document.getElementById('b-clear').onclick = () => { bet = 0; hud(); buildCtl(); };
-    document.getElementById('b-rep').onclick = () => { if (lastBet <= bank) { bet = lastBet; hud(); deal(); } };
-    document.getElementById('b-deal').onclick = deal; document.getElementById('b-deal').disabled = bet <= 0;
-  } else if (phase === 'play') {
-    const h = hands[hi];
-    const canDouble = h.cards.length === 2 && bank >= h.bet;
-    const canSplit = h.cards.length === 2 && val(h.cards[0].r) === val(h.cards[1].r) && hands.length < 4 && bank >= h.bet;
-    ctl.innerHTML = `<button class="bg-btn primary" id="b-hit">➕ PEDIR</button><button class="bg-btn primary" id="b-stand" style="background:linear-gradient(135deg,#e11d48,#7c3aed)">✋ PLANTARSE</button>` +
-      `<button class="bg-btn" id="b-dbl" ${canDouble ? '' : 'disabled'}>×2 DOBLAR</button><button class="bg-btn" id="b-split" ${canSplit ? '' : 'disabled'}>⇹ DIVIDIR</button><button class="bg-btn" id="b-hint">💡</button>`;
-    document.getElementById('b-hit').onclick = hit; document.getElementById('b-stand').onclick = stand;
-    document.getElementById('b-dbl').onclick = dbl; document.getElementById('b-split').onclick = split;
-    document.getElementById('b-hint').onclick = () => { hintTxt = advice(); say('💡 ' + hintTxt); SFX.play('blip'); };
-  } else ctl.innerHTML = '';
+const view = BG.canvas(W, H, { pad: 4 }), ctx = view.ctx;
+// V28: dorso equipado en la tienda (?card_back=, los mismos ids que MAZOS en js/games-data.js). Sin mazo, el coral de la naviera
+const DORSO = { gold_vip: ['#1c1917', '#facc15'], neon_pink: ['#2e1065', '#f472b6'] }[new URLSearchParams(location.search).get('card_back')] || ['#b23a26', '#fbf3e0'];
+let G = null, state = 'menu', modo = null, t = 0, fondo = null, polvo = [], cartel = null, dice = null, apB = null, apT = 0, esp = 0, entra = 0, finT = 0, ap = 0, cinta = null, mirando = 0, caraT = '', olaT = 0, botT = 1, marca = [0, 0], vuelo = [];
+view.onResize = () => { fondo = null; };
+const circ = (c, x, y, r, f) => { c.beginPath(); c.arc(x, y, r, 0, 6.284); c.fillStyle = f; c.fill(); }, elip = (c, x, y, a, b, r, f) => { c.beginPath(); c.ellipse(x, y, a, b, r, 0, 6.284); c.fillStyle = f; c.fill(); }, caja = (c, x, y, w, h, r, f) => { D.rr(c, x, y, w, h, r); c.fillStyle = f; c.fill(); }, linea = (c, p, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }, forma = (c, p, f) => { c.fillStyle = f; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); }, arco = (c, x, y, r, a, b, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, a, b); c.stroke(); }, tx = (c, s, x, y, q, col, al = 'center', p = 800) => { c.font = `${p} ${q}px 'Outfit', system-ui, sans-serif`; c.textAlign = al; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, x, y); }, curva = (c, d, col, w) => { const p = new Path2D(d); if (w) { c.strokeStyle = col; c.lineWidth = w; c.stroke(p); } else { c.fillStyle = col; c.fill(p); } };
+const suerte = s => { let k = s % 2147483646 + 1; return () => (k = (k * 16807) % 2147483647) / 2147483647; }, son = f => { if (!BG.thumb) f(); }, vib = n => { if (!BG.thumb && navigator.vibrate && !SFX.muted) try { navigator.vibrate(n); } catch (e) { } };
+const echar = (x, y, cs, n, v, q = 1, d = 1) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = v * (.25 + Math.random() * .75); polvo.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: (1.4 + Math.random() * 2.8) * q, c: U.pick(cs), t: 0, d: (.35 + Math.random() * .5) * d }); } if (polvo.length > 260) polvo.splice(0, polvo.length - 260); };
+const partir = (c, s, an) => { const o = ['']; for (const p of s.split(' ')) { const k = (o[o.length - 1] + ' ' + p).trim(); if (c.measureText(k).width > an && o[o.length - 1]) o.push(p); else o[o.length - 1] = k; } return o; };
+const hablar = (s, d = 5) => { dice = { s, t: 0, d }; }, cuadro = (c, x, y, w, h, r, f, b, g = 2) => { caja(c, x, y, w, h, r, f); D.rr(c, x, y, w, h, r); c.strokeStyle = b; c.lineWidth = g; c.stroke(); }, estrella = (c, x, y, r, f, n = 5, k = .42) => { c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -1.5708 + i * Math.PI / n, q = i % 2 ? r * k : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fillStyle = f; c.fill(); };
+// Texto que se achica hasta entrar
+const PAR = new Map();
+function parrafo(c, s, x, y, an, al, q, col, min = 15, p = 800) {
+  const k = [s, an, al, q, min, p].join('|'); let m = PAR.get(k); if (!m) { let L; for (; ; q -= .5) { c.font = `${p} ${q}px 'Outfit', system-ui, sans-serif`; L = partir(c, s, an); if (q <= min || L.length * q * 1.16 <= al && L.every(l => c.measureText(l).width <= an)) break; } for (let a = an * .97; L.length > 1 && a > an * .4; a *= .97) { const Q = partir(c, s, a); if (Q.length > L.length || Q.some(l => c.measureText(l).width > a)) break; L = Q; } m = { L, q }; if (PAR.size > 90) PAR.clear(); if (!document.fonts || document.fonts.status === 'loaded') PAR.set(k, m); }
+  m.L.forEach((l, i) => tx(c, l, x, y + (i - (m.L.length - 1) / 2) * m.q * 1.16, m.q, col, 'center', p));
 }
-// Estrategia básica simplificada (6 mazos, se planta en 17)
-function advice() {
-  const h = hands[hi].cards, up = val(dealer[0].r), { t, soft } = total(h);
-  if (h.length === 2 && val(h[0].r) === val(h[1].r)) {
-    const p = val(h[0].r);
-    if (p === 11 || p === 8) return 'Dividí';
-    if (p === 9 && ![7, 10, 11].includes(up)) return 'Dividí';
-    if ((p === 2 || p === 3 || p === 7) && up <= 7) return 'Dividí';
-    if (p === 6 && up <= 6) return 'Dividí';
-  }
-  if (soft) { if (t >= 19) return 'Plantate'; if (t === 18) return up >= 9 ? 'Pedí' : (up >= 3 && up <= 6 && h.length === 2 ? 'Doblá' : 'Plantate'); return (up >= 4 && up <= 6 && h.length === 2) ? 'Doblá' : 'Pedí'; }
-  if (t >= 17) return 'Plantate';
-  if (t >= 13) return up <= 6 ? 'Plantate' : 'Pedí';
-  if (t === 12) return up >= 4 && up <= 6 ? 'Plantate' : 'Pedí';
-  if (t === 11) return h.length === 2 ? 'Doblá' : 'Pedí';
-  if (t === 10) return up <= 9 && h.length === 2 ? 'Doblá' : 'Pedí';
-  if (t === 9) return up >= 3 && up <= 6 && h.length === 2 ? 'Doblá' : 'Pedí';
-  return 'Pedí';
-}
-
-// ── Jugadas ───────────────────────────────────────────────────────────────
-function deal() {
-  if (phase !== 'bet' || bet <= 0 || bet > bank) return;
-  bank -= bet; lastBet = bet; hands = [{ cards: [], bet, done: false, res: null }]; hi = 0; dealer = []; flying = [];
-  phase = 'deal'; buildCtl(); hud(); BG.start();
-  const seq = [() => give(hands[0]), () => giveD(true), () => give(hands[0]), () => giveD(false)];
-  seq.forEach((f, i) => setTimeout(f, i * 300));
-  setTimeout(() => {
-    if (isBJ(hands[0].cards) || isBJ(dealer)) { dealer[1].up = true; return settle(); }
-    phase = 'play'; buildCtl();
-  }, 1350);
-}
-function give(h) { const c = draw1(); c.up = true; c.t = 0; h.cards.push(c); SFX.play('flip'); }
-function giveD(up) { const c = draw1(); c.up = up; c.t = 0; dealer.push(c); SFX.play('flip'); }
-function hit() {
-  if (phase !== 'play') return;
-  const h = hands[hi]; give(h);
-  const t = total(h.cards).t;
-  // V26.3: con la mano terminada la fase pasa a 'espera' en el acto: ni botones ni teclado hasta nextHand()
-  if (t > 21) { h.done = true; h.res = 'bust'; phase = 'espera'; say('¡Te pasaste!'); SFX.play('error'); setTimeout(nextHand, 600); }
-  else if (t === 21) { h.done = true; phase = 'espera'; setTimeout(nextHand, 400); }
-  buildCtl();
-}
-function stand() { if (phase !== 'play') return; hands[hi].done = true; SFX.play('click'); nextHand(); }
-function dbl() {
-  const h = hands[hi]; if (phase !== 'play' || h.cards.length !== 2 || bank < h.bet) return;
-  phase = 'espera';
-  bank -= h.bet; h.bet *= 2; hud(); give(h); h.done = true; h.doubled = true;
-  if (total(h.cards).t > 21) { h.res = 'bust'; say('¡Te pasaste!'); SFX.play('error'); }
-  buildCtl();
-  setTimeout(nextHand, 600);
-}
-function split() {
-  const h = hands[hi]; if (phase !== 'play' || h.cards.length !== 2 || val(h.cards[0].r) !== val(h.cards[1].r) || bank < h.bet) return;
-  bank -= h.bet; hud();
-  const nh = { cards: [h.cards.pop()], bet: h.bet, done: false, res: null };
-  hands.splice(hi + 1, 0, nh);
-  const aces = h.cards[0].r === 0;
-  give(h); SFX.play('swap');
-  phase = 'deal'; buildCtl();
-  setTimeout(() => {
-    give(nh);
-    if (aces) { h.done = true; nh.done = true; setTimeout(nextHand, 400); }   // ases divididos: una carta cada uno
-    else { phase = 'play'; buildCtl(); }
-  }, 300);
-}
-function nextHand() {
-  if (phase !== 'play' && phase !== 'espera' && phase !== 'deal') return;   // la mano ya pasó al crupier
-  while (hi < hands.length && hands[hi].done) hi++;
-  if (hi < hands.length) { phase = 'play'; buildCtl(); return; }
-  hi = hands.length - 1; dealerPlay();
-}
-function dealerPlay() {
-  if (phase === 'dealer' || phase === 'result') return;
-  phase = 'dealer'; buildCtl();
-  dealer[1].up = true; SFX.play('flip');
-  const allBust = hands.every(h => h.res === 'bust');
-  const step = () => {
-    if (!allBust && total(dealer).t < 17) { giveD(true); setTimeout(step, 550); }
-    else setTimeout(settle, 500);
-  };
-  setTimeout(step, 600);
-}
-function settle() {
-  if (phase === 'result' || phase === 'bet') return;   // se paga una sola vez por mano
-  phase = 'result';
-  const d = total(dealer).t, dBJ = isBJ(dealer);
-  let ret = 0; const staked = hands.reduce((s, h) => s + h.bet, 0);
-  for (const h of hands) {
-    const p = total(h.cards).t, pBJ = isBJ(h.cards) && hands.length === 1;
-    if (h.res === 'bust') { h.res = 'lose'; continue; }
-    if (pBJ && !dBJ) { h.res = 'bj'; ret += Math.floor(h.bet * 2.5); }
-    else if (dBJ && !pBJ) h.res = 'lose';
-    else if (d > 21 || p > d) { h.res = 'win'; ret += h.bet * 2; }
-    else if (p === d) { h.res = 'push'; ret += h.bet; }
-    else h.res = 'lose';
-  }
-  bank += ret;
-  const net = ret - staked;
-  const best = hands.some(h => h.res === 'bj') ? '¡BLACKJACK! 🎉' : net > 0 ? `¡Ganaste ${net}!` : net < 0 ? `Perdiste ${-net}` : 'Empate (push)';
-  say(best); SFX.play(net > 0 ? 'win' : net < 0 ? 'lose' : 'swap');
-  if (net > 0) FX.burst(W / 2, H - 170, { n: 40, color: ['#ffd400', '#22c55e', '#fff'], speed: 260, life: .8 });
-  bet = 0; hud();
-  if (bank > (BG.getBest() || 0)) BG.submitScore(bank);
-  setTimeout(() => {
-    if (bank < 10) {
-      BG.stop();
-      BG.ui.gameOver({ icon: '💸', title: 'SIN FICHAS', sub: 'El casino te presta 1.000 fichas para volver a intentarlo.', stats: [{ label: 'Máximo alcanzado', value: U.fmt(BG.getBest() || START) }],
-        retryLabel: '💰 PEDIR 1.000 FICHAS', onRetry: () => { bank = START; hud(); BG.ui.hide(); newRound(); } });
-    } else newRound();
-  }, 1800);
-}
-function newRound() { phase = 'bet'; hands = []; dealer = []; buildCtl(); hud(); }
-
-// V28: dorso equipado en la tienda (?card_back=, los mismos ids que MAZOS en js/games-data.js). Sin mazo, el bordó de la casa.
-const DORSO = { gold_vip: ['#1c1917', '#facc15'], neon_pink: ['#2e1065', '#f472b6'] }[new URLSearchParams(location.search).get('card_back')] || ['#7a1d3a', '#ffd400'];
-
-// ── Dibujo ────────────────────────────────────────────────────────────────
-function cardAt(c, x, y) {
-  c.t = Math.min(1, (c.t || 0) + .08);
-  const k = U.ease.outCubic(c.t), sx = W - 70, sy = 70;
-  const px = U.lerp(sx, x, k), py = U.lerp(sy, y, k);
-  ctx.save(); ctx.translate(px, py);
-  ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
-  D.rr(ctx, -CW / 2, -CH / 2, CW, CH, 9); ctx.fillStyle = c.up ? '#fbfbff' : DORSO[0]; ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-  if (c.up) {
-    const s = SUITS[c.si], r = RANKS[c.r];
-    D.text(ctx, r, -CW / 2 + 14, -CH / 2 + 16, { size: 17, color: s.c, family: 'body' });
-    D.text(ctx, s.s, -CW / 2 + 14, -CH / 2 + 34, { size: 14, color: s.c, family: 'body' });
-    D.text(ctx, c.r >= 10 ? ['🤴', '👸', '👑'][c.r - 10] : s.s, 0, 6, { size: c.r >= 10 ? 36 : 40, color: s.c, family: 'body' });
+const aviso = (s, col = '#fff', k = 34, d = 1.5, sub = '') => { cartel = { s, col, k, d, sub, t: 0 }; };
+// ── Crupieres: 0 Nacho el cangrejo, 1 Marisa la foca, 2 Ramón el pelícano, 3 el capitán Bigotes ──
+// g: '' tranquilo, 'bien' contento, 'mal' preocupado, 'mira' espía su carta
+const CRUPIER = ['Nacho', 'Marisa', 'Ramón', 'Bigotes'];
+function crupier(c, i, x, y, k, g) {
+  c.save(); c.translate(x, y); c.scale(k, k); c.lineCap = c.lineJoin = 'round'; const N = '#14202e', m = Math.sin(t * 2), da = vuelo.length ? Math.sin(Math.min(1, vuelo[0].a * 1.2) * 3.14) : 0; c.translate(0, g === 'bien' ? -Math.abs(Math.sin(t * 5)) * 1.6 : g === 'mal' ? Math.sin(t * 26) * .35 : m * .7);
+  const ojo = (x, y, r, bl = '#fff') => { if (g === 'bien') arco(c, x, y + 1, r * .8, 3.5, 5.9, N, 1.9); else if (t % 4.2 < .12) linea(c, [[x - r * .7, y], [x + r * .7, y]], N, 1.8); else { circ(c, x, y, r, bl); circ(c, x + (g === 'mira' ? 1 : 0), y + (g === 'mira' ? r * .5 : g === 'mal' ? -r * .15 : 0), r * (g === 'mal' ? .42 : .6), N); circ(c, x - r * .2, y - r * .25, r * .2, '#fff'); } };
+  const ceja = (a, b, y, h = 3) => { if (g === 'mal') { linea(c, [[a - 4, y + 1], [a + 4, y - h]], N, 2); linea(c, [[b - 4, y - h], [b + 4, y + 1]], N, 2); } }, gota = (x, y) => { if (g === 'mal') for (const d of [0, .5]) { const u = (t * .8 + d) % 1; c.globalAlpha = 1 - u; const X = d ? -x : x; curva(c, `M${X} ${y + u * 15} q-3 5 0 6 q3 -1 0 -6`, '#8fd3ee'); } c.globalAlpha = 1; };
+  const moño = (y, f = CORAL) => forma(c, [[-8, y - 4], [0, y], [8, y - 4], [8, y + 4], [0, y], [-8, y + 4]], f), chaleco = (f, a = 24) => { curva(c, `M${-a} 46 Q${-a - 1} 14 0 13 Q${a + 1} 14 ${a} 46 Z`, '#fff'); curva(c, `M${-a} 46 Q${-a - 1} 15 -9 14 L0 36 L9 14 Q${a + 1} 15 ${a} 46 Z`, f); circ(c, 0, 40, 1.6, BRONCE); };
+  if (i === 0) {
+    for (const s of [-1, 1]) for (let q = 0; q < 3; q++) curva(c, `M${s * 20} ${22 + q * 6} Q${s * 34} ${18 + q * 7 + m} ${s * 37} ${31 + q * 7}`, '#b8402a', 3.6);
+    elip(c, 0, 18, 29, 24, 0, '#e0573a'); elip(c, -9, 7, 11, 6, -.3, '#f0795c'); c.save(); c.beginPath(); c.ellipse(0, 18, 29, 24, 0, 0, 6.3); c.clip(); curva(c, 'M-30 46 L-30 31 L-9 26 L0 42 L9 26 L30 31 L30 46 Z', '#183a55'); curva(c, 'M-9 26 L0 42 L9 26 Z', '#fff'); c.restore(); moño(27, BRONCE);
+    for (const s of [-1, 1]) { const a = s > 0 ? da : 0; c.save(); c.translate(s * 31, 16 - a * 4); c.rotate(s * (g === 'bien' ? .5 + m * .2 : g === 'mal' ? -.25 + Math.sin(t * 20) * .06 : .1) + a * .6); curva(c, `M0 3 L${s * 7} -9`, '#c84a30', 6); curva(c, `M${s * 7} -8 Q${s * -6} -24 ${s * 7} -32 Q${s * 6} -23 ${s * 10} -19 Q${s * 15} -25 ${s * 17} -30 Q${s * 25} -16 ${s * 7} -8 Z`, '#e0573a'); c.restore(); }
+    for (const s of [-1, 1]) { linea(c, [[s * 9, -2], [s * 10, -13]], '#c84a30', 4); ojo(s * 10, -16, 6.6); } ceja(-10, 10, -25); gota(-26, -2);
+    curva(c, g === 'bien' ? 'M-9 11 Q0 23 9 11 Z' : g === 'mal' ? 'M-7 16 q3 -4 5 -1 q3 3 5 0 q2 -3 5 1' : 'M-6 13 Q0 17 6 13', '#5e1a10', g === 'bien' ? 0 : 2.2); c.save(); c.rotate(-.06); caja(c, -11, -5.5, 22, 5, 2, '#183a55'); c.restore();
+  } else if (i === 1) {
+    chaleco('#7a2f50', 25); for (const s of [-1, 1]) curva(c, `M${s * 20} 22 Q${s * 36} ${24 - (s > 0 ? da * 14 : 0)} ${s * 33} ${42 - (g === 'bien' ? 12 + m * 3 : s > 0 ? da * 24 : 0)}`, '#566b80', 9);
+    curva(c, 'M-19 20 Q-25 -26 0 -27 Q25 -26 19 20 Q0 27 -19 20 Z', '#6b8299'); elip(c, -6, -17, 8, 4, -.3, '#8ba1b6'); elip(c, 0, 3, 13, 9.5, 0, '#c3d1dd'); ojo(-9, -8, 5); ojo(9, -8, 5); for (const s of [-1, 1]) linea(c, [[s * 12, -12.5], [s * 16, -15]], N, 1.7); ceja(-9, 9, -16); elip(c, 0, -2, 4, 2.9, 0, N); for (const s of [-1, 1]) for (let q = -1; q < 2; q++) linea(c, [[s * 8, 3 + q * 2], [s * 23, 2 + q * 5]], '#f2f6f9', 1);
+    curva(c, g === 'bien' ? 'M-6 5 Q0 13 6 5 Z' : g === 'mal' ? 'M-5 9 Q0 4 5 9' : 'M-5 6 Q0 9.5 5 6', '#3a1524', g === 'bien' ? 0 : 1.9); gota(-25, -14); moño(22, BRONCE); c.save(); c.translate(12, -23); c.rotate(.3); for (let q = 0; q < 5; q++) { c.rotate(1.2566); elip(c, 0, -5, 3.4, 4.6, 0, '#ff9d8a'); } circ(c, 0, 0, 2.8, ORO); c.restore();
+  } else if (i === 2) {
+    chaleco('#24507e', 24); for (const s of [-1, 1]) curva(c, `M${s * 18} 20 Q${s * 38} ${26 - (s > 0 ? da * 18 : 0)} ${s * 31} ${44 - (g === 'bien' ? 14 - m * 3 : s > 0 ? da * 22 : 0)} Q${s * 22} 42 ${s * 16} 36 Z`, '#e6e1d4'); curva(c, 'M-8 20 Q-13 4 -7 -6 L8 -6 Q12 6 8 20 Z', '#f6f2e7'); moño(20);
+    circ(c, 0, -13, 15.5, '#f6f2e7'); curva(c, 'M-3 -27 Q-9 -36 -14 -33 M1 -28 Q-1 -38 -7 -39', '#cfc8b4', 3); const ab = g === 'bien' ? 5 : g === 'mal' ? 2 + Math.sin(t * 22) : 0; curva(c, `M5 -8 Q24 ${14 + ab * 2} 42 ${1 + ab} L8 -9 Z`, '#e8913c'); curva(c, 'M5 -15 L43 -3 Q45 2 41 2 L5 -7 Z', '#f5b24e'); linea(c, [[9, -12], [30, -5]], '#ffd999', 1.8); circ(c, 7, -15, 7, '#ffdfae'); ojo(6.5, -15.5, 4.8); if (g === 'mal') linea(c, [[0, -22], [11, -26]], N, 2.2); gota(-19, -16); caja(c, -14, -25, 25, 5.5, 2, '#24507e'); caja(c, 5, -22, 15, 3.6, 1.6, '#19395b');
   } else {
-    ctx.globalAlpha = .7; ctx.strokeStyle = DORSO[1]; ctx.lineWidth = 2; D.rr(ctx, -CW / 2 + 7, -CH / 2 + 7, CW - 14, CH - 14, 6); ctx.stroke();
-    D.text(ctx, '♦', 0, 2, { size: 30, color: DORSO[1], alpha: .7, family: 'body' });
+    curva(c, 'M-29 46 Q-31 12 0 10 Q31 12 29 46 Z', '#152f4a'); curva(c, 'M-8 12 L0 34 L8 12 Z', '#fff'); for (const s of [-1, 1]) { for (let q = 0; q < 2; q++) circ(c, s * 11, 31 + q * 9, 2.2, BRONCE); caja(c, s * 24 - 7, 15, 14, 5, 2, BRONCE); curva(c, `M${s * 27} 24 Q${s * 40} ${30 - (s > 0 ? da * 18 : 0)} ${s * 33} ${45 - (g === 'bien' ? 9 : 0) - (s > 0 ? da * 20 : 0)}`, '#1d3e60', 9); }
+    circ(c, 0, -5, 22, '#a8775a'); elip(c, -8, -15, 8, 4.4, -.4, '#bd8d6f'); ojo(-9, -9, 4.4); ojo(9, -9, 4.4); ceja(-9, 9, -15); for (const s of [-1, 1]) curva(c, `M${s * 4} 8 Q${s * 5} 22 ${s * 7.5} 25 Q${s * 10} 18 ${s * 10} 8 Z`, '#fffaf0'); if (g === 'bien') curva(c, 'M-6 9 Q0 18 6 9 Z', '#4a1d16'); const w = g === 'mal' ? 3 : g === 'bien' ? -2 : 0; for (const s of [-1, 1]) curva(c, `M0 2 Q${s * 11} -3 ${s * 18} ${5 + w} Q${s * 20} ${13 + w} ${s * 12} 12 Q${s * 4} 13 0 8 Z`, '#e9dcc4'); elip(c, 0, 0, 4.4, 3.2, 0, '#5a3322'); gota(-26, -14);
+    curva(c, 'M-22 -19 Q-24 -36 0 -36 Q24 -36 22 -19 Z', '#fff'); caja(c, -22, -23, 44, 7, 2, '#152f4a'); curva(c, 'M-19 -17 Q0 -9 19 -17 Z', '#0e2033'); circ(c, 0, -27, 4, BRONCE); linea(c, [[0, -29.5], [0, -24.5]], '#fff', 1.2);
   }
-  ctx.restore();
+  c.restore();
+}
+// ── Cartas ──
+const PALO = ['♠', '♥', '♦', '♣'], ROT = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], TINTA = s => s === 1 || s === 2 ? '#c8283a' : '#16283b';
+function palo(c, s, x, y, r) {
+  c.save(); c.translate(x, y); c.scale(r / 10, r / 10); const f = TINTA(s); if (s === 2) curva(c, 'M0 -11 Q4 -4 9 0 Q4 4 0 11 Q-4 4 -9 0 Q-4 -4 0 -11 Z', f); else if (s === 1) curva(c, 'M0 10 C-13 0 -11 -10 -5 -10 C-2 -10 0 -7 0 -5 C0 -7 2 -10 5 -10 C11 -10 13 0 0 10 Z', f); else { if (s === 0) curva(c, 'M0 -11 C13 0 11 7 5 7 C2 7 0 5 0 3 C0 5 -2 7 -5 7 C-11 7 -13 0 0 -11 Z', f); else { circ(c, 0, -5, 4.9, f); circ(c, -5.4, 2.6, 4.9, f); circ(c, 5.4, 2.6, 4.9, f); circ(c, 0, 0, 3, f); } curva(c, 'M-1.2 1 Q-1 8 -4 10 L4 10 Q1 8 1.2 1 Z', f); } c.restore();
+}
+function figura(c, r, s, x, y, k) {   // grumete, capitana y capitán
+  c.save(); c.translate(x, y); c.scale(k, k); c.lineCap = 'round'; const f = TINTA(s), P = '#f2c9a0'; if (r === 11) curva(c, 'M-11 -7 Q-14 11 -9 13 L9 13 Q14 11 11 -7 Z', '#6a3a1e'); curva(c, 'M-15 22 Q-15 9 0 9 Q15 9 15 22 Z', f); if (r === 10) curva(c, 'M-9 10 L0 19 L9 10 L5 8 L-5 8 Z', '#fff'); else if (r === 12) { for (const q of [-1, 1]) caja(c, q * 11 - 4, 11, 8, 3, 1, BRONCE); circ(c, 0, 16, 1.4, BRONCE); circ(c, 0, 20, 1.4, BRONCE); } else { for (let q = -2; q < 3; q++) circ(c, q * 2.8, 12.6 - Math.abs(q) * .7, 1.3, '#fff'); }
+  circ(c, 0, 0, 9, P); if (r === 12) curva(c, 'M-9 0 Q-9 13 0 14 Q9 13 9 0 Q5 5 0 4 Q-5 5 -9 0 Z', '#e8e2d2'); for (const q of [-1, 1]) circ(c, q * 3.3, -1, 1.3, NEGRO); arco(c, 0, r === 12 ? 5.4 : 3, 2.4, .3, 2.84, r === 12 ? '#8a4a36' : '#a5493a', 1.4); if (r === 11) { for (const q of [-1, 1]) circ(c, q * 6, 3, 1.7, '#f0a08a'); } if (r === 10) { curva(c, 'M-9 -5 Q0 -9 9 -5 L8 -9 L-8 -9 Z', '#fff'); curva(c, 'M-8 -8 Q-9 -14 0 -14 Q9 -14 8 -8 Z', '#fff'); circ(c, 0, -14, 1.9, f); linea(c, [[-8, -6.8], [8, -6.8]], f, 1.5); } else { curva(c, 'M-10 -6 Q-12 -15 0 -15 Q12 -15 10 -6 Z', r === 12 ? '#fff' : f); caja(c, -10, -8, 20, 3.6, 1, r === 12 ? NEGRO : '#fff'); circ(c, 0, -10, 2, BRONCE); } c.restore();
+}
+function carta(c, q, x, y, w, rot = 0) {
+  const h = w * 1.4, gi = q.gira == null ? 1 : q.gira, up = q.up && gi > .5, sx = q.gira == null ? 1 : Math.abs(Math.cos(gi * Math.PI)); c.save(); c.translate(x, y); c.rotate(rot); c.scale(Math.max(.05, sx), 1); caja(c, -w / 2 + 1.5, -h / 2 + 3, w, h, w * .1, 'rgba(3,12,22,.35)'); caja(c, -w / 2, -h / 2, w, h, w * .1, up ? '#fffdf6' : DORSO[0]); D.rr(c, -w / 2, -h / 2, w, h, w * .1); c.strokeStyle = 'rgba(20,41,61,.4)'; c.lineWidth = 1; c.stroke();
+  if (!up) { D.rr(c, -w / 2 + 5, -h / 2 + 5, w - 10, h - 10, w * .06); c.strokeStyle = DORSO[1]; c.lineWidth = 1.6; c.stroke(); c.save(); c.clip(); c.globalAlpha = .45; for (let i = -3; i < 4; i++) for (let j = -4; j < 5; j++) arco(c, i * w * .2 + (j & 1) * w * .1, j * w * .13 + 3, w * .1, 3.3, 6.1, DORSO[1], 1.3); c.restore(); circ(c, 0, 0, w * .2, DORSO[0]); arco(c, 0, 0, w * .2, 0, 6.3, DORSO[1], 1.6); ancla(c, 0, 0, w * .012, DORSO[1]); } else {
+    const f = TINTA(q.s), X = -w / 2 + w * .2; tx(c, ROT[q.r], X, -h / 2 + w * .21, w * (q.r === 9 ? .3 : .35), f, 'center', 900); palo(c, q.s, X, -h / 2 + w * .5, w * .1); if (q.r >= 10) figura(c, q.r, q.s, w * .11, h * .16, w * .024); else if (q.r === 0) { palo(c, q.s, w * .08, h * .1, w * .27); arco(c, w * .08, h * .1, w * .36, 0, 6.3, BRONCE, 1.6); } else palo(c, q.s, w * .1, h * .14, w * .25);
+  } c.restore();
+}
+function ancla(c, x, y, k, f) { c.save(); c.translate(x, y); c.scale(k, k); c.lineCap = 'round'; linea(c, [[0, -6], [0, 11]], f, 2.4); linea(c, [[-5, -3], [5, -3]], f, 2.2); arco(c, 0, -8.5, 2.6, 0, 6.3, f, 2); arco(c, 0, 1, 10, .35, 2.8, f, 2.4); c.restore(); }
+const FCOL = { 5: '#8a6a3a', 10: '#24507e', 25: '#1f7a4a', 50: '#a8521c', 100: '#14293d', 500: '#7a2f50', t: CORAL };
+function ficha(c, x, y, r, v, s) { const f = FCOL[v] || CORAL; circ(c, x, y + r * .1, r, 'rgba(3,12,22,.4)'); circ(c, x, y, r, f); for (let i = 0; i < 8; i++) { const a = i * .7854 + .39; c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = CREMA; c.fillRect(-r * .13, -r, r * .26, r * .22); c.restore(); } circ(c, x, y, r * .7, f); arco(c, x, y, r * .7, 0, 6.3, CREMA, r * .05); if (s) tx(c, s, x, y + 1, r * (s.length > 3 ? .46 : .58), '#fff', 'center', 900); }
+function pila(c, x, y, n, r = 15) { let L = []; for (const v of [500, 100, 50, 25, 10, 5]) while (n >= v && L.length < 9) { L.push(v); n -= v; } if (!L.length) L = [5]; L.forEach((v, i) => { const Y = y - i * 4; elip(c, x, Y + 3.4, r, r * .5, 0, 'rgba(3,12,22,.5)'); elip(c, x, Y + 2, r, r * .5, 0, FCOL[v]); elip(c, x, Y, r, r * .5, 0, FCOL[v]); elip(c, x, Y, r * .62, r * .31, 0, CREMA); elip(c, x, Y, r * .5, r * .25, 0, FCOL[v]); }); }
+// ── Postales: una por puerto (dibujo de 200 × 130) ──
+function postal(c, k, w) {
+  c.save(); c.scale(w / 220, w / 220); caja(c, 0, 0, 220, 150, 4, '#fffdf6'); c.beginPath(); c.rect(8, 8, 204, 120); c.clip(); c.translate(10, 8);
+  const CI = [['#8fc7e0', '#f6e2b8'], ['#f0b27a', '#f9dfae'], ['#5fb7cf', '#f3e9c0'], ['#7cc6d8', '#fbe3b0'], ['#f29a6b', '#fbd9a0'], ['#6cc0d6', '#f7e8c4'], ['#f2a56f', '#f8d9a8'], ['#8ccbe2', '#fdf0cf'], ['#6fb5d9', '#f5dcb0'], ['#f4b183', '#fbe5bb'], ['#77bfdc', '#eef3df'], ['#d9738a', '#f9c79a'], ['#e59a72', '#f8d7a6'], ['#78bbe0', '#fbeccb'], ['#b0608a', '#f4b184'], ['#f0a765', '#fadfa3'], ['#e88b5c', '#f8cf93'], ['#5fb9b5', '#f3e7b8'], ['#4f7fb0', '#f0b58e'], ['#f3a9a9', '#fce4cf']][k], g = c.createLinearGradient(0, 0, 0, 90); g.addColorStop(0, CI[0]); g.addColorStop(1, CI[1]); c.fillStyle = g; c.fillRect(-4, 0, 212, 130);
+  const R = (x, y, w, h, f) => { c.fillStyle = f; c.fillRect(x, y, w, h); }, sol = (x, y, r = 13, f = '#fff3c8') => circ(c, x, y, r, f), agua = (y, f = '#2b8a9e') => { R(-4, y, 212, 130 - y, f); for (let i = 0; i < 16; i++) { const X = i * 53 % 200, Y = y + 6 + i * 17 % Math.max(8, 118 - y); R(X, Y, 14, 1.6, 'rgba(255,255,255,.35)'); } }, palma = (x, y, h, q = 1) => { curva(c, `M${x} ${y} Q${x + 4 * q} ${y - h * .5} ${x + 9 * q} ${y - h}`, '#7a5230', 3.4); for (let i = 0; i < 6; i++) { const a = -2.9 + i * .52; curva(c, `M${x + 9 * q} ${y - h} q${Math.cos(a) * 11} ${Math.sin(a) * 11 - 5} ${Math.cos(a) * 19} ${Math.sin(a) * 10 + 5}`, '#2c7a4b', 3.2); } }, vent = (x, y, a, b, n, m, f = '#fff3c8') => { for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) R(x + i * a, y + j * b, a * .45, b * .5, f); }, bote = (x, y, q = 1, f = '#c9452c') => { forma(c, [[x - 16 * q, y], [x + 16 * q, y], [x + 10 * q, y + 7 * q], [x - 11 * q, y + 7 * q]], f); }, vela = (x, y, q = 1, f = '#fff') => { bote(x, y, q, '#7a4a2a'); linea(c, [[x, y], [x, y - 32 * q]], '#5a3a22', 1.6); forma(c, [[x + 2, y - 31 * q], [x + 2, y - 3], [x + 16 * q, y - 3]], f); forma(c, [[x - 2, y - 26 * q], [x - 2, y - 3], [x - 12 * q, y - 3]], f); };
+  const F = [
+    () => { sol(160, 30); [[6, 52, 30], [38, 40, 26], [130, 46, 30], [164, 36, 32]].forEach(([x, y, w], i) => { R(x, y, w, 90, ['#c98f6a', '#d9b48a', '#b87e63', '#caa27e'][i]); vent(x + 4, y + 6, 9, 11, 3, 5); }); R(-4, 100, 212, 30, '#5d6770'); forma(c, [[91, 100], [95, 22], [100, 13], [105, 22], [109, 100]], '#fffaf0'); R(84, 97, 32, 6, '#e6dcc4'); R(30, 112, 26, 3, '#fff'); R(90, 112, 26, 3, '#fff'); R(150, 112, 26, 3, '#fff'); },
+    () => { sol(40, 46, 16, '#fff0b0'); R(112, 48, 62, 50, '#b98a5e'); R(130, 20, 26, 78, '#c79a6c'); curva(c, 'M130 20 Q143 2 156 20 Z', '#8a5a3c'); for (const x of [112, 170]) { R(x - 3, 40, 10, 12, '#a87a52'); } vent(117, 54, 11, 10, 5, 4); R(-4, 96, 212, 8, '#e9d9b0'); agua(104); palma(22, 98, 34); palma(80, 98, 28, -1); },
+    () => { sol(40, 28); curva(c, 'M-4 100 Q20 60 50 84 Q66 92 76 100 Z', '#4a8f5f'); curva(c, 'M84 100 Q88 22 116 22 Q146 24 150 100 Z', '#3f7a55'); curva(c, 'M104 60 Q106 30 116 27 Q112 50 116 80 Z', '#6aa57a'); linea(c, [[117, 24], [30, 72]], '#3a3a3a', 1.2); caja(c, 66, 46, 16, 9, 3, CORAL); agua(96, '#1f8f9f'); vela(176, 110, .9); },
+    () => { sol(172, 26); [['#e9705a', 4], ['#f2c14e', 34], ['#4fb0a5', 64], ['#e48bb0', 94], ['#6a9fd8', 124]].forEach(([f, x], i) => { const y = 54 + i % 2 * 8; R(x, y, 30, 62, f); forma(c, [[x - 2, y], [x + 15, y - 10], [x + 32, y]], '#a84f34'); vent(x + 5, y + 8, 12, 16, 2, 2, '#fff'); R(x + 10, 96, 9, 20, '#5a3a22'); }); R(158, 40, 40, 78, '#fff6e2'); forma(c, [[158, 40], [168, 22], [178, 40]], '#fff6e2'); forma(c, [[178, 40], [188, 22], [198, 40]], '#fff6e2'); circ(c, 178, 58, 6, '#4a86a8'); R(173, 92, 11, 26, '#7a4a2a'); R(-4, 114, 212, 16, '#b9a58a'); },
+    () => { sol(104, 60, 20, '#fff0b0'); agua(70, '#2f8ba0'); for (let i = 0; i < 4; i++) curva(c, `M${8 + i * 48} 92 Q${32 + i * 48} 60 ${56 + i * 48} 92 L${50 + i * 48} 92 Q${32 + i * 48} 70 ${14 + i * 48} 92 Z`, '#e6d7b2'); R(-4, 60, 212, 8, '#f3e7c8'); vent(0, 52, 12, 8, 17, 1, '#d8c79c'); vela(150, 108, .8, '#ffd7a0'); palma(18, 130, 44); },
+    () => { sol(150, 30); agua(74, '#2aa0b0'); curva(c, 'M-4 84 Q40 54 92 78 Q120 84 130 90 L-4 100 Z', '#c8a06a'); curva(c, 'M-4 104 Q80 86 208 112 L208 130 L-4 130 Z', '#f5dfa8'); bote(138, 104, 1.5, '#2f6fb0'); R(118, 104, 40, 2.4, '#fff'); palma(40, 106, 40); },
+    () => { sol(36, 30); forma(c, [[10, 100], [92, 26], [104, 22], [116, 26], [200, 100]], '#8a5f52'); forma(c, [[78, 39], [92, 26], [104, 22], [116, 26], [131, 40], [118, 44], [106, 36], [92, 45]], '#fff8ee'); R(-4, 92, 212, 40, '#5b8f5a'); [[20, 100], [70, 108], [130, 102], [170, 112]].forEach(([x, y]) => { R(x, y, 18, 12, '#fff'); forma(c, [[x - 2, y], [x + 9, y - 7], [x + 20, y]], '#c9583e'); }); },
+    () => { sol(34, 26); [['#f2d7a0', 0, 46], ['#9fc8d6', 40, 36], ['#f0b8a0', 82, 44], ['#f6efda', 124, 32], ['#c8d8a8', 164, 42]].forEach(([f, x, y]) => { R(x, y, 40, 80, f); forma(c, [[x - 1, y], [x + 20, y - 10], [x + 41, y]], '#b8573c'); vent(x + 6, y + 8, 11, 15, 3, 3, '#56768a'); }); forma(c, [[-4, 112], [208, 96], [208, 130], [-4, 130]], '#8f8a80'); c.save(); c.translate(96, 90); c.rotate(-.075); caja(c, -38, -22, 76, 34, 5, '#f5c02e'); caja(c, -33, -28, 66, 8, 3, '#fff6e0'); for (let i = 0; i < 5; i++) R(-32 + i * 13.4, -17, 10, 12, '#35566b'); R(-38, 0, 76, 4, '#fff6e0'); circ(c, -20, 14, 5, '#2a2a2a'); circ(c, 20, 14, 5, '#2a2a2a'); c.restore(); },
+    () => { sol(168, 26, 12); [[0, 70, 46], [34, 58, 40], [70, 74, 50], [150, 66, 54]].forEach(([x, y, w]) => { R(x, y, w, 60, '#fffaf0'); vent(x + 7, y + 10, 14, 16, 3, 2, '#4a86a8'); }); R(112, 24, 26, 90, '#eadbb8'); R(109, 22, 32, 6, '#c9a66a'); R(118, 10, 14, 12, '#eadbb8'); curva(c, 'M117 10 Q125 -2 133 10 Z', '#2f8a7a'); curva(c, 'M74 130 L74 96 Q86 78 98 96 L98 130 Z', '#2f6fa0'); R(-4, 120, 212, 12, '#d8b67a'); palma(186, 122, 46, -1); },
+    () => { sol(36, 32); R(60, 78, 90, 40, '#b88a58'); for (const [x, h] of [[66, 66], [84, 88], [104, 96], [124, 88], [142, 66]]) { forma(c, [[x - 8, 112], [x - 6, 112 - h * .7], [x, 112 - h], [x + 6, 112 - h * .7], [x + 8, 112]], '#c99a64'); vent(x - 4, 112 - h * .62, 5, 9, 2, 4, '#7a5230'); circ(c, x, 112 - h, 2.8, ORO); } curva(c, 'M96 118 L96 100 Q104 88 112 100 L112 118 Z', '#5a3a22'); R(-4, 114, 212, 18, '#7fa36a'); for (const x of [14, 40, 170, 192]) circ(c, x, 108, 12, '#4a8a52'); },
+    () => { sol(30, 28); curva(c, 'M-4 84 Q60 48 120 78 Q160 66 208 84 L208 96 L-4 96 Z', '#d9c9a0'); agua(86, '#2478a8'); R(166, 34, 16, 62, '#fff'); R(166, 48, 16, 12, CORAL); R(166, 72, 16, 12, CORAL); R(163, 30, 22, 5, NEGRO); R(168, 20, 12, 11, ORO); forma(c, [[166, 20], [174, 12], [182, 20]], CORAL); R(154, 94, 40, 8, '#a8947a'); vela(40, 112, 1); vela(86, 104, .8, '#ffd7a0'); vela(124, 118, 1.1); },
+    () => { circ(c, 104, 20, 9, 'rgba(255,255,255,.7)'); circ(c, 114, 12, 12, 'rgba(255,255,255,.6)'); circ(c, 96, 10, 8, 'rgba(255,255,255,.5)'); forma(c, [[6, 92], [88, 34], [100, 38], [112, 32], [206, 92]], '#6a4a5e'); forma(c, [[88, 34], [100, 38], [112, 32], [104, 46], [97, 44]], '#e2583e'); [['#f6d9a8', 4, 76], ['#eda58a', 30, 84], ['#fff3dc', 58, 78], ['#f2c14e', 140, 82], ['#e9b8a0', 170, 76]].forEach(([f, x, y]) => { R(x, y, 26, 30, f); vent(x + 5, y + 5, 10, 10, 2, 2, '#5a6a80'); }); agua(100, '#2a6f9a'); bote(112, 112, 1.1); },
+    () => { sol(170, 30); [['#d98a6a', 0, 40], ['#f0cf9a', 42, 50], ['#c97060', 150, 44], ['#f3e0b8', 184, 54]].forEach(([f, x, y]) => { R(x, y, 40, 60, f); for (let i = 0; i < 3; i++) curva(c, `M${x + 5 + i * 12} ${y + 24} v-10 q3.5 -6 7 0 v10 Z`, '#4a5a70'); }); agua(92, '#3a8f92'); curva(c, 'M56 96 Q104 46 152 96 L140 96 Q104 62 68 96 Z', '#efe6d2'); curva(c, 'M60 88 Q104 42 148 88', '#fffaf0', 4); curva(c, 'M60 112 Q104 124 152 106 Q150 116 138 119 Q100 126 72 118 Z', '#1b1b24'); linea(c, [[124, 112], [124, 86]], NEGRO, 5); circ(c, 124, 82, 4.5, '#f2c9a0'); R(118, 76, 12, 3, '#f2d27a'); linea(c, [[130, 92], [146, 122]], '#6a4a2a', 2); },
+    () => { sol(36, 26); curva(c, 'M-4 110 Q40 78 104 82 Q170 78 208 110 L208 130 L-4 130 Z', '#a8a070'); R(44, 76, 120, 7, '#e9ddc0'); R(50, 70, 108, 6, '#f4ead2'); for (let i = 0; i < 8; i++) R(54 + i * 13.6, 42, 7, 28, i % 2 ? '#f9f1dc' : '#efe3c6'); R(48, 36, 112, 7, '#f4ead2'); forma(c, [[46, 36], [104, 16], [162, 36]], '#e9ddc0'); for (const x of [10, 30, 184]) curva(c, `M${x - 6} 116 Q${x} 74 ${x + 6} 116 Z`, '#3f6a4a'); },
+    () => { circ(c, 166, 28, 12, '#fff3c8'); circ(c, 171, 25, 11, '#c0748a'); curva(c, 'M60 88 Q60 46 104 44 Q148 46 148 88 Z', '#5a6f8a'); for (const x of [56, 152]) curva(c, `M${x - 18} 92 Q${x - 18} 70 ${x} 68 Q${x + 18} 70 ${x + 18} 92 Z`, '#6a809c'); R(36, 88, 136, 24, '#e6c9a0'); vent(42, 94, 13, 20, 10, 1, '#8a5a50'); linea(c, [[104, 44], [104, 32]], ORO, 2.4); for (const x of [26, 182]) { R(x - 4, 32, 8, 80, '#f0dcb8'); R(x - 6, 58, 12, 4, '#c9a66a'); forma(c, [[x - 5, 32], [x, 12], [x + 5, 32]], '#5a6f8a'); } agua(110, '#3a5f8a'); },
+    () => { sol(44, 34, 17, '#fff0b0'); agua(88, '#2b8a9e'); R(112, 86, 74, 14, '#b88a58'); R(128, 58, 42, 30, '#dcb984'); R(136, 32, 26, 28, '#e8cc9c'); R(142, 18, 14, 16, '#dcb984'); forma(c, [[140, 18], [149, 8], [158, 18]], CORAL); circ(c, 149, 24, 4, '#fff3a0'); forma(c, [[149, 22], [60, 10], [60, 34]], 'rgba(255,243,160,.35)'); curva(c, 'M-4 104 Q60 92 130 130 L-4 130 Z', '#f0d59a'); palma(22, 112, 44); palma(52, 118, 32, -1); },
+    () => { sol(40, 38, 18, '#ffe9a8'); R(54, 40, 100, 76, '#d9a86a'); R(50, 34, 108, 8, '#c08f54'); for (const x of [56, 78, 130, 152]) { R(x - 5, 24, 10, 92, '#e3b87c'); curva(c, `M${x - 6} 24 Q${x} 10 ${x + 6} 24 Z`, '#c08f54'); } curva(c, 'M90 116 L90 74 Q104 50 118 74 L118 116 Z', '#7a4630'); vent(62, 54, 14, 20, 1, 2, '#9a6a44'); vent(140, 54, 14, 20, 1, 2, '#9a6a44'); agua(112, '#3a8f9a'); bote(24, 114, .9, '#2f6fb0'); },
+    () => { sol(170, 26); [['#f0a080', 2], ['#8fc8b0', 38], ['#f6dc8a', 74], ['#a8bfe0', 110]].forEach(([f, x]) => { R(x, 40, 36, 66, f); R(x - 1, 36, 38, 6, '#fff'); for (let i = 0; i < 3; i++) curva(c, `M${x + 4 + i * 11} 66 v-14 q3.5 -5 7 0 v14 Z`, '#3f7a68'); R(x + 3, 78, 30, 28, '#6a4a3a'); R(x, 74, 36, 5, CORAL); }); agua(104, '#2f9a90'); palma(168, 110, 52); curva(c, 'M60 114 Q96 126 140 112 L134 120 Q96 130 66 120 Z', '#7a4a2a'); curva(c, 'M78 114 Q98 98 118 113 Z', '#c9a66a'); },
+    () => { sol(40, 34, 14, '#ffdca8'); curva(c, 'M-4 92 L40 52 L66 74 L112 34 L150 70 L178 50 L208 84 L208 100 L-4 100 Z', '#3f6a6a'); for (let i = 0; i < 18; i++) R(6 + i * 11, 78 + i * 5 % 9, 6, 16, i % 3 ? '#f3e0b8' : '#d9b48a'); agua(94, '#2f6a8f'); bote(104, 110, 2, '#5a2f22'); for (const [x, h] of [[84, 38], [108, 52], [128, 32]]) { curva(c, `M${x} 108 L${x - 2} ${108 - h} Q${x + 22} ${112 - h} ${x + 19} 106 Z`, CORAL); for (let j = 1; j < 4; j++) linea(c, [[x - 1, 108 - h * j / 4], [x + 18, 108 - h * j / 4 + 1]], '#7f2415', 1.3); } },
+    () => { sol(44, 34, 15, '#e2583e'); forma(c, [[30, 96], [92, 36], [116, 36], [184, 96]], '#6f86ac'); curva(c, 'M76 51 L92 36 L116 36 L133 51 L122 48 L113 57 L104 47 L94 57 L86 48 Z', '#fff'); agua(92, '#4a8fb0'); R(118, 74, 7, 44, CORAL); R(158, 74, 7, 44, CORAL); curva(c, 'M106 66 Q142 73 177 66 L175 74 L108 74 Z', CORAL); R(112, 82, 59, 5, CORAL); curva(c, 'M-4 30 Q30 10 78 14', '#5a3a2e', 4); const r = suerte(5); for (let i = 0; i < 40; i++) { const x = r() * 84; circ(c, x - 2, 20 - x * .07 + r() * 20 - 6, 2 + r() * 3, i % 3 ? '#ffc9d6' : '#fff'); } },
+  ]; F[k](); c.restore(); c.save(); c.scale(w / 220, w / 220); tx(c, BJ.TRAMOS[k / 5 | 0].L[k % 5].n, 14, 139, 15, NEGRO, 'left', 800); c.globalAlpha = .75; arco(c, 190, 124, 17, 0, 6.3, CORAL, 1.8); arco(c, 190, 124, 13, 0, 6.3, CORAL, 1.2); ancla(c, 190, 123, .75, CORAL); c.restore();
+}
+// ── El salón ──
+const PANO = ['#1d6f64', '#2a5688', '#8a3a30', '#4a2f6c', '#1f6a4c'], tramo = () => modo && modo.k != null ? Math.floor(modo.k / 5) : 4;
+function pintarFondo(c) {
+  const z = tramo(), g = c.createLinearGradient(0, 0, 0, 270); g.addColorStop(0, '#5b3322'); g.addColorStop(1, '#7d4a2e'); c.fillStyle = g; c.fillRect(0, 0, W, 330);
+  for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? 'rgba(255,220,170,.05)' : 'rgba(30,10,4,.1)'; c.fillRect(i * 52, 62, 52, 260); } for (const x of [132, 328]) { c.fillStyle = BRONCE; c.fillRect(x - 1.5, 66, 3, 200); } c.fillStyle = BRONCE; c.fillRect(0, 222, W, 3); c.fillRect(0, 229, W, 1.5);
+  // abanico art déco detrás del crupier
+  for (let i = 0; i < 9; i++) { const a = 3.1416 + i * .3927; c.fillStyle = i % 2 ? 'rgba(217,164,65,.2)' : 'rgba(217,164,65,.34)'; c.beginPath(); c.moveTo(230, 214); c.arc(230, 214, 146, a - .19 < 3.1416 ? 3.1416 : a - .19, Math.min(6.2832, a + .19)); c.closePath(); c.fill(); } arco(c, 230, 214, 146, 3.1416, 6.2832, BRONCE, 2.5);
+  c.fillStyle = MAR; c.fillRect(0, 0, W, 64); c.fillStyle = BRONCE; c.fillRect(0, 62, W, 2.5); c.fillRect(0, 66.5, W, 1);
+  // mesa
+  const P = new Path2D('M-10 300 Q230 196 470 300 L470 800 L-10 800 Z'), Q = new Path2D('M-10 314 Q230 210 470 314 L470 800 L-10 800 Z'); c.fillStyle = '#3a1d12'; c.fill(P); c.strokeStyle = BRONCE; c.lineWidth = 2; c.stroke(P); const f = c.createRadialGradient(230, 380, 40, 230, 430, 380); f.addColorStop(0, PANO[z]); f.addColorStop(1, mezcla(PANO[z], '#0a1622', .55)); c.fillStyle = f; c.fill(Q);
+  c.save(); c.clip(Q); c.globalAlpha = .07; for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) for (const r of [26, 18, 10]) arco(c, i * 56 + (j & 1) * 28, 300 + j * 44, r, 3.14, 6.28, '#fff', 2.4); c.restore();
+  c.strokeStyle = 'rgba(255,211,107,.5)'; c.lineWidth = 1.6; c.stroke(new Path2D('M30 412 Q230 372 430 412'));
+  const h = c.createLinearGradient(0, 566, 0, H); h.addColorStop(0, '#4a2818'); h.addColorStop(1, '#2c160d'); c.fillStyle = h; c.fillRect(0, 568, W, H - 568); c.fillStyle = BRONCE; c.fillRect(0, 566, W, 2.5); c.fillRect(0, 570.5, W, 1);
+}
+const mezcla = (a, b, k) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join(',')})`; };
+const CIELO = [['#7cc6e0', '#f6e6bc'], ['#f2a56f', '#f8dca8'], ['#6a5a9a', '#f0a080'], ['#14234a', '#4a5a90'], ['#7cc6e0', '#dff0f0']];
+function ojoDeBuey(c, x, y, r) {   // el mar se mece detrás del vidrio
+  const z = tramo(), q = G && G.regla === 'niebla', rot = Math.sin(t * .6) * (G && G.regla === 'ola' ? .22 : .06) + (olaT > 0 ? Math.sin(olaT * 7) * .3 : 0); c.save(); c.beginPath(); c.arc(x, y, r, 0, 6.3); c.clip(); c.translate(x, y); c.rotate(rot); const g = c.createLinearGradient(0, -r, 0, 8); g.addColorStop(0, CIELO[z][0]); g.addColorStop(1, CIELO[z][1]); c.fillStyle = g; c.fillRect(-r * 1.5, -r * 1.5, r * 3, r * 3);
+  if (z === 3) { for (let i = 0; i < 9; i++) circ(c, (i * 37 % 80) - 40, -(i * 23 % 34) - 4, 1, '#fff'); circ(c, 10, -20, 7, '#fff6d8'); } else circ(c, 12, -14, 8, '#fff3c8'); const b = G && G.regla === 'ola' ? 7 : 3; for (const [k, f] of [[0, '#3a93a8'], [1, '#2a7a90'], [2, '#1e6278']]) { c.fillStyle = f; c.beginPath(); c.moveTo(-r * 1.5, r * 1.5); for (let X = -r * 1.5; X <= r * 1.5; X += 6) c.lineTo(X, 4 + k * 10 + Math.sin(X * .09 + t * (1.2 + k * .5) + k * 2) * b); c.lineTo(r * 1.5, r * 1.5); c.fill(); } if (q) { c.fillStyle = 'rgba(232,236,238,.72)'; c.fillRect(-r * 1.5, -r * 1.5, r * 3, r * 3); }
+  c.restore(); arco(c, x, y, r + 3, 0, 6.3, BRONCE, 9); arco(c, x, y, r - 1, 0, 6.3, '#8a6224', 2); arco(c, x, y, r + 7.5, 0, 6.3, '#8a6224', 1.5); for (let i = 0; i < 8; i++) { const a = i * .785 + .2; circ(c, x + Math.cos(a) * (r + 3), y + Math.sin(a) * (r + 3), 1.7, '#8a6224'); }
+}
+function marcador(c) {
+  const L = G.L, F = v => U.fmt(Math.round(v)); if (G.duo) { G.jug.forEach((j, i) => { const x = 8 + i * 226, on = (G.fase === 'apuesta' ? G.turno : G.manos[G.hi] ? G.manos[G.hi].j : 0) === i; caja(c, x, 8, 218, 46, 10, i ? TURQ : CORAL); if (on) { D.rr(c, x, 8, 218, 46, 10); c.strokeStyle = ORO; c.lineWidth = 3; c.stroke(); } tx(c, i ? 'Celeste' : 'Coral', x + 14, 32, 19, '#fff', 'left', 800); tx(c, F(marca[i]), x + 204, 32, 26, '#fff', 'right', 900); }); return; }
+  if (G.libre) { ficha(c, 34, 31, 17, 't', ''); tx(c, F(marca[0]), 60, 32, 29, '#fff', 'left', 900); tx(c, `Máximo ${F(Math.max(BG.getBest() || 0, G.pico, G.jug[0].f))}`, 446, 32, 19, ORO, 'right', 800); return; }
+  const v = L.g ? G.ganadas : marca[0], m = L.g || L.meta, k = U.clamp(v / m, 0, 1); ficha(c, 27, 23, 14, 't', ''); tx(c, `${F(v)}`, 48, 24, 25, '#fff', 'left', 900); const w = c.measureText(F(v)).width; tx(c, `/ ${m}${L.g ? ' ganadas' : ''}`, 54 + w, 25, 18, ORO, 'left', 800); caja(c, 200, 15, 124, 15, 7, '#06182a'); if (k > 0) caja(c, 202, 17, Math.max(11, 120 * k), 11, 5, k >= 1 ? '#63c48c' : BRONCE); tx(c, `Mano ${Math.min(G.max, G.fase === 'apuesta' ? G.mano + 1 : G.mano)} de ${G.max}`, 450, 24, 18, '#fff', 'right', 800);
+  estrella(c, 27, 49, 8.5, G.encargo ? ORO : '#4a647c'); tx(c, BJ.ENCARGO[L.x] + (G.encargo ? ': ¡hecho!' : ''), 46, 50.5, 16, G.encargo ? ORO : '#d5e2ec', 'left', 700);
+}
+function globo(c) {
+  const s = dice && dice.t < dice.d ? dice.s : ''; if (!s) return; const k = Math.min(1, dice.t * 8), x = 312, y = 82; c.save(); c.translate(x, 130); c.scale(k, k); c.translate(-x, -130); cuadro(c, x, y, 142, 110, 14, CREMA, NEGRO); forma(c, [[x + 2, 124], [x - 15, 136], [x + 2, 144]], CREMA); linea(c, [[x, 123], [x - 15, 136], [x, 145]], NEGRO, 2); parrafo(c, s, x + 71, y + 56, 128, 100, 19, NEGRO, 14, 700); c.restore();
+}
+// Dónde va cada mano: una sola al medio, o hasta cuatro repartidas
+function lugar(i) { const n = Math.max(1, G.manos.length), an = n === 1 ? 300 : 448 / n, w = n === 1 ? 84 : n === 2 ? 76 : n === 3 ? 62 : 52; return { x: n === 1 ? 230 : 6 + an * (i + .5), y: n === 1 ? 476 : 482, an: an - 10, w }; }
+function abanico(c, L, x, y, w, an, rot = 0) { const n = L.length, pa = n < 2 ? 0 : Math.min(w * (n < 3 ? 1.06 : .72), (an - w) / (n - 1)); L.forEach((q, i) => { const X = x + (i - (n - 1) / 2) * pa, k = q.a == null ? 1 : U.ease.outCubic(q.a); carta(c, q, U.lerp(430, X, k), U.lerp(262, y, k), w * U.lerp(.7, 1, k), (1 - k) * 1.6 + rot * (i - (n - 1) / 2)); }); }
+const pill = (c, s, x, y, f, col = '#fff', q = 20) => { c.font = `900 ${q}px 'Outfit', system-ui, sans-serif`; const w = c.measureText(s).width + 22; caja(c, x - w / 2, y - q * .72, w, q * 1.44, q * .7, f); tx(c, s, x, y + 1, q, col, 'center', 900); return w; };
+const RES = { bj: ['¡BLACKJACK!', '#a8701a'], cinco: ['¡CINCO!', OK], gana: ['GANASTE', OK], empate: ['EMPATE', '#51647a'], pierde: ['PERDISTE', MAL], pasada: ['TE PASASTE', MAL] };
+function mesa(c) {
+  const B = G.banca, ver = B.filter(q => q.up); caja(c, 398, 236, 54, 36, 7, '#2c160d'); caja(c, 403, 240, 44, 26, 4, DORSO[0]); ancla(c, 425, 252, .7, DORSO[1]);
+  abanico(c, B, 230, 318, 64, 250); if (G.visto && B.some(q => !q.up)) { const q = B.find(q => !q.up), x = 230 + (B.length > 1 ? 34 : 0); pill(c, `👁 ${ROT[q.r]}${PALO[q.s]}`, x + 62, 318, CREMA, TINTA(q.s), 21); } if (B.length && B.every(q => q.a == null || q.a > .8)) { const d = BJ.total(ver).t, todo = ver.length === B.length; pill(c, !ver.length ? '?' : todo ? d > 21 ? `${d} · Se pasó` : `${d}` : `${d} + ?`, 88, 318, todo && d > 21 ? OK : 'rgba(6,20,32,.72)', '#fff', 21); }
+  G.manos.forEach((h, i) => {
+    const l = lugar(i), act = G.fase === 'juego' && i === G.hi, n = G.manos.length, p = BJ.total(h.c), re = G.fase === 'pago' || h.res === 'pasada' || h.res === 'cinco'; if (act && n > 1) { caja(c, l.x - l.an / 2, 408, l.an, 156, 12, 'rgba(255,211,107,.17)'); D.rr(c, l.x - l.an / 2, 408, l.an, 156, 12); c.strokeStyle = ORO; c.lineWidth = 2.5; c.stroke(); } c.globalAlpha = G.fase === 'juego' && !act && n > 1 ? .78 : 1;
+    abanico(c, h.c, l.x, l.y, l.w, l.an - 8, .035); c.globalAlpha = 1; if (G.duo) circ(c, l.x - l.an / 2 + 10, 420, 7, h.j ? '#35c3cf' : '#ff7a5e'); if (h.c.length && h.c.every(q => q.a == null || q.a > .8)) { const s = `${p.soft && p.t < 21 && h.c.length > 1 ? `${p.t - 10} o ` : ''}${p.t}`, r = re && RES[h.res]; if (r && G.fase === 'pago') { const q = n < 3 ? 21 : n < 4 ? 17 : 15; pill(c, r[0], l.x, 434, r[1], '#fff', q); } pill(c, s, n === 1 ? 372 : l.x, n === 1 ? 476 : 551, p.t > 21 ? MAL : p.t === 21 ? '#a8701a' : 'rgba(6,20,32,.78)', '#fff', n === 1 ? 25 : 19); }
+    if (h.bet) { if (n === 1) { pila(c, 62, 494, h.bet, 18); tx(c, U.fmt(h.bet), 62, 520, 19, ORO, 'center', 900); if (h.doblada) tx(c, '×2', 62, 541, 16, '#fff', 'center', 800); } else { tx(c, U.fmt(h.bet), l.x, 418, 16, ORO, 'center', 900); } }
+    if (G.fase === 'pago' && (h.bet || h.premio)) { const d = h.cobra - h.bet; if (d && n === 1) pill(c, (d > 0 ? '+' : '−') + U.fmt(Math.abs(d)), 230, 548, 'rgba(6,20,32,.8)', d > 0 ? '#8ff0b8' : '#ffb3ac', 21); }
+  });
+  if (G.favor) { c.save(); c.translate(372, 522); for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#fff' : CORAL; c.beginPath(); c.arc(0, 0, 17, i * .785, i * .785 + .785); c.arc(0, 0, 9, i * .785 + .785, i * .785, true); c.fill(); } c.restore(); }
+  if (G.regla === 'reloj' && G.fase === 'juego') { const k = U.clamp(G.resta / 8, 0, 1); caja(c, 90, 552, 280, 10, 5, 'rgba(6,20,32,.7)'); caja(c, 92, 554, Math.max(6, 276 * k), 6, 3, k < .35 ? '#ff7a5e' : ORO); }
+}
+function cintas(c) {   // el renglón de la regla y de los consejos, entre las dos manos
+  let s = '', f = NEGRO; if (cinta && cinta.t < cinta.d) { s = cinta.s; } else if (G.regla && G.fase === 'apuesta') s = BJ.REGLA[G.regla][1]; if (!s) return; caja(c, 12, 366, 436, 42, 9, 'rgba(6,20,32,.3)'); cuadro(c, 12, 363, 436, 42, 9, CREMA, BRONCE); parrafo(c, s, 230, 384.5, 418, 38, 17.5, f, 14.5, 700);
+}
+// ── Botones ──
+const COM = [['catalejo', 'Catalejo'], ['timon', 'Timón'], ['salvavidas', 'Salvavidas'], ['consejo', 'Consejo']], FI = () => G.libre ? [10, 25, 100, 500] : [5, 10, 25, 50];
+function BOT() {
+  const f = G.fase; if (G.fin != null || !G.quieto() && f !== 'pago') return []; if (f === 'pago') return [{ k: 'sigue', x: 70, y: 650, w: 320, h: 76 }];
+  if (f === 'apuesta') { if (G.L.g) return [{ k: 'reparte', x: 70, y: 640, w: 320, h: 84 }]; const o = FI().map((v, i) => ({ k: 'f' + i, v, x: 6 + i * 90, y: 582, w: 88, h: 92 })); o.push({ k: 'f4', v: 't', x: 366, y: 582, w: 88, h: 92 }); o.push({ k: 'borra', x: 12, y: 694, w: 132, h: 74 }, { k: 'reparte', x: 154, y: 694, w: 294, h: 74 }); return o; }
+  if (f !== 'juego') return []; const o = (G.nivel != null ? COM : [COM[3]]).map(([k, n], i, L) => ({ k, n, x: L.length > 1 ? 8 + i * 112 : 130, y: 578, w: L.length > 1 ? 108 : 200, h: 62 })); o.push({ k: 'pedir', n: 'Pedir', x: 8, y: 646, w: 219, h: 66 }, { k: 'plantarse', n: 'Plantarme', x: 233, y: 646, w: 219, h: 66 }, { k: 'doblar', n: 'Doblar', x: 8, y: 717, w: 219, h: 62 }, { k: 'dividir', n: 'Dividir', x: 233, y: 717, w: 219, h: 62 }); return o;
+}
+const ICO = {
+  catalejo(c) { c.rotate(-.35); caja(c, -14, -5, 11, 10, 2, '#8a5a2c'); caja(c, -4, -4, 10, 8, 1, BRONCE); caja(c, 5, -3, 9, 6, 1, '#8a5a2c'); }, timon(c) { for (let i = 0; i < 4; i++) { const a = i * .785; linea(c, [[Math.cos(a) * 13, Math.sin(a) * 13], [-Math.cos(a) * 13, -Math.sin(a) * 13]], '#8a5a2c', 2.6); } arco(c, 0, 0, 8.5, 0, 6.3, '#8a5a2c', 3.4); circ(c, 0, 0, 3, BRONCE); },
+  salvavidas(c) { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#fff' : CORAL; c.beginPath(); c.arc(0, 0, 12.5, i * .785, i * .785 + .785); c.arc(0, 0, 6, i * .785 + .785, i * .785, true); c.fill(); } arco(c, 0, 0, 12.5, 0, 6.3, NEGRO, 1); }, consejo(c) { circ(c, 0, -3, 9, '#f0b42a'); caja(c, -4.5, 5, 9, 6, 2, '#51647a'); linea(c, [[-3, -2], [0, 2], [3, -2]], '#8a5a00', 1.6); },
+};
+function botones(c) {
+  for (const b of BOT()) {
+    const p = apB === b.k && apT > 0 ? 3 : 0, y = b.y + p, mx = b.x + b.w / 2; if (b.k[0] === 'f' && b.k.length === 2) { const no = b.v !== 't' && ap + b.v > G.tope() || b.v === 't' && ap >= G.tope(); c.globalAlpha = no ? .38 : 1; ficha(c, mx, b.y + 46 + p, 41, b.v, b.v === 't' ? 'TODO' : String(b.v)); c.globalAlpha = 1; continue; }
+    const esCom = b.h === 62 && b.y === 578, si = esCom ? b.k === 'consejo' || G.puede(b.k) : b.k === 'reparte' ? G.L.g || ap >= Math.min(G.L.min, G.tope()) && ap > 0 : b.k === 'borra' ? ap > 0 : ['sigue'].includes(b.k) || G.puede(b.k), pri = ['pedir', 'reparte', 'sigue'].includes(b.k), f = b.k === 'plantarse' ? TURQ : pri ? CORAL : CREMA; c.globalAlpha = si ? 1 : .42; caja(c, b.x, b.y + 4, b.w, b.h - 4, 11, b.k === 'plantarse' ? '#07474e' : pri ? '#7f2415' : '#b39a66'); caja(c, b.x, y, b.w, b.h - 5, 11, f); const col = pri || b.k === 'plantarse' ? '#fff' : NEGRO;
+    if (esCom) { const ancho = b.w > 150; c.save(); c.translate(ancho ? b.x + 44 : mx, y + (ancho ? 29 : 20)); ICO[b.k](c); c.restore(); tx(c, b.n, ancho ? mx + 16 : mx, y + (ancho ? 30 : 45), ancho ? 21 : 17.5, col, 'center', 800); } else tx(c, b.k === 'reparte' ? G.L.g ? 'Repartir' : G.duo && G.turno === 0 ? `Apostar ${ap || ''}` : ap ? `Repartir por ${U.fmt(ap)}` : 'Elegí fichas' : b.k === 'borra' ? 'Borrar' : b.k === 'sigue' ? G.llego ? '¡Llegamos!' : 'Otra mano' : b.n, mx, y + (b.h - 5) / 2 + 1, b.k === 'reparte' || b.k === 'sigue' ? 26 : 25, col, 'center', 900); c.globalAlpha = 1;
+  }
+}
+function apuesta(c) { if (G.fase !== 'apuesta' || G.L.g) return; const q = G.duo ? G.turno ? 'Apuesta Celeste' : 'Apuesta Coral' : ap ? 'Tu apuesta' : 'Elegí tu apuesta'; elip(c, 230, 496, 84, 40, 0, 'rgba(6,20,32,.28)'); c.strokeStyle = ORO; c.lineWidth = 2; c.beginPath(); c.ellipse(230, 496, 84, 40, 0, 0, 6.3); c.stroke(); tx(c, q, 230, 432, 23, '#fff', 'center', 800); if (ap) { pila(c, 200, 502, ap, 24); tx(c, U.fmt(ap) + (G.regla === 'dos' ? ' ×2' : ''), 262, 497, 31, ORO, 'center', 900); } else tx(c, `Mínimo ${G.L.min}`, 230, 497, 20, ORO, 'center', 800); }
+// ── Sonidos y lo que dicen ──
+const tono = (f, f2, dur, type, vol, delay = 0) => SFX.tone({ f, f2, dur, type, vol, delay }), nota = (n, v = .16, d = 0, dur = .28) => { const f = 261.63 * 2 ** (n / 12); tono(f, f, dur, 'triangle', v, d); tono(f * 2, f * 2, dur * .6, 'sine', v * .3, d); };
+const S = { carta(d = 0) { SFX.noise({ f: 2600, dur: .07, vol: .13, delay: d }); SFX.noise({ f: 900, dur: .04, vol: .08, delay: d + .05 }); }, ficha(d = 0) { for (const [f, k] of [[3100, 0], [4150, .035]]) tono(f, f * .97, .06, 'triangle', .07, d + k); }, paga() { for (let i = 0; i < 7; i++) S.ficha(i * .07); }, bien() { nota(7, .15); nota(12, .15, .09); nota(16, .16, .18, .4); }, mal() { nota(3, .14, 0, .25); nota(-2, .14, .16, .5); }, sirena() { for (const f of [116, 145]) tono(f, f * .985, 1.3, 'sawtooth', .07); }, campana() { tono(1560, 1555, .7, 'sine', .12); tono(3120, 3110, .4, 'sine', .05); }, ola() { SFX.noise({ f: 500, dur: .9, vol: .16 }); } };
+const uno = L => L[Math.floor(Math.random() * L.length)];
+const VOZ = {
+  hola: [['¡Hola! Yo reparto. Perdón por los nervios', '¡A jugar!'], ['Bienvenidos a mi mesa, corazones', '¡Qué lindo día de mar!'], ['Pasen, pasen. Tengo buche para todos', '¿Jugamos?'], ['Soy el capitán. En mi mesa no regalo nada', 'Viento en popa. Apuesten']],
+  bien: [['¡Ay, qué alivio!', '¡Justo, justo!'], ['Esta vez me toca a mí', '¡Aplauso para la foca!'], ['¡Al buche!', 'Otra para Ramón'], ['Así se navega', 'El mar siempre gana']],
+  mal: [['¡Uy, uy, uy!', '¡Sabía que se me notaba!'], ['¡Me ganaste, pícaro!', 'Ay, qué papelón'], ['¡Se me escapó el pescado!', 'Bien jugado, che'], ['¡Por mis bigotes!', 'Hmm. Suerte de marinero']],
+  espia: [['A ver, a ver…'], ['Déjenme espiar…'], ['Ajá… interesante'], ['Hmm…']],
+}, voz = (k, d = 2.4) => hablar(uno(VOZ[k][G.crupier]), d);
+const cinto = (s, d = 5) => { cinta = { s, t: 0, d }; };
+const EV = {
+  mezcla() { if (G.mano) cinto('Mazo nuevo, recién mezclado', 2); }, apuesta({ n }) { if (n) son(() => { S.ficha(); S.ficha(.08); }); }, carta({ c }) { c.a = 0; vuelo.push(c); son(S.carta); }, destapa() { G.banca.forEach(c => { if (c.tapada !== false) { c.gira = 0; c.tapada = false; } }); son(S.carta); },
+  ola() { olaT = 1.2; son(S.ola); vib([20, 30, 20]); hablar('¡Agárrense!', 1.8); cinto('¡Una ola! Tu primera carta y la del crupier cambiaron de lugar', 4); }, gesto({ g }) { mirando = .9; caraT = g; voz('espia', 1.3); }, turno({ i }) { entra = 0; if (G.duo) { const j = G.manos[i].j; if (turnoJ !== j) { turnoJ = j; son(() => nota(j ? 9 : 5, .1)); } } },
+  pasada() { son(S.mal); vib(50); if (!G.duo) caraT = 'bien'; }, cinco() { son(S.bien); }, doblar() { son(() => { S.ficha(); S.ficha(.07); S.ficha(.14); }); vib(15); }, dividir() { son(S.ficha); vib(15); }, tarde() { cinto('Se acabó el tiempo: te plantaste', 3); son(S.campana); }, salva() { son(() => { S.ola(); S.bien(); }); cinto('¡El salvavidas devolvió la carta que te pasaba!', 4); },
+  favor({ k }) { son(S.campana); cinto({ catalejo: 'Con el catalejo ves la carta tapada', timon: 'Golpe de timón: tu última carta se cambia', salvavidas: 'Salvavidas listo: si te pasás, la carta vuelve al mazo' }[k], 4); }, encargo() { son(() => { nota(12, .12, .5); nota(19, .12, .6); }); encT = 1; },
+  pago({ bj }) {
+    const n = G.neto[0] + (G.duo ? G.neto[1] : 0), g = G.manos.some(h => ['gana', 'bj', 'cinco'].includes(h.res)), todo = G.manos.every(h => h.res === 'pierde' || h.res === 'pasada'), fav = G.duo ? g : G.L.g ? g : n > 0; esp = G.llego ? 1.7 : 2.6; if (bj) aviso('¡BLACKJACK!', ORO, 50, 1.3, 'Paga 3 a 2'); if (fav) { caraT = 'mal'; voz('mal'); son(() => { S.bien(); S.paga(); }); vib([12, 20, 12]); for (let i = 0; i < 26; i++) echar(60 + Math.random() * 340, 470 + Math.random() * 60, [ORO, '#fff', '#ff9d8a'], 1, 190, 1.5, 1.5); } else if (todo || n < 0) { caraT = 'bien'; voz('bien'); son(S.mal); } else { caraT = ''; hablar('Empate. Cada uno con lo suyo', 2.2); son(() => nota(4, .12)); } if (encT) { aviso('¡ENCARGO HECHO!', ORO, 40, 1.4, BJ.ENCARGO[G.L.x]); encT = 0; } if (G.regla === 'corazon' && G.manos.some(h => h.premio)) cinto('¡Con un corazón en la mano: premio extra!', 3);
+  },
+  fin() { terminar(); },
+};
+let turnoJ = -1, encT = 0;
+// ── Orquesta de a bordo ──
+const CANCIONES = [
+  { bpm: 138, swing: .3, forma: 'AABA', partes: { A: { acordes: ['C6', 'Am7', 'Dm7', 'G7'], melodia: 'G4:2 A4:2 C5:4 E5:2 C5:2 A4:4 | G4:4 E4:2 G4:2 A4:8 | F4:2 A4:2 C5:4 D5:2 C5:2 A4:4 | B4:4 D5:2 B4:2 G4:4 _:4' }, B: { acordes: ['FM7', 'D7', 'C6', 'G7'], melodia: 'A4:4 C5:4 E5:6 C5:2 | F#4:4 A4:4 D5:8 | E5:2 D5:2 C5:4 G4:8 | F4:4 A4:2 B4:2 D5:4 _:4' } },
+    capas: { bateria: { K: 'x.......x.......', S: '....x.......x...', H: 'x...x..xx...x..x', vol: .2 }, bajo: { ins: 'contrabajo', pat: '1...3...5...7...', oct: 2, vol: .7 }, acordes: { ins: 'puas', pat: '....x.......x...', oct: 4, vol: .22 }, melodia: { ins: 'silbido', vol: .2, eco: .25 }, arpegio: { ins: 'metales', pat: '....1..3........', oct: 4, vol: .1, desde: 2 } } },
+  { bpm: 104, swing: .22, forma: 'AABA', partes: { A: { acordes: ['FM7', 'Gm7', 'C7', 'FM7'], melodia: 'A4:6 C5:2 E5:4 C5:4 | D5:6 A#4:2 G4:8 | E5:4 D5:2 A#4:2 G4:4 E4:4 | A4:8 F4:4 _:4' }, B: { acordes: ['Dm7', 'G7', 'Am7', 'C7'], melodia: 'F4:4 A4:4 D5:8 | B4:4 D5:2 F5:2 D5:8 | C5:6 E5:2 A4:8 | G4:4 A#4:4 E4:4 _:4' } },
+    capas: { bateria: { K: 'x.....x.x.......', R: '...x..x....x....', Y: 'x.x.x.x.x.x.x.x.', vol: .22 }, bajo: { ins: 'contrabajo', pat: '1.....5.1...5...', oct: 2, vol: .72 }, acordes: { ins: 'rhodes', pat: 'x.....x...x.....', oct: 4, vol: .2 }, melodia: { ins: 'saxo', vol: .22, eco: .35 }, arpegio: { ins: 'campana', pat: '........5...8...', oct: 5, vol: .05, desde: 2 } } },
+  { bpm: 156, swing: .26, forma: 'AABA', partes: { A: { acordes: ['Am6', 'E7', 'E7', 'Am6'], melodia: 'A4:2 C5:2 E5:2 C5:2 F#5:4 E5:4 | G#4:2 B4:2 D5:4 B4:8 | E5:2 D5:2 B4:2 G#4:2 E4:4 B4:4 | C5:4 B4:2 C5:2 A4:4 _:4' }, B: { acordes: ['Dm6', 'Am6', 'B7', 'E7'], melodia: 'D5:2 F5:2 A4:4 B4:8 | C5:2 E5:2 A4:4 E5:8 | D#5:4 F#4:4 A4:4 B4:4 | G#4:2 B4:2 E5:4 D5:4 _:4' } },
+    capas: { bateria: { K: 'x.......x.......', R: '....x.......x...', vol: .22 }, bajo: { ins: 'contrabajo', pat: '1.......5.......', oct: 2, vol: .8 }, acordes: { ins: 'guitarra', pat: 'x...x...x...x...', oct: 3, vol: .24 }, melodia: { ins: 'acordeon', vol: .18, eco: .2 }, arpegio: { ins: 'guitarra', pat: '1.3.5.8.5.3.5.3.', oct: 4, vol: .09, desde: 2 } } },
+  { bpm: 126, swing: .32, forma: 'AABA', partes: { A: { acordes: ['Dm9', 'A#9', 'A7', 'Dm9'], melodia: 'D5:3 F5:1 A4:4 E5:8 | D5:3 C5:1 A#4:4 F4:8 | C#5:4 E5:2 G4:2 A4:8 | F4:2 A4:2 D5:8 _:4' }, B: { acordes: ['Gm7', 'C7', 'FM7', 'A7'], melodia: 'A#4:2 D5:2 F5:4 D5:8 | E5:4 C5:2 A#4:2 G4:8 | A4:2 C5:2 E5:4 C5:8 | C#5:2 E5:2 G5:4 E5:4 _:4' } },
+    capas: { bateria: { K: 'x..x....x.......', S: '....x.......x..x', H: 'x...x..xx...x..x', vol: .21 }, bajo: { ins: 'contrabajo', pat: '1...3...5...8...', oct: 2, vol: .75 }, acordes: { ins: 'organo', pat: '..x...x...x...x.', oct: 3, vol: .1 }, melodia: { ins: 'metales', vol: .2, eco: .35 }, arpegio: { ins: 'saxo', pat: '......5.......3.', oct: 4, vol: .08, desde: 2 } } },
+];
+// ── Partida ──
+const CUENTO = ['Ganá tres manos. Y cuando espíe mi carta… ¡no me mires!', 'Si me ves transpirar, mi mano es floja', 'Ahora sí: ¡a apostar! Llegá a la meta', 'En Bahía, cinco cartas sin pasarte ganan', 'Noche de baile. Los corazones pagan más', '¡Ojo con las olas! Cambian las cartas', 'Hoy jugás a dos manos, tesoro', 'Te muestro todo. Pero me quedo con los empates', 'Hay fila. ¡Ocho segundos por jugada!', 'Me quedé sin dieces. ¡Qué cabeza!', 'Con esta niebla no se ve ni la mesa', 'Cinco cartas, cinco pescados', 'En Venecia se mueve hasta el piso', 'Dos manos, como las columnas: de a pares', 'Cartas a la vista. Nada bajo el ala… creo', 'Mi cara dice una cosa. ¿Y mis cartas?', 'Noche de corazones en cubierta', 'Hora pico. Rápido, marinero', 'Sin dieces y con viento de frente', 'Último puerto. Niebla cerrada. Buena suerte'];
+const obj = k => { const o = BG.load(k, {}); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }, est = () => { const o = obj('escalas'), q = {}; for (let i = 0; i < 20; i++) { const v = Math.floor(+o[i]); if (v > 0) q[i] = Math.min(3, v); } return q; }, rec = () => Math.max(0, Math.floor(+BG.getBest('travesia') || 0));
+const hechos = () => { const s = est(); let n = 0; while (n < 20 && s[n]) n++; return Math.max(n, Math.min(20, Math.floor(rec() / 1000))); }, estre = () => { const s = est(); let n = 0; for (let i = 0; i < 20; i++) n += s[i] || 0; return Math.max(n, rec() % 1000); }, puntaje = () => hechos() * 1000 + estre();
+const banco = () => { const b = Math.floor(+BG.load('bank', 1000)); return b >= 10 ? b : 1000; };
+function limpiar() { polvo = []; cartel = dice = cinta = null; fondo = null; apB = null; esp = entra = finT = mirando = olaT = encT = 0; caraT = ''; vuelo = []; turnoJ = -1; ap = 0; FX.clear(); }
+function start(m) {
+  modo = { ...m }; limpiar(); G = BJ.crear(m.libre ? { libre: true, banco: banco(), semilla: m.semilla } : m.duo ? { duo: true, semilla: m.semilla } : { nivel: m.k, semilla: m.semilla }); marca = G.jug.map(j => j.f); state = 'play'; BG.start(); if (window.Musica && !BG.thumb) { Musica.tocar(CANCIONES[m.k != null ? Math.floor(m.k / 5) : m.duo ? 2 : 1]); Musica.nivel(1); update.n = 1; }
+  son(S.sirena); if (m.k != null) { aviso(G.L.n, '#fff', 44, 1.5, `Puerto ${m.k + 1}`); hablar(CUENTO[m.k], 7); if (G.regla) cinto(BJ.REGLA[G.regla].join(': '), 7); else if (m.k < 2) cinto('Acercate a 21 sin pasarte. Las figuras valen 10 y el as, 1 u 11', 9); else if (m.k === 2) cinto(`Llegá a ${G.L.meta} fichas en ${G.L.m} manos`, 8); } else if (m.duo) cinto('Ocho manos cada uno. Gana quien termina con más fichas', 7); else voz('hola', 4); prepara();
+}
+const prepara = () => { const L = G.L, n = G.tope(); ap = L.g ? 0 : Math.min(n, Math.max(Math.min(L.min, n), ult[G.turno] || (G.libre ? 50 : 20))); }, ult = [0, 0];
+// Mesa libre: un solo puntaje al levantarse, con lo máximo que tuviste. Si se cierra la app, queda anotado y se manda la próxima vez
+function cobrar() { const q = obj('sesion'), p = Math.floor(+q.p) || 0, n = Math.floor(+q.n) || 0; BG.save('sesion', {}); if (!p || !(n >= 5 || p > (BG.getBest() || 0))) return {}; return BG.submitScore(p, { won: !!q.w }); }
+function anota() { if (!G || !G.libre || modo.demo) return; BG.save('bank', G.jug[0].f); const q = obj('sesion'); BG.save('sesion', { p: Math.max(Math.floor(+q.p) || 0, G.jug[0].f), n: G.mano, w: q.w || G.jug[0].f > (modo.b0 || 0) ? 1 : 0 }); }
+function cerrar() { if (state !== 'play') return; state = 'menu'; if (G.libre && !modo.demo) { const h = G.fase; if (h !== 'apuesta' && h !== 'pago') { G.correr(); let n = 0; while (G.fase === 'juego' && n++ < 9) { G.plantarse(); G.correr(); } anota(); } cobrar(); } }
+function terminar() {
+  if (modo.demo) { setTimeout(demo, 1200); return; } if (state !== 'play') return; state = 'over'; finT = t; const g = G, m = modo; let r = {}; if (window.Musica) Musica.parar();
+  if (g.libre) { cobrar(); BG.save('bank', 1000); son(S.mal); setTimeout(() => { if (state === 'over' && G === g) quiebra(); }, 700); return; } if (g.duo) { son(S.sirena); SFX.play('win'); setTimeout(() => { if (state === 'over' && G === g) finDuo(); }, 1000); return; }
+  const si = g.fin === 'gana'; son(() => { SFX.play(si ? 'win' : 'lose'); if (si) S.sirena(); }); if (si) { const s = est(), e = g.estrellas(); if ((s[m.k] || 0) < e) { s[m.k] = e; BG.save('escalas', s); } r = BG.submitScore(puntaje(), { mode: 'travesia', order: 'desc', won: true }); caraT = 'mal'; hablar(`¡Tierra a la vista!`, 9); for (let i = 0; i < 70; i++) echar(Math.random() * W, 260 + Math.random() * 60, [ORO, CORAL, '#fff', '#35c3cf'], 1, 260, 1.9, 2.6); } else { caraT = 'bien'; hablar('Otra vez será, marinero', 9); }
+  setTimeout(() => { if (state === 'over' && G === g) final(si, r); }, si ? 2600 : 1100);
+}
+const cuadroPostal = (k, w = 440) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = w * 150 / 220; postal(cv.getContext('2d'), k, w); return cv; };
+function final(si, r) {
+  const g = G, m = modo, e = g.estrellas(), sig = si && m.k < 19, box = document.createElement('div'); BG.stop(); box.className = 'tapa'; if (si) box.appendChild(cuadroPostal(m.k)); const d = document.createElement('div'); d.innerHTML = si ? `<div class="estrellas">${'★'.repeat(e)}<i>${'★'.repeat(3 - e)}</i></div>${e < 3 ? `<div class="falta">${[g.encargo ? '' : `Encargo pendiente: ${BJ.ENCARGO[g.L.x][0].toLowerCase() + BJ.ENCARGO[g.L.x].slice(1)}.`, g.ayudas ? 'Sin favores sacás otra estrella.' : ''].join(' ').trim()}</div>` : ''}` : `<div class="falta">${g.L.g ? `Ganaste ${g.ganadas} de las ${g.L.g} manos que hacían falta.` : `Llegaste a ${g.jug[0].f} de ${g.L.meta} fichas.`} ${['Si Nacho transpira, plantate: se va a pasar solo.', 'Si Marisa sonríe, tiene 17 o más: arriesgate.', 'Ramón a veces actúa. Fijate también en su carta.', 'El capitán pone la cara al revés: si sonríe, está mal.'][g.crupier]}</div>`; box.appendChild(d);
+  BG.ui.gameOver({ win: si, icon: '⚓', title: si ? m.k === 19 ? '¡FIN DE LA TRAVESÍA!' : '¡TIERRA A LA VISTA!' : 'SEGUIMOS EN EL MAR', sub: si ? `Te llevás la postal de ${g.L.n}.` : '', score: null, isRecord: false, html: box, stats: [{ label: 'Manos', value: `${g.mano} de ${g.max}` }, { label: 'Ganadas', value: g.ganadas }], retryLabel: sig ? '▶ PRÓXIMO PUERTO' : '↻ OTRA VEZ', onRetry: () => { BG.ui.hide(); start({ k: sig ? m.k + 1 : m.k }); }, onMenu: showMenu });
+}
+function quiebra() { BG.stop(); BG.ui.gameOver({ icon: '⚓', title: 'SIN FICHAS', sub: 'El barco te presta 1.000 fichas para volver a la mesa.', stats: [{ label: 'Tu máximo', value: U.fmt(BG.getBest() || 1000) }, { label: 'Manos', value: G.mano }], retryLabel: 'PEDIR 1.000 FICHAS', onRetry: () => { BG.ui.hide(); start({ libre: true }); }, onMenu: showMenu }); }
+function finDuo() { const g = G, [a, b] = g.jug.map(j => j.f); BG.stop(); BG.ui.show({ title: g.fin === 'empate' ? '¡EMPATE!' : g.fin ? '¡GANÓ CELESTE!' : '¡GANÓ CORAL!', tone: 'good', sub: `Coral ${a} · Celeste ${b}`, buttons: [{ label: 'Revancha', primary: true, onClick: () => { BG.ui.hide(); start({ duo: true }); } }, { label: 'Menú', onClick: showMenu }] }); }
+function showMenu() {
+  state = 'menu'; BG.stop(); if (window.Musica) Musica.parar(); const n = hechos(), g = est(), k = Math.min(19, n), box = document.createElement('div'); box.className = 'zonas';
+  BJ.TRAMOS.forEach((q, z) => { const d = document.createElement('div'); d.className = 'zona'; d.style.background = TRAMO[z]; d.innerHTML = `<h4>${q.n}</h4><p>${q.d}</p><div class="niv"></div>`; q.L.forEach((L, i) => { const j = z * 5 + i, ok = j <= n, s = g[j] || 0, b = document.createElement('button'); b.className = 'nv' + (ok ? '' : ' no') + (j === n ? ' sigue' : ''); b.dataset.k = j; b.setAttribute('aria-label', `Puerto ${j + 1}, ${L.n}${ok ? '' : ', cerrado'}`); b.innerHTML = `${ok ? L.n : j + 1}${ok ? `<em>${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></em>` : ''}`; b.onclick = () => { if (!ok) { SFX.play('error'); return; } SFX.play('select'); BG.ui.hide(); start({ k: j }); }; d.lastChild.appendChild(b); }); box.appendChild(d); });
+  BG.ui.show({ title: 'BLACKJACK', sub: BG.game.subtitle, html: box, buttons: [{ label: n >= 20 ? 'Volver a Yokohama' : n ? 'Seguir viaje' : 'Zarpar', small: `Puerto ${k + 1} · ${BJ.TRAMOS[k / 5 | 0].L[k % 5].n}`, primary: true, onClick: () => { BG.ui.hide(); start({ k }); } }, { label: 'Mesa libre', small: `Tenés ${U.fmt(banco())} fichas · Máximo ${U.fmt(BG.getBest() || banco())}`, onClick: () => { BG.ui.hide(); start({ libre: true }); modo.b0 = G.jug[0].f; } }, { label: 'De a dos', small: '2 jugadores en el mismo celu', onClick: () => { BG.ui.hide(); start({ duo: true }); } }, { label: 'Tus postales', small: `${n} de 20`, onClick: album }], help: BG.isTouch ? BG.game.helpTouch : BG.game.help });
+}
+function album() { const n = hechos(), box = document.createElement('div'); box.className = 'pared'; BJ.TRAMOS.forEach((z, a) => { const h = document.createElement('div'); h.className = 'sala'; h.textContent = z.n; box.appendChild(h); z.L.forEach((x, i) => { const k = a * 5 + i, ok = k < n, b = document.createElement('div'); b.className = 'cuadro' + (ok ? '' : ' no'); b.dataset.k = k; b.style.cursor = 'default'; if (i === 4) b.style.gridColumn = '1 / -1'; if (ok) b.appendChild(cuadroPostal(k)); else b.textContent = `Puerto ${k + 1}: todavía no llegaste`; box.appendChild(b); }); }); BG.ui.show({ title: 'TUS POSTALES', sub: `${n} de 20`, html: box, buttons: [{ label: 'Volver', primary: true, onClick: showMenu }] }); }
+// ── Cuadro a cuadro ──
+function correrEv() { const L = G.ev; G.ev = []; for (const e of L) if (EV[e.e]) EV[e.e](e); }
+function sigue() { esp = 0; if (!G.seguir()) return; caraT = ''; correrEv(); if (G.fin == null) { prepara(); anota(); } }
+function update(dt) {
+  t += dt; entra += dt; for (const q of [cartel, dice, cinta]) if (q) q.t += dt; if (cartel && cartel.t > cartel.d) cartel = null; apT = Math.max(0, apT - dt); mirando = Math.max(0, mirando - dt); olaT = Math.max(0, olaT - dt); for (const p of polvo) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; const v = Math.exp(-2.4 * dt); p.vx *= v; p.vy = p.vy * v + 160 * dt; } polvo = polvo.filter(p => p.t < p.d);
+  if (!G) return; for (const c of vuelo) c.a = Math.min(1, c.a + dt * 3.6); vuelo = vuelo.filter(c => c.a < 1); for (const c of G.banca) if (c.gira != null && c.gira < 1) c.gira = Math.min(1, c.gira + dt * 3.4); G.jug.forEach((j, i) => { marca[i] += (j.f - marca[i]) * Math.min(1, dt * 8); if (Math.abs(j.f - marca[i]) < 1) marca[i] = j.f; }); if (state !== 'play' || BG.ui.open) return;
+  const f0 = G.fase; G.paso(dt); correrEv(); if (G.fase === 'pago' && f0 !== 'pago') { anota(); if (!G.L.g && !G.duo) ult[0] = G.ap[0]; } if (G.fase === 'pago' && (esp -= dt) <= 0) sigue();
+  if (modo.demo && G.quieto() && (G.fase === 'apuesta' || G.fase === 'juego') && (botT -= dt) < 0) { botT = 1.5; const pc = G.correr; G.correr = () => { }; BJ.bot(G, true); G.correr = pc; correrEv(); }
+  if (window.Musica && !BG.thumb) { const n = G.max - G.mano < 4 || G.L.meta && G.jug[0].f > G.L.meta * .8 ? 2 : 1; if (n !== update.n) { update.n = n; Musica.nivel(n); } }
 }
 function render() {
-  const g = ctx.createRadialGradient(W / 2, H * .3, 60, W / 2, H / 2, W * .75); g.addColorStop(0, '#13824a'); g.addColorStop(1, '#063019');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(255,212,0,.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(W / 2, -60, W * .58, H * .82, 0, .15 * Math.PI, .85 * Math.PI); ctx.stroke();
-  D.text(ctx, 'BLACKJACK PAGA 3 A 2 · EL CRUPIER SE PLANTA EN 17', W / 2, H - 50, { size: 12, color: 'rgba(255,212,0,.55)' });
-  // zapato
-  ctx.fillStyle = '#3a1d0f'; D.rr(ctx, W - 110, 30, 90, 80, 10); ctx.fill(); ctx.fillStyle = DORSO[0]; D.rr(ctx, W - 100, 38, 70, 60, 6); ctx.fill();
-  ctx.save(); FX.applyShake(ctx);
-  // crupier
-  dealer.forEach((c, i) => cardAt(c, W / 2 - (dealer.length - 1) * 34 + i * 68, 120));
-  if (dealer.length) { const tt = total(dealer.filter(c => c.up)).t; D.text(ctx, `CRUPIER ${dealer.every(c => c.up) ? total(dealer).t : tt + ' + ?'}`, W / 2, 212, { size: 13, color: '#fff' }); }
-  // manos del jugador
-  const n = hands.length, span = Math.min(260, W / Math.max(1, n));
-  hands.forEach((h, k) => {
-    const cx = W / 2 + (k - (n - 1) / 2) * span;
-    h.cards.forEach((c, i) => cardAt(c, cx - (h.cards.length - 1) * 16 + i * 32, 330 + i * -4));
-    const tt = total(h.cards);
-    const col = h.res === 'win' || h.res === 'bj' ? '#39ff88' : h.res === 'lose' ? '#ff3d6e' : h.res === 'push' ? '#ffd400' : '#fff';
-    const label = h.res === 'bj' ? 'BLACKJACK' : h.res === 'win' ? 'GANA' : h.res === 'lose' ? (tt.t > 21 ? 'SE PASÓ' : 'PIERDE') : h.res === 'push' ? 'EMPATE' : '';
-    D.text(ctx, `${tt.soft && tt.t < 21 ? tt.t - 10 + '/' : ''}${tt.t}${label ? ' · ' + label : ''}`, cx, 420, { size: 14, color: col });
-    D.text(ctx, `🪙 ${h.bet}${h.doubled ? ' (×2)' : ''}`, cx, 440, { size: 11, color: '#ffd400' });
-    if (phase === 'play' && k === hi && n > 1) { ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 2; D.rr(ctx, cx - 90, 250, 180, 205, 12); ctx.stroke(); }
-  });
-  if (phase === 'bet') { D.text(ctx, bet ? `APUESTA: ${bet}` : 'ELEGÍ TU APUESTA', W / 2, 340, { size: 22, color: '#fff', glow: '#ffd400' }); D.text(ctx, `Tenés ${U.fmt(bank - bet)} fichas disponibles`, W / 2, 372, { size: 12, color: 'rgba(255,255,255,.7)' }); }
-  if (msgT > 0) { msgT -= 1 / 60; D.text(ctx, msg, W / 2, H * .53, { size: 22, color: '#fff', glow: '#ffd400', alpha: Math.min(1, msgT * 2) }); }
-  FX.draw(ctx);
-  ctx.restore();
+  const c = ctx; if (!G) return; if (!fondo) { fondo = document.createElement('canvas'); fondo.width = view.canvas.width; fondo.height = view.canvas.height; const q = fondo.getContext('2d'); q.scale(view.scale, view.scale); pintarFondo(q); } c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(fondo, 0, 0); c.restore();
+  ojoDeBuey(c, 64, 140, 40); ojoDeBuey(c, 396, 140, 40); marcador(c); c.save(); c.beginPath(); c.moveTo(0, 64); c.lineTo(W, 64); c.lineTo(W, 296); c.quadraticCurveTo(230, 200, 0, 296); c.closePath(); c.clip(); const vaso = Math.sin(t * .6) * (G.regla === 'ola' ? 7 : 1.5) + (olaT > 0 ? Math.sin(olaT * 14) * 12 : 0); crupier(c, G.crupier, 226 + vaso, 166, 1.72, mirando > .25 ? 'mira' : caraT); c.restore(); pill(c, CRUPIER[G.crupier], 64, 207, MAR, ORO, 18); globo(c);
+  apuesta(c); mesa(c); cintas(c); botones(c);
+  for (const p of polvo) { c.save(); c.globalAlpha = Math.min(1, (1 - p.t / p.d) * 1.6); c.translate(p.x, p.y); c.rotate(p.t * 7 + p.r); c.fillStyle = p.c; c.fillRect(-p.r * 1.3, -p.r * .8, p.r * 2.6, p.r * 1.6); c.restore(); } c.globalAlpha = 1;
+  FX.draw(c); if (cartel && !modo.demo) { const a = Math.min(1, cartel.t * 7), q0 = cartel.t > cartel.d - .25 ? (cartel.d - cartel.t) * 4 : 1; c.save(); c.globalAlpha = U.clamp(q0, 0, 1); c.translate(W / 2, 440); const k = .6 + a * .4; c.scale(k, k); caja(c, -214, -74, 428, 122, 12, MAR); D.rr(c, -208, -68, 416, 110, 8); c.strokeStyle = BRONCE; c.lineWidth = 2; c.stroke(); if (cartel.sub) parrafo(c, cartel.sub, 0, -42, 390, 26, 20, ORO, 14, 800); parrafo(c, cartel.s, 0, 4, 390, 60, cartel.k, cartel.col, 20, 900); c.restore(); }
 }
-BG.input.onKey((e, code, down) => {
-  if (!down || e.repeat || BG.ui.open) return;
-  if (phase === 'play') { if (code === 'KeyH') hit(); else if (code === 'KeyS') stand(); else if (code === 'KeyD') dbl(); else if (code === 'KeyP') split(); }
-  else if (phase === 'bet' && (code === 'Space' || code === 'Enter')) { if (!bet && lastBet <= bank) bet = lastBet; deal(); }
-});
-if (BG.thumb) { hands = [{ cards: [{ r: 0, si: 0, up: true, t: 1 }, { r: 12, si: 1, up: true, t: 1 }], bet: 100, res: 'bj' }]; dealer = [{ r: 9, si: 3, up: true, t: 1 }, { r: 5, si: 2, up: false, t: 1 }]; phase = 'result'; msg = '¡BLACKJACK! 🎉'; msgT = 999; }
-else { newShoe(); msg = ''; BG.ready.then(() => { hud(); newRound(); BG.ui.show({ icon: '🂡', title: 'BLACKJACK', sub: BG.game.subtitle, stats: [{ label: 'Tus fichas', value: U.fmt(bank) }, { label: 'Máximo', value: U.fmt(BG.getBest() || bank) }], buttons: [{ label: '▶ A LA MESA', primary: true, onClick: () => BG.ui.hide() }], help: BG.game.help }); }); }
-BG.loop(() => {}, render);
+// ── Mandos ──
+const pos = e => view.toLocal(e.clientX, e.clientY), activa = () => state === 'play' && G.fin == null && !modo.demo && !BG.ui.open;
+function boton(k) {
+  const f = G.fase; if (k === 'sigue' && f === 'pago') sigue(); else if (f === 'apuesta' && G.quieto()) {
+    if (/^f\d$/.test(k)) { const v = FI()[+k[1]] ?? G.tope(), n = Math.min(G.tope(), ap + v); if (v <= G.tope() - ap || +k[1] === 4) { if (n !== ap) { ap = n; son(S.ficha); vib(8); } } else SFX.play('error'); } else if (k === 'borra') { ap = 0; son(S.ficha); } else if (k === 'reparte') { const q = G.turno, n = ap; if (!G.apostar(n)) { SFX.play('error'); return; } ult[q] = n; if (G.fase === 'apuesta') prepara(); cartel = null; }
+  } else if (f === 'juego') { if (k === 'consejo') { const q = G.consejo(); if (q) { cinto(q[1], 6); son(S.campana); } } else if (['pedir', 'plantarse', 'doblar', 'dividir'].includes(k)) { if (!G.puede(k)) { SFX.play('error'); return; } if (k !== 'consejo') cinta = null; G[k](); } else if (k in G.com && !G.usar(k)) { SFX.play('error'); cinto(G.com[k] ? 'Acá no hace falta' : 'Ese favor ya lo usaste', 2); } } correrEv();
+}
+view.canvas.addEventListener('contextmenu', e => e.preventDefault());
+view.canvas.addEventListener('pointerdown', e => { if (!activa()) return; e.preventDefault(); const p = pos(e); if (G.fase === 'pago' && esp < 2) { boton('sigue'); return; } const b = BOT().find(q => p.x >= q.x - 2 && p.x <= q.x + q.w + 2 && p.y >= q.y - 2 && p.y <= q.y + q.h + 2); if (!b || b.k === 'sigue' && esp >= 2) return; apB = b.k; apT = .14; boton(b.k); });
+BG.input.onKey((e, code, down) => { if (!down || !activa() || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = { KeyH: 'pedir', KeyS: 'plantarse', KeyD: 'doblar', KeyP: 'dividir', KeyC: 'consejo', Digit1: 'f0', Digit2: 'f1', Digit3: 'f2', Digit4: 'f3', Digit5: 'f4', Backspace: 'borra' }[code]; if (code === 'Space' || code === 'Enter') { e.preventDefault && e.preventDefault(); if (G.fase === 'pago') { if (esp < 2) boton('sigue'); } else boton('reparte'); } else if (k) boton(k); });
+window.addEventListener('pagehide', () => { if (state === 'play' && G.libre) { const s = G.jug[0].f; if (G.fase === 'apuesta' || G.fase === 'pago') anota(); else BG.save('bank', s); } });
+BG.on('portal', () => { if (state === 'menu' && BG.ui.open && document.querySelector('.zonas')) showMenu(); });
+function demo() { const k = [2, 6, 11, 17][demo.i = ((demo.i ?? -1) + 1) % 4]; modo = { k, demo: true }; limpiar(); G = BJ.crear({ nivel: k, semilla: 11 + k }); marca = G.jug.map(j => j.f); state = 'play'; prepara(); botT = .4; }
+if (BG.thumb) demo(); else { modo = { k: 0 }; G = BJ.crear({ nivel: 0 }); BG.ready.then(() => { cobrar(); showMenu(); }); }
+BG.loop(update, render);
 </script>
 </body>
 </html>

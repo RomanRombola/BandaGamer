@@ -1,5 +1,85 @@
 # AltoVicio — Changelog
 
+## 🧀 V47 — Ratón a la Fuga: la picada de Doña Nélida
+
+`pages/games/juego-local-25.html` (`game-039`), rehecho dentro del plan de identidad: una casa a medianoche y una abuela ratona en pantuflas que roba quesos para su picada. Ahora es un juego de sigilo.
+
+- **20 golpes en 4 lugares**: la cocina, la despensa, el sótano y el altillo. Hay que llegar al queso y volver a la cuevita; cuando lo agarrás, **se despierta la casa**.
+- **Los gatos ven y oyen de verdad**: se ve lo que mira cada uno. En puntas de pie no escuchan, corriendo sí; las tablas flojas crujen y las alfombras callan.
+- **Almohadón** duerme, **Sargento** hace la ronda y **Condesa** se queda mirando para todos lados. **Pelusa**, la aspiradora, no ve ni oye, pero si te toca te saca… y tapa tu ruido.
+- **Tres tapitas** por golpe para distraerlos o desarmar trampas, repasadores para esconderse, cortes de luz (ven menos) y truenos (no escuchan).
+- **20 quesos que existen**, cada uno con su país y un dato, en "La picada". Tres aceitunas por golpe para la tercera estrella.
+- **Noche larga**: una habitación atrás de otra, a ver cuántos quesos traés.
+- **Clásico**: el de las miguitas y los cuatro gatos, con los mismos laberintos, velocidades, puntos y tu récord.
+- Palanca que nace donde apoyás el dedo (estirándola, corre), más botones de Correr y Tapita. Cuatro canciones de jazz de puntillas.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/raton-fuga.test.js` y `e2e/raton-fuga.test.js`.
+
+## 🐸 V46 — Salta Rana: la Orquesta del Charco
+
+`pages/games/juego-local-43.html` (`game-057`), rehecho dentro del plan de identidad: un recital de pueblo al aire libre, en vertical, con Ramona, la rana del banjo.
+
+- **20 cruces en 4 lugares**: la ruta del pueblo (autos, colectivos, tractores, motos y semáforos), el arroyo (troncos, tortugas, yacarés y camalotes que se hunden), la estación (trenes con campana y cintas de valijas) y la laguna de noche.
+- **En cada cruce falta un músico**: lo encontrás, viaja arriba de Ramona, se suma a la canción y lo llevás al escenario. Son **20 ranas y sapos que existen de verdad**, cada uno con su instrumento y un dato, y quedan en "La orquesta".
+- **Farolitos** (tres por cruce, para la tercera estrella; en la laguna además alumbran) y **moscas**: cada una es un **salto largo** que pasa por arriba de una fila.
+- Cada quinto cruce **algo te corre de atrás**: la barredora, la crecida, la topadora y la garza Filomena. En los demás, quedarse quieta mucho tiempo la trae, con aviso.
+- Si perdés una vida volvés al último pasto, no al principio.
+- **Sin parar**: una vida y a ver hasta dónde llegás.
+- **Clásico**: el de los 5 nidos, con las mismas velocidades, puntos y tu récord.
+- Tocar la pantalla salta para adelante, deslizar salta para ese lado, y hay botones (apretados, siguen saltando).
+- Cuatro canciones con banjo. `kit/musica.js` suma los instrumentos `banjo` y `violin`.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/salta-rana.test.js` y `e2e/salta-rana.test.js`.
+
+## 📦 V45 — Bodeguero: turno noche
+
+`pages/games/juego-local-42.html` (`game-056`), rehecho dentro del plan de identidad: un depósito de noche, en vertical, con Nicanor el mapache y doña Lechuza, la jefa, por la radio.
+
+- **20 turnos nuevos en 4 lugares**: el depósito, el frigorífico (las cajas patinan en el hielo), el correo (cada caja va a la marca de su etiqueta, con color y dibujo) y el muelle (una caja en el agua hace de puente). Todos propios y con el mínimo de empujes verificado por un resolvedor.
+- **Se arrastra la caja** hasta donde la querés y Nicanor la empuja solo. También se puede deslizar el dedo para caminar, tocar una casilla o usar las flechas.
+- **Deshacer** vuelve de a un empuje, sin límite. La **pista** dice qué caja empujar; si ya no hay solución, avisa cuántos empujes hay que volver, y eso no resta estrellas.
+- **Estrellas**: tres si te acercás al mínimo sin pistas. **20 envíos** para abrir: cada turno muestra qué había en las cajas.
+- La partida a medias queda guardada.
+- **Clásico**: los 29 niveles de antes, con tus estrellas y tu récord.
+- Cuatro canciones: bossa nocturna, campanas frías, baión con acordeón y bolero de muelle.
+
+**Arreglo**: Cinco Letras, Trivia y Blackjack no tenían cómo volver al menú en mitad de una partida desde el celu. Ahora tienen un botón ☰ (opción `menu` del BG Kit). En Trivia el reloj sigue corriendo con ese menú abierto.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/bodeguero.test.js` y `e2e/bodeguero.test.js`.
+
+## ⚓ V44 — Blackjack: la travesía del Doña Marea
+
+`pages/games/juego-local-30.html` (`game-044`), rehecho dentro del plan de identidad: el salón de juegos de un transatlántico de los años 30, en vertical.
+
+- **20 puertos en 4 tramos**, de Buenos Aires a Yokohama. Se gana llegando a una meta de fichas (o de manos ganadas) antes de que se acaben las manos. De 1 a 3 estrellas: llegar, cumplir el encargo y no usar favores.
+- **Cuatro crupieres que se delatan**: cuando espían su carta ponen cara de contentos (17 o más) o de preocupados (12 a 16). Nacho, el cangrejo, nunca disimula; Marisa, la foca, casi nunca; Ramón, el pelícano, a veces actúa; el capitán Bigotes pone la cara al revés.
+- **8 reglas de mesa**: cinco cartas ganan, noche de corazones, mar movido, dos manos, cartas a la vista, hora pico, mazo sin dieces y niebla.
+- **3 favores** por puerto: Catalejo (ver la carta tapada), Timón (cambiar la última) y Salvavidas (devuelve la que te pasa). El Consejo es gratis y ahora explica el porqué.
+- **20 postales** para juntar.
+- **De a dos** en el mismo celu: ocho manos cada uno contra la banca. No manda puntaje.
+- **Mesa libre**: la de siempre, con las mismas reglas, tus fichas y tu récord. Ahora manda un solo puntaje al levantarse de la mesa, no uno por mano.
+- El mazo equipado en la tienda se sigue usando. Las fichas son del juego: no se compran ni se cambian por VicioCoins.
+- Cuatro canciones de orquesta de a bordo: swing, rumba lenta, gitano y noche de gala.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/blackjack.test.js`, `e2e/blackjack.test.js` y la de "una mano se paga una vez" pasada a las reglas nuevas.
+
+## 🎤 V43 — Trivia: El Gran Pico
+
+`pages/games/juego-local-20.html` (`game-034`), rehecho dentro del plan de identidad: un programa de concursos de los 80 conducido por el tucán Tito.
+
+- **20 programas en 4 ciclos** contra dos rivales con su propio atril. Son 6 personajes y cada uno sabe más de un tema. De 1 a 3 estrellas (ganar, con pocos errores y sin comodines).
+- **9 clases de ronda**: pregunta y respuesta, verdad o mentira, banderas, tablero con temas y puntajes, poner en orden, ¿quién soy? con pistas, el número escondido, el colado y una final con apuesta.
+- **Unas 550 preguntas** (antes 134), con un tema nuevo, Animales, y 32 banderas dibujadas. Las que ya salieron no se repiten hasta dar la vuelta.
+- **Cuatro comodines**: Mitad, Público (nuevo), +10 segundos y Cambiar.
+- **20 premios** para la vitrina, uno por programa.
+- **Mano a mano**: dos jugadores en el mismo celu, uno de cada lado, a 7 puntos. No manda puntaje.
+- **Clásico**: 10 preguntas por tema, con el mismo puntaje de antes. El récord sigue valiendo.
+- Salir de la app con una pregunta en pantalla ya no frena el reloj.
+- Cuatro cortinas propias.
+- **Ranking**: se suma "El Gran Pico".
+
+**Reglas de Firebase**: sin cambios. Pruebas nuevas: `estatico/trivia.test.js` y `e2e/trivia.test.js`. Caché en `?v=39` y `altovicio-v39`.
+
 ## 🐙 V42 — Cinco Letras: la imprenta de Minerva
 
 `pages/games/juego-local-9.html` (`game-019`), rehecho dentro del plan de identidad y en vertical.

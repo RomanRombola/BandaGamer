@@ -5,599 +5,459 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ratón a la Fuga</title>
 <link rel="stylesheet" href="kit/bg-kit.css">
+<style>
+/* Identidad: una casa a medianoche. Repasador a cuadros, papel manteca y mostaza */
+body.bg-kit { background: #0e2026; } #bg-stage { background: radial-gradient(110% 70% at 50% 8%, #27505a, #0e2026 72%); }
+#bg-top { background: #173740; border-bottom: 5px solid #e0a02c; } #bg-title { color: #ffe9b8; }
+@media (max-width: 640px) { #bg-top { flex-wrap: nowrap; min-height: 0; padding-top: 4px; padding-bottom: 4px; } #bg-player-plato { display: none !important; } }
+#bg-stage canvas.bg-canvas { border-radius: 14px; box-shadow: 0 12px 34px rgba(0,0,0,.55); touch-action: none; }
+.bg-card { background: #fff6df !important; border: 0 !important; border-radius: 14px !important; box-shadow: 0 20px 60px rgba(0,0,0,.6) !important; color: #2b2a24; padding-top: 0 !important; } .bg-card::before { content: ''; display: block; flex: none; height: 30px; margin: 0 -24px 16px; background-color: #fff6df; background-image: linear-gradient(90deg, rgba(224,160,44,.6) 50%, transparent 50%), linear-gradient(rgba(224,160,44,.6) 50%, transparent 50%); background-size: 20px 20px; }
+.bg-card h1, .bg-card h2, .bg-card .bg-h1 { color: #17505c !important; text-shadow: none !important; background: none !important; -webkit-text-fill-color: #17505c; }
+.bg-card .sub, .bg-card .bg-help { color: #575344; } .bg-card .bg-btn { background: #fffdf6; border: 2px solid #17505c; color: #17505c; border-radius: 14px; } .bg-card .bg-btn small { color: #575344; } .bg-card .bg-btn.primary { background: #17505c; border-color: #0c333c; color: #fff; } .bg-card .bg-btn.primary small { color: #ffe3a3; }
+.bg-card .bg-stat { background: #fffdf6; border-color: #e6d3a2; border-radius: 12px; } .bg-card .bg-stat b { color: #17505c; } .bg-card .bg-stat span { color: #575344; } .bg-card kbd { color: #17505c; background: #fffdf6; border-color: #b9ab80; }
+.bg-card:has(.zonas) { display: flex; flex-direction: column; } .bg-card:has(.zonas) .bg-btnrow { order: 1; } .zonas { order: 2; text-align: left; margin-top: 12px; } .bg-card:has(.zonas) .bg-help { order: 3; }
+.zona { border-radius: 14px; padding: 10px; margin-bottom: 10px; color: #fff; } .zona h4 { font: 900 18px/1.1 'Outfit', system-ui, sans-serif; margin: 0 2px 3px; } .zona p { font: 600 13px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; margin: 0 2px 8px; } .niv { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.nv { min-height: 58px; min-width: 0; border: 0; border-radius: 14px; background: #fff6df; color: #17505c; cursor: pointer; font: 900 20px/1.1 'Outfit', system-ui, sans-serif; padding: 5px 1px; } .nv em { display: block; font-style: normal; font-size: 13.5px; letter-spacing: -.5px; color: #a35a00; margin-top: 2px; } .nv em i { font-style: normal; color: #cdbd90; } .nv.no { background: rgba(0,0,0,.28); color: #fff; cursor: default; } .nv.sigue { outline: 3px solid #ffc94a; }
+.estrellas { font-size: 44px; letter-spacing: 6px; color: #d98a00; line-height: 1.1; } .estrellas i { color: #ddcfa4; font-style: normal; } .falta { font: 700 15px/1.45 'Plus Jakarta Sans', system-ui, sans-serif; margin: 6px 0 10px; }
+.pared { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; text-align: center; } .cuadro { min-height: 84px; min-width: 0; background: #fffdf6; border: 2px solid #e6d3a2; border-radius: 12px; padding: 6px; color: #2b2a24; font: 800 14px/1.2 'Outfit', system-ui, sans-serif; display: flex; flex-direction: column; justify-content: center; } .cuadro small { font: 600 12.5px/1.35 'Plus Jakarta Sans', system-ui, sans-serif; color: #575344; margin-top: 3px; } .cuadro canvas { display: block; width: 100%; max-width: 170px; margin: 0 auto 5px; } .cuadro.no { background: #efe2bb; } .sala { grid-column: 1 / -1; font: 800 15px/1.2 'Outfit', system-ui, sans-serif; text-align: left; margin-top: 6px; }
+.tapa canvas { display: block; width: 190px; max-width: 84%; margin: 2px auto 6px; }
+</style>
 </head>
 <body>
 <script src="kit/bg-kit.js"></script>
+<script src="kit/musica.js?v=39"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
-//  RATÓN A LA FUGA — AltoVicio
-//  Laberintos propios (se alternan cada 2 niveles) · movimiento suave por tiles
-//  4 gatos con personalidad (persigue / embosca / flanquea / merodea)
-//  Modos dispersión ↔ persecución · gatos asustados · ojos que vuelven a la canasta
-//  Frutas · vida extra a los 10.000 · niveles cada vez más rápidos
+//  RATÓN A LA FUGA — Doña Nélida, la abuela en pantuflas
+//  De noche, en puntas de pie: 20 quesos del mundo para la picada, en 4 lugares de la casa · Noche larga (sin fin) · Clásico (el laberinto de antes)
+//  El tablero y las reglas están entre los marcadores de abajo; el dibujo viene después.
 // ═══════════════════════════════════════════════════════════════════════════
-const { util: U, draw: D, fx: FX, sfx: SFX } = BG;
+/*REGLAS*/
+// Reglas puras: sin dibujo ni DOM. Tablero de 11 × 14 casillas (y = 0 es el fondo de la casa). d: 0 arriba, 1 derecha, 2 abajo, 3 izquierda.
+//  RF.crear({nivel} | {larga: semilla})  ·  G.mover(d, corre)  ·  G.tirar()  ·  G.paso(dt)  ·  G.estrellas()  ·  G.ev  ·  RF.bot(G, {falla, rnd})
+//  Receta de un golpe: s semilla · b muebles · g gatos (d dormilón, p patrulla, v vigía, r aspiradora) · c tablas que crujen · a alfombras · m escondites · x trampas · ev 'luz' (se prende y se apaga) | 'trueno' (tapa el ruido)
+//  Si cambiás números, recetas o el generador hay que volver a elegir semillas: estatico/raton-fuga.test.js termina los 20 sin que la agarren.
+const RF = (() => {
+  const C = 11, R = 14, N = C * R, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], SAL = 13 * C + 5, PUNTAS = .27, CORRE = .15, VE = 4, Q = .3;
+  const azar = s => { let a = s >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  const ZONAS = [
+    { n: 'La cocina', d: 'Piso de damero y una sola heladera. En puntas de pie no te oye nadie.', L: [
+      { n: 'En pantuflas', s: 13, b: 12, g: 'd', q: ['Cuartirolo', 'Argentina', 'Se come joven, con pocas semanas de maduración.'] },
+      { n: 'El que camina', s: 13, b: 13, g: 'p', c: 2, q: ['Mozzarella', 'Italia', 'La masa se estira en agua caliente y se corta con los dedos.'] },
+      { n: 'Tablas que crujen', s: 7, b: 14, g: 'dp', c: 6, a: 3, q: ['Gouda', 'Países Bajos', 'Se llama como la ciudad donde se vendía, no donde se hacía.'] },
+      { n: 'Ojos en la mesada', s: 6, b: 14, g: 'vd', c: 4, a: 3, m: 2, q: ['Cheddar', 'Inglaterra', 'Nació en un pueblo con cuevas frescas donde lo guardaban.'] },
+      { n: '¡La aspiradora!', s: 7, b: 13, g: 'rp', c: 3, a: 3, m: 2, q: ['Brie', 'Francia', 'La cáscara blanca es un moho comestible.'] }] },
+    { n: 'La despensa', d: 'Frascos, bolsas de harina y trampas con resorte.', L: [
+      { n: 'Ojo con el resorte', s: 10, b: 14, g: 'pd', c: 3, a: 2, m: 2, x: 4, q: ['Reggianito', 'Argentina', 'Lo crearon inmigrantes italianos, en hormas más chicas que las de allá.'] },
+      { n: 'Dos rondas', s: 11, b: 14, g: 'pp', c: 3, a: 3, m: 3, x: 3, q: ['Manchego', 'España', 'Se hace con leche de ovejas de raza manchega.'] },
+      { n: 'Siesta doble', s: 24, b: 15, g: 'ddp', c: 7, a: 4, m: 2, x: 3, q: ['Feta', 'Grecia', 'Madura en salmuera: agua con mucha sal.'] },
+      { n: 'Entre frascos', s: 7, b: 15, g: 'vp', c: 4, a: 3, m: 3, x: 5, q: ['Emmental', 'Suiza', 'Los agujeros son burbujas de gas que hacen las bacterias.'] },
+      { n: 'Se corta la luz', s: 8, b: 14, g: 'ppv', c: 3, a: 3, m: 3, x: 3, ev: 'luz', q: ['Provolone', 'Italia', 'Se cuelga con sogas para que madure.'] }] },
+    { n: 'El sótano', d: 'Barricas y piedra. Cuando truena, nadie te escucha.', L: [
+      { n: 'Bajando la escalera', s: 2, b: 15, g: 'pd', c: 6, a: 1, m: 3, x: 3, ev: 'trueno', q: ['Roquefort', 'Francia', 'Madura en cuevas naturales. Las vetas azules son un hongo.'] },
+      { n: 'Entre barricas', s: 6, b: 15, g: 'vv', c: 5, a: 2, m: 3, x: 3, q: ['Queso Colonia', 'Uruguay', 'Lo empezaron a hacer colonos suizos en Colonia.'] },
+      { n: 'Ronda de tres', s: 13, b: 15, g: 'ppd', c: 5, a: 2, m: 4, x: 3, ev: 'trueno', q: ['Parmesano', 'Italia', 'La horma pesa unos 40 kilos y espera un año o más.'] },
+      { n: 'El ruido de al lado', s: 10, b: 14, g: 'rvd', c: 5, a: 2, m: 3, x: 4, q: ['Halloumi', 'Chipre', 'Se puede poner en la plancha y no se derrite.'] },
+      { n: '¡La tormenta!', s: 9, b: 15, g: 'ppv', c: 8, a: 1, m: 4, x: 4, ev: 'trueno', q: ['Stilton', 'Inglaterra', 'Solo se puede hacer en tres condados ingleses.'] }] },
+    { n: 'El altillo', d: 'Valijas, luna y los gatos más despiertos de la casa.', L: [
+      { n: 'Luz de luna', s: 12, b: 15, g: 'vp', c: 7, a: 2, m: 3, x: 3, q: ['Camembert', 'Francia', 'Viene en una cajita redonda de madera desde hace más de un siglo.'] },
+      { n: 'Valijas viejas', s: 12, b: 15, g: 'ppr', c: 5, a: 3, m: 4, x: 3, q: ['Requeijão', 'Brasil', 'Es tan cremoso que se sirve con cuchara.'] },
+      { n: 'Nadie duerme', s: 32, b: 16, g: 'ddvp', c: 7, a: 3, m: 4, x: 4, q: ['Gruyère', 'Suiza', 'Es el preferido de siempre para la fondue.'] },
+      { n: 'Va y viene la luz', s: 12, b: 15, g: 'vpp', c: 5, a: 3, m: 4, x: 5, ev: 'luz', q: ['Brunost', 'Noruega', 'Es marrón y dulce: el suero se cocina hasta que se vuelve caramelo.'] },
+      { n: 'La última horma', s: 9, b: 15, g: 'ppvr', c: 7, a: 3, m: 4, x: 4, ev: 'trueno', q: ['Tybo', 'Dinamarca', 'Viene en barra y es uno de los más usados en los sándwiches de acá.'] }] }];
+  const TODOS = ZONAS.flatMap(z => z.L);
+  // Semillas revisadas para la Noche larga: [golpe del que toma la receta, semilla]
+  const LARGA = [[0, 3], [0, 4], [0, 7], [0, 10], [1, 5], [1, 6], [1, 15], [2, 2], [2, 4], [2, 8], [3, 3], [3, 13], [3, 7], [4, 4], [4, 8], [4, 6], [5, 7], [5, 13], [5, 15], [6, 1], [6, 5], [6, 7], [7, 3], [7, 5], [7, 8], [7, 21], [8, 4], [8, 11], [8, 12], [9, 3], [9, 7], [9, 10], [10, 1], [10, 11], [10, 17], [11, 1], [11, 7], [11, 11], [12, 3], [12, 16], [12, 17], [12, 22], [13, 3], [13, 5], [13, 7], [13, 8], [14, 6], [14, 8], [14, 12], [15, 3], [15, 6], [15, 11], [16, 6], [16, 9], [16, 11], [17, 3], [17, 10], [17, 27], [18, 1], [18, 4], [18, 9], [19, 1], [19, 3], [19, 16]];
+  const X = i => i % C, Y = i => i / C | 0, vec = (i, d) => { const x = X(i) + DX[d], y = Y(i) + DY[d]; return x < 0 || y < 0 || x >= C || y >= R ? -1 : y * C + x; }, lejos = (a, b) => Math.hypot(X(a) - X(b), Y(a) - Y(b));
+  const prende = t => t % 9 < 5.5, truena = t => t % 7 > 5.2;   // luz prendida 5,5 de cada 9 s · trueno 1,8 de cada 7 s
 
-const MAZES = [
-  { start: { x: 13.5, y: 22 }, rows: [
-    "############################",
-    "#............##............#",
-    "#.###.###.##.##.##.###.###.#",
-    "#o###.###.##.##.##.###.###o#",
-    "#..........................#",
-    "#.###.###.########.###.###.#",
-    "#.###.###.########.###.###.#",
-    "#.....###....##....###.....#",
-    "#####.######.##.######.#####",
-    "#####.######.##.######.#####",
-    "#####.###          ###.#####",
-    "#####.### ###--### ###.#####",
-    "#####.### #GGGGGG# ###.#####",
-    "T    .    #GGGGGG#    .    T",
-    "#####.### #GGGGGG# ###.#####",
-    "#####.### ######## ###.#####",
-    "#####.###          ###.#####",
-    "#####.###.########.###.#####",
-    "#####.###.########.###.#####",
-    "#............##............#",
-    "#o###.######.##.######.###o#",
-    "#.###.######.##.######.###.#",
-    "#.....###....  ....###.....#",
-    "###.#.###.########.###.#.###",
-    "###.#.###.########.###.#.###",
-    "#.....###....##....###.....#",
-    "#.###.######.##.######.###.#",
-    "#.###.######.##.######.###.#",
-    "#..........................#",
-    "############################"
-  ] },
-  { start: { x: 13.5, y: 25 }, rows: [
-    "############################",
-    "#..........................#",
-    "#.###.######.##.######.###.#",
-    "#o###.######.##.######.###o#",
-    "#.....#......##......#.....#",
-    "#.#####.############.#####.#",
-    "#.#####.############.#####.#",
-    "#.........########.........#",
-    "#####.###.########.###.#####",
-    "#####.###.########.###.#####",
-    "#####.###          ###.#####",
-    "#####.### ###--### ###.#####",
-    "#####.### #GGGGGG# ###.#####",
-    "T    .    #GGGGGG#    .    T",
-    "#####.### #GGGGGG# ###.#####",
-    "#####.### ######## ###.#####",
-    "#####.###          ###.#####",
-    "#####.###.########.###.#####",
-    "#####.###.########.###.#####",
-    "#..........................#",
-    "#.#######.##.##.##.#######.#",
-    "#.#######.##.##.##.#######.#",
-    "#.........##.##.##.........#",
-    "#.##########.##.##########.#",
-    "#o##########.##.##########o#",
-    "#.#..........  ..........#.#",
-    "#.#.####################.#.#",
-    "#.#.####################.#.#",
-    "#..........................#",
-    "############################"
-  ] },
-];
-const COLS = 28, ROWS = 30, TS = 20, W = COLS * TS, H = ROWS * TS + 34;
-const MAXSPD = 9.0;                                  // tiles por segundo al 100 %
-const DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, none: { x: 0, y: 0 } };
-const ORDER = [DIRS.up, DIRS.left, DIRS.down, DIRS.right];   // desempate clásico
-const FRUITS = [['🍒', 100], ['🍓', 300], ['🍊', 500], ['🍊', 500], ['🍎', 700], ['🍎', 700], ['🍈', 1000], ['🍈', 1000], ['⭐', 2000], ['⭐', 2000], ['🔔', 3000], ['🔔', 3000], ['🔑', 5000]];
-const FRIGHT = [6, 5, 4, 3, 2, 5, 2, 2, 1, 5, 2, 1, 1, 3, 1, 1, 0, 1];
-const SCHEDULE = [7, 20, 7, 20, 5, 20, 5, Infinity];   // dispersión, persecución, …
-const GHOST_DEF = [
-  { name: 'NARANJA', color: '#f08a3c', corner: { x: 25, y: -2 } },
-  { name: 'GRIS', color: '#9aa7b8', corner: { x: 2, y: -2 } },
-  { name: 'CREMA', color: '#f0dcb0', corner: { x: 27, y: 31 } },
-  { name: 'NEGRO', color: '#6b5a8c', corner: { x: 0, y: 31 } },
-];
+  function armar(L, s) {
+    const r = azar(s * 7919 + 13), ent = (a, b) => a + Math.floor(r() * (b - a + 1)), muro = new Uint8Array(N), B = [];
+    for (let n = 0; n < 500 && B.length < L.b; n++) {
+      const [w, h] = [[2, 1], [1, 2], [2, 2], [3, 1], [1, 3], [3, 2], [2, 1], [1, 2], [1, 1]][ent(0, n < 60 ? 5 : 8)], x = ent(0, C - w), y = ent(0, R - 1 - h); if (y + h > R - 2 && x < 8 && x + w > 3) continue;
+      let ok = true; for (let yy = y - 1; yy <= y + h && ok; yy++) for (let xx = x - 1; xx <= x + w; xx++) if (xx >= 0 && yy >= 0 && xx < C && yy < R && muro[yy * C + xx]) { ok = false; break; } if (!ok) continue;
+      // No dejar pasillos tapados contra la pared: o apoyado en ella o con lugar para pasar. Con una casilla libre alrededor siempre queda todo conectado
+      B.push({ x, y, w, h, v: ent(0, 99) }); for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) muro[yy * C + xx] = 1;
+    }
+    const libres = []; for (let i = 0; i < N; i++) if (!muro[i]) libres.push(i); const usados = new Set([SAL, SAL - C, SAL - 1, SAL + 1]), saca = f => { const o = libres.filter(i => !usados.has(i) && f(i)); if (!o.length) return -1; const i = o[Math.floor(r() * o.length)]; usados.add(i); return i; };
+    const queso = saca(i => Y(i) <= 2), ol = [saca(i => X(i) < 4 && Y(i) > 2 && Y(i) < 11), saca(i => X(i) > 6 && Y(i) > 2 && Y(i) < 11), saca(i => Y(i) < 7 && lejos(i, queso) > 3)], piso = new Array(N).fill('');
+    const gatos = [...L.g].map((k, j) => {
+      const casa = k === 'd' ? saca(i => lejos(i, queso) < 5 && lejos(i, queso) > 1.5) : k === 'v' ? saca(i => lejos(i, SAL) > 5 && [0, 1, 2, 3].filter(d => { const q = vec(i, d); return q >= 0 && !muro[q]; }).length > 2) : saca(i => lejos(i, SAL) > 5.5), ruta = [casa]; for (let n = 0; n < 3; n++) { const q = saca(i => lejos(i, ruta[ruta.length - 1]) > 3.5 && lejos(i, SAL) > 3.2); if (q >= 0) ruta.push(q); }
+      const dirs = [0, 1, 2, 3].filter(d => { const q = vec(casa, d); return q >= 0 && !muro[q]; }); return { k, j, casa, ruta, dirs };
+    });
+    const pone = (n, l, f) => { for (let j = 0; j < (n || 0); j++) { const i = saca(f || (() => true)); if (i >= 0) piso[i] = l; } }; pone(L.m, 'm', i => Y(i) > 1); pone(L.x, 'x', i => { let n = 0; for (let d = 0; d < 4; d++) { const q = vec(i, d); if (q >= 0 && !muro[q]) n++; } return n > 2; }); pone(L.c, 'c'); pone(L.a, 'a');
+    return { B, muro, piso, queso, ol, gatos };
+  }
+  // Distancias desde una casilla, sin atravesar muebles
+  function mapa(M, a) { const o = new Int16Array(N).fill(-1), c = [a]; o[a] = 0; for (let h = 0; h < c.length; h++) for (let d = 0; d < 4; d++) { const q = vec(c[h], d); if (q >= 0 && !M.muro[q] && o[q] < 0) { o[q] = o[c[h]] + 1; c.push(q); } } return o; }
+  function linea(M, a, b) { let x0 = X(a), y0 = Y(a); const x1 = X(b), y1 = Y(b), n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2; for (let i = 1; i < n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); if (M.muro[y * C + x]) return false; } return true; }
+  // Casillas que ve un gato parado en i mirando para d
+  function vista(M, i, d, al) { const o = [i]; for (let f = 1; f <= al; f++) for (const l of f > 1 ? [-1, 0, 1] : [0]) { const x = X(i) + DX[d] * f + (DX[d] ? 0 : l), y = Y(i) + DY[d] * f + (DY[d] ? 0 : l); if (x < 0 || y < 0 || x >= C || y >= R) continue; const q = y * C + x; if (!M.muro[q] && linea(M, i, q)) o.push(q); } return o; }
 
+  function crear(op) {
+    const rnd = op.rnd || Math.random, larga = op.larga != null, orden = []; if (larga) { const r = azar(op.larga * 31 + 5), P = [0, 1, 2, 3].map(z => LARGA.filter(p => (p[0] / 5 | 0) === z)); for (let k = 0; k < 400; k++) { const z = Math.min(3, k / 3 | 0), q = P[z].length ? P[z] : LARGA; let p; do p = q[Math.floor(r() * q.length)]; while (q.length > 1 && orden.length && p === orden[orden.length - 1]); orden.push(p); } }
+    const G = { modo: larga ? 'larga' : 'golpe', t: 0, ev: [], vidas: 3, golpes: 0, quesos: 0, olivas: 0, fin: null, orden };
+    const ev = (e, x) => G.ev.push({ e, ...x });
+    function casa(k, s) {
+      G.k = k; G.L = TODOS[k]; G.M = armar(G.L, s); G.t = 0; G.tiene = false; G.ol = G.M.ol.map(i => i >= 0); G.tapitas = 3; G.fase = 'juega'; G.armadas = new Set(G.M.piso.flatMap((p, i) => p === 'x' ? [i] : [])); G.tapa = null; G.cerca = new Map();
+      G.r = { i: SAL, a: SAL, p: 0, dur: 0, d: 0, corre: false }; G.g = G.M.gatos.map(q => ({ ...q })); G.g.forEach(poner);
+    }
+    function poner(g) { g.i = g.casa; g.a = g.casa; g.p = 0; g.dur = 0; g.d = g.dirs[0] || 0; g.n = 1; g.sos = 0; g.esp = g.k === 'v' ? 1.6 : .4; g.meta = -1; g.pierde = 0; g.est = g.k === 'd' && !G.tiene ? 'duerme' : 'ronda'; }
+    const hacia = m => { let o = G.cerca.get(m); if (!o) { if (G.cerca.size > 60) G.cerca.clear(); o = mapa(G.M, m); G.cerca.set(m, o); } return o; };
+    G.pos = q => { const k = q.dur ? Math.min(1, q.p / q.dur) : 1; return [X(q.a) + (X(q.i) - X(q.a)) * k, Y(q.a) + (Y(q.i) - Y(q.a)) * k]; };
+    G.cas = q => q.dur && q.p / q.dur < .5 ? q.a : q.i;
+    G.alcance = g => G.L.ev === 'luz' && !prende(G.t) ? 2 : VE;
+    G.ve = g => g.k === 'r' || g.est === 'duerme' ? [] : vista(G.M, G.cas(g), g.d, G.alcance(g));
+    G.escondida = () => G.r.i === G.r.a && G.M.piso[G.r.i] === 'm';
+    function ruido(i, rad, por) { const tapa = G.L.ev === 'trueno' && truena(G.t) || por !== 'tapita' && G.g.some(g => g.k === 'r' && lejos(G.cas(g), i) < 2.6); ev('ruido', { i, rad, por, tapa }); if (tapa) return; for (const g of G.g) if (g.k !== 'r' && g.est !== 'corre' && lejos(G.cas(g), i) <= rad) { if (g.est === 'duerme') ev('despierta', { j: g.j }); else if (g.est !== 'busca') ev('oye', { j: g.j }); g.est = 'busca'; g.meta = i; g.esp = .35; } }
+    G.mover = (d, corre) => {
+      const r = G.r; if (G.fase !== 'juega' || G.fin || r.i !== r.a) return false; r.d = d; const q = vec(r.i, d); if (q < 0 || G.M.muro[q]) return false; r.a = r.i; r.i = q; r.p = 0; r.dur = corre ? CORRE : PUNTAS; r.corre = !!corre; return true;
+    };
+    G.caida = () => { let i = G.r.i; for (let n = 0; n < 5; n++) { const q = vec(i, G.r.d); if (q < 0 || G.M.muro[q]) break; i = q; if (G.armadas.has(i)) break; } return i; };
+    G.tirar = () => { if (G.fase !== 'juega' || G.fin || G.tapa) return false; const i = G.caida(); if (!G.tapitas || i === G.r.i) { ev('nada'); return false; } G.tapitas--; G.tapa = { de: G.r.i, i, t: 0, dur: .12 + .07 * lejos(G.r.i, i) }; ev('tira'); return true; };
+    function llega(i) {
+      const p = G.M.piso[i], c = G.r.corre; ev('pisa', { p, c });
+      if (G.armadas.has(i)) { G.armadas.delete(i); ruido(i, 6, 'trampa'); perder('trampa'); return; }
+      if (p === 'c') ruido(i, c ? 5 : 3.5, 'tabla'); else if (c && p !== 'a') ruido(i, 3.2, 'pasos');
+      G.M.ol.forEach((o, j) => { if (G.ol[j] && o === i) { G.ol[j] = false; G.olivas++; ev('oliva', { i }); } });
+      if (!G.tiene && i === G.M.queso) { G.tiene = true; ev('queso', { i }); for (const g of G.g) if (g.est === 'duerme') { g.est = 'ronda'; g.esp = 1.2; g.n = 1; ev('despierta', { j: g.j }); } }
+      if (G.tiene && i === SAL) { G.quesos++; if (larga) { ev('casa', { n: G.quesos }); G.fase = 'pasa'; G.pausa = 1; } else { G.fin = 'gana'; ev('gana'); } }
+    }
+    function perder(por) { G.fase = 'cae'; G.pausa = 1.2; G.por = por; G.vidas--; G.golpes++; ev('golpe', { por }); }
+    function andar(g, m, dur) { const o = hacia(m); if (g.i === m) return false; for (const d of [g.d, (g.d + 1) % 4, (g.d + 3) % 4, (g.d + 2) % 4]) { const q = vec(g.i, d); if (q >= 0 && !G.M.muro[q] && o[q] === o[g.i] - 1) { g.a = g.i; g.i = q; g.p = 0; g.dur = dur; g.d = d; return true; } } return false; }
+    function gato(g, dt) {
+      if (g.est === 'duerme') return; const donde = G.cas(G.r), veo = g.k !== 'r' && !G.escondida() && G.ve(g).includes(donde);
+      if (g.k !== 'r' && g.est !== 'corre') { if (veo) { if (!g.sos) ev('sospecha', { j: g.j }); g.sos += dt / (lejos(G.cas(g), donde) < 2.3 ? .2 : .42); if (g.sos >= 1) { g.est = 'corre'; g.meta = G.r.i; g.pierde = 0; ev('ve', { j: g.j }); } } else g.sos = Math.max(0, g.sos - dt * 1.4); }
+      if (g.i !== g.a) { g.p += dt; if (g.p < g.dur) return; g.sobra = g.p - g.dur; g.a = g.i; g.p = 0; g.dur = 0; }
+      if (g.est === 'corre') { const c = lejos(g.i, donde) < 7.5 && !(G.escondida() && lejos(g.i, donde) > 1.5) && linea(G.M, g.i, donde); if (c) { g.pierde = 0; g.meta = G.r.i; } else g.pierde += dt + (g.dur || 0); if (!andar(g, g.meta, .195) && !c || g.pierde > 2.2) { g.est = 'mira'; g.esp = 1.7; g.sos = 0; g.giro = .5; ev('pierde', { j: g.j }); } else if (!c) g.pierde += .195; return; }
+      if (veo) return;   // se frena a mirar
+      if (g.esp > 0) { g.esp -= dt; if (g.est === 'mira' && (g.giro -= dt) <= 0) { g.giro = .55; g.d = (g.d + 1) % 4; } if (g.esp > 0) return; if (g.est === 'mira') g.est = 'vuelve'; }
+      if (g.est === 'busca') { if (!andar(g, g.meta, .3)) { g.est = 'mira'; g.esp = 1.7; g.giro = .5; } return; }
+      if (g.est === 'vuelve') { const m = g.k === 'p' || g.k === 'd' && G.tiene ? g.ruta[g.n % g.ruta.length] : g.casa; if (!andar(g, m, .4)) { g.est = g.k === 'd' && !G.tiene ? 'duerme' : 'ronda'; g.esp = .4; } return; }
+      if (g.k === 'v') { g.esp = G.tiene ? 1.2 : 1.6; g.giran = (g.giran || 0) + 1; g.d = g.dirs[g.giran % g.dirs.length]; return; }
+      if (!andar(g, g.ruta[g.n % g.ruta.length], g.k === 'r' ? .28 : G.tiene ? .37 : .44)) { g.n++; g.esp = g.k === 'r' ? .15 : .7; }
+    }
+    function tick(dt) {
+      if (G.fin) return; const a = prende(G.t), b = truena(G.t); G.t += dt; if (G.L.ev === 'luz' && a !== prende(G.t)) ev('luz', { on: !a }); if (G.L.ev === 'trueno' && !b && truena(G.t)) ev('trueno');
+      if (G.fase === 'pasa') { if ((G.pausa -= dt) <= 0) { const o = G.orden[G.quesos % G.orden.length]; casa(o[0], o[1]); ev('nueva'); } return; }
+      if (G.fase === 'cae') { if ((G.pausa -= dt) > 0) return; if (G.vidas <= 0) { G.fin = 'pierde'; ev('fin'); return; } G.r = { i: SAL, a: SAL, p: 0, dur: 0, d: 0, corre: false }; G.g.forEach(poner); G.tapa = null; G.fase = 'juega'; G.t0 = G.t; ev('vuelve'); return; }
+      const r = G.r; if (r.i !== r.a) { r.p += dt; if (r.p >= r.dur) { r.a = r.i; r.p = 0; r.dur = 0; llega(r.i); if (G.fase !== 'juega' || G.fin) return; } }
+      if (G.tapa && (G.tapa.t += dt) >= G.tapa.dur) { const i = G.tapa.i; G.tapa = null; if (G.armadas.delete(i)) { ev('desarma', { i }); ruido(i, 6, 'tapita'); } else ruido(i, 5, 'tapita'); }
+      for (const g of G.g) { gato(g, dt); const [x, y] = G.pos(g), [a, b] = G.pos(r); if (Math.hypot(x - a, y - b) < .66 && (g.k === 'r' || g.est === 'corre' || !G.escondida())) { perder(g.k === 'r' ? 'aspiradora' : 'gato'); G.quien = g.j; return; } }
+    }
+    G.paso = dt => { for (let n = Math.max(1, Math.ceil(dt / .0168)), k = 0; k < n; k++) tick(dt / n); };
+    G.estrellas = () => G.fin === 'gana' ? 1 + (G.golpes ? 0 : 1) + (G.olivas === 3 ? 1 : 0) : 0;
+    if (larga) casa(...orden[0]); else casa(op.nivel, op.s == null ? TODOS[op.nivel].s : op.s);
+    return G;
+  }
+
+  // ── El que juega solo: mira el futuro de las rondas y camina por donde nadie ve ──
+  function futuro(G, pasos) {
+    const H = []; const F = { ...G, ev: [], g: G.g.map(g => ({ ...g })), r: { ...G.r } }, clon = crear({ nivel: 0, copia: 1 }); Object.assign(clon, { k: G.k, L: G.L, M: G.M, t: G.t, tiene: G.tiene, fase: 'juega', ol: [false, false, false], armadas: new Set(), tapa: null, cerca: G.cerca, g: F.g, vidas: 99 }); clon.r = { i: -50, a: -50, p: 0, dur: 0, d: 0, corre: false };
+    for (let s = 0; s < pasos; s++) { const ve = new Uint8Array(N); for (let k = 0; k < 6; k++) { for (const g of clon.g) { const L = clon.ve(g); for (const i of L) ve[i] = 1; const [x, y] = clon.pos(g); for (let yy = Math.floor(y - .8); yy <= y + .8; yy++) for (let xx = Math.floor(x - .8); xx <= x + .8; xx++) if (xx >= 0 && yy >= 0 && xx < C && yy < R && Math.hypot(xx - x, yy - y) < .85) ve[yy * C + xx] = 1; } clon.paso(Q / 6); clon.ev.length = 0; } H.push(ve); }
+    return H;
+  }
+  function planear(G, metas, pasos = 46) {
+    const H = futuro(G, pasos), a = G.r.i, ant = [new Int16Array(N).fill(-1)]; ant[0][a] = a; const mal = i => G.armadas.has(i) || G.M.piso[i] === 'c', volver = (s, i) => { const o = []; for (; s > 0; s--) { const p = ant[s][i]; o.unshift(p === i ? -1 : [0, 1, 2, 3].find(d => vec(p, d) === i)); i = p; } return o; };
+    for (let s = 0; s < pasos; s++) { const A = ant[s], B = new Int16Array(N).fill(-1); let hay = 0; for (let i = 0; i < N; i++) { if (A[i] < 0) continue; for (let d = -1; d < 4; d++) { const q = d < 0 ? i : vec(i, d); if (q < 0 || G.M.muro[q] || B[q] >= 0 || q !== i && mal(q)) continue; if (H[s][q] && !(G.M.piso[q] === 'm' && q === i) || q !== i && H[s][i]) continue; B[q] = i; hay = 1; } } ant.push(B); if (!hay) break; for (const m of metas) if (B[m] >= 0) return { ok: true, plan: volver(s + 1, m) }; }
+    // No llega: quedarse vivo lo más cerca posible
+    const D = mapa(G.M, metas[0]), s = ant.length - 1, u = ant[s]; let mejor = -1; for (let i = 0; i < N; i++) if (u[i] >= 0 && (mejor < 0 || D[i] < D[mejor])) mejor = i; if (mejor < 0) return { ok: false, plan: [] }; return { ok: false, plan: volver(s, mejor).slice(0, 12) };
+  }
+  function bot(G, op = {}) {
+    const rnd = op.rnd || azar(99); let plan = [], esp = 0, firma = '';
+    return dt => {
+      if (G.fin || G.fase !== 'juega') { plan = []; esp = .1; return; } if (G.r.i !== G.r.a) { esp -= dt; return; } if ((esp -= dt) > 0) return; const q = `${G.tiene}${G.ol}${G.g.map(g => g.est)}`; if (q !== firma) { firma = q; plan = []; } if (esp < -.05) esp = 0;
+      if (!plan.length) { const ol = G.M.ol.filter((o, j) => G.ol[j]); let p = null; for (const m of [ol, G.tiene ? [SAL] : [G.M.queso]]) if (m.length) { const z = planear(G, m); if (z.ok || !p) p = z; if (z.ok) break; } plan = p.plan; if (!plan.length) plan = [-1]; }
+      let d = plan.shift(); if (op.falla && rnd() < op.falla) { d = Math.floor(rnd() * 4); plan = []; } const huye = G.g.some(g => g.est === 'corre'); if (d >= 0) G.mover(d, huye); esp += Q;
+    };
+  }
+  const jugar = (G, op = {}, tope = 150) => { const b = bot(G, op); let t = 0; while (!G.fin && t < tope && !(op.hasta && G.quesos >= op.hasta)) { b(1 / 60); G.paso(1 / 60); t += 1 / 60; if (G.ev.length > 200) G.ev.length = 0; } G.tardo = t; return G; };
+
+  // ── El Clásico: los mismos laberintos, velocidades, tiempos y puntos del juego de antes ──
+  const CASAS = [
+    { x: 13.5, y: 22, f: '############################|#............##............#|#.###.###.##.##.##.###.###.#|#o###.###.##.##.##.###.###o#|#..........................#|#.###.###.########.###.###.#|#.###.###.########.###.###.#|#.....###....##....###.....#|#####.######.##.######.#####|#####.######.##.######.#####|#####.###          ###.#####|#####.### ###--### ###.#####|#####.### #GGGGGG# ###.#####|T    .    #GGGGGG#    .    T|#####.### #GGGGGG# ###.#####|#####.### ######## ###.#####|#####.###          ###.#####|#####.###.########.###.#####|#####.###.########.###.#####|#............##............#|#o###.######.##.######.###o#|#.###.######.##.######.###.#|#.....###....  ....###.....#|###.#.###.########.###.#.###|###.#.###.########.###.#.###|#.....###....##....###.....#|#.###.######.##.######.###.#|#.###.######.##.######.###.#|#..........................#|############################' },
+    { x: 13.5, y: 25, f: '############################|#..........................#|#.###.######.##.######.###.#|#o###.######.##.######.###o#|#.....#......##......#.....#|#.#####.############.#####.#|#.#####.############.#####.#|#.........########.........#|#####.###.########.###.#####|#####.###.########.###.#####|#####.###          ###.#####|#####.### ###--### ###.#####|#####.### #GGGGGG# ###.#####|T    .    #GGGGGG#    .    T|#####.### #GGGGGG# ###.#####|#####.### ######## ###.#####|#####.###          ###.#####|#####.###.########.###.#####|#####.###.########.###.#####|#..........................#|#.#######.##.##.##.#######.#|#.#######.##.##.##.#######.#|#.........##.##.##.........#|#.##########.##.##########.#|#o##########.##.##########o#|#.#..........  ..........#.#|#.#.####################.#.#|#.#.####################.#.#|#..........................#|############################' }];
+  const LARGOS = [7, 20, 7, 20, 5, 20, 5, Infinity], SUSTO = [6, 5, 4, 3, 2, 5, 2, 2, 1, 5, 2, 1, 1, 3, 1, 1, 0, 1], FRUTAS = [100, 300, 500, 500, 700, 700, 1000, 1000, 2000, 2000, 3000, 3000, 5000], ESQ = [[25, -2], [2, -2], [27, 31], [0, 31]], MAX = 9;
+  function clasico(op = {}) {
+    const rnd = op.rnd || Math.random, K = 28, A = 30, G = { modo: 'clasico', t: 0, ev: [], puntos: 0, vidas: 3, num: 1, comidas: 0, fin: null, K, A }, ev = (e, x) => G.ev.push({ e, ...x }), D = [{ x: 0, y: -1 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 0 }], NO = { x: 0, y: 0 };
+    const vel = n => n === 1 ? { p: .8, ps: .9, g: .75, gs: .5, gt: .4 } : n <= 4 ? { p: .9, ps: .95, g: .85, gs: .55, gt: .45 } : n <= 20 ? { p: 1, ps: 1, g: .95, gs: .6, gt: .5 } : { p: .9, ps: .9, g: .95, gs: .95, gt: .5 }, cas = (c, r) => r < 0 || r >= A ? '#' : G.T[r][(c % K + K) % K], abre = (c, r) => '.o T'.includes(cas(c, r)), contra = (a, b) => a.x === -b.x && a.y === -b.y && !!(a.x || a.y);
+    const sumar = n => { const a = G.puntos; G.puntos += n; if (a < 10000 && G.puntos >= 10000) { G.vidas++; ev('vida'); } };
+    function actores() { const M = CASAS[G.casa], lim = G.num === 1 ? [0, 0, 30, 60] : G.num === 2 ? [0, 0, 0, 50] : [0, 0, 0, 0]; G.r = { x: M.x, y: M.y, dir: D[1], tx: Math.floor(M.x), ty: M.y, boca: 0 }; G.g = [0, 1, 2, 3].map(i => ({ i, x: [13.5, 13.5, 11.5, 15.5][i], y: i ? 13 : 10, dir: i ? D[i === 2 ? 0 : 2] : D[1], tx: i ? 0 : 13, ty: 10, est: i ? 'casa' : 'sale', miedo: false, lim: lim[i], bob: i * .7 })); G.g[0].est = 'activo'; G.quiere = D[1]; G.susto = 0; G.ocio = 0; G.mi = 0; G.mt = 0; G.hielo = 0; }
+    function nivel() { G.casa = Math.floor((G.num - 1) / 2) % CASAS.length; G.T = CASAS[G.casa].f.split('|').map(f => [...f]); G.quedan = G.T.flat().filter(c => c === '.' || c === 'o').length; G.comio = 0; G.fruta = null; actores(); G.fase = 'listo'; G.ft = 0; }
+    function viajar(e, v, dt, fn) { let d = v * dt, n = 0; const sigue = () => { if (e.dir === NO || !abre(e.x + e.dir.x, e.y + e.dir.y)) { e.dir = NO; return false; } e.tx = e.x + e.dir.x; e.ty = e.y + e.dir.y; return true; }; while (d > 1e-6 && n++ < 6) { if (e.dir === NO) { fn(e); if (!sigue()) return; } const q = Math.abs(e.tx - e.x) + Math.abs(e.ty - e.y); if (d >= q) { e.x = e.tx; e.y = e.ty; d -= q; if (e.x <= -2) e.x = e.tx = K + 1; else if (e.x >= K + 1) e.x = e.tx = -2; fn(e); if (!sigue()) return; } else { e.x += Math.sign(e.tx - e.x) * Math.min(d, Math.abs(e.tx - e.x)); e.y += Math.sign(e.ty - e.y) * Math.min(d, Math.abs(e.ty - e.y)); d = 0; } } }
+    const vuelta = g => { const o = g.dir; if (g.est !== 'activo' || o === NO) return; g.dir = D.find(d => contra(d, o)); g.tx -= o.x; g.ty -= o.y; };
+    function comer(c, r) { const q = cas(c, r); if (q !== '.' && q !== 'o') return; G.T[r][(c % K + K) % K] = ' '; G.quedan--; G.comio++; G.comidas++; G.ocio = 0; if (q === '.') { sumar(10); ev('miga'); } else { sumar(50); const s = SUSTO[G.num - 1] || 0; G.racha = 0; G.g.forEach(g => { vuelta(g); if (g.est !== 'ojos' && g.est !== 'entra' && s > 0) g.miedo = true; }); G.susto = s; ev('queso', { x: c, y: r, s }); } if (G.comio === 70 || G.comio === 170) G.fruta = { x: 13.5, y: 16, p: FRUTAS[Math.min(G.num - 1, 12)], t: 9.5 }; if (G.quedan <= 0) { G.fase = 'limpio'; G.ft = 0; ev('limpio'); } }
+    const calma = () => G.mi % 2 === 0 && LARGOS[G.mi] !== Infinity;
+    function busca(g) { const c = Math.round(G.r.x), r = Math.round(G.r.y), d = G.r.dir, q = ESQ[g.i]; if (calma() && !(g.i === 0 && G.quedan <= 20)) return q; if (g.i === 0) return [c, r]; if (g.i === 1) return [c + d.x * 4, r + d.y * 4]; if (g.i === 2) { const b = G.g[0], x = c + d.x * 2, y = r + d.y * 2; return [x + x - Math.round(b.x), y + y - Math.round(b.y)]; } return Math.hypot(g.x - G.r.x, g.y - G.r.y) > 8 ? [c, r] : q; }
+    function elige(g, [x, y]) { const o = D.filter(d => !contra(d, g.dir) && abre(g.x + d.x, g.y + d.y)); if (!o.length) return D.find(d => contra(d, g.dir) && abre(g.x + d.x, g.y + d.y)) || NO; if (g.miedo) return o[Math.floor(rnd() * o.length)]; let b = o[0], m = Infinity; for (const d of o) { const q = (g.x + d.x - x) ** 2 + (g.y + d.y - y) ** 2; if (q < m) { m = q; b = d; } } return b; }
+    const ir = (g, x, y, v, dt) => { const a = x - g.x, b = y - g.y, s = v * dt; if (Math.hypot(a, b) <= s) { g.x = x; g.y = y; return true; } if (Math.abs(a) > .001) g.x += Math.sign(a) * Math.min(s, Math.abs(a)); else g.y += Math.sign(b) * Math.min(s, Math.abs(b)); return false; };
+    function gato(g, dt) {
+      const s = vel(G.num); g.bob += dt * 6; if (g.est === 'casa') { g.y = 13 + Math.sin(g.bob) * .35; if (G.g.find(q => q.est === 'casa') === g && (G.comio >= g.lim || G.ocio >= (G.num < 5 ? 4 : 3))) { g.est = 'sale'; G.ocio = 0; } return; }
+      if (g.est === 'sale') { if (Math.abs(g.x - 13.5) > .01) ir(g, 13.5, 13, MAX * .5, dt); else if (ir(g, 13.5, 10, MAX * .5, dt)) { g.est = 'activo'; g.dir = D[1]; g.tx = 13; g.ty = 10; } return; } if (g.est === 'entra') { if (Math.abs(g.x - 13.5) > .01 && g.y < 10.5) ir(g, 13.5, 10, MAX * 1.6, dt); else if (ir(g, 13.5, 13, MAX * 1.6, dt)) { g.est = 'sale'; g.miedo = false; } return; }
+      const v = g.est === 'ojos' ? 1.7 : Math.round(g.y) === 13 && (g.x < 5 || g.x > 22) ? s.gt : g.miedo ? s.gs : s.g + (g.i === 0 ? G.quedan <= 10 ? .1 : G.quedan <= 20 ? .05 : 0 : 0); viajar(g, MAX * v, dt, e => { if (e.est === 'ojos' && e.y === 10 && (e.x === 13 || e.x === 14)) { e.est = 'entra'; e.dir = NO; return; } e.dir = elige(e, e.est === 'ojos' ? [13, 10] : busca(e)); });
+    }
+    function tick(dt) {
+      if (G.fin) return; G.t += dt; if (G.fase === 'listo') { if ((G.ft += dt) > 2.2) G.fase = 'juega'; return; } if (G.fase === 'cae') { if ((G.ft += dt) > 2) { if (--G.vidas <= 0) { G.fin = 'pierde'; ev('fin'); return; } actores(); G.g.forEach((g, i) => { if (i) g.lim = G.comio + [0, 0, 6, 14][i]; }); G.fase = 'listo'; G.ft = .6; ev('vuelve'); } return; } if (G.fase === 'limpio') { if ((G.ft += dt) > 2.8) { G.num++; nivel(); ev('nivel'); } return; } if (G.hielo > 0) { G.hielo -= dt; return; }
+      if (G.susto > 0) { if ((G.susto -= dt) <= 0) { G.susto = 0; G.g.forEach(g => g.miedo = false); } } else if ((G.mt += dt) >= LARGOS[G.mi]) { G.mt = 0; G.mi = Math.min(G.mi + 1, 7); G.g.forEach(vuelta); } G.ocio += dt; if (G.fruta && (G.fruta.t -= dt) <= 0) G.fruta = null;
+      const r = G.r, s = vel(G.num); if (G.quiere !== NO && r.dir !== NO && contra(G.quiere, r.dir)) { const o = r.dir; r.dir = G.quiere; r.tx -= o.x; r.ty -= o.y; } const x = r.x, y = r.y; viajar(r, MAX * (G.susto > 0 ? s.ps : s.p), dt, e => { comer(Math.round(e.x), Math.round(e.y)); if (G.quiere !== NO && abre(e.x + G.quiere.x, e.y + G.quiere.y)) e.dir = G.quiere; else if (!abre(e.x + e.dir.x, e.y + e.dir.y)) e.dir = NO; }); const q = Math.abs(r.x - x) + Math.abs(r.y - y); if (q < 2) r.boca += q * 9; if (G.fase !== 'juega') return;
+      for (const g of G.g) gato(g, dt); for (const g of G.g) { if (g.est !== 'activo' || Math.abs(g.x - r.x) + Math.abs(g.y - r.y) > .75) continue; if (!g.miedo) { G.fase = 'cae'; G.ft = 0; ev('golpe'); return; } g.miedo = false; g.est = 'ojos'; const p = 200 * 2 ** G.racha++; sumar(p); G.hielo = .55; ev('gato', { x: g.x, y: g.y, p, n: G.racha, i: g.i }); } const f = G.fruta; if (f && Math.abs(f.x - r.x) < .8 && Math.abs(f.y - r.y) < .6) { sumar(f.p); G.fruta = null; ev('fruta', f); }
+    }
+    G.girar = d => { G.quiere = D[[0, 3, 2, 1][d]]; }; G.paso = dt => { for (let n = Math.max(1, Math.ceil(dt / .0168)), k = 0; k < n; k++) tick(dt / n); }; G.estrellas = () => 0; G.abre = abre; nivel(); return G;
+  }
+  return { ZONAS, TODOS, LARGA, C, R, N, SAL, PUNTAS, CORRE, VE, X, Y, vec, lejos, prende, truena, armar, mapa, vista, linea, crear, bot, jugar, clasico };
+})();
+/*REGLAS:FIN*/
+const { util: U, draw: D, fx: FX, sfx: SFX } = BG, W = 460, H = 785, CS = 41, OX = (460 - 11 * 41) / 2, OY = 88, ABA = OY + 14 * 41 + 4;
+const TINTA = '#17323a', LUZ = '#ffc94a', PAPEL = '#fff6df', MOST = '#e0a02c', LUGAR = ['#2d6a74', '#9a4f2c', '#4d4a6e', '#7a5230'];
 BG.init({
-  id: 'pacman', title: 'RATÓN A LA FUGA', icon: '🐭', accent: '#ffd400', accent2: '#ff7a00', music: true, post: { bloom: .55, vignette: .4, scan: .05, thumbFx: true },
-  subtitle: 'Comé todas las miguitas y escapá de los gatos.',
-  hud: [{ id: 'score', label: 'Puntos' }, { id: 'level', label: 'Nivel', color: '#2ef2ff' }, { id: 'lives', label: 'Vidas', color: '#ff2a4f', value: '❤❤❤' }],
-  help: '<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> o <kbd>WASD</kbd> mover · <kbd>P</kbd> pausa<br>Con un queso grande te animás a todo: ¡corré a los gatos!',
-  helpTouch: 'Deslizá el dedo sobre el laberinto (o usá las flechas) para doblar.',
-  touch: { dpad: 'full', buttons: [] },
-  onRestart: () => newGame(), onMenu: () => showMenu(),
+  id: 'pacman', title: 'RATÓN A LA FUGA', icon: '🐭', accent: MOST, accent2: '#2d6a74', music: true, subtitle: 'Doña Nélida quiere armar la mejor picada del zócalo. Falta un detalle: los quesos los cuidan los gatos.', hud: [],
+  help: '<kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> o WASD caminar · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> tirar una tapita · <kbd>P</kbd> pausa',
+  helpTouch: 'Apoyá el dedo y arrastralo para caminar; más lejos, corre. En puntas de pie no hacés ruido. La tapita distrae a los gatos. Debajo de un repasador no te ven.',
+  onRestart: () => { if (modo && !modo.demo) start(modo); else showMenu(); }, onMenu: () => { state = 'menu'; showMenu(); },
 });
-const view = BG.canvas(W, H);
-const ctx = view.ctx;
-
-// ── Estado ────────────────────────────────────────────────────────────────
-let maze, mazeIdx, grid, dotsLeft, dotsTotal, dotsEaten, score, lives, level, extraGiven;
-let pac, ghosts, phase, phaseT, modeIdx, modeT, frightT, ghostCombo, idleT, fruit, fruitSpawns;
-let wantDir = DIRS.none, mazeCache = null, mazeCacheKey = '', flashWhite = false, frozenT = 0, popup = null, wakaFlip = false;
-
-const levelSpeeds = lv => lv === 1 ? { pac: .80, pacF: .90, g: .75, gF: .50, gT: .40 }
-  : lv <= 4 ? { pac: .90, pacF: .95, g: .85, gF: .55, gT: .45 }
-  : lv <= 20 ? { pac: 1, pacF: 1, g: .95, gF: .60, gT: .50 } : { pac: .9, pacF: .9, g: .95, gF: .95, gT: .5 };
-
-function tileAt(c, r) { if (r < 0 || r >= ROWS) return '#'; return grid[r][((c % COLS) + COLS) % COLS]; }
-function open(c, r) { const t = tileAt(c, r); return t === '.' || t === 'o' || t === ' ' || t === 'T'; }
-const isTunnel = (x, y) => Math.round(y) === 13 && (x < 5 || x > 22);
-
-function loadMaze() {
-  mazeIdx = Math.floor((level - 1) / 2) % MAZES.length;
-  maze = MAZES[mazeIdx];
-  grid = maze.rows.map(r => r.split(''));
-  dotsTotal = 0;
-  grid.forEach(r => r.forEach(t => { if (t === '.' || t === 'o') dotsTotal++; }));
-  dotsLeft = dotsTotal; dotsEaten = 0; fruitSpawns = 0; fruit = null;
-  mazeCacheKey = '';
+const view = BG.canvas(W, H, { pad: 4 }), ctx = view.ctx;
+let G = null, state = 'menu', modo = null, t = 0, polvo = [], ondas = [], cartel = null, dice = null, pilota = null, finT = 0, nivMus = 1, sello = new Map(), sombra = null, tiembla = 0, susto = new Map(), golpeT = 0, tacto = null, corre = new Set(), paso2 = 0;
+view.onResize = () => { sello.clear(); };
+const Z = () => G && G.k != null ? Math.floor(G.k / 5) : 0, cx = x => OX + (x + .5) * CS, cy = y => OY + (y + .5) * CS, CQ = W / 28, CY = 104, kx = x => (x + .5) * CQ, ky = y => CY + (y + .5) * CQ;
+function sellar(k, w, h, fn) { let s = sello.get(k); if (!s) { const e = view.scale; s = document.createElement('canvas'); s.width = Math.ceil(w * e); s.height = Math.ceil(h * e); const q = s.getContext('2d'); q.scale(e, e); fn(q); s.w = s.width / e; s.h = s.height / e; if (sello.size > 260) sello.clear(); sello.set(k, s); } return s; }
+// ── Sonidos: pantuflas, tablas, maullidos, resorte y tapita ──
+const tono = (f, f2, dur, type, vol, delay = 0) => SFX.tone({ f, f2, dur, type, vol, delay }), nota = (n, v = .16, d = 0, dur = .28) => { const f = 261.63 * 2 ** (n / 12); tono(f, f, dur, 'triangle', v, d); tono(f * 2, f * 2, dur * .6, 'sine', v * .3, d); };
+const S = { paso(c) { SFX.noise({ f: c ? 1500 : 600, dur: c ? .05 : .035, vol: c ? .13 : .035 }); if (c) tono(150, 90, .05, 'sine', .1); }, tabla() { tono(210, 330, .16, 'sawtooth', .07); tono(320, 250, .12, 'sawtooth', .05, .12); }, alfombra() { SFX.noise({ f: 350, dur: .05, vol: .04 }); }, trampa() { SFX.noise({ f: 3800, dur: .06, vol: .4 }); tono(900, 120, .12, 'square', .18); }, tira() { tono(700, 1300, .09, 'triangle', .07); }, tapita() { for (let i = 0; i < 5; i++) tono(2300 - i * 130, 2100 - i * 130, .05, 'triangle', .16 - i * .025, i * .075 + i * i * .008); }, oye() { tono(480, 760, .16, 'triangle', .12); }, maullido(k = 1) { tono(520 * k, 860 * k, .16, 'sawtooth', .07); tono(860 * k, 430 * k, .34, 'sawtooth', .08, .15); tono(880 * k, 440 * k, .32, 'triangle', .1, .15); }, bufa() { SFX.noise({ f: 5200, dur: .32, vol: .14 }); }, oliva() { nota(12, .14); nota(16, .14, .07); }, queso() { [0, 4, 7, 11, 14].forEach((n, i) => nota(n, .17, i * .075, .34)); }, trueno() { SFX.noise({ f: 160, dur: 1.5, vol: .42 }); SFX.noise({ f: 900, dur: .16, vol: .16 }); }, luz() { tono(1900, 900, .03, 'square', .06); }, robot() { tono(300, 180, .25, 'square', .1); SFX.noise({ f: 1200, dur: .3, vol: .14 }); }, miga(a) { tono(a ? 520 : 360, a ? 300 : 520, .07, 'triangle', .1); } };
+const uno = L => L[Math.floor(Math.random() * L.length)], hablarN = (s, d = 3.4) => { if (!modo || !modo.demo) hablar(s, d); };
+const NOMBRES = { d: 'Almohadón', p: 'Sargento', v: 'Condesa', r: 'Pelusa' };
+const DICHO = { gato: ['Ay, mi cintura…', '¡Casi, casi!', 'Con cuidado, que tengo una edad'], trampa: ['¡Las trampas se desarman con una tapita!', 'Ese resorte no estaba ayer'], aspiradora: ['¡La aspiradora no ve, pero chupa!', 'Casi me lleva la pantufla'] };
+const CUENTO = ['Despacito. Almohadón duerme si no hago ruido', 'Sargento camina siempre por el mismo lado', 'Las tablas flojas crujen. Las alfombras, no', 'Condesa no se mueve, pero mira para todos lados', 'Pelusa no ve ni oye. ¡Y tapa mi ruido!', 'Trampas… una tapita bien tirada y listo', 'Dos gatos de ronda. Primero miro, después camino', 'Shhh… acá duermen dos', 'Debajo del repasador no me ven', 'Sin luz ven menos. Es mi momento', 'Cuando truena, puedo correr', 'Dos Condesas. Qué mala suerte', 'Tres gatos y un queso de cuarenta kilos', 'Pelusa hace más ruido que yo', '¡Qué tormenta! Mejor para mí', 'Luna llena. Me conviene la sombra', 'Entre valijas me escondo mejor', 'Acá no duerme nadie tranquilo', 'Se va la luz, camino. Vuelve, me escondo', 'El último queso. ¡Y a poner la mesa!'];
+const rXY = () => { if (G.modo === 'clasico') return [kx(G.r.x), ky(G.r.y)]; const [x, y] = G.pos(G.r); return [cx(x), cy(y)]; }, notas = (x, y, n) => { for (let i = 0; i < n; i++) polvo.push({ x, y, vx: (Math.random() - .5) * 190, vy: -90 - Math.random() * 150, r: 0, c: uno(['#fff', LUZ, '#ffd9a0']), t: 0, d: 1 + Math.random() * .6, nota: 1 }); };
+const nomG = j => NOMBRES[G.g[j].k], EV = {
+  pisa({ p, c }) { son(() => p === 'c' ? S.tabla() : p === 'a' ? S.alfombra() : S.paso(c)); if (c) { const [x, y] = rXY(); echar(x, y + 12, ['#e9dcc0', '#b7a98a'], 2, 45, .8, .7); } }, ruido({ i, rad, tapa }) { if (rad > 3) ondas.push({ i, rad, t: 0, tapa }); }, nada() { son(() => SFX.play('error')); if (!G.tapitas) hablarN('No me quedan tapitas', 2); }, tira() { son(S.tira); },
+  desarma({ i }) { son(() => { S.trampa(); S.tapita(); }); echar(cx(RF.X(i)), cy(RF.Y(i)), ['#fff', '#c9ccd2', LUZ], 14, 150); }, oye({ j }) { son(S.oye); susto.set(j, { s: '?', t: 0 }); }, despierta({ j }) { son(() => S.maullido(.8)); susto.set(j, { s: '!', t: 0 }); if (!G.tiene) hablarN(`¡Se despertó ${nomG(j)}!`, 2.2); }, sospecha({ j }) { son(() => tono(300, 420, .1, 'sine', .1)); susto.set(j, { s: '?', t: 0 }); }, ve({ j }) { son(() => { S.maullido(1.1); S.bufa(); }); vib([20, 20, 30]); susto.set(j, { s: '!', t: 0 }); tiembla = .25; hablarN(uno(['¡A correr!', '¡Patitas, para qué las quiero!', `¡${nomG(j)} me vio!`]), 2); }, pierde({ j }) { susto.set(j, { s: '…', t: 0 }); },
+  oliva({ i }) { son(S.oliva); echar(cx(RF.X(i)), cy(RF.Y(i)), ['#9dbb4a', '#fff', '#c9402f'], 12, 140); if (G.olivas === 3) hablarN('¡Las tres aceitunas!', 2.2); }, queso({ i }) { son(S.queso); vib([15, 30, 15]); G.tuvo = t; notas(cx(RF.X(i)), cy(RF.Y(i)), 10); echar(cx(RF.X(i)), cy(RF.Y(i)), [LUZ, '#fff', '#ffe9a0'], 24, 200); aviso('¡A la fuga!', '#fff', 46, 1.3, 'Volvé a la cuevita'); },
+  golpe({ por }) { golpeT = t; vib([40, 30, 60]); tiembla = .6; son(() => G.modo === 'clasico' ? [0, -1, -2, -3, -4, -5, -6, -7, -8].forEach((n, i) => nota(n + 9, .12, i * .09, .1)) : por === 'aspiradora' ? S.robot() : por === 'trampa' ? 0 : (S.maullido(1.25), S.bufa())); const [x, y] = rXY(); echar(x, y, ['#fff', LUZ, '#e88aa0'], 20, 210); if (G.modo !== 'clasico' && G.vidas > 0) hablarN(uno(DICHO[por]), 2.4); }, vuelve() { susto.clear(); }, trueno() { son(S.trueno); tiembla = .15; }, luz() { son(S.luz); }, casa() { son(() => { S.queso(); SFX.play('levelup'); }); notas(W / 2, ABA - 40, 12); aviso(G.quesos === 1 ? '¡Un queso!' : `¡${G.quesos} quesos!`, '#fff', 44, 1.1); }, nueva() { sello.clear(); susto.clear(); hablarN(G.L.ev === 'luz' ? 'Acá se corta la luz' : G.L.ev === 'trueno' ? 'Hay tormenta: el trueno tapa el ruido' : 'Otra habitación. Despacito', 2.5); },
+  miga() { son(() => S.miga(paso2 ^= 1)); }, gato({ x, y, p, n }) { son(() => [300, 600, 900, 1200].forEach((f, i) => tono(f, f, .06, 'square', .07, i * .03))); echar(kx(x), ky(y), ['#fff', LUZ], 16, 160); globos.push({ x: kx(x), y: ky(y), s: String(p), t: 0 }); if (n === 4) aviso('¡Los 4 gatos!', '#fff', 42, 1.2); }, fruta({ x, y, p }) { son(S.oliva); globos.push({ x: kx(x), y: ky(y), s: String(p), t: 0 }); }, limpio() { son(() => SFX.play('win')); }, nivel() { sello.clear(); aviso(`Nivel ${G.num}`, '#fff', 44, 1.2); }, vida() { son(() => SFX.play('power')); hablarN('¡Una vida más!', 2.5); }, gana() { }, fin() { },
+};
+let globos = [];
+const CANCIONES = [
+  { bpm: 104, swing: .3, forma: 'AABA', partes: { A: { acordes: ['Am6', 'E7', 'Am6', 'E7'], melodia: 'A4:2 _:2 C5:1 B4:1 A4:2 E4:4 _:4 | G#4:2 _:2 B4:2 D5:2 C5:2 B4:2 _:4 | A4:2 _:2 C5:2 E5:2 F#5:4 E5:4 | D5:2 B4:2 G#4:2 E4:2 _:8' }, B: { acordes: ['Dm7', 'Am6', 'B7', 'E7'], melodia: 'D5:3 F5:1 A5:4 F5:2 D5:2 _:4 | C5:3 E5:1 A5:4 E5:4 _:4 | D#5:2 F#5:2 A5:2 F#5:2 D#5:4 B4:4 | E5:2 D5:2 B4:2 G#4:2 E4:4 _:4' } },
+    capas: { bateria: { Y: 'x..xx..xx..xx..x', R: '....x.......x...', vol: .2 }, bajo: { ins: 'contrabajo', pat: '1...5...3...5...', oct: 2, vol: .9 }, melodia: { ins: 'marimba', vol: .3, eco: .3 }, acordes: { ins: 'rhodes', pat: '......x.......x.', oct: 4, vol: .13 }, bateria2: { K: 'x...x...x...x...', H: '..x...x...x...x.', vol: .22, desde: 2 }, arpegio: { ins: 'puas', pat: '1.3.5.3.1.3.5.8.', oct: 4, vol: .15, desde: 2 } } },
+  { bpm: 112, swing: .28, forma: 'AABA', partes: { A: { acordes: ['Cm7', 'F7', 'Cm7', 'G7'], melodia: 'C5:1 Eb5:1 G5:2 _:4 F5:2 Eb5:2 C5:4 | A4:2 C5:2 Eb5:2 C5:2 F5:4 _:4 | G5:2 F5:2 Eb5:2 D5:2 C5:4 _:4 | B4:2 D5:2 F5:2 D5:2 B4:4 G4:4' }, B: { acordes: ['Fm7', 'Bb7', 'Ab7', 'G7'], melodia: 'Ab4:4 C5:2 F5:2 Eb5:4 C5:4 | D5:4 F5:2 Ab5:2 F5:8 | Gb5:2 Eb5:2 C5:2 Ab4:2 C5:8 | B4:2 D5:2 F5:2 Ab5:2 G5:4 _:4' } },
+    capas: { bateria: { Y: 'x..xx..xx..xx..x', R: '....x.......x..x', vol: .2 }, bajo: { ins: 'contrabajo', pat: '1...3...5...7...', oct: 2, vol: .9 }, melodia: { ins: 'flauta', vol: .22, eco: .3 }, acordes: { ins: 'marimba', pat: '...x......x.....', oct: 4, vol: .14 }, bateria2: { K: 'x...x...x...x...', H: '..x...x...x...x.', vol: .22, desde: 2 }, arpegio: { ins: 'rhodes', pat: '1.5.7.5.3.5.7.5.', oct: 4, vol: .12, desde: 2 } } },
+  { bpm: 88, pasos: 12, swing: 0, forma: 'AABA', partes: { A: { acordes: ['Dm', 'Gm6', 'A7', 'Dm'], melodia: 'D5:3 F5:3 A5:3 F5:3 | E5:3 G5:3 Bb5:6 | A5:3 G5:3 E5:3 C#5:3 | D5:6 A4:6' }, B: { acordes: ['Bb', 'F', 'Gm', 'A7'], melodia: 'D5:3 F5:3 Bb5:6 | A5:3 F5:3 C5:6 | Bb4:3 D5:3 G5:3 D5:3 | C#5:3 E5:3 A5:6' } },
+    capas: { bateria: { K: 'x.....x.....', Y: '...x.....x..', vol: .2 }, bajo: { ins: 'contrabajo', pat: '1.....5.....', oct: 2, vol: .95 }, melodia: { ins: 'violin', vol: .2, eco: .5 }, arpegio: { ins: 'campana', pat: '1..3..5..3..', oct: 4, vol: .08, eco: .4 }, acordes: { ins: 'puas', pat: '..xx.x..xx.x', oct: 4, vol: .13, desde: 2 }, bateria2: { H: 'x.xx.xx.xx.x', S: '...x.....x..', vol: .16, desde: 2 } } },
+  { bpm: 120, swing: .26, forma: 'AABA', partes: { A: { acordes: ['Em7', 'A7', 'Em7', 'B7'], melodia: 'B4:2 E5:2 G5:4 F#5:2 E5:2 _:4 | C#5:2 E5:2 A5:4 G5:2 E5:2 _:4 | B5:2 A5:2 G5:2 F#5:2 E5:4 B4:4 | D#5:2 F#5:2 A5:2 F#5:2 B4:4 _:4' }, B: { acordes: ['CM7', 'Bm7', 'Am7', 'B7'], melodia: 'E5:4 G5:4 B5:6 _:2 | D5:4 F#5:4 A5:6 _:2 | C5:2 E5:2 A5:2 G5:2 E5:8 | F#5:2 A5:2 C6:2 A5:2 D#5:4 _:4' } },
+    capas: { bateria: { Y: 'x..xx..xx..xx..x', R: '....x.......x...', vol: .2 }, bajo: { ins: 'contrabajo', pat: '1...5...7...5...', oct: 2, vol: .9 }, melodia: { ins: 'saxo', vol: .17, eco: .3 }, acordes: { ins: 'rhodes', pat: '......x....x....', oct: 4, vol: .14 }, bateria2: { K: 'x...x...x...x...', H: '..x...x...x...x.', vol: .24, desde: 2 }, arpegio: { ins: 'marimba', pat: '1.3.5.7.5.3.5.7.', oct: 4, vol: .15, desde: 2 } } },
+];
+const circ = (c, x, y, r, f) => { c.beginPath(); c.arc(x, y, r, 0, 6.284); c.fillStyle = f; c.fill(); }, elip = (c, x, y, a, b, r, f) => { c.beginPath(); c.ellipse(x, y, a, b, r, 0, 6.284); c.fillStyle = f; c.fill(); }, caja = (c, x, y, w, h, r, f) => { D.rr(c, x, y, w, h, r); c.fillStyle = f; c.fill(); }, linea = (c, p, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }, forma = (c, p, f) => { c.fillStyle = f; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); }, arco = (c, x, y, r, a, b, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, a, b); c.stroke(); }, tx = (c, s, x, y, q, col, al = 'center', p = 800) => { c.font = `${p} ${q}px 'Outfit', system-ui, sans-serif`; c.textAlign = al; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, x, y); }, curva = (c, d, col, w) => { const p = new Path2D(d); if (w) { c.strokeStyle = col; c.lineWidth = w; c.stroke(p); } else { c.fillStyle = col; c.fill(p); } };
+const suerte = s => { let k = s % 2147483646 + 1; return () => (k = (k * 16807) % 2147483647) / 2147483647; }, son = f => { if (!BG.thumb) f(); }, vib = n => { if (!BG.thumb && navigator.vibrate && !SFX.muted) try { navigator.vibrate(n); } catch (e) { } };
+const echar = (x, y, cs, n, v, q = 1, d = 1) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = v * (.25 + Math.random() * .75); polvo.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: (1.4 + Math.random() * 2.8) * q, c: U.pick(cs), t: 0, d: (.35 + Math.random() * .5) * d }); } if (polvo.length > 260) polvo.splice(0, polvo.length - 260); };
+const partir = (c, s, an) => { const o = ['']; for (const p of s.split(' ')) { const k = (o[o.length - 1] + ' ' + p).trim(); if (c.measureText(k).width > an && o[o.length - 1]) o.push(p); else o[o.length - 1] = k; } return o; };
+const hablar = (s, d = 5) => { dice = { s, t: 0, d }; }, cuadro = (c, x, y, w, h, r, f, b, g = 2) => { caja(c, x, y, w, h, r, f); D.rr(c, x, y, w, h, r); c.strokeStyle = b; c.lineWidth = g; c.stroke(); }, estrella = (c, x, y, r, f, n = 5, k = .42) => { c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -1.5708 + i * Math.PI / n, q = i % 2 ? r * k : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fillStyle = f; c.fill(); };
+// Texto que se achica hasta entrar
+const PAR = new Map();
+function parrafo(c, s, x, y, an, al, q, col, min = 15, p = 800) {
+  const k = [s, an, al, q, min, p].join('|'); let m = PAR.get(k); if (!m) { let L; for (; ; q -= .5) { c.font = `${p} ${q}px 'Outfit', system-ui, sans-serif`; L = partir(c, s, an); if (q <= min || L.length * q * 1.16 <= al && L.every(l => c.measureText(l).width <= an)) break; } for (let a = an * .97; L.length > 1 && a > an * .4; a *= .97) { const Q = partir(c, s, a); if (Q.length > L.length || Q.some(l => c.measureText(l).width > a)) break; L = Q; } m = { L, q }; if (PAR.size > 90) PAR.clear(); if (!document.fonts || document.fonts.status === 'loaded') PAR.set(k, m); }
+  m.L.forEach((l, i) => tx(c, l, x, y + (i - (m.L.length - 1) / 2) * m.q * 1.16, m.q, col, 'center', p));
 }
-
-function makePac() {
-  const s = maze.start;
-  return { x: s.x, y: s.y, dir: DIRS.left, tx: Math.floor(s.x), ty: s.y, mouth: 0, dead: false, deadT: 0 };
-}
-function makeGhosts() {
-  const dotLimits = level === 1 ? [0, 0, 30, 60] : level === 2 ? [0, 0, 0, 50] : [0, 0, 0, 0];
-  return GHOST_DEF.map((d, i) => ({
-    ...d, i, x: [13.5, 13.5, 11.5, 15.5][i], y: i === 0 ? 10 : 13,
-    dir: i === 0 ? DIRS.left : (i === 2 ? DIRS.up : DIRS.down), tx: i === 0 ? 13 : 0, ty: 10,
-    state: i === 0 ? 'active' : 'house', fright: false, dotLimit: dotLimits[i], bob: i * 0.7,
-  }));
-}
-
-// ── Movimiento genérico sobre la grilla ──────────────────────────────────
-// La entidad viaja de centro de tile a centro de tile; al llegar llama a onTile()
-// para decidir la próxima dirección. Soporta el túnel lateral.
-function travel(e, speed, dt, onTile) {
-  let d = speed * dt, guard = 0;
-  while (d > 1e-6 && guard++ < 6) {
-    if (e.dir === DIRS.none) {
-      onTile(e);
-      if (e.dir === DIRS.none || !open(e.x + e.dir.x, e.y + e.dir.y)) { e.dir = DIRS.none; return; }
-      e.tx = e.x + e.dir.x; e.ty = e.y + e.dir.y;
-    }
-    const rem = Math.abs(e.tx - e.x) + Math.abs(e.ty - e.y);
-    if (d >= rem) {
-      e.x = e.tx; e.y = e.ty; d -= rem;
-      // túnel: se sale fuera de pantalla y aparece del otro lado
-      if (e.x <= -2) e.x = e.tx = COLS + 1;
-      else if (e.x >= COLS + 1) e.x = e.tx = -2;
-      onTile(e);
-      if (e.dir === DIRS.none || !open(e.x + e.dir.x, e.y + e.dir.y)) { e.dir = DIRS.none; return; }
-      e.tx = e.x + e.dir.x; e.ty = e.y + e.dir.y;
-    } else {
-      e.x += Math.sign(e.tx - e.x) * Math.min(d, Math.abs(e.tx - e.x));
-      e.y += Math.sign(e.ty - e.y) * Math.min(d, Math.abs(e.ty - e.y));
-      d = 0;
-    }
+const aviso = (s, col = '#fff', k = 34, d = 1.5, sub = '') => { cartel = { s, col, k, d, sub, t: 0 }; };
+// ── Doña Nélida: pañuelo a lunares, lentes, chal y pantuflas con pompón. d: 0 de espaldas, 1 derecha, 2 de frente, 3 izquierda ──
+function nelida(c, x, y, e, d, an, o = {}) {
+  const s = e / 50, b = an == null ? 0 : Math.sin(an), lado = d === 1 || d === 3; c.save(); c.translate(x, y); c.scale(d === 3 ? -s : s, s); c.lineCap = c.lineJoin = 'round'; elip(c, 0, 20, 17, 5, 0, 'rgba(0,0,0,.28)');
+  const G1 = '#a8968c', G2 = '#8a786f', CH = '#7c3f7e', CH2 = '#9c5a9c', PA = '#d2483f', by = Math.abs(b) * -1.6;
+  c.strokeStyle = '#d99aa0'; c.lineWidth = 2.6; c.beginPath(); if (lado) { c.moveTo(-8, 14); c.quadraticCurveTo(-22, 18 + b * 3, -25, 5 - b * 3); } else { c.moveTo(d ? 8 : -8, 14); c.quadraticCurveTo(d ? 24 : -24, 17, d ? 22 : -22, 3 + b * 4); } c.stroke();
+  const pant = (px, py) => { elip(c, px, py, 6.6, 4, 0, '#e58aa0'); elip(c, px, py - 1.4, 5, 2.3, 0, '#f4b3c0'); circ(c, px + (lado ? 3.6 : 0), py - 3, 2.5, '#fff'); };
+  if (lado) { pant(-4 - b * 6, 18 - Math.max(0, b) * 3); pant(5 + b * 6, 18 - Math.max(0, -b) * 3); } else { pant(-7, 18 - Math.max(0, b) * 5); pant(7, 18 - Math.max(0, -b) * 5); }
+  c.translate(0, by); forma(c, lado ? [[-9, -2], [8, -2], [12, 16], [-13, 16]] : [[-10, -2], [10, -2], [14, 16], [-14, 16]], '#4f7f86'); forma(c, lado ? [[-13, 12], [12, 12], [12, 16], [-13, 16]] : [[-13.4, 12], [13.4, 12], [14, 16], [-14, 16]], '#e9d9ae');
+  c.fillStyle = CH; c.beginPath(); if (lado) { c.moveTo(-10, -4); c.lineTo(9, -4); c.quadraticCurveTo(12, 5, 4, 10); c.quadraticCurveTo(-8, 13, -13, 6); } else { c.moveTo(-11, -4); c.lineTo(11, -4); c.quadraticCurveTo(15, 4, 12, 8); c.lineTo(0, d ? 12 : 15); c.lineTo(-12, 8); c.quadraticCurveTo(-15, 4, -11, -4); } c.closePath(); c.fill(); c.strokeStyle = CH2; c.lineWidth = 1.5; c.setLineDash([2, 2.5]); c.stroke(); c.setLineDash([]);
+  if (o.queso != null && d) { c.save(); c.translate(lado ? 9 : 0, 7); quesito(c, o.queso, 0, 0, 20); c.restore(); } if (d && !lado) { circ(c, -9, 7, 3, G1); circ(c, 9, 7, 3, G1); } else if (lado) circ(c, 6, 7 + b, 3.1, G1);
+  // Cabeza
+  const hx = lado ? 3 : 0, hy = -12; for (const q of lado ? [-1] : [-1, 1]) { circ(c, hx + (lado ? -6 : q * 11), hy - 7, 7.4, G2); if (d) circ(c, hx + (lado ? -5.4 : q * 11), hy - 6.6, 4.8, '#e7a9ae'); }
+  if (!d) { circ(c, 0, hy, 11.5, PA); forma(c, [[-5, hy + 8], [5, hy + 8], [8, hy + 17], [0, hy + 13], [-8, hy + 17]], PA); for (const [a, q] of [[-5, -5], [4, -6], [0, 1], [-6, 3], [6, 3], [0, 10]]) circ(c, a, hy + q, 1.5, '#fff'); }
+  else {
+    elip(c, hx, hy, 11.5, 10.4, 0, G1); if (lado) { c.fillStyle = G1; c.beginPath(); c.moveTo(hx + 4, hy - 7); c.quadraticCurveTo(hx + 19, hy - 1, hx + 18, hy + 3); c.quadraticCurveTo(hx + 12, hy + 9, hx + 2, hy + 9); c.fill(); circ(c, hx + 18, hy + 2, 2.5, '#d9616f'); } else { elip(c, 0, hy + 5, 6.4, 4.6, 0, '#cbbcb1'); circ(c, 0, hy + 2.6, 2.4, '#d9616f'); }
+    // Pañuelo atado abajo de la pera
+    c.fillStyle = PA; c.beginPath(); if (lado) { c.moveTo(hx + 7, hy - 8.5); c.quadraticCurveTo(hx - 3, hy - 16, hx - 11, hy - 7); c.quadraticCurveTo(hx - 15, hy + 4, hx - 7, hy + 10); c.quadraticCurveTo(hx - 8, hy, hx + 7, hy - 8.5); } else { c.moveTo(-10.6, hy + 5); c.quadraticCurveTo(-15, hy - 12, 0, hy - 13.4); c.quadraticCurveTo(15, hy - 12, 10.6, hy + 5); c.quadraticCurveTo(9, hy - 6, 0, hy - 6.6); c.quadraticCurveTo(-9, hy - 6, -10.6, hy + 5); } c.fill();
+    for (const [a, q] of lado ? [[-2, -10.5], [-8, -5], [-9.5, 2]] : [[-9, -5], [-4, -9.6], [3, -10], [8.6, -6]]) circ(c, hx + a, hy + q, 1.4, '#fff'); forma(c, lado ? [[hx - 5, hy + 8], [hx - 1, hy + 15], [hx - 9, hy + 14]] : [[0, hy + 10], [6, hy + 13], [0, hy + 12], [-6, hy + 13]], PA);
+    const ojo = (a) => { c.strokeStyle = '#3c3436'; c.lineWidth = 1.5; circ(c, hx + a, hy - 1, 4.2, 'rgba(255,255,255,.9)'); c.beginPath(); c.arc(hx + a, hy - 1, 4.2, 0, 6.29); c.stroke(); if (o.pose === 'susto') { circ(c, hx + a, hy - 1, 2.7, '#1c1618'); circ(c, hx + a + .8, hy - 2, 1, '#fff'); } else if (o.pose === 'feliz') arco(c, hx + a, hy, 2.3, 3.3, 6.1, '#1c1618', 1.6); else { circ(c, hx + a + (lado ? .8 : 0), hy - .6, 1.9, '#1c1618'); circ(c, hx + a + .9, hy - 1.4, .7, '#fff'); } }; if (lado) ojo(6.5); else { ojo(-5); ojo(5); linea(c, [[-1, hy - 1.4], [1, hy - 1.4]], '#3c3436', 1.5); }
+    c.strokeStyle = 'rgba(60,45,45,.65)'; c.lineWidth = .9; c.beginPath(); for (const q of lado ? [1] : [-1, 1]) for (const k of [0, 2.6]) { const a = lado ? hx + 13 : q * 5; c.moveTo(a, hy + 4 + k * .6); c.lineTo(a + q * (lado ? 7 : 9), hy + 2.4 + k * 1.5); } c.stroke(); if (o.pose === 'feliz' && !lado) arco(c, 0, hy + 5.6, 3, .2, 2.94, '#6b3a3c', 1.5);
   }
+  c.restore();
 }
-const opposite = (a, b) => a.x === -b.x && a.y === -b.y && (a.x || a.y);
-
-// ── Ratón ───────────────────────────────────────────────────────────────
-function updatePac(dt) {
-  const sp = levelSpeeds(level);
-  // Girar en el lugar (marcha atrás) es instantáneo, como en el arcade
-  if (wantDir !== DIRS.none && pac.dir !== DIRS.none && opposite(wantDir, pac.dir)) {
-    const old = pac.dir; pac.dir = wantDir; pac.tx -= old.x; pac.ty -= old.y;
-  }
-  const speed = MAXSPD * (frightT > 0 ? sp.pacF : sp.pac);
-  const before = { x: pac.x, y: pac.y };
-  travel(pac, speed, dt, e => {
-    eatAt(Math.round(e.x), Math.round(e.y));
-    if (wantDir !== DIRS.none && open(e.x + wantDir.x, e.y + wantDir.y)) e.dir = wantDir;
-    else if (!open(e.x + e.dir.x, e.y + e.dir.y)) e.dir = DIRS.none;
-  });
-  const moved = Math.abs(pac.x - before.x) + Math.abs(pac.y - before.y);
-  if (moved > 0 && moved < 2) pac.mouth += moved * 9;
+// ── Los gatos. Tres, bien distintos, y la aspiradora ──
+const PEL = { d: ['#e48a3a', '#b9601c', '#fbe3c2', '#8bcf5c'], p: ['#8792a0', '#56616e', '#dfe5ea', '#ffd34d'], v: ['#efe4d2', '#5f4a44', '#fff8ec', '#6cc7f0'] };
+function gato(c, x, y, e, k, d, an, o = {}) {
+  const s = e / 62, [A, B, CC, OJ] = PEL[k], b = Math.sin(an || 0); c.save(); c.translate(x, y); c.lineCap = c.lineJoin = 'round';
+  if (k === 'r') return;
+  if (o.est === 'duerme') { c.scale(s, s); const q = 1 + Math.sin(t * 1.9) * .025; elip(c, 0, 17, 31, 8, 0, 'rgba(0,0,0,.28)'); elip(c, 0, 12, 33, 13, 0, '#a2483f'); elip(c, 0, 9, 28, 10, 0, '#c7695c'); c.save(); c.scale(1, q); elip(c, 1, 0, 25, 15.5, 0, A); c.strokeStyle = B; c.lineWidth = 3.4; c.beginPath(); for (const a of [-2, 6, 14]) { c.moveTo(a, -14); c.quadraticCurveTo(a + 4, -7, a + 1, -2); } c.stroke(); c.restore(); c.strokeStyle = A; c.lineWidth = 8; c.beginPath(); c.moveTo(22, 5); c.quadraticCurveTo(12, 17, -8, 13); c.stroke(); c.strokeStyle = B; c.lineWidth = 8; c.beginPath(); c.moveTo(-5, 13.4); c.lineTo(-8, 13); c.stroke(); for (const q of [-1, 1]) forma(c, [[-14 + q * 10, -5], [-14 + q * 11, -17], [-14 + q * 2, -11]], A); elip(c, -14, -2, 13, 11, 0, A); elip(c, -14, 3, 6, 4.4, 0, CC); forma(c, [[-16, .5], [-12, .5], [-14, 3]], '#d9616f'); for (const q of [-1, 1]) arco(c, -14 + q * 6, -3, 3, .2, 2.94, B, 1.8); c.restore(); return; }
+  const lado = d === 1 || d === 3; c.scale(d === 3 ? -s : s, s); elip(c, 0, 20, lado ? 25 : 18, 6, 0, 'rgba(0,0,0,.28)'); const gordo = k === 'd' ? 1.16 : k === 'v' ? .88 : 1, corre = o.est === 'corre';
+  const cola = (x0, y0, x1, y1, x2, y2) => { c.strokeStyle = k === 'v' ? B : A; c.lineWidth = 6.4; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x1, y1, x2, y2); c.stroke(); circ(c, x2, y2, 3.3, B); };
+  const cara = (hx, hy, perf) => {
+    for (const q of [-1, 1]) { const a = perf ? q * 7 - 1 : q * 9; forma(c, [[hx + a - 5, hy - 6], [hx + a + q * 2, hy - 20 + (corre ? 5 : 0)], [hx + a + 5, hy - 7]], k === 'v' ? B : A); if (d) forma(c, [[hx + a - 2.4, hy - 8], [hx + a + q, hy - 15 + (corre ? 4 : 0)], [hx + a + 2.6, hy - 8]], '#e7a9ae'); } elip(c, hx, hy, 14.5 * (k === 'd' ? 1.1 : 1), 12, 0, A);
+    c.strokeStyle = B; c.lineWidth = 2.8; if (k !== 'v') { c.beginPath(); for (const a of [-4.5, 0, 4.5]) { c.moveTo(hx + a, hy - 11.4); c.lineTo(hx + a, hy - 6); } c.stroke(); } if (!d) return; const m = perf ? 5 : 0; if (k === 'v') elip(c, hx + m, hy + 2, 9, 8, 0, B); elip(c, hx + m, hy + 5, 6.8, 4.8, 0, k === 'v' ? '#7b625a' : CC); forma(c, [[hx + m - 2.6, hy + 2], [hx + m + 2.6, hy + 2], [hx + m, hy + 4.8]], '#d9616f');
+    for (const a of perf ? [-1.5, 9] : [-6.2, 6.2]) { elip(c, hx + a, hy - 1.6, perf && a > 0 ? 3 : 4.2, corre ? 4.8 : 3.8, 0, OJ); elip(c, hx + a + (perf ? 1 : 0), hy - 1.6, corre ? 2.3 : 1.3, 3.4, 0, '#15181c'); if (corre) linea(c, [[hx + a - 4, hy - 8 + (a > m ? 2 : -1)], [hx + a + 4, hy - 8 + (a > m ? -1 : 2)]], '#2a1c18', 2.2); }
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1; c.beginPath(); for (const q of [-1, 1]) for (const r of [0, 3]) { c.moveTo(hx + m + q * 5, hy + 5 + r * .6); c.lineTo(hx + m + q * 16, hy + 3 + r * 1.6); } c.stroke(); if (corre) { c.fillStyle = '#5b2630'; c.beginPath(); c.arc(hx + m, hy + 7, 3.4, 0, 3.15); c.fill(); }
+  };
+  const pata = (a, q) => { c.strokeStyle = k === 'v' ? B : A; c.lineWidth = 7; c.beginPath(); c.moveTo(a, 8); c.lineTo(a + q, 17); c.stroke(); elip(c, a + q + (lado ? 1.5 : 0), 18, 4.8, 3.1, 0, k === 'v' ? '#4a3935' : CC); };
+  if (k === 'v' && !corre && !o.anda) {   // Condesa, sentada
+    if (d === 0) { elip(c, 0, 6, 15, 16, 0, A); cara(0, -14, false); cola(8, 16, 24, 18, 23, 4); } else { cola(lado ? -10 : 11, 16, lado ? -24 : 26, 18, lado ? -24 : 25, 2); elip(c, lado ? -2 : 0, 6, 14, 15.5, 0, A); elip(c, lado ? 5 : 0, 8, 7.5, 11, 0, CC); pata(lado ? 3 : -5, 1); pata(lado ? 8 : 5, 1); cara(lado ? 3 : 0, -13, lado); } c.fillStyle = '#c23b6b'; c.fillRect(lado ? -4 : -8, -4, lado ? 15 : 16, 3.6); circ(c, lado ? 6 : 0, .6, 2.6, LUZ); c.restore(); return; }
+  if (lado) { cola(-20, 2, -32, -2 + b * 3, -29, -15 + b * 4); pata(-14, -b * 7); pata(8, b * 7); pata(-8, b * 7); pata(14, -b * 7); elip(c, -2, 1, 22 * gordo, 12 * gordo, 0, A); if (k !== 'v') { c.strokeStyle = B; c.lineWidth = 3.6; c.beginPath(); for (const a of [-14, -6, 2]) { c.moveTo(a, -10 * gordo); c.quadraticCurveTo(a + 3, -4, a, 1); } c.stroke(); } elip(c, -2, 8, 15 * gordo, 4.4, 0, CC); cara(17, -9 + b * .8, true); if (k === 'p') { c.fillStyle = '#1f5f9c'; c.save(); c.translate(9, -1); c.rotate(.5); c.fillRect(-2, -7, 4.4, 14); c.restore(); circ(c, 11, 5, 3, LUZ); } }
+  else { if (!d) { pata(-9, 0); pata(9, 0); cara(0, -10 + b * .6, false); elip(c, 0, 5, 15 * gordo, 14, 0, A); if (k !== 'v') { c.strokeStyle = B; c.lineWidth = 3.4; c.beginPath(); for (const q of [-2, 4, 10]) { c.moveTo(-8, q); c.quadraticCurveTo(0, q - 4, 8, q); } c.stroke(); } cola(0, 14, 10 + b * 7, 18, 9 + b * 9, 3); } else { cola(9, 8, 24 + b * 3, 0, 20 + b * 4, -14); elip(c, 0, 4, 15 * gordo, 13.5, 0, A); elip(c, 0, 8, 8 * gordo, 8.5, 0, CC); pata(-8, 0); pata(8, 0); elip(c, -8, 18 - Math.max(0, b) * 4, 5, 3.3, 0, CC); elip(c, 8, 18 - Math.max(0, -b) * 4, 5, 3.3, 0, CC); cara(0, -9 + b * .6, false); if (k === 'p') { c.fillStyle = '#1f5f9c'; c.fillRect(-9, 1, 18, 3.8); circ(c, 0, 6, 3, LUZ); } } }
+  c.restore();
 }
-
-function eatAt(c, r) {
-  const t = tileAt(c, r);
-  if (t !== '.' && t !== 'o') return;
-  grid[r][((c % COLS) + COLS) % COLS] = ' ';
-  dotsLeft--; dotsEaten++; idleT = 0;
-  if (t === '.') {
-    addScore(10);
-    wakaFlip = !wakaFlip;
-    SFX.tone({ f: wakaFlip ? 520 : 360, f2: wakaFlip ? 300 : 520, dur: .07, type: 'triangle', vol: .12 });
-  } else {
-    addScore(50);
-    startFright();
-    FX.ring(c * TS + TS / 2, r * TS + TS / 2, { color: '#ffd400', max: 50 });
-  }
-  if (dotsEaten === 70 || dotsEaten === 170) spawnFruit();
-  if (dotsLeft <= 0) levelClear();
+function pelusa(c, x, y, e, d) { const s = e / 50, a = d * 1.571 - 1.571; c.save(); c.translate(x, y); c.scale(s, s); elip(c, 0, 10, 24, 17, 0, 'rgba(0,0,0,.3)'); for (const q of [-1, 1]) { c.save(); c.translate(Math.cos(a + q * .75) * 20, Math.sin(a + q * .75) * 16 + 7); c.rotate(t * 13 * q); linea(c, [[-7, 0], [7, 0]], '#dfe5ea', 2); linea(c, [[0, -7], [0, 7]], '#dfe5ea', 2); c.restore(); } elip(c, 0, 5, 22, 18, 0, '#2c3a42'); elip(c, 0, 0, 22, 18, 0, '#4b5f69'); elip(c, 0, -1, 17, 13.5, 0, '#62808c'); const ox = Math.cos(a) * 8, oy = Math.sin(a) * 6 - 1; for (const q of [-1, 1]) { const px = ox - Math.sin(a) * q * 6.5, py = oy + Math.cos(a) * q * 4; circ(c, px, py, 4.6, '#fff'); circ(c, px + Math.cos(a) * 1.5, py + Math.sin(a) * 1.5, 2.2, '#c62a2a'); } circ(c, -ox * 1.3, -oy * 1.3 - 2, 2.6, Math.sin(t * 7) > 0 ? '#ff5b4a' : '#7a2a26'); c.restore(); }
+// ── Los 20 quesos: forma (0 horma, 1 cuña, 2 bola, 3 taco, 4 cajita, 5 colgado), masa, cáscara, detalle ──
+const QUE = [[3, '#fff0c0', '#f3d889', ''], [2, '#fffdf2', '#efe9d4', ''], [0, '#ffd257', '#e59a1e', ''], [1, '#ffae3c', '#7a4a22', ''], [1, '#fff3cf', '#f7f4ea', 'crema'], [1, '#ffe08a', '#2e2a28', 'grano'], [0, '#f7e3a2', '#8d7a4c', 'trenza'], [3, '#ffffff', '#e6edf0', 'grieta'], [1, '#ffdb63', '#d79a35', 'hoyos'], [5, '#ffe08a', '#d69a3c', ''], [1, '#f6f2dc', '#dcd6bd', 'azul'], [3, '#ffdf7d', '#d98f2c', 'hoyos'], [0, '#ffe6a0', '#c98a34', 'puntos'], [3, '#fffbe9', '#efe5c4', 'plancha'], [1, '#fff0bd', '#b28b5a', 'azul'], [4, '#fffaf0', '#b98a55', 'crema'], [4, '#fff8e0', '#2f6fb0', ''], [1, '#ffd97a', '#a8743a', 'ojitos'], [3, '#b9713a', '#8b4f24', ''], [3, '#ffe28c', '#d8453c', 'ojitos']];
+function quesito(c, k, x, y, e) {
+  const [f, M, R, q] = QUE[k], s = e / 60; c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = 'round'; const osc = 'rgba(70,40,10,.3)';
+  const det = (ps) => { for (const [a, b, r] of ps) { if (q === 'hoyos') { elip(c, a, b, r * 1.5, r * 1.15, 0, 'rgba(150,90,10,.45)'); } else if (q === 'ojitos') circ(c, a, b, r * .65, 'rgba(150,90,10,.4)'); else if (q === 'azul') linea(c, [[a - r, b - r * .5], [a, b + r * .3], [a + r * 1.2, b - r * .2]], '#5b7fa3', 2.6); else if (q === 'grano') { circ(c, a, b, 1.5, 'rgba(255,255,255,.9)'); circ(c, a + 5, b + 3, 1.2, 'rgba(160,110,30,.5)'); } else if (q === 'grieta') linea(c, [[a - r, b], [a, b + 2], [a + r, b - 1]], '#c7d3d8', 2); } };
+  if (f === 0) { D.rr(c, -28, -6, 56, 24, 9); c.fillStyle = R; c.fill(); elip(c, 0, -6, 28, 14, 0, R); elip(c, 0, -8, 25, 11.5, 0, M); if (q === 'trenza') { c.strokeStyle = osc; c.lineWidth = 2; c.beginPath(); for (let a = -24; a < 24; a += 8) { c.moveTo(a, 6); c.lineTo(a + 4, 12); c.lineTo(a + 8, 6); } c.stroke(); } if (q === 'puntos') for (let a = -22; a <= 22; a += 6) for (const b of [5, 10]) circ(c, a, b + Math.sqrt(Math.max(0, 1 - a * a / 784)) * 5, 1.1, osc); forma(c, [[0, -8], [22, -14], [26, -6]], 'rgba(255,255,255,.35)'); }
+  else if (f === 1) { forma(c, [[-28, 4], [20, -18], [28, 0], [28, 18], [-28, 18]], M); forma(c, [[-28, 4], [20, -18], [28, 0]], 'rgba(255,255,255,.4)'); forma(c, [[20, -18], [28, 0], [28, 18], [22, 18], [22, 1], [16, -16]], R); det([[-10, 11, 4], [5, 9, 5], [14, 14, 3], [4, -4, 4]]); if (q === 'crema') elip(c, -18, 18, 9, 3.4, 0, M); }
+  else if (f === 2) { elip(c, 0, 16, 24, 5, 0, osc); circ(c, 0, 1, 20, R); circ(c, -2, -1, 18, M); elip(c, -8, -9, 6, 4, -.6, '#fff'); forma(c, [[8, 14], [22, 8], [18, 20]], '#5f9a45'); linea(c, [[9, 14], [19, 13]], '#3f7030', 1.5); }
+  else if (f === 3) { forma(c, [[-28, -4], [-16, -16], [28, -16], [28, 6], [18, 18], [-28, 18]], R); D.rr(c, -28, -4, 46, 22, 3); c.fillStyle = M; c.fill(); forma(c, [[-27, -5], [-16, -15], [27, -15], [17, -5]], 'rgba(255,255,255,.45)'); det([[-16, 6, 4], [-1, 11, 5], [9, 3, 3.6]]); if (q === 'plancha') for (const a of [-20, -9, 2, 13]) linea(c, [[a, -3], [a - 3, 17]], '#a8692a', 3); }
+  else if (f === 4) { D.rr(c, -28, -2, 56, 20, 7); c.fillStyle = R; c.fill(); elip(c, 0, -3, 28, 13, 0, R); elip(c, 0, -4, 24, 10.5, 0, M); forma(c, [[0, -4], [23, -8], [22, 1]], q ? '#ffe9a8' : '#fff'); c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(-16, 6, 32, 7); }
+  else { linea(c, [[0, -28], [0, -18]], '#8a6a3c', 3); c.fillStyle = R; c.beginPath(); c.moveTo(0, -20); c.bezierCurveTo(26, -14, 22, 20, 0, 20); c.bezierCurveTo(-22, 20, -26, -14, 0, -20); c.fill(); elip(c, -3, 0, 13, 15, 0, M); c.strokeStyle = '#8a6a3c'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-18, -2); c.quadraticCurveTo(0, 5, 18, -2); c.moveTo(0, -20); c.lineTo(0, 20); c.stroke(); }
+  c.restore();
 }
-
-function addScore(n) {
-  const before = score; score += n;
-  BG.hud.set('score', score, n >= 100);
-  if (!extraGiven && before < 10000 && score >= 10000) { extraGiven = true; lives++; updLives(); SFX.play('levelup'); BG.ui.toast('¡VIDA EXTRA!', '#ff2a4f'); }
+function aceituna(c, x, y, e) { const s = e / 20; c.save(); c.translate(x, y); c.scale(s, s); elip(c, 0, 8, 7, 2.4, 0, 'rgba(0,0,0,.25)'); c.rotate(-.5); elip(c, 0, 0, 9, 7, 0, '#6f8f2c'); elip(c, -1, -1, 7.6, 5.4, 0, '#93b240'); circ(c, 7, 0, 2.8, '#cf3f33'); elip(c, -3, -3, 2.4, 1.3, -.4, '#e6f2b8'); c.restore(); }
+// ── Pisos y muebles de cada lugar, dibujados una sola vez ──
+const PISO = [['#dfe6d8', '#9fbdb9'], ['#c97a50', '#b9683f'], ['#8d8798', '#7b7589'], ['#b98a58', '#a97a4a']];
+function suelo(c, z, M) {
+  const r = suerte(z * 91 + G.k * 7 + 3), [a, b] = PISO[z]; c.fillStyle = a; c.fillRect(0, 0, 451, 574);
+  for (let y = 0; y < 14; y++) for (let x = 0; x < 11; x++) { const X = x * CS, Y = y * CS; if (z === 0) { if ((x + y) % 2) { c.fillStyle = b; c.fillRect(X, Y, CS, CS); } } else if (z === 1) { caja(c, X + 1.5, Y + 1.5, CS - 3, CS - 3, 5, r() < .5 ? b : '#cf8359'); } else if (z === 2) { const o = y % 2 ? CS / 2 : 0; caja(c, X - o + 1.5, Y + 1.5, CS - 3, CS - 3, 9, r() < .4 ? '#98929f' : r() < .5 ? b : '#837d90'); } else { c.fillStyle = y % 2 ? b : a; c.fillRect(X, Y, CS, CS); linea(c, [[X, Y + .5], [X + CS, Y + .5]], 'rgba(70,40,15,.35)', 1.4); if ((x + y * 3) % 4 === 0) linea(c, [[X, Y], [X, Y + CS]], 'rgba(70,40,15,.35)', 1.4); linea(c, [[X + 6, Y + 14 + r() * 8], [X + 26 + r() * 10, Y + 14 + r() * 8]], 'rgba(70,40,15,.14)', 1.4); } }
+  M.piso.forEach((p, i) => { const X = RF.X(i) * CS, Y = RF.Y(i) * CS; if (p === 'c') { caja(c, X + 3, Y + 3, CS - 6, CS - 6, 3, z === 3 ? '#8a5a2c' : '#a2703c'); for (const q of [0, 1, 2]) caja(c, X + 5, Y + 5 + q * 10.6, CS - 10, 8.6, 2, q === 1 ? '#c98f52' : '#b87f45'); linea(c, [[X + 9, Y + 17], [X + 18, Y + 21], [X + 24, Y + 17], [X + 33, Y + 22]], '#4a2b10', 2.2); for (const [q, w] of [[8, 9], [33, 9], [8, 31], [33, 31]]) circ(c, X + q, Y + w, 1.5, '#4a2b10'); } if (p === 'a') { const q = ['#c65a4a', '#4f8a5a', '#5a6fb0', '#a84a7a'][z]; caja(c, X + 2, Y + 4, CS - 4, CS - 8, 4, q); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 2; D.rr(c, X + 7, Y + 9, CS - 14, CS - 18, 3); c.stroke(); circ(c, X + CS / 2, Y + CS / 2, 4, 'rgba(255,255,255,.7)'); for (let w = 6; w < CS - 4; w += 5) { linea(c, [[X + 1, Y + w], [X + 3, Y + w]], '#fff', 1.6); linea(c, [[X + CS - 3, Y + w], [X + CS - 1, Y + w]], '#fff', 1.6); } } });
+  // Cuevita de la salida
+  const X = RF.X(RF.SAL) * CS, Y = RF.Y(RF.SAL) * CS; caja(c, X + 1, Y + 3, CS - 2, CS - 2, 6, '#7a4f2a'); c.fillStyle = '#1d1410'; c.beginPath(); c.arc(X + CS / 2, Y + 22, 15, 3.14, 0); c.lineTo(X + CS / 2 + 15, Y + CS); c.lineTo(X + CS / 2 - 15, Y + CS); c.fill(); c.fillStyle = 'rgba(255,200,90,.5)'; c.beginPath(); c.arc(X + CS / 2, Y + 28, 9, 3.14, 0); c.lineTo(X + CS / 2 + 9, Y + CS); c.lineTo(X + CS / 2 - 9, Y + CS); c.fill();
 }
-function updLives() { BG.hud.set('lives', lives > 0 ? '❤'.repeat(Math.min(lives, 5)) : '—'); }
-
-function spawnFruit() {
-  const f = FRUITS[Math.min(level - 1, FRUITS.length - 1)];
-  fruit = { x: 13.5, y: 16, emoji: f[0], pts: f[1], t: 9.5 };
-  fruitSpawns++;
+const ALTO = 13;
+function mueble(c, z, w, h, v) {   // w,h en puntos; la tapa va de 0 a h y el frente cuelga ALTO más abajo
+  const r = suerte(v * 13 + z * 5 + 1), g = w >= h * 1.5, q = (cs) => cs[v % cs.length], A = ALTO; elip(c, w / 2, h + A - 3, w / 2, 8, 0, 'rgba(0,0,0,.25)');
+  const cajon = (tapa, frente, bor) => { caja(c, 2, 4, w - 4, h + A - 6, 7, frente); caja(c, 2, 1, w - 4, h - 3, 7, tapa); c.strokeStyle = bor; c.lineWidth = 1.6; D.rr(c, 2, 1, w - 4, h - 3, 7); c.stroke(); };
+  if (z === 0) {
+    if (v % 4 === 0) { cajon('#e8ecec', '#5a6a70', '#b4c0c2'); const n = Math.max(1, Math.round(w / 41)), m = Math.max(1, Math.round(h / 41)); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const X = (i + .5) * w / n, Y = (j + .5) * (h - 2) / m; circ(c, X, Y, 12, '#2e3a40'); arco(c, X, Y, 8, 0, 6.3, '#7e8d93', 2.4); } const X = w / n / 2, Y = (h - 2) / m / 2; circ(c, X, Y, 13, '#c9503f'); circ(c, X, Y, 10, '#8c2f26'); elip(c, X, Y, 7, 7, 0, '#e8b04a'); linea(c, [[X - 18, Y], [X - 12, Y]], '#c9503f', 5); linea(c, [[X + 12, Y], [X + 18, Y]], '#c9503f', 5); }
+    else if (v % 4 === 1) { cajon('#f4ead6', '#a66a38', '#d8c49c'); caja(c, w * .5 - 13, h * .5 - 10, 26, 18, 4, '#d6a566'); for (const [a, b] of [[-5, -2], [3, 2], [-1, 4]]) circ(c, w * .5 + a, h * .5 + b - 1, 4.4, '#d8453c'); if (w > 70) { elip(c, w - 20, h * .5, 12, 10, 0, '#fff'); elip(c, w - 20, h * .5, 8, 6.4, 0, '#dfe9ea'); } if (h > 70) { elip(c, w * .5, h - 22, 12, 10, 0, '#4f8a98'); for (const a of [-5, 0, 5]) circ(c, w * .5 + a, h - 24, 4, '#8fbf4d'); } }
+    else if (v % 4 === 2) { cajon('#b9763c', '#8a5226', '#d99a5a'); c.save(); D.rr(c, 7, 5, w - 14, h - 11, 4); c.clip(); c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(200,60,50,.55)'; for (let a = 7; a < w; a += 12) c.fillRect(a, 0, 6, h); for (let a = 5; a < h; a += 12) c.fillRect(0, a, w, 6); c.restore(); circ(c, w / 2, h / 2 - 2, 9, '#2d6a74'); for (const [a, b, k] of [[-4, -5, '#ffd34d'], [4, -6, '#ff8fa3'], [0, 1, '#fff']]) circ(c, w / 2 + a, h / 2 - 2 + b, 4, k); }
+    else { cajon('#d7e6e4', '#8fb0ae', '#fff'); caja(c, 8, 7, w - 16, h - 17, 6, '#8ea6a8'); caja(c, 11, 10, w - 22, h - 23, 5, '#6a8588'); linea(c, [[w / 2, 3], [w / 2, h * .42]], '#eef4f4', 5); circ(c, w / 2, h * .42, 3.5, '#eef4f4'); circ(c, w / 2, h * .62, 3, '#37484c'); }
+  } else if (z === 1) {
+    if (v % 3 === 0) { cajon('#8f5a30', '#6d401f', '#b57a45'); const n = Math.max(1, Math.floor((w - 8) / 21)), m = Math.max(1, Math.floor((h - 4) / 22)); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const X = 4 + (i + .5) * (w - 8) / n, Y = (j + .5) * (h - 3) / m; const k = ['#d8453c', '#e9a53a', '#7ba648', '#8a4f9a', '#d97a3a'][Math.floor(r() * 5)]; caja(c, X - 8, Y - 7, 16, 16, 4, k); caja(c, X - 8, Y - 9, 16, 6, 3, '#e6ecec'); c.fillStyle = '#fff6df'; c.fillRect(X - 5, Y, 10, 6); } }
+    else if (v % 3 === 1) { const n = Math.max(1, Math.round(w / 41)), m = Math.max(1, Math.round(h / 41)); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const X = (i + .5) * w / n, Y = (j + .5) * h / m + 4; c.fillStyle = '#b99a66'; D.rr(c, X - 17, Y - 15, 34, 36, 12); c.fill(); c.fillStyle = '#e4cf9f'; D.rr(c, X - 17, Y - 18, 34, 32, 12); c.fill(); elip(c, X, Y - 9, 11, 7, 0, ['#fff', '#8a4a24', '#e9b84a'][(i + j + v) % 3]); tx(c, ['harina', 'yerba', 'maíz'][(i + j + v) % 3], X, Y + 6, 10, '#6b4a20', 'center', 800); } }
+    else { cajon('#c99455', '#94642e', '#e3b67c'); for (let a = 11; a < h - 6; a += 11) linea(c, [[5, a], [w - 5, a]], '#94642e', 2); const n = Math.max(1, Math.floor(w / 20)); for (let i = 0; i < n; i++) { circ(c, (i + .5) * w / n, h / 2 - 2 + (i % 2 ? 5 : -4), 8, '#d8453c'); circ(c, (i + .5) * w / n - 2, h / 2 - 5 + (i % 2 ? 5 : -4), 2.4, '#ff9d8f'); } }
+  } else if (z === 2) {
+    if (v % 3 !== 2) { const n = Math.max(1, Math.round(w / 41)), m = Math.max(1, Math.round(h / 41)); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const X = (i + .5) * w / n, Y = (j + .5) * h / m; c.fillStyle = '#6d3f20'; D.rr(c, X - 17, Y - 8, 34, 32, 11); c.fill(); linea(c, [[X - 17, Y + 11], [X + 17, Y + 11]], '#3a3440', 3.4); circ(c, X, Y - 2, 18, '#3a3440'); circ(c, X, Y - 2, 15, '#a8703c'); for (const a of [-8, -2.5, 3, 8.5]) linea(c, [[X + a, Y - 2 - Math.sqrt(215 - a * a)], [X + a, Y - 2 + Math.sqrt(215 - a * a)]], '#7d4d24', 1.6); circ(c, X, Y + 4, 2.8, '#3a2412'); } }
+    else { cajon('#5d3a24', '#40261a', '#85583a'); const n = Math.max(1, Math.floor((w - 6) / 19)), m = Math.max(1, Math.floor((h - 2) / 18)); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const X = 3 + (i + .5) * (w - 6) / n, Y = (j + .5) * (h - 3) / m; circ(c, X, Y, 7.6, '#2a1710'); circ(c, X, Y, 6, r() < .5 ? '#3f7a4a' : '#7c2c3c'); circ(c, X - 1.6, Y - 1.8, 1.7, 'rgba(255,255,255,.75)'); } }
+  } else if (v % 3 === 0) { const k = q(['#b0533c', '#3f7a78', '#8a6a34']); cajon(k, 'rgba(50,25,10,.9)', '#f0d9a8'); for (const a of g ? [.25, .75] : [.5]) { c.fillStyle = '#e8c583'; c.fillRect(w * a - 4, 2, 8, h + A - 8); caja(c, w * a - 5, h - 2, 10, 7, 2, '#f7dc8a'); } const et = [[w * .5, h * .35, '#fff6df'], [w * .5 + 9, h * .35 + 8, '#9fd0d6']]; for (const [a, b, f] of et) circ(c, a, b, 6.4, f); }
+  else if (v % 3 === 1) { cajon('#c9a26a', '#94703c', '#e8cb98'); linea(c, [[w / 2, 2], [w / 2, h - 3]], '#e9d8b0', 7); linea(c, [[5, h * .5], [w - 5, h * .5]], 'rgba(90,60,25,.5)', 1.6); tx(c, ['FOTOS', 'NAVIDAD', 'LANAS', 'DISCOS'][v % 4], w / 2, h + 3, w < 50 ? 8.4 : 11, '#5a3c14', 'center', 900); }
+  else { const k = q(['#7d6aa8', '#a85a6a', '#5a8a62']); caja(c, 1, 2, w - 2, h + A - 4, 12, 'rgba(40,25,30,.9)'); caja(c, 1, 0, w - 2, h - 1, 12, k); caja(c, 9, 9, w - 18, h - 13, 9, 'rgba(255,255,255,.22)'); for (const [a, b] of [[.3, .45], [.7, .45]]) circ(c, w * a, h * b + 2, 2.4, 'rgba(30,15,25,.5)'); }
 }
-
-// ── Gatos ─────────────────────────────────────────────────────────────
-function startFright() {
-  const dur = level <= FRIGHT.length ? FRIGHT[level - 1] : 0;
-  ghostCombo = 0;
-  ghosts.forEach(g => {
-    if (g.state === 'active' && g.dir !== DIRS.none) { const o = g.dir; g.dir = { x: -o.x, y: -o.y }; g.tx -= o.x; g.ty -= o.y; }
-    if (g.state !== 'eaten' && g.state !== 'entering' && dur > 0) g.fright = true;
-  });
-  frightT = dur;
-  if (dur > 0) SFX.play('power');
+function repasador(c, x, y, lleno) { c.save(); c.translate(x, y); elip(c, 0, 15, 19, 5, 0, 'rgba(0,0,0,.25)'); const k = lleno ? 7 : 0; c.beginPath(); c.moveTo(-18, 15); c.quadraticCurveTo(-17, -4 - k, -8, -7 - k); c.quadraticCurveTo(0, -12 - k, 8, -7 - k); c.quadraticCurveTo(17, -4 - k, 18, 15); c.quadraticCurveTo(12, 11, 7, 15); c.quadraticCurveTo(0, 11, -6, 15); c.quadraticCurveTo(-12, 11, -18, 15); c.closePath(); c.fillStyle = '#f4f1e4'; c.fill(); c.save(); c.clip(); c.fillStyle = ['rgba(200,60,50,.6)', 'rgba(60,110,170,.6)', 'rgba(90,140,70,.6)', 'rgba(210,140,40,.65)'][Z()]; for (let a = -18; a < 20; a += 11) c.fillRect(a, -24, 5, 42); for (let a = -20; a < 18; a += 11) c.fillRect(-20, a, 40, 5); c.restore(); c.restore(); }
+function trampa(c, x, y, lista) { c.save(); c.translate(x, y); caja(c, -14, -11, 28, 24, 3, '#7a4f2a'); caja(c, -14, -13, 28, 23, 3, '#c0894e'); c.strokeStyle = '#d9dee2'; c.lineWidth = 2.6; if (lista) { c.strokeRect(-11, -11, 22, 9); linea(c, [[-11, -2], [11, -2]], '#8d979e', 3.4); forma(c, [[-5, 7], [6, 1], [7, 7]], '#ffd34d'); } else { c.strokeRect(-11, -2, 22, 9); linea(c, [[-11, -2], [11, -2]], '#8d979e', 3.4); c.globalAlpha = .6; } c.restore(); }
+// ── Cuadro ──
+const oscuro = () => { const z = Z(), l = G.L && G.L.ev; if (l === 'luz') { const q = RF.prende(G.t) ? 1 : 0; sombra_k += (q - sombra_k) * .22; return sombra_k * .18 + (1 - sombra_k) * .64; } return [.34, .36, .52, .42][z]; };
+let sombra_k = 1;
+function luces(c) {
+  const e = .5, s = sombra || (sombra = document.createElement('canvas')), w = Math.ceil(451 * e), h = Math.ceil(574 * e); if (s.width !== w) { s.width = w; s.height = h; } const q = s.getContext('2d'), k = oscuro(); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, h); q.fillStyle = `rgba(12,20,52,${k.toFixed(2)})`; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-out';
+  const foco = (x, y, r, a) => { const g = q.createRadialGradient(x * e, y * e, 0, x * e, y * e, r * e); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(.5, `rgba(0,0,0,${a * .7})`); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect((x - r) * e, (y - r) * e, r * 2 * e, r * 2 * e); }; const [x, y] = rXY(); foco(x - OX, y - OY, 125, .95); foco((RF.X(RF.SAL) + .5) * CS, 13.6 * CS, 90, .9); if (!G.tiene) foco((RF.X(G.M.queso) + .5) * CS, (RF.Y(G.M.queso) + .5) * CS, 92, .9);
+  if (G.L.ev === 'trueno' && RF.truena(G.t)) { const a = (G.t % 7 - 5.2); if (a < .5) { q.fillStyle = `rgba(0,0,0,${(.9 - a * 1.8).toFixed(2)})`; q.fillRect(0, 0, w, h); } } c.drawImage(s, OX, OY, 451, 574);
 }
-function isScatter() { return modeIdx % 2 === 0 && SCHEDULE[modeIdx] !== Infinity; }
-
-function targetOf(g) {
-  const pc = Math.round(pac.x), pr = Math.round(pac.y);
-  const elroy = g.i === 0 && dotsLeft <= 20;
-  if (isScatter() && !elroy) return g.corner;
-  switch (g.i) {
-    case 0: return { x: pc, y: pr };                                                   // persigue
-    case 1: return { x: pc + pac.dir.x * 4, y: pr + pac.dir.y * 4 };                   // embosca
-    case 2: { const b = ghosts[0]; const ax = pc + pac.dir.x * 2, ay = pr + pac.dir.y * 2;   // flanquea
-      return { x: ax + (ax - Math.round(b.x)), y: ay + (ay - Math.round(b.y)) }; }
-    default: return U.dist(g.x, g.y, pac.x, pac.y) > 8 ? { x: pc, y: pr } : g.corner;   // merodea
-  }
-}
-
-function chooseDir(g, target) {
-  const opts = ORDER.filter(d => !opposite(d, g.dir) && open(g.x + d.x, g.y + d.y));
-  if (!opts.length) { const back = { x: -g.dir.x, y: -g.dir.y }; return open(g.x + back.x, g.y + back.y) ? ORDER.find(d => d.x === back.x && d.y === back.y) : DIRS.none; }
-  if (g.fright) return U.pick(opts);
-  let best = opts[0], bd = Infinity;
-  for (const d of opts) { const dd = (g.x + d.x - target.x) ** 2 + (g.y + d.y - target.y) ** 2; if (dd < bd) { bd = dd; best = d; } }
-  return best;
-}
-
-function moveTo(g, tx, ty, speed, dt) {   // movimiento libre (dentro de la casa)
-  const dx = tx - g.x, dy = ty - g.y, d = Math.hypot(dx, dy), s = speed * dt;
-  if (d <= s) { g.x = tx; g.y = ty; return true; }
-  if (Math.abs(dx) > 0.001) g.x += Math.sign(dx) * Math.min(s, Math.abs(dx)); else g.y += Math.sign(dy) * Math.min(s, Math.abs(dy));
-  return false;
-}
-
-function updateGhost(g, dt) {
-  const sp = levelSpeeds(level);
-  g.bob += dt * 6;
-  if (g.state === 'house') {
-    g.y = 13 + Math.sin(g.bob) * 0.35;
-    const idleLimit = level < 5 ? 4 : 3;
-    const nextInLine = ghosts.find(x => x.state === 'house') === g;
-    if (nextInLine && (dotsEaten >= g.dotLimit || idleT >= idleLimit)) { g.state = 'leaving'; idleT = 0; }
-    return;
-  }
-  if (g.state === 'leaving') {
-    const s = MAXSPD * .5;
-    if (Math.abs(g.x - 13.5) > 0.01) moveTo(g, 13.5, 13, s, dt);
-    else if (moveTo(g, 13.5, 10, s, dt)) { g.state = 'active'; g.dir = DIRS.left; g.tx = 13; g.ty = 10; }
-    return;
-  }
-  if (g.state === 'entering') {
-    const s = MAXSPD * 1.6;
-    if (Math.abs(g.x - 13.5) > 0.01 && g.y < 10.5) moveTo(g, 13.5, 10, s, dt);
-    else if (moveTo(g, 13.5, 13, s, dt)) { g.state = 'leaving'; g.fright = false; }
-    return;
-  }
-  // active / eaten
-  let speed;
-  if (g.state === 'eaten') speed = MAXSPD * 1.7;
-  else if (isTunnel(g.x, g.y)) speed = MAXSPD * sp.gT;
-  else if (g.fright) speed = MAXSPD * sp.gF;
-  else speed = MAXSPD * (sp.g + (g.i === 0 ? (dotsLeft <= 10 ? .1 : dotsLeft <= 20 ? .05 : 0) : 0));
-  travel(g, speed, dt, e => {
-    if (e.state === 'eaten' && e.y === 10 && (e.x === 13 || e.x === 14)) { e.state = 'entering'; e.dir = DIRS.none; return; }
-    const target = e.state === 'eaten' ? { x: 13, y: 10 } : targetOf(e);
-    e.dir = chooseDir(e, target);
-  });
-}
-
-function reverseAll() {
-  ghosts.forEach(g => { if (g.state === 'active' && g.dir !== DIRS.none) { const o = g.dir; g.dir = { x: -o.x, y: -o.y }; g.tx -= o.x; g.ty -= o.y; } });
-}
-
-function collisions() {
-  for (const g of ghosts) {
-    if (g.state !== 'active' && g.state !== 'eaten') continue;
-    if (g.state === 'eaten') continue;
-    if (Math.abs(g.x - pac.x) + Math.abs(g.y - pac.y) > 0.75) continue;
-    if (g.fright) {
-      g.fright = false; g.state = 'eaten';
-      const pts = 200 * Math.pow(2, ghostCombo++);
-      addScore(pts);
-      popup = { x: g.x, y: g.y, txt: String(pts), t: 0.8 };
-      frozenT = 0.55;
-      SFX.seq([300, 600, 900, 1200], .03, { dur: .06, vol: .14 });
-      FX.burst(g.x * TS + TS / 2, g.y * TS + TS / 2, { n: 18, color: ['#2b4bff', '#fff'], speed: 180, life: .5 });
-      if (ghostCombo === 4) BG.ui.toast('¡LOS 4 GATOS!', '#2ef2ff');
-    } else {
-      die(); return;
-    }
-  }
-  if (fruit && Math.abs(fruit.x - pac.x) < 0.8 && Math.abs(fruit.y - pac.y) < 0.6) {
-    addScore(fruit.pts);
-    popup = { x: fruit.x, y: fruit.y, txt: String(fruit.pts), t: 1.2 };
-    FX.burst(fruit.x * TS + TS / 2, fruit.y * TS + TS / 2, { n: 16, color: ['#ff2a4f', '#ffd400', '#fff'], speed: 160 });
-    SFX.play('coin'); fruit = null;
-  }
-}
-
-function die() {
-  phase = 'dying'; phaseT = 0; pac.dead = true;
-  BG.music.stop();
-  SFX.seq([880, 830, 784, 740, 698, 659, 622, 587, 554, 523, 494, 466], .08, { dur: .09, type: 'triangle', vol: .12 });
-  FX.shake(5, .3);
-}
-
-function levelClear() {
-  phase = 'clear'; phaseT = 0; BG.music.stop();
-  SFX.play('win');
-}
-
-// ── Flujo de la partida ───────────────────────────────────────────────────
-function resetActors() {
-  pac = makePac(); ghosts = makeGhosts();
-  wantDir = DIRS.left; frightT = 0; idleT = 0; modeIdx = 0; modeT = 0; popup = null;
-}
-function newLevel() {
-  loadMaze(); resetActors();
-  BG.hud.set('level', level);
-  phase = 'ready'; phaseT = 0;
-}
-function newGame() {
-  score = 0; lives = 3; level = 1; extraGiven = false;
-  BG.hud.set('score', 0); updLives();
-  FX.clear(); newLevel(); BG.start();
-  introJingle();
-}
-function introJingle() {
-  SFX.seq([494, 988, 740, 622, 988, 740, 622, null, 523, 1047, 784, 659, 1047, 784, 659], .11, { dur: .1, vol: .1 });
-}
-function gameOver() {
-  phase = 'over'; BG.stop(); BG.music.stop();
-  const r = BG.submitScore(score);
-  SFX.play('lose');
-  setTimeout(() => BG.ui.gameOver({
-    icon: '👻', score, isRecord: r.isRecord || r.first, recordText: r.first ? '★ ¡PRIMER RÉCORD! ★' : null,
-    stats: [{ label: 'Récord', value: U.fmt(r.best || score) }, { label: 'Nivel', value: level }, { label: 'Puntos comidos', value: U.fmt(totalDots) }],
-    onRetry: newGame, onMenu: showMenu,
-  }), 600);
-}
-let totalDots = 0;
-function showMenu() {
-  BG.stop(); BG.music.stop();
-  level = level || 1; if (!grid) { level = 1; loadMaze(); resetActors(); }
-  phase = 'menu';
-  BG.ui.menu({ buttons: [{ label: '▶ JUGAR', primary: true, onClick: () => { totalDots = 0; newGame(); } }] });
-}
-
-// ── Actualización ─────────────────────────────────────────────────────────
-function update(dt) {
-  if (!BG.playing || phase === 'menu' || phase === 'over') { animIdle(dt); return; }
-  const I = BG.input;
-  if (I.isDown('left')) wantDir = DIRS.left; else if (I.isDown('right')) wantDir = DIRS.right;
-  else if (I.isDown('up')) wantDir = DIRS.up; else if (I.isDown('down')) wantDir = DIRS.down;
-  if (popup) { popup.t -= dt; if (popup.t <= 0) popup = null; }
-
-  if (phase === 'ready') { phaseT += dt; if (phaseT > 2.2) { phase = 'play'; BG.music.play(SIREN); } return; }
-  if (phase === 'dying') {
-    phaseT += dt;
-    if (phaseT > 2) {
-      lives--; updLives();
-      if (lives <= 0) { gameOver(); return; }
-      resetActors();
-      ghosts.forEach((g, i) => { if (i > 0) g.dotLimit = dotsEaten + [0, 0, 6, 14][i]; });
-      phase = 'ready'; phaseT = 0.6;
-    }
-    return;
-  }
-  if (phase === 'clear') {
-    phaseT += dt;
-    flashWhite = phaseT > 0.6 && Math.floor(phaseT * 4) % 2 === 0;
-    if (phaseT > 2.8) { flashWhite = false; level++; newLevel(); BG.ui.toast(`NIVEL ${level}`, '#2ef2ff'); }
-    return;
-  }
-  if (frozenT > 0) { frozenT -= dt; return; }
-
-  // modos dispersión / persecución (el temporizador se frena mientras están asustados)
-  if (frightT > 0) {
-    frightT -= dt;
-    if (frightT <= 0) { frightT = 0; ghosts.forEach(g => g.fright = false); }
-  } else {
-    modeT += dt;
-    if (modeT >= SCHEDULE[modeIdx]) { modeT = 0; modeIdx = Math.min(modeIdx + 1, SCHEDULE.length - 1); reverseAll(); }
-  }
-  idleT += dt;
-  if (fruit) { fruit.t -= dt; if (fruit.t <= 0) fruit = null; }
-  const prevDots = dotsEaten;
-  updatePac(dt);
-  totalDots += dotsEaten - prevDots;
-  if (phase !== 'play') return;
-  ghosts.forEach(g => updateGhost(g, dt));
-  collisions();
-}
-function animIdle(dt) { if (ghosts) ghosts.forEach(g => g.bob += dt * 6); }
-
-// ── Dibujo ────────────────────────────────────────────────────────────────
-view.onResize = () => { mazeCacheKey = ''; };
-function buildMazeCache() {
-  const key = mazeIdx + '|' + view.scale + '|' + flashWhite;
-  if (key === mazeCacheKey) return;
-  mazeCacheKey = key;
-  const c = mazeCache || (mazeCache = document.createElement('canvas'));
-  c.width = Math.round(W * view.scale); c.height = Math.round(ROWS * TS * view.scale);
-  const g = c.getContext('2d');
-  g.setTransform(view.scale, 0, 0, view.scale, 0, 0);
-  // relleno de las paredes
-  const bg = g.createLinearGradient(0, 0, 0, ROWS * TS);
-  bg.addColorStop(0, flashWhite ? '#ffe9c4' : '#3a2014'); bg.addColorStop(1, flashWhite ? '#fff6e4' : '#22120c');
-  g.fillStyle = bg; g.fillRect(0, 0, W, ROWS * TS);
-  // patrón sutil
-  if (!flashWhite) { g.fillStyle = 'rgba(255,190,110,.08)'; for (let y = 0; y < ROWS * TS; y += 8) for (let x = (y / 8) % 2 * 4; x < W; x += 8) g.fillRect(x, y, 1.5, 1.5); }
-  // pasillos: trazos gruesos con bordes de neón (las esquinas quedan redondeadas solas)
-  const segs = [];
-  for (let r = 0; r < ROWS; r++) for (let cc = 0; cc < COLS; cc++) {
-    if (!open(cc, r)) continue;
-    if (cc + 1 < COLS && open(cc + 1, r)) segs.push([cc, r, cc + 1, r]);
-    if (r + 1 < ROWS && open(cc, r + 1)) segs.push([cc, r, cc, r + 1]);
-    segs.push([cc, r, cc, r]);
-  }
-  segs.push([-2, 13, 0, 13], [COLS - 1, 13, COLS + 1, 13]);   // túneles
-  const path = () => { g.beginPath(); for (const [a, b, c2, d] of segs) { g.moveTo(a * TS + TS / 2, b * TS + TS / 2); g.lineTo(c2 * TS + TS / 2, d * TS + TS / 2); } };
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  path(); g.strokeStyle = flashWhite ? '#ffffff' : '#d98a3a'; g.lineWidth = TS * 1.5; g.shadowColor = flashWhite ? '#fff' : '#d98a3a'; g.shadowBlur = 14; g.stroke();
-  g.shadowBlur = 0;
-  path(); g.strokeStyle = flashWhite ? '#ffcf8a' : '#7a431c'; g.lineWidth = TS * 1.38; g.stroke();
-  path(); g.strokeStyle = '#120b08'; g.lineWidth = TS * 1.26; g.stroke();
-  // canasta de los gatos
-  const hx = 10 * TS + 3, hy = 11 * TS + 3, hw = 8 * TS - 6, hh = 5 * TS - 6;
-  g.fillStyle = '#120b08'; D.rr(g, hx, hy, hw, hh, 8); g.fill();
-  g.strokeStyle = flashWhite ? '#fff' : '#d98a3a'; g.lineWidth = 3; g.shadowColor = '#d98a3a'; g.shadowBlur = 10; D.rr(g, hx, hy, hw, hh, 8); g.stroke();
-  g.shadowBlur = 0;
-  g.fillStyle = '#ff7ad9'; g.fillRect(13 * TS, 11 * TS + 1, 2 * TS, 4);
-}
-
-// Ratón visto de arriba: gira hacia donde corre
-function raton(c, r, paso) {
-  c.strokeStyle = '#f2a0b0'; c.lineWidth = r * .16; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(-r * .8, 0); c.quadraticCurveTo(-r * 1.3, Math.sin(paso) * r * .7, -r * 1.75, -Math.sin(paso) * r * .4); c.stroke();
-  c.fillStyle = '#f2a0b0'; for (const s of [-1, 1]) for (const q of [-.45, .4]) { c.beginPath(); c.ellipse(r * q + Math.sin(paso * 1.4 + s * q * 9) * r * .2, s * r * .62, r * .2, r * .13, 0, 0, 7); c.fill(); }
-  const g = c.createRadialGradient(-r * .1, -r * .25, r * .1, 0, 0, r * 1.1); g.addColorStop(0, '#f4f6fb'); g.addColorStop(1, '#a9b4c6');
-  c.fillStyle = g; c.beginPath(); c.ellipse(-r * .2, 0, r * .8, r * .62, 0, 0, 7); c.fill();
-  c.beginPath(); c.moveTo(r * .1, -r * .52); c.quadraticCurveTo(r * .9, -r * .4, r * 1.12, 0); c.quadraticCurveTo(r * .9, r * .4, r * .1, r * .52); c.closePath(); c.fill();
-  for (const s of [-1, 1]) { c.fillStyle = '#c3ccda'; c.beginPath(); c.arc(r * .16, s * r * .54, r * .36, 0, 7); c.fill(); c.fillStyle = '#f2a0b0'; c.beginPath(); c.arc(r * .2, s * r * .54, r * .21, 0, 7); c.fill(); c.fillStyle = '#1a1420'; c.beginPath(); c.arc(r * .68, s * r * .22, r * .11, 0, 7); c.fill(); }
-  c.fillStyle = '#ff5f86'; c.beginPath(); c.arc(r * 1.1, 0, r * .14, 0, 7); c.fill();
-}
-function drawPac() {
-  const x = pac.x * TS + TS / 2, y = pac.y * TS + TS / 2, r = TS * 0.62;
-  ctx.save(); ctx.translate(x, y);
-  const d = pac.dir === DIRS.none ? DIRS.left : pac.dir;
-  ctx.rotate(Math.atan2(d.y, d.x));
-  if (pac.dead) {   // da vueltas y se achica
-    const k = Math.min(1, phaseT / 1.4);
-    if (phaseT > 1.4) { ctx.restore(); if (phaseT < 1.6) FX.burst(x, y, { n: 3, color: ['#ffd76b', '#fff'], speed: 120, life: .5 }); return; }
-    ctx.rotate(k * 14); ctx.scale(1 - k * .9, 1 - k * .9);
-  }
-  if (frightT > 0) { ctx.shadowColor = '#ffd400'; ctx.shadowBlur = 18; }
-  raton(ctx, r, pac.mouth * 1.6);
-  ctx.restore();
-}
-
-function drawGhost(g) {
-  const x = g.x * TS + TS / 2, y = g.y * TS + TS / 2 + Math.sin(g.bob * 1.6) * 1.2, r = TS * 0.68;
-  const flashing = g.fright && frightT < 2 && Math.floor(frightT * 5) % 2 === 0;
-  const d = g.dir === DIRS.none ? DIRS.down : g.dir;
-  if (g.state !== 'eaten' && g.state !== 'entering') {
-    const col = g.fright ? (flashing ? '#ffffff' : '#5a78a8') : g.color, osc = g.fright ? '#22304c' : 'rgba(40,20,20,.55)';
-    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x - d.x * r * .5, y + r * .5); ctx.quadraticCurveTo(x - d.x * r * 1.5 - r * .5, y + r * .6, x - d.x * r * 1.2 - r * .7, y - r * .3 + Math.sin(g.bob) * 4); ctx.stroke();   // cola
-    ctx.fillStyle = col;
-    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + s * r * .95, y - r * .1); ctx.lineTo(x + s * r * .86, y - r * (g.fright ? .8 : 1.15)); ctx.lineTo(x + s * r * .2, y - r * .72); ctx.closePath(); ctx.fill(); }
-    ctx.beginPath(); ctx.ellipse(x, y, r, r * .86, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#f2a0b0'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + s * r * .8, y - r * .4); ctx.lineTo(x + s * r * .78, y - r * (g.fright ? .68 : .95)); ctx.lineTo(x + s * r * .42, y - r * .68); ctx.closePath(); ctx.fill(); }
-    ctx.fillStyle = osc; for (const s of [-.28, 0, .28]) ctx.fillRect(x + s * r - 1, y - r * .84, 2, r * .3);   // rayas
-    ctx.strokeStyle = osc; ctx.lineWidth = 1.2; ctx.beginPath(); for (const s of [-1, 1]) for (const q of [.2, .4]) { ctx.moveTo(x + s * r * .45, y + r * q); ctx.lineTo(x + s * r * 1.15, y + r * (q * 1.5 - .15)); } ctx.stroke();
-    ctx.fillStyle = '#ff7a96'; ctx.beginPath(); ctx.moveTo(x - 2.5, y + r * .2); ctx.lineTo(x + 2.5, y + r * .2); ctx.lineTo(x, y + r * .38); ctx.closePath(); ctx.fill();
-    if (g.fright) {   // pelos de punta y ojos cerrados
-      ctx.strokeStyle = '#101828'; ctx.lineWidth = 2; ctx.beginPath(); for (const s of [-1, 1]) { ctx.moveTo(x + s * r * .55, y - r * .35); ctx.lineTo(x + s * r * .25, y - r * .15); ctx.lineTo(x + s * r * .55, y + r * .02); } ctx.stroke(); ctx.restore();
-      return;
-    }
-    ctx.restore();
-  }
-  // ojos (miran hacia donde van)
-  for (const sx of [-1, 1]) {
-    const ex = x + sx * r * .4, ey = y - r * .16;
-    ctx.fillStyle = '#d8ff7a'; ctx.beginPath(); ctx.ellipse(ex, ey, r * .25, r * .27, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#101010'; ctx.beginPath(); ctx.ellipse(ex + d.x * r * .1, ey + d.y * r * .1, r * .08, r * .22, 0, 0, Math.PI * 2); ctx.fill();
-  }
-}
-// Queso grande
-function queso(x, y, r) {
-  ctx.save(); ctx.shadowColor = '#ffd400'; ctx.shadowBlur = 14; ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(x - r, y + r * .1); ctx.lineTo(x + r * .8, y - r * .8); ctx.lineTo(x + r, y + r * .1); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
-  ctx.fillStyle = '#f0a91c'; ctx.fillRect(x - r, y + r * .1, r * 2, r * .75); ctx.fillStyle = '#b8740c'; for (const [a, b, q] of [[-.5, .45, .2], [.35, .5, .24], [.4, -.2, .16]]) { ctx.beginPath(); ctx.arc(x + a * r, y + b * r, q * r, 0, 7); ctx.fill(); } ctx.restore();
-}
-
+function miradas(c, arriba) { for (const g of G.g) { const L = G.ve(g); if (!L.length) continue; const [gx, gy] = G.pos(g), R = G.alcance(g), x0 = cx(gx), y0 = cy(gy), rojo = g.est === 'corre', am = g.est === 'busca' || g.est === 'mira' || g.sos > 0; c.save(); c.beginPath(); for (const i of L) if (!arriba || Math.hypot(RF.X(i) - gx, RF.Y(i) - gy) > .95) c.rect(cx(RF.X(i)) - CS / 2 - .5, cy(RF.Y(i)) - CS / 2 - .5, CS + 1, CS + 1); const q = c.createRadialGradient(x0, y0, 6, x0, y0, (R + .8) * CS), k = rojo ? '255,80,60' : am ? '255,170,50' : '255,240,140'; q.addColorStop(0, `rgba(${k},.62)`); q.addColorStop(.7, `rgba(${k},.4)`); q.addColorStop(1, `rgba(${k},.24)`); c.fillStyle = q; c.fill(); c.restore(); } }
 function render() {
-  const t = performance.now() / 1000;
-  ctx.fillStyle = '#120b08'; ctx.fillRect(0, 0, W, H);
-  ctx.save();
-  FX.applyShake(ctx);
-  if (grid) {
-    buildMazeCache();
-    ctx.drawImage(mazeCache, 0, 0, W, ROWS * TS);
-    // puntos
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      const tl = grid[r][c];
-      if (tl === '.') { ctx.fillStyle = '#ffd9b0'; ctx.fillRect(c * TS + TS / 2 - 2, r * TS + TS / 2 - 2, 4, 4); }
-      else if (tl === 'o' && Math.sin(t * 8) > -0.4) queso(c * TS + TS / 2, r * TS + TS / 2, 9);
-    }
-    if (fruit && (fruit.t > 2 || Math.floor(fruit.t * 6) % 2)) D.text(ctx, fruit.emoji, fruit.x * TS + TS / 2, fruit.y * TS + TS / 2 + 1, { size: 20, family: 'body' });
-    // personajes (recortados en los túneles)
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, ROWS * TS); ctx.clip();
-    if (pac && phase !== 'clear' || (phase === 'clear' && phaseT < 0.6)) drawPac();
-    if (ghosts && phase !== 'dying' && phase !== 'clear') ghosts.forEach(g => { if (!(frozenT > 0 && popup && Math.abs(g.x - popup.x) < .5 && Math.abs(g.y - popup.y) < .5)) drawGhost(g); });
-    if (phase === 'dying' && phaseT < 0.5 && ghosts) ghosts.forEach(drawGhost);
-    ctx.restore();
-    if (popup) D.text(ctx, popup.txt, popup.x * TS + TS / 2, popup.y * TS + TS / 2, { size: 13, color: '#2ef2ff', glow: '#2ef2ff' });
-    if (phase === 'ready') D.text(ctx, '¡LISTOS!', W / 2, 16 * TS + TS / 2 + 1, { size: 18, color: '#ffd400', glow: '#ffd400' });
-  }
-  FX.draw(ctx);
-  ctx.restore();
-  // franja inferior: vidas y frutas del nivel
-  const by = ROWS * TS + 17;
-  for (let i = 0; i < Math.min((lives || 0) - (phase === 'play' || phase === 'ready' ? 1 : 0), 5); i++) {
-    ctx.save(); ctx.translate(20 + i * 30, by); raton(ctx, 8, 1); ctx.restore();
-  }
-  const lv = level || 1;
-  for (let i = 0; i < Math.min(lv, 7); i++) {
-    const f = FRUITS[Math.min(lv - 1 - i, FRUITS.length - 1)];
-    D.text(ctx, f[0], W - 18 - i * 24, by, { size: 16, family: 'body' });
-  }
-  FX.drawFlash(ctx, W, H);
+  const c = ctx; if (!G) return; if (G.modo === 'clasico') { pintaClasico(c); encima(c); return; } const z = Z(); c.save(); c.fillStyle = '#12262c'; c.fillRect(0, 0, W, H); if (tiembla > 0 && !BG.thumb) c.translate((Math.random() - .5) * tiembla * 12, (Math.random() - .5) * tiembla * 12);
+  const clave = `${G.k}-${G.quesos}`, s = sellar('suelo' + clave, 451, 574, q => suelo(q, z, G.M)); c.drawImage(s, OX, OY, s.w, s.h); c.save(); c.beginPath(); c.rect(OX, OY - 2, 451, 578); c.clip();
+  if (G.tiene) { const p = .5 + Math.sin(t * 6) * .5; c.strokeStyle = `rgba(255,214,90,${.5 + p * .5})`; c.lineWidth = 4; D.rr(c, cx(RF.X(RF.SAL)) - 20 - p * 3, cy(13) - 20 - p * 3, 40 + p * 6, 40 + p * 6, 9); c.stroke(); }
+  miradas(c);
+  const L = [], rr = G.r; G.M.B.forEach((b, i) => L.push([(b.y + b.h - 1) * CS + CS * .6, () => { const w = b.w * CS, h = b.h * CS, q = sellar(`m${clave}-${i}`, w, h + ALTO + 4, k => mueble(k, z, w, h - ALTO + 2, b.v)); c.drawImage(q, OX + b.x * CS, OY + b.y * CS - 4, q.w, q.h); }]));
+  G.M.piso.forEach((p, i) => { if (p === 'x') L.push([RF.Y(i) * CS, () => trampa(c, cx(RF.X(i)), cy(RF.Y(i)), G.armadas.has(i))]); if (p === 'm') L.push([RF.Y(i) * CS + CS * .55, () => repasador(c, cx(RF.X(i)), cy(RF.Y(i)), G.cas(rr) === i)]); });
+  G.M.ol.forEach((i, j) => { if (G.ol[j]) L.push([RF.Y(i) * CS, () => aceituna(c, cx(RF.X(i)), cy(RF.Y(i)) + Math.sin(t * 3 + j) * 2, 24)]); }); if (!G.tiene) L.push([RF.Y(G.M.queso) * CS, () => { const x = cx(RF.X(G.M.queso)), y = cy(RF.Y(G.M.queso)); elip(c, x, y + 11, 19, 7, 0, '#fff'); elip(c, x, y + 10, 14, 4.6, 0, '#d8e2e2'); quesito(c, G.k, x, y - 3 + Math.sin(t * 2.6) * 2.2, 36); }]);
+  const [rx, ry] = G.pos(rr), oc = G.escondida(), andando = rr.i !== rr.a; if (!oc) L.push([ry * CS + CS * .5, () => { const q = G.fase === 'cae' ? Math.min(1, (t - golpeT) * 1.5) : 0; c.save(); c.translate(cx(rx), cy(ry) - 3 - Math.sin(q * 3.14) * 26); if (q) c.rotate(q * 6.28); nelida(c, 0, 0, 45, G.fase === 'pasa' ? 2 : rr.d, andando ? (rr.i % 2 + rr.p / rr.dur) * 3.14 * (rr.corre ? 2 : 1) : null, { queso: G.tiene ? G.k : null, pose: G.fase === 'cae' ? 'susto' : G.fin === 'gana' || G.fase === 'pasa' || G.tiene && t - (G.tuvo || 0) < 1 ? 'feliz' : G.g.some(g => g.est === 'corre') ? 'susto' : '' }); c.restore(); }]);
+  for (const g of G.g) { const [x, y] = G.pos(g), m = g.i !== g.a; L.push([y * CS + CS * .52, () => { if (g.k === 'r') pelusa(c, cx(x) + Math.sin(t * 40) * .5, cy(y), 46, g.d); else gato(c, cx(x), cy(y) - 6 - (g.est === 'corre' && m ? Math.abs(Math.sin(g.p / g.dur * 3.14)) * 5 : 0), g.k === 'd' ? 60 : 55, g.k, g.d, m ? (g.i % 2 + g.p / g.dur) * 3.14 : 0, { est: g.est, anda: m }); }]); }
+  L.sort((a, b) => a[0] - b[0]); for (const [, f] of L) f(); if (G.tapa) { const q = G.tapa, k = Math.min(1, q.t / q.dur), x = cx(RF.X(q.de)) + (cx(RF.X(q.i)) - cx(RF.X(q.de))) * k, y = cy(RF.Y(q.de)) + (cy(RF.Y(q.i)) - cy(RF.Y(q.de))) * k - Math.sin(k * 3.14) * 24; tapita(c, x, y, 8, t * 18); }
+  luces(c); c.globalAlpha = .55; miradas(c, true); c.globalAlpha = 1; for (const o of ondas) { const k = o.t / .7, x = cx(RF.X(o.i)), y = cy(RF.Y(o.i)); for (const q of [0, .25]) if (k > q) { c.strokeStyle = o.tapa ? `rgba(160,200,255,${(1 - k) * .5})` : `rgba(255,255,255,${(1 - k) * .95})`; c.lineWidth = 3; if (o.tapa) c.setLineDash([5, 6]); c.beginPath(); c.arc(x, y, Math.max(2, (k - q) * o.rad * CS * (o.tapa ? .4 : 1)), 0, 6.29); c.stroke(); c.setLineDash([]); } }
+  for (const g of G.g) { const [x, y] = G.pos(g), X = cx(x), Y = cy(y) - 40, q = susto.get(g.j); if (q && q.t < 1.1) { const e = 1 + Math.max(0, .25 - q.t) * 2; circ(c, X, Y, 13 * e, q.s === '!' ? '#d8352b' : '#fff'); tx(c, q.s, X, Y + 1, 20 * e, q.s === '!' ? '#fff' : '#17323a', 'center', 900); } else if (g.sos > 0 && g.est !== 'corre') { circ(c, X, Y, 11, 'rgba(10,20,26,.7)'); arco(c, X, Y, 8, -1.57, -1.57 + 6.28 * Math.min(1, g.sos), '#ffb13d', 4); } else if (g.est === 'duerme') for (const k of [0, 1]) { const a = (t * .6 + k * .5) % 1; c.globalAlpha = Math.sin(a * 3.14); tx(c, 'z', X + 8 + a * 14, Y + 22 - a * 22, 13 + a * 8, '#fff', 'center', 900); c.globalAlpha = 1; } }
+  if (G.L.ev === 'trueno' && RF.truena(G.t)) { c.strokeStyle = 'rgba(200,225,255,.35)'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 26; i++) { const a = (i * 97 + t * 260) % 470, b = (i * 61 + t * 900) % 600; c.moveTo(a, OY + b); c.lineTo(a - 5, OY + b + 18); } c.stroke(); caja(c, W / 2 - 92, OY + 66, 184, 28, 14, 'rgba(20,40,80,.88)'); tx(c, 'El trueno tapa el ruido', W / 2, OY + 81, 15, '#dfeaff', 'center', 800); }
+  motas(c); c.restore(); c.restore(); marcador(c); botones(c); encima(c);
 }
-
-// ── Gestos táctiles: deslizar para doblar ─────────────────────────────────
-{
-  let sx = 0, sy = 0, act = false;
-  view.canvas.addEventListener('pointerdown', e => { act = true; sx = e.clientX; sy = e.clientY; });
-  view.canvas.addEventListener('pointermove', e => {
-    if (!act) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return;
-    wantDir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? DIRS.right : DIRS.left) : (dy > 0 ? DIRS.down : DIRS.up);
-    sx = e.clientX; sy = e.clientY;
-  });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => view.canvas.addEventListener(ev, () => act = false));
+const motas = c => { for (const p of polvo) { c.save(); c.globalAlpha = Math.min(1, (1 - p.t / p.d) * 1.6); if (p.nota) tx(c, '♪', p.x, p.y, 20, p.c); else circ(c, p.x, p.y, p.r, p.c); c.restore(); } };
+function tapita(c, x, y, r, a) { c.save(); c.translate(x, y); c.rotate(a); estrella(c, 0, 0, r * 1.15, '#8d979e', 12, .86); circ(c, 0, 0, r * .8, '#d8453c'); circ(c, 0, 0, r * .35, '#fff'); c.restore(); }
+const pantufla = (c, x, y, e, on) => { c.save(); c.globalAlpha = on ? 1 : .25; c.translate(x, y); c.scale(e, e); elip(c, 0, 2, 10, 5, 0, '#e58aa0'); elip(c, 3, 0, 6, 4, 0, '#f4b3c0'); circ(c, 5, -3, 3.3, '#fff'); c.restore(); };
+function tabla(c, y, h) { caja(c, 4, y, W - 8, h, 14, '#7f5128'); caja(c, 4, y, W - 8, h - 4, 14, '#b57d45'); for (const q of [.28, .55, .8]) linea(c, [[24, y + h * q], [W - 30, y + h * q + 2]], 'rgba(95,55,20,.16)', 2); }
+function marcador(c) {
+  tabla(c, 3, 81); const X = 44, Y = 42; circ(c, X, Y, 32, '#fff'); circ(c, X, Y, 27, '#e4ecea'); c.save(); if (!G.tiene) c.globalAlpha = .38; quesito(c, G.k, X, Y, 44); c.restore(); if (G.tiene) { circ(c, X + 23, Y + 21, 10, '#2f8a4f'); linea(c, [[X + 18, Y + 21], [X + 22, Y + 25], [X + 29, Y + 16]], '#fff', 3.4); }
+  const a = 88, larga = G.modo === 'larga'; tx(c, larga ? 'Noche larga' : `Golpe ${G.k + 1}`, a, 20, 15, '#4a2a0c', 'left', 800); parrafo2(c, larga ? `${G.quesos} ${G.quesos === 1 ? 'queso' : 'quesos'}` : G.L.n, a, 42, 196, 23, '#fff'); tx(c, G.tiene ? '¡Volvé a la cuevita!' : QN(), a, 65, 15, G.tiene ? '#ffe9a0' : '#3d2209', 'left', 800);
+  for (let i = 0; i < 3; i++) { pantufla(c, 348 + i * 38, 24, 1.35, i < G.vidas); c.save(); if (i >= G.olivas) c.globalAlpha = .28; aceituna(c, 348 + i * 38, 57, 25); c.restore(); }
 }
-
-// Sirena de fondo (suena por el canal de música; se apaga desde la pausa)
-const SIREN = { bpm: 150, tracks: [{ type: 'sine', vol: .18, notes: 'G4 A4 B4 C5 D5 C5 B4 A4 G4 A4 B4 C5 D5 C5 B4 A4' }] };
-
-// ── Arranque ──────────────────────────────────────────────────────────────
-level = 1; score = 0; lives = 3;
-loadMaze(); resetActors();
-if (BG.thumb) {
-  phase = 'play';
-  for (let r = 0; r < 12; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] === '.' && (c + r) % 3 !== 0 && r < 8) grid[r][c] = ' ';
-  pac.x = 8; pac.y = 4; pac.dir = DIRS.right; pac.mouth = 0.6;
-  ghosts[0].x = 15; ghosts[0].y = 4; ghosts[0].dir = DIRS.left;
-  ghosts[1].x = 20; ghosts[1].y = 7; ghosts[1].fright = true; frightT = 4; ghosts[1].state = 'active';
-  ghosts[2].x = 5; ghosts[2].y = 16; ghosts[2].dir = DIRS.up; ghosts[2].state = 'active';
-  ghosts[3].x = 22; ghosts[3].y = 19; ghosts[3].dir = DIRS.left; ghosts[3].state = 'active';
-  fruit = { x: 13.5, y: 16, emoji: '🍒', pts: 100, t: 9 };
-} else {
-  phase = 'menu';
-  BG.ready.then(showMenu);
+const QN = () => G.L.q[0]; const parrafo2 = (c, s, x, y, an, q, col) => { c.font = `900 ${q}px 'Outfit', system-ui, sans-serif`; while (q > 14 && c.measureText(s).width > an) { q -= .5; c.font = `900 ${q}px 'Outfit', system-ui, sans-serif`; } tx(c, s, x, y, q, col, 'left', 900); };
+const BY = ABA + 3, BH = H - BY - 5, BOT = () => G.modo === 'clasico' ? [] : [{ k: 'corre', x: 164, y: BY + 5, w: 134, h: BH - 12 }, { k: 'tapita', x: 308, y: BY + 5, w: 142, h: BH - 12 }], PAD = () => G.modo === 'clasico' ? { x: W / 2, y: 690, r: 58 } : { x: 84, y: BY + BH / 2, r: 50 };
+function palanca(c) { const p = PAD(), q = tacto && tacto.id !== 'k' ? tacto : null, d = q ? Math.hypot(q.dx, q.dy) : 0, m = Math.min(p.r * .62, d * .7), a = q && d ? Math.atan2(q.dy, q.dx) : 0, f = q && quiereD() != null && q.corre; circ(c, p.x, p.y, p.r, '#4a2a10'); circ(c, p.x, p.y, p.r - 4, f ? '#c96a2a' : '#6b4320'); circ(c, p.x, p.y, p.r * .62, '#7f5128'); for (let i = 0; i < 4; i++) { const x = p.x + RF_DX[i] * p.r * .78, y = p.y + RF_DY[i] * p.r * .78; c.save(); c.translate(x, y); c.rotate(i * 1.5708); forma(c, [[0, -6], [7, 4], [-7, 4]], '#ffe3a3'); c.restore(); } circ(c, p.x + Math.cos(a) * m, p.y + Math.sin(a) * m + 3, p.r * .42, 'rgba(0,0,0,.35)'); circ(c, p.x + Math.cos(a) * m, p.y + Math.sin(a) * m, p.r * .42, '#e58aa0'); circ(c, p.x + Math.cos(a) * m, p.y + Math.sin(a) * m - 2, p.r * .32, '#f4b3c0'); }
+const RF_DX = [0, 1, 0, -1], RF_DY = [-1, 0, 1, 0];
+function botones(c) {
+  tabla(c, BY, BH); palanca(c); for (const b of BOT()) { const on = corre.size && b.k === 'corre', dy = on ? 3 : 0, no = b.k === 'tapita' && !G.tapitas; caja(c, b.x, b.y + 5, b.w, b.h, 15, '#4a2a10'); caja(c, b.x, b.y + dy, b.w, b.h, 15, no ? '#8f8468' : b.k === 'corre' ? '#c9503f' : '#2d6a74'); const X = b.x + b.w / 2, Y = b.y + dy; if (b.k === 'corre') { pantufla(c, X - 13, Y + 26, 1.35, true); pantufla(c, X + 15, Y + 30, 1.35, true); tx(c, 'Correr', X, Y + 57, 22, '#fff', 'center', 900); tx(c, 'hace ruido', X, Y + 78, 14.5, '#ffe3d8', 'center', 700); } else { for (let i = 0; i < 3; i++) { c.save(); if (i >= G.tapitas) c.globalAlpha = .25; tapita(c, X - 30 + i * 30, Y + 28, 12, i); c.restore(); } tx(c, 'Tapita', X, Y + 57, 22, '#fff', 'center', 900); tx(c, 'los distrae', X, Y + 78, 14.5, '#d6eef0', 'center', 700); } }
+  // Dónde va a caer la tapita
+  if (state === 'play' && G.fase === 'juega' && G.tapitas && G.r.i === G.r.a && !modo.demo) { const i = G.caida(); if (i !== G.r.i) { const x = cx(RF.X(i)), y = cy(RF.Y(i)); c.strokeStyle = 'rgba(160,230,240,.75)'; c.lineWidth = 2.4; c.setLineDash([5, 5]); c.beginPath(); c.arc(x, y, 12, t, t + 6.28); c.stroke(); c.setLineDash([]); } }
 }
+function encima(c) {
+  if (dice && !cartel) { const a = Math.min(1, dice.t * 6, (dice.d - dice.t) * 4), y = G.modo === 'clasico' ? 606 : rXY()[1] > OY + 300 ? OY + 36 : ABA - 40; c.save(); c.globalAlpha = Math.max(0, a); c.font = "800 17px 'Outfit', system-ui, sans-serif"; let L = partir(c, dice.s, 330); for (let a = 320; L.length > 1 && a > 120; a -= 10) { const q = partir(c, dice.s, a); if (q.length > L.length || q.some(l => c.measureText(l).width > a)) break; L = q; } const w = Math.max(...L.map(l => c.measureText(l).width)) + 66, h = 20 + L.length * 20, x = W / 2 - w / 2; caja(c, x, y - h / 2 + 3, w, h, 16, 'rgba(0,0,0,.35)'); caja(c, x, y - h / 2, w, h, 16, '#fff6df'); nelida(c, x + 24, y + 6, 36, 2, null, {}); L.forEach((l, i) => tx(c, l, x + 48, y + (i - (L.length - 1) / 2) * 20 + 1, 17, TINTA, 'left', 800)); c.restore(); }
+  if (cartel) { const a = Math.min(1, cartel.t * 7, (cartel.d - cartel.t) * 5), e = 1 + Math.max(0, .18 - cartel.t) * 2; c.save(); c.globalAlpha = Math.max(0, a); c.translate(W / 2, 330); c.fillStyle = 'rgba(12,30,36,.88)'; c.fillRect(-W / 2, -52, W, 104); c.fillStyle = MOST; c.fillRect(-W / 2, -52, W, 4); c.fillRect(-W / 2, 48, W, 4); c.scale(e, e); if (cartel.sub) tx(c, cartel.sub, 0, cartel.sub.length > 12 ? 28 : -28, 19, LUZ, 'center', 800); parrafo(c, cartel.s, 0, cartel.sub ? cartel.sub.length > 12 ? -10 : 9 : 0, 430, 54, cartel.k, cartel.col, 20, 900); c.restore(); }
+}
+// ── Clásico: el laberinto de antes, ahora dibujado sobre madera ──
+function raton(c, r, paso) { c.strokeStyle = '#f2a0b0'; c.lineWidth = r * .18; c.lineCap = 'round'; c.beginPath(); c.moveTo(-r * .8, 0); c.quadraticCurveTo(-r * 1.3, Math.sin(paso) * r * .7, -r * 1.75, -Math.sin(paso) * r * .4); c.stroke(); for (const s of [-1, 1]) for (const q of [-.45, .4]) elip(c, r * q + Math.sin(paso * 1.4 + s * q * 9) * r * .2, s * r * .62, r * .24, r * .15, 0, '#e58aa0'); elip(c, -r * .2, 0, r * .8, r * .62, 0, '#7c3f7e'); c.fillStyle = '#b9a79c'; c.beginPath(); c.moveTo(r * .1, -r * .52); c.quadraticCurveTo(r * .9, -r * .4, r * 1.12, 0); c.quadraticCurveTo(r * .9, r * .4, r * .1, r * .52); c.closePath(); c.fill(); for (const s of [-1, 1]) { circ(c, r * .1, s * r * .56, r * .36, '#8a786f'); circ(c, r * .12, s * r * .56, r * .21, '#e7a9ae'); circ(c, r * .72, s * r * .2, r * .11, '#1a1420'); } elip(c, r * .18, 0, r * .36, r * .5, 0, '#d2483f'); for (const [a, b] of [[.1, -.2], [.28, .05], [.06, .22]]) circ(c, a * r, b * r, r * .07, '#fff'); circ(c, r * 1.1, 0, r * .14, '#d9616f'); }
+const GCOL = [['#e48a3a', '#8a4410'], ['#8792a0', '#3c4650'], ['#efe4d2', '#5f4a44'], ['#6a567f', '#2c2138']];
+function gatito(c, g, x, y, r) { const d = g.dir, m = g.miedo, fl = m && G.susto < 2 && Math.floor(G.susto * 5) % 2 === 0, A = m ? fl ? '#fff' : '#6f92c4' : GCOL[g.i][0], B = m ? '#22304c' : GCOL[g.i][1]; if (g.est !== 'ojos' && g.est !== 'entra') { c.strokeStyle = A; c.lineWidth = r * .3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - d.x * r * .5, y + r * .5); c.quadraticCurveTo(x - d.x * r * 1.5 - r * .5, y + r * .6, x - d.x * r * 1.2 - r * .7, y - r * .3 + Math.sin(g.bob) * 3); c.stroke(); for (const s of [-1, 1]) { forma(c, [[x + s * r * .95, y - r * .1], [x + s * r * .86, y - r * (m ? .8 : 1.15)], [x + s * r * .2, y - r * .72]], A); forma(c, [[x + s * r * .8, y - r * .4], [x + s * r * .78, y - r * (m ? .68 : .95)], [x + s * r * .42, y - r * .68]], '#e7a9ae'); } elip(c, x, y, r, r * .86, 0, A); c.fillStyle = B; for (const s of [-.28, 0, .28]) c.fillRect(x + s * r - .8, y - r * .84, 1.6, r * .3); forma(c, [[x - 2.2, y + r * .2], [x + 2.2, y + r * .2], [x, y + r * .4]], '#d9616f'); if (m) { c.strokeStyle = '#101828'; c.lineWidth = 1.8; c.beginPath(); for (const s of [-1, 1]) { c.moveTo(x + s * r * .55, y - r * .35); c.lineTo(x + s * r * .25, y - r * .15); c.lineTo(x + s * r * .55, y + r * .02); } c.stroke(); return; } } for (const s of [-1, 1]) { elip(c, x + s * r * .4, y - r * .16, r * .26, r * .28, 0, '#f4ffb0'); elip(c, x + s * r * .4 + d.x * r * .1, y - r * .16 + d.y * r * .1, r * .1, r * .23, 0, '#101010'); } }
+function pintaClasico(c) {
+  c.fillStyle = '#12262c'; c.fillRect(0, 0, W, H); const bl = G.fase === 'limpio' && G.ft > .6 && Math.floor(G.ft * 4) % 2 === 0;
+  const s = sellar(`cl${G.casa}${bl}`, W, 30 * CQ, q => { q.fillStyle = bl ? '#fff0cf' : '#a9713c'; q.fillRect(0, 0, W, 30 * CQ); for (let y = 0; y < 30 * CQ; y += 11) linea(q, [[0, y], [W, y + 2]], 'rgba(90,50,15,.16)', 1.5); const S = []; for (let r = 0; r < 30; r++) for (let k = 0; k < 28; k++) if (G.abre(k, r)) { S.push([k, r, k, r]); if (k < 27 && G.abre(k + 1, r)) S.push([k, r, k + 1, r]); if (r < 29 && G.abre(k, r + 1)) S.push([k, r, k, r + 1]); } S.push([-2, 13, 0, 13], [27, 13, 29, 13]); const tr = (col, w) => { q.strokeStyle = col; q.lineWidth = w; q.lineCap = 'round'; q.beginPath(); for (const [a, b, d, e] of S) { q.moveTo((a + .5) * CQ, (b + .5) * CQ); q.lineTo((d + .5) * CQ, (e + .5) * CQ); } q.stroke(); }; tr('#5c3412', CQ * 1.5); tr('#e0b07a', CQ * 1.34); tr('#231a22', CQ * 1.2); const x = 10 * CQ + 3, y = 11 * CQ + 3; caja(q, x, y, 8 * CQ - 6, 5 * CQ - 6, 9, '#5c3412'); caja(q, x + 3, y + 3, 8 * CQ - 12, 5 * CQ - 12, 7, '#3a2a30'); caja(q, 13 * CQ, 11 * CQ + 1, 2 * CQ, 5, 2, '#e58aa0'); });
+  c.drawImage(s, 0, CY, s.w, s.h); for (let r = 0; r < 30; r++) for (let k = 0; k < 28; k++) { const q = G.T[r][k]; if (q === '.') { c.fillStyle = '#ffe3b4'; c.fillRect(kx(k) - 1.9, ky(r) - 1.9, 3.8, 3.8); } else if (q === 'o') quesito(c, 8, kx(k), ky(r), 17 + Math.sin(t * 6) * 2.4); }
+  if (G.fruta && (G.fruta.t > 2 || Math.floor(G.fruta.t * 6) % 2)) quesito(c, [4, 2, 3, 8, 12][Math.min(4, (G.num - 1) >> 1)], kx(13.5), ky(16), 24);
+  c.save(); c.beginPath(); c.rect(0, CY, W, 30 * CQ); c.clip(); const q = G.fase === 'cae' ? Math.min(1, G.ft / 1.4) : 0, d = G.r.dir; if (d.x || d.y) G.mira = Math.atan2(d.y, d.x); if (q < 1) { c.save(); c.translate(kx(G.r.x), ky(G.r.y)); c.rotate((G.mira == null ? 3.14 : G.mira) + q * 14); c.scale(1 - q * .9, 1 - q * .9); if (G.susto > 0) circ(c, 0, 0, CQ * .95, 'rgba(255,214,90,.35)'); raton(c, CQ * .62, G.r.boca * 1.6); c.restore(); } if (G.fase !== 'limpio' && !(G.fase === 'cae' && G.ft > .5)) for (const g of G.g) gatito(c, g, kx(g.x), ky(g.y) + Math.sin(g.bob * 1.6), CQ * .68); if (G.fase === 'listo') tx(c, '¡Listos!', W / 2, ky(16), 20, LUZ, 'center', 900); motas(c); c.restore(); for (const g of globos) tx(c, g.s, g.x, g.y - g.t * 16, 17, '#fff', 'center', 900);
+  tabla(c, 3, 94); tx(c, 'Puntos', 22, 26, 16, '#3d2209', 'left', 800); tx(c, U.fmt(G.puntos), 22, 59, 35, '#fff', 'left', 900); tx(c, `Nivel ${G.num}`, 236, 26, 16, '#3d2209', 'left', 800); tx(c, `Récord ${U.fmt(Math.max(rec(), G.puntos))}`, W - 20, 26, 16, '#3d2209', 'right', 800); for (let i = 0; i < Math.max(3, G.vidas); i++) pantufla(c, 250 + i * 40, 59, 1.5, i < G.vidas);
+  tabla(c, 628, H - 632); palanca(c);
+}
+// ── Guardado. El id 'pacman' y el récord 'default' son los del juego de antes: no renombrar ──
+const obj = k => { const o = BG.load(k, {}); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }, est = () => { const o = obj('picada'), q = {}; for (let i = 0; i < 20; i++) { const v = Math.floor(+o[i]); if (v > 0) q[i] = Math.min(3, v); } return q; }, suma = o => Object.values(o).reduce((a, b) => a + b, 0), rec = m => Math.max(0, Math.floor(+BG.getBest(m) || 0));
+const hechos = () => { const s = est(); let n = 0; while (n < 20 && s[n]) n++; return Math.max(n, Math.min(20, Math.floor(rec('picada') / 1000))); }, estre = () => Math.max(suma(est()), rec('picada') % 1000), puntaje = () => hechos() * 1000 + estre();
+function start(m) {
+  modo = { ...m }; polvo = []; ondas = []; globos = []; cartel = dice = null; susto.clear(); tiembla = 0; sello.clear(); tacto = null; corre.clear(); sombra_k = 1; G = m.clas ? RF.clasico() : RF.crear(m.larga ? { larga: m.semilla || Math.floor(Math.random() * 1e6) + 1 } : { nivel: m.k }); pilota = m.demo ? RF.bot(G, {}) : null; state = 'play'; BG.start(); if (window.Musica && !BG.thumb) { Musica.tocar(CANCIONES[m.k != null ? m.k / 5 | 0 : m.clas ? 1 : 3]); nivMus = 1; Musica.nivel(1); }
+  if (m.demo) return; if (m.k != null) { aviso(G.L.n, '#fff', 40, 1.3, `Golpe ${m.k + 1}`); hablar(CUENTO[m.k], 6); } else if (m.larga) hablar('Una habitación atrás de otra. ¿Cuántos quesos traigo?', 4); else hablar('Comé todas las miguitas. Con un queso, los corrés vos', 4);
+}
+function terminar() {
+  finT = t; if (modo.demo) { setTimeout(demo, 1800); return; } if (state !== 'play') return; state = 'over'; const g = G, m = modo, e = g.estrellas(); let r = null;
+  if (g.fin === 'gana') { son(() => { SFX.play('win'); S.queso(); }); vib([20, 40, 20, 40, 60]); const s = est(); if ((s[m.k] || 0) < e) { s[m.k] = e; BG.save('picada', s); } r = BG.submitScore(puntaje(), { mode: 'picada', order: 'desc', won: true }); dice = null; aviso('¡A la cuevita!', '#fff', 44, 1.5); notas(W / 2, ABA - 40, 14); for (let i = 0; i < 4; i++) echar(W / 2, ABA - 30, [LUZ, '#fff', '#e58aa0', '#9dbb4a'], 14, 300, 1.4, 2); setTimeout(() => { if (state === 'over' && G === g) final(r); }, 1700); return; }
+  if (window.Musica) Musica.parar(); son(() => SFX.play('lose')); if (m.larga) r = BG.submitScore(g.quesos, { mode: 'noche', order: 'desc' }); else if (m.clas) r = BG.submitScore(g.puntos); setTimeout(() => { if (state === 'over' && G === g) final(r); }, 500);
+}
+const foto = (k, e = 190) => { const c = document.createElement('canvas'); c.width = e * 2; c.height = e * 1.3; const q = c.getContext('2d'); q.scale(2, 2); elip(q, e / 2, e * .4, e * .4, e * .2, 0, '#e6eceb'); elip(q, e / 2, e * .385, e * .36, e * .17, 0, '#fff'); quesito(q, k, e / 2, e * .31, e * .5); return c; };
+function final(r) {
+  const g = G, m = modo, otra = () => { BG.ui.hide(); start(m); }; BG.stop(); if (window.Musica) Musica.parar();
+  if (m.k == null) { BG.ui.gameOver({ icon: '', title: m.larga ? '¡HASTA ACÁ!' : 'FIN DEL JUEGO', score: m.larga ? g.quesos : g.puntos, isRecord: !!(r && (r.isRecord || r.first)), recordText: '★ ¡NUEVO RÉCORD! ★', stats: m.larga ? [{ label: 'Quesos', value: g.quesos }, { label: 'Récord', value: rec('noche') }] : [{ label: 'Nivel', value: g.num }, { label: 'Miguitas', value: U.fmt(g.comidas) }, { label: 'Récord', value: U.fmt(rec()) }], retryLabel: '↻ OTRA VEZ', onRetry: otra, onMenu: showMenu }); return; }
+  if (g.fin !== 'gana') { BG.ui.gameOver({ icon: '', title: '¡TE ECHARON!', sub: g.tiene ? `Ya tenías el queso ${g.L.q[0]}. ¡Faltaba volver!` : 'Mirá primero por dónde caminan y salí cuando se dan vuelta.', score: null, isRecord: false, html: '', stats: [{ label: 'Queso', value: g.tiene ? 'Lo tenías' : 'Ni cerca' }, { label: 'Aceitunas', value: `${g.olivas} de 3` }], retryLabel: '↻ OTRA VEZ', onRetry: otra, onMenu: showMenu }); return; }
+  const e = g.estrellas(), ult = m.k >= 19, box = document.createElement('div'), d = document.createElement('div'), q = []; box.className = 'tapa'; box.appendChild(foto(m.k)); if (g.golpes) q.push('sin que te agarren'); if (g.olivas < 3) q.push('con las tres aceitunas'); d.innerHTML = `<div class="estrellas">${'★'.repeat(e)}<i>${'★'.repeat(3 - e)}</i></div><div class="falta">${g.L.q[2]}${q.length ? `<br>Más estrellas: ${q.join(' y ')}.` : ''}</div>`; box.appendChild(d);
+  BG.ui.gameOver({ win: true, icon: '', title: ult ? '¡A COMER!' : '¡QUÉ QUESO!', sub: `${g.L.q[0]}, de ${g.L.q[1]}.${ult ? ' La picada está completa.' : ''}`, score: null, isRecord: false, html: box, stats: [{ label: 'Aceitunas', value: `${g.olivas}/3` }, { label: 'Te agarraron', value: g.golpes }], retryLabel: ult ? '↻ OTRA VEZ' : '▶ PRÓXIMO GOLPE', onRetry: () => { BG.ui.hide(); start({ k: ult ? m.k : m.k + 1 }); }, buttons: e < 3 && !ult ? [{ label: '↻ REPETIR', onClick: otra }] : [], onMenu: showMenu });
+}
+const em = s => `<em>${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></em>`;
+function nivBoton(j, ok, s, sigue, nom, fn) { const b = document.createElement('button'); b.className = 'nv' + (ok ? '' : ' no') + (sigue ? ' sigue' : ''); b.dataset.k = j; b.setAttribute('aria-label', `${nom}${ok ? '' : ', cerrado'}`); b.innerHTML = `${j + 1}${ok ? em(s) : ''}`; b.onclick = () => { if (!ok) { SFX.play('error'); return; } SFX.play('select'); BG.ui.hide(); fn(); }; return b; }
+function showMenu() {
+  state = 'menu'; BG.stop(); if (window.Musica) Musica.parar(); const n = hechos(), g = est(), k = Math.min(19, n), box = document.createElement('div'); box.className = 'zonas';
+  RF.ZONAS.forEach((z, a) => { const d = document.createElement('div'); d.className = 'zona'; d.style.background = LUGAR[a]; d.innerHTML = `<h4>${z.n}</h4><p>${z.d}</p><div class="niv"></div>`; z.L.forEach((L, i) => { const j = a * 5 + i; d.lastChild.appendChild(nivBoton(j, j <= n, g[j] || 0, j === n, `Golpe ${j + 1}, ${L.n}`, () => start({ k: j }))); }); box.appendChild(d); });
+  const ir = fn => () => { BG.ui.hide(); fn(); }; BG.ui.show({ title: 'RATÓN A LA FUGA', sub: BG.game.subtitle, html: box, buttons: [{ label: n >= 20 ? 'Otra noche' : n ? 'Seguir con la picada' : 'Salir de la cuevita', small: `Golpe ${k + 1} · ${RF.TODOS[k].n}`, primary: true, onClick: ir(() => start({ k })) }, { label: 'La picada', small: `${n} de 20 quesos`, onClick: picada }, { label: 'Noche larga', small: rec('noche') ? `Récord: ${rec('noche')} ${rec('noche') === 1 ? 'queso' : 'quesos'}` : '¿Cuántos quesos traés?', onClick: ir(() => start({ larga: true })) }, { label: 'Clásico', small: rec() ? `Récord: ${U.fmt(rec())} puntos` : 'Miguitas y cuatro gatos', onClick: ir(() => start({ clas: true })) }], help: BG.isTouch ? BG.game.helpTouch : BG.game.help });
+}
+function picada() { const n = hechos(), box = document.createElement('div'); box.className = 'pared'; RF.ZONAS.forEach((z, a) => { const h = document.createElement('div'); h.className = 'sala'; h.textContent = z.n; box.appendChild(h); z.L.forEach((x, i) => { const k = a * 5 + i, ok = k < n, b = document.createElement('div'); b.className = 'cuadro' + (ok ? '' : ' no'); if (i === 4) b.style.gridColumn = '1 / -1'; if (ok) { b.appendChild(foto(k)); b.appendChild(document.createTextNode(`${x.q[0]}, ${x.q[1]}`)); const s = document.createElement('small'); s.textContent = x.q[2]; b.appendChild(s); } else b.textContent = `Falta uno de ${x.q[1]}`; box.appendChild(b); }); }); BG.ui.show({ title: 'LA PICADA', sub: n >= 20 ? '¡Completa! Todos son quesos de verdad' : `${n} de 20 quesos. Todos son de verdad`, html: box, buttons: [{ label: 'Volver', primary: true, onClick: showMenu }] }); }
+// ── Cuadro a cuadro ──
+const activa = () => state === 'play' && !G.fin && !modo.demo && !BG.ui.open && !BG.paused, teclas = [];
+const quiereD = () => { if (teclas.length) return teclas[teclas.length - 1]; if (!tacto) return null; const { dx, dy } = tacto; return Math.hypot(dx, dy) < 9 ? null : Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 1 : 3 : dy > 0 ? 2 : 0; };
+const segunda = () => { if (!tacto) return null; const { dx, dy } = tacto, a = Math.abs(dx), b = Math.abs(dy); if (Math.min(a, b) < Math.max(a, b) * .4) return null; return a > b ? dy > 0 ? 2 : 0 : dx > 0 ? 1 : 3; };
+function guiar() { const d = quiereD(); if (d == null) return; if (G.modo === 'clasico') { G.girar(d); return; } if (G.r.i !== G.r.a || G.fase !== 'juega') return; const c = corre.size > 0 || !!(tacto && tacto.corre); if (!G.mover(d, c)) { const e = segunda(); if (e != null && !G.mover(e, c)) G.r.d = d; } }
+function update(dt) {
+  t += dt; for (const q of [cartel, dice]) if (q) q.t += dt; if (cartel && cartel.t > cartel.d) cartel = null; if (dice && dice.t > dice.d) dice = null; tiembla = Math.max(0, tiembla - dt * 1.6); for (const q of susto.values()) q.t += dt; for (const o of ondas) o.t += dt; ondas = ondas.filter(o => o.t < .7); for (const g of globos) g.t += dt; globos = globos.filter(g => g.t < .9); for (const p of polvo) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; const v = Math.exp(-2.6 * dt); p.vx *= v; p.vy = p.vy * v + (p.nota ? -30 : 130) * dt; } polvo = polvo.filter(p => p.t < p.d); if (!G || state === 'menu' || G.fin || BG.ui.open) return;
+  if (pilota) pilota(dt); else if (activa()) guiar(); G.paso(dt); const L = G.ev; G.ev = []; for (const e of L) if (EV[e.e]) EV[e.e](e);
+  const n = G.modo === 'clasico' ? G.susto > 0 ? 2 : 1 : G.tiene || G.g.some(g => g.est === 'corre') ? 2 : 1; if (window.Musica && !BG.thumb && n !== nivMus) { nivMus = n; Musica.nivel(n); } if (G.fin) terminar();
+}
+// ── Mandos: palanca que nace donde apoyás el dedo (o en el redondel), botones y teclado ──
+const pos = e => view.toLocal(e.clientX, e.clientY), cae = (p, b) => p.x >= b.x - 3 && p.x <= b.x + b.w + 3 && p.y >= b.y - 3 && p.y <= b.y + b.h + 8;
+view.canvas.addEventListener('contextmenu', e => e.preventDefault());
+view.canvas.addEventListener('pointerdown', e => { if (!activa()) return; e.preventDefault(); const p = pos(e), b = BOT().find(q => cae(p, q)); try { view.canvas.setPointerCapture(e.pointerId); } catch (x) { } if (b) { if (b.k === 'corre') corre.add(e.pointerId); else G.tirar(); return; } if (tacto) return; const q = PAD(), en = Math.hypot(p.x - q.x, p.y - q.y) < q.r + 12; tacto = { id: e.pointerId, x: en ? q.x : p.x, y: en ? q.y : p.y, dx: 0, dy: 0 }; if (en) { tacto.dx = p.x - q.x; tacto.dy = p.y - q.y; } });
+view.canvas.addEventListener('pointermove', e => { const q = tacto; if (!q || q.id !== e.pointerId) return; const p = pos(e); q.dx = p.x - q.x; q.dy = p.y - q.y; const d = Math.hypot(q.dx, q.dy), M = 74; q.corre = d > (q.corre ? 52 : 60); if (d > M) { q.x = p.x - q.dx / d * M; q.y = p.y - q.dy / d * M; q.dx *= M / d; q.dy *= M / d; } });
+const suelto = e => { corre.delete(e.pointerId); if (tacto && tacto.id === e.pointerId) tacto = null; }; view.canvas.addEventListener('pointerup', suelto); view.canvas.addEventListener('pointercancel', suelto);
+const TECLA = { ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3 };
+BG.input.onKey((e, code, down) => { const d = TECLA[code], i = teclas.indexOf(d); if (code === 'ShiftLeft' || code === 'ShiftRight') { if (down) corre.add('k'); else corre.delete('k'); return; } if (!down) { if (i >= 0) teclas.splice(i, 1); return; } if (!activa() || e.ctrlKey || e.metaKey || e.altKey) return; if (d != null) { e.preventDefault(); if (i < 0) teclas.push(d); } else if (code === 'Space' && !e.repeat && G.modo !== 'clasico') { e.preventDefault(); G.tirar(); } });
+const soltarTodo = () => { tacto = null; corre.clear(); teclas.length = 0; }; addEventListener('blur', soltarTodo); BG.on('pause', soltarTodo);
+BG.on('portal', () => { if (state === 'menu' && BG.ui.open && document.querySelector('.zonas')) showMenu(); });
+function demo() { const k = [3, 7, 12, 16][demo.i = ((demo.i ?? -1) + 1) % 4]; start({ k, demo: true }); }
+if (BG.thumb) demo(); else { modo = { k: 0 }; G = RF.crear({ nivel: 0 }); BG.ready.then(showMenu); }
 BG.loop(update, render);
 </script>
 </body>

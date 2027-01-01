@@ -60,6 +60,8 @@
     pulso(a, f, t, d, v, s) { osc(a, 'square', f, t, t + d + .05, vol(a, s, v * .5, t, .004, d * .9)); },
     chispa(a, f, t, d, v, s) { osc(a, 'triangle', f, t, t + d + .05, vol(a, s, v * .9, t, .004, d * .9)); },
     supersierra(a, f, t, d, v, s) { const e = vol(a, s, v * .32, t, .01, d, 'sos'), l = filtro(a, e, 5200, 2200, t, .25, 1); for (const x of [-14, -5, 5, 14]) osc(a, 'sawtooth', f, t, t + d + .1, l, x); },
+    banjo(a, f, t, d, v, s) { const D = Math.max(.14, Math.min(d * 1.1, .42)), e = vol(a, s, v * 1.1, t, .002, D), l = filtro(a, e, 6200, 1300, t, D * .5, 3); osc(a, 'sawtooth', f, t, t + D, l); osc(a, 'square', f * 2, t, t + D * .5, vol(a, l, .35, t, .002, D * .4)); soplo(a, t, .018, v * .5, 2600, s, 'bandpass', 2); },
+    violin(a, f, t, d, v, s) { const e = vol(a, s, v * .5, t, .06, d, 'sos'), l = filtro(a, e, 1500, 3000, t, .15, 1.2); const o = osc(a, 'sawtooth', f, t, t + d + .1, l); vibra(a, o, t, d, 5.8, 16); },
     theremin(a, f, t, d, v, s) { const e = vol(a, s, v * .7, t, .1, d, 'sos'); const o = osc(a, 'sine', f, t, t + d + .1, e); vibra(a, o, t, d, 6.5, 45); },
   };
   function soplo(a, t, d, v, f, s, tipo, q) { const n = a.createBufferSource(), k = a.createBiquadFilter(), e = a.createGain(); n.buffer = ruido; n.loop = true; k.type = tipo || 'bandpass'; k.frequency.value = Math.min(f, 16000); k.Q.value = q || 1; e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(.0001, t + d); n.connect(k); k.connect(e); e.connect(s); n.start(t, Math.random() * .6); n.stop(t + d + .02); }

@@ -660,7 +660,18 @@
   };
 
   // ── Pausa ─────────────────────────────────────────────────────────────────
+  // V44: los juegos sin pausa (`pausable: false`) pueden pedir igual un botón ☰ con `menu: true` ('simple' = sin Reiniciar).
+  // Avisa con los eventos 'menu' y 'menu-fin', para que un juego con reloj descuente el tiempo que estuvo abierto.
+  BG.menuPartida = function () {
+    if (!BG.playing || UI.open || !BG.game.menu) return;
+    BG.emit('menu'); const fin = f => () => { UI.hide(); BG.emit('menu-fin'); if (f) f(); }, btns = [{ label: '▶ SEGUIR JUGANDO', primary: true, onClick: fin() }];
+    if (BG.game.onRestart && BG.game.menu !== 'simple') btns.push({ label: '↻ REINICIAR', onClick: fin(() => BG.game.onRestart()) });
+    if (BG.game.music) btns.push({ label: Sfx.musicOff ? '🎵 MÚSICA: NO' : '🎵 MÚSICA: SÍ', onClick: b => { Sfx.setMusicOff(!Sfx.musicOff); b.textContent = Sfx.musicOff ? '🎵 MÚSICA: NO' : '🎵 MÚSICA: SÍ'; } });
+    btns.push({ label: '☰ SALIR AL MENÚ', onClick: fin(() => { BG.playing = false; BG.game.onMenu(); }) });
+    UI.show({ title: 'MENÚ', buttons: btns, help: (BG.isTouch && BG.game.helpTouch) || BG.game.help || '' });
+  };
   BG.pause = function () {
+    if (BG.game.menu && BG.game.pausable === false) { if (!document.hidden) BG.menuPartida(); return; }
     if (!BG.playing || BG.paused || BG.game.pausable === false) return;
     BG.paused = true; BG.emit('pause');
     const btns = [{ label: '▶ CONTINUAR', primary: true, onClick: () => BG.resume() }];
@@ -765,6 +776,9 @@
       const pb = U.el('button', { class: 'bg-ibtn', id: 'bg-pause', title: 'Pausa (P)' }, '⏸');
       pb.addEventListener('click', () => { if (BG.playing) BG.togglePause(); });
       btns.appendChild(pb);
+    } else if (cfg.menu) {
+      const pb = U.el('button', { class: 'bg-ibtn', id: 'bg-menu', title: 'Menú', 'aria-label': 'Menú' }, '☰');
+      pb.addEventListener('click', () => { BG.menuPartida(); pb.blur(); }); btns.appendChild(pb);
     }
     const mb = U.el('button', { class: 'bg-ibtn', id: 'bg-mute', title: 'Sonido (M)' }, Sfx.muted ? '🔇' : '🔊');
     mb.addEventListener('click', () => { Sfx.toggle(); syncMuteBtn(); mb.blur(); });

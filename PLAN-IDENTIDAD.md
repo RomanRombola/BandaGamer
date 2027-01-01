@@ -27,11 +27,11 @@ Primero los más pelados. ✅ terminado.
 | ✅ | Sudoku | El cuaderno de Punta, el lápiz | 20 páginas (retazos, diagonales, ventanas, pares), hoja del día con calendario, pista que explica, Clásico | Lo-fi: tarde de escuela, bossa, papel madera y noche |
 | ✅ | Crucigrama | El Picotazo, el diario de la paloma Pluma | 20 páginas por tema con titular escondido, tapas para juntar, edición del día, Clásico | Tango: domingo, milonga, vals y función de noche |
 | ✅ | Cinco Letras | La imprenta de Minerva, la pulpa | 20 afiches (una, cadena de tres, dos a la vez, tipos gastados), palabra del día con calendario, Libre, 10.850 palabras | Contrabajo: swing, paseo, vals y noche |
-| 11 | Trivia | Programa de tele de los 80 | Comodines, categorías, conductor | Cortina de tele |
-| 12 | Blackjack | Salón de barco | Desafíos y crupier con gestos | Swing |
-| 13 | Bodeguero | Depósito nocturno | Mundos, deshacer, estrellas | Bossa |
-| 14 | Salta Rana | Laguna y ruta | Zonas, coleccionar ranas | Banjo |
-| 15 | Ratón a la Fuga | Cocina de noche | Quesos, trampas, gatos con carácter | Jazz de puntillas |
+| ✅ | Trivia | El Gran Pico, con el tucán Tito | 20 programas, 9 clases de ronda, 6 rivales, 20 premios, mano a mano, Clásico, 550 preguntas | Cortinas de tele: slap, saxo y metales |
+| ✅ | Blackjack | El salón del transatlántico Doña Marea | 20 puertos, 4 crupieres que se delatan, 8 reglas de mesa, 3 favores, 20 postales, de a dos, Mesa libre | Orquesta: swing, rumba, gitano y gala |
+| ✅ | Bodeguero | Turno noche en el depósito, con el mapache Nicanor | 20 turnos en 4 lugares (hielo, etiquetas, agua), arrastrar cajas, pista que avisa si no sale, 20 envíos, Clásico | Bossa nocturna, campanas, baión y bolero |
+| ✅ | Salta Rana | La Orquesta del Charco, con Ramona, la rana del banjo | 20 cruces en 4 lugares, 20 músicos que son ranas de verdad, salto largo, persecuciones, Sin parar, Clásico | Banjo: pueblo, arroyo, tren y noche |
+| ✅ | Ratón a la Fuga | Doña Nélida, la abuela en pantuflas, en una casa a medianoche | Sigilo: 20 golpes en 4 lugares, gatos que ven y oyen, tapitas, escondites, 20 quesos del mundo, Noche larga, Clásico | Jazz de puntillas: cocina, despensa, vals del sótano y altillo |
 | 16 | Enjambre Estelar | Plaga de insectos gigantes en la huerta | Formaciones, jefes, mejoras | Surf rock |
 | 17 | Space Shooter | Guerra de juguetes a cuerda | Armas, mundos, jefes | Sinfónica chica |
 | 18 | Piedra Papel Tijera | Lucha libre de manos | Torneo con personajes y poderes | Mariachi |

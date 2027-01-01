@@ -1,0 +1,45 @@
+// V44 · Blackjack en el visor: un puerto a dedo con su postal, favores y consejo, Mesa libre con las fichas de antes, de a dos y un solo puntaje.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { abrir, prepararBase, esperar } = require('../lib/navegador');
+
+let nav;
+before(async () => { await prepararBase(); nav = await abrir(); });
+after(async () => { if (nav) await nav.cerrar(); });
+
+const entrar = async (quien, previo) => {
+  const P = await nav.pagina(quien); await P.goto(`${nav.base}pages/juego.html?id=game-044&directo=1`); await esperar(2500); const f = () => P.frame({ url: /juego-local-30\.html/ });
+  if (previo) { await f().evaluate(previo); await P.reload(); await esperar(2500); }
+  await P.evaluate(() => { window.__s = []; addEventListener('message', e => { if (e.data && e.data.type === 'bg-score') window.__s.push(e.data); }); });
+  const dedo = k => f().evaluate(k => { const b = BOT().find(q => q.k === k); if (!b) throw new Error('no está ' + k + ' en ' + G.fase); const r = view.canvas.getBoundingClientRect(); view.canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3, pointerType: 'touch', button: 0, clientX: r.left + r.width * (b.x + b.w / 2) / W, clientY: r.top + r.height * (b.y + b.h / 2) / H, bubbles: true })); }, k);
+  const toca = async re => { await esperar(300); await f().evaluate(s => [...document.querySelectorAll('.bg-btn')].find(b => new RegExp(s).test(b.textContent)).click(), re); }, texto = () => f().evaluate(() => document.querySelector('.bg-card').textContent);
+  const chicos = () => f().evaluate(() => { const k = view.canvas.getBoundingClientRect().width / W; return BOT().filter(b => b.h * k < 42 || b.w * k < 48).map(b => b.k); });
+  // Arma las próximas cartas: valores 0 = as, 9 = 10, 12 = K
+  const mazo = L => f().evaluate(L => { G.zapato.push(...L.slice().reverse().map(r => ({ r, s: 0 }))); }, L), fase = (x, ms = 9000) => f().waitForFunction(x => G.fase === x && G.quieto(), x, { timeout: ms });
+  return { P, f, dedo, toca, texto, chicos, mazo, fase, puntajes: () => P.evaluate(() => window.__s) };
+};
+
+test('primer puerto a dedo: repartir, plantarse, estrellas, postal y un solo puntaje', async () => {
+  const { P, f, dedo, toca, texto, chicos, mazo, fase, puntajes } = await entrar('bj1'); await f().click('.nv[data-k="1"]'); assert.equal(await f().evaluate(() => state), 'menu', 'el segundo empieza cerrado'); assert.equal(await f().evaluate(() => [...document.querySelectorAll('.nv, .bg-card .bg-btn')].filter(b => { const r = b.getBoundingClientRect(); return r.height < 48 || r.width < 48 || b.scrollWidth > b.clientWidth + 1; }).length), 0);
+  await toca('^Zarpar'); await esperar(400); assert.deepEqual(await chicos(), []);
+  for (let n = 1; n <= 3; n++) { await fase('apuesta'); await mazo([9, 5, 5, 9, 12]); await dedo('reparte'); assert.equal(await f().evaluate(() => BOT().length), 0, 'mientras se reparte no hay botones'); await fase('juego'); assert.deepEqual(await chicos(), []); assert.equal(await f().evaluate(() => G.gesto), 'mal', 'con 16 Nacho se preocupa'); await dedo('plantarse'); await fase('pago'); assert.equal(await f().evaluate(() => G.ganadas), n); }
+  await f().waitForFunction(() => BG.ui.open, null, { timeout: 9000 }); assert.match(await texto(), /TIERRA A LA VISTA/); assert.match(await texto(), /postal de Buenos Aires/); const s = await puntajes(); assert.equal(s.length, 1); assert.deepEqual([s[0].mode, s[0].score, s[0].won], ['travesia', 1003, true]);
+  await f().evaluate(() => showMenu()); assert.match(await f().evaluate(() => document.querySelector('.nv[data-k="1"]').textContent), /Montevideo/); await toca('Tus postales'); assert.deepEqual(await f().evaluate(() => [document.querySelectorAll('.cuadro canvas').length, document.querySelectorAll('.cuadro').length]), [1, 20]); assert.deepEqual(P.errores, []); await P.context().close();
+});
+test('apostar con fichas, consejo, favores, doblar y perder un puerto', async () => {
+  const { P, f, dedo, texto, chicos, mazo, fase, puntajes } = await entrar('bj2'); await f().evaluate(() => { BG.ui.hide(); start({ k: 2, semilla: 4 }); }); await fase('apuesta'); assert.deepEqual(await chicos(), []); await dedo('borra'); await dedo('reparte'); assert.equal(await f().evaluate(() => G.fase), 'apuesta', 'sin fichas no reparte'); await dedo('f3'); await dedo('f1'); assert.equal(await f().evaluate(() => ap), 60); await dedo('f4'); assert.equal(await f().evaluate(() => ap), 200); await dedo('borra'); await dedo('f3');
+  await mazo([9, 8, 5, 9, 12, 3]); await dedo('reparte'); await fase('juego'); await dedo('consejo'); assert.match(await f().evaluate(() => cinta.s), /Contra un 9, 16 no alcanza/); await dedo('catalejo'); assert.equal(await f().evaluate(() => G.visto), true); await dedo('salvavidas'); await dedo('pedir'); assert.deepEqual(await f().evaluate(() => [G.fase, G.manos[0].c.length]), ['juego', 2], 'el salvavidas devolvió la carta'); await dedo('timon'); assert.equal(await f().evaluate(() => G.ayudas), 3); await dedo('plantarse'); await fase('pago'); await fase('apuesta', 6000); assert.equal(await f().evaluate(() => ap), 50, 'repite la apuesta');
+  await dedo('f4'); await mazo([9, 9, 7, 8]); await dedo('reparte'); await fase('juego'); await dedo('plantarse'); await f().waitForFunction(() => BG.ui.open, null, { timeout: 9000 }); assert.match(await texto(), /SEGUIMOS EN EL MAR/); assert.equal((await puntajes()).length, 0); assert.deepEqual(P.errores, []); await P.context().close();
+});
+test('Mesa libre: las fichas y el récord de antes, un puntaje al levantarse y el préstamo', async () => {
+  const { P, f, dedo, toca, texto, mazo, fase, puntajes } = await entrar('bj3', () => { BG.save('bank', 2400); BG.save('best', { default: 2500 }); }); assert.match(await texto(), /2\.400 fichas · Máximo 2\.500/); await toca('^Mesa libre'); await fase('apuesta'); assert.equal(await f().evaluate(() => G.jug[0].f), 2400); await dedo('borra'); await dedo('f3'); await mazo([5, 9, 4, 7, 9]); await dedo('reparte'); await fase('juego'); await dedo('doblar'); await fase('pago'); assert.deepEqual(await f().evaluate(() => [G.jug[0].f, BG.load('bank')]), [3400, 3400]); assert.equal((await puntajes()).length, 0, 'por mano no se manda nada');
+  await fase('apuesta', 6000); await dedo('borra'); await dedo('f0'); await mazo([9, 9, 5, 7]); await dedo('reparte'); await fase('juego'); await f().evaluate(() => BG.game.onMenu()); let s = await puntajes(); assert.equal(s.length, 1); assert.deepEqual([s[0].score, s[0].won], [3400, true]); assert.ok([3390, 3410].includes(await f().evaluate(() => BG.load('bank'))), 'irse con la mano abierta es plantarse'); await toca('^Mesa libre'); await esperar(300); await f().evaluate(() => BG.game.onMenu()); assert.equal((await puntajes()).length, 1, 'sentarse y pararse no manda nada');
+  await f().evaluate(() => { BG.save('bank', 30); }); await toca('^Mesa libre'); await fase('apuesta'); await dedo('f4'); await mazo([9, 9, 7, 8]); await dedo('reparte'); await fase('juego'); await dedo('plantarse'); await f().waitForFunction(() => BG.ui.open, null, { timeout: 9000 }); assert.match(await texto(), /SIN FICHAS/); await toca('PEDIR'); assert.equal(await f().evaluate(() => G.jug[0].f), 1000); assert.deepEqual(P.errores, []); await P.context().close();
+});
+test('si se cierra la app en la Mesa libre, el máximo se manda la próxima vez', async () => {
+  const { P, f, dedo, toca, mazo, fase } = await entrar('bj4'); await toca('^Mesa libre'); await fase('apuesta'); await dedo('f4'); await mazo([0, 8, 12, 9]); await dedo('reparte'); await fase('pago'); await esperar(200); assert.equal(await f().evaluate(() => BG.load('bank')), 2500); await P.reload(); await esperar(2500); assert.equal(await f().evaluate(() => BG.getBest()), 2500); assert.deepEqual(P.errores, []); await P.context().close();
+});
+test('de a dos, con dos manos divididas en pantalla y sin puntaje', async () => {
+  const { P, f, dedo, toca, texto, chicos, mazo, fase, puntajes } = await entrar('bj5'); await toca('^De a dos'); await fase('apuesta'); await dedo('reparte'); assert.equal(await f().evaluate(() => G.turno), 1); await dedo('f3'); await mazo([7, 9, 5, 7, 8, 9, 2, 2]); await dedo('reparte'); await fase('juego'); await dedo('dividir'); await fase('juego'); assert.deepEqual(await f().evaluate(() => [G.manos.length, G.manos.map(h => h.j)]), [3, [0, 0, 1]]); assert.deepEqual(await chicos(), []); for (let i = 0; i < 3; i++) { await dedo('plantarse'); if (i < 2) await f().waitForFunction(i => G.hi === i + 1 && G.fase === 'juego' && G.quieto(), i, { timeout: 4000 }); } await fase('pago'); assert.deepEqual(await f().evaluate(() => G.neto.length), 2);
+  await f().evaluate(() => { G.mano = 8; G.jug[0].f = 90; G.jug[1].f = 300; }); await f().waitForFunction(() => BG.ui.open, null, { timeout: 9000 }); assert.match(await texto(), /GANÓ CELESTE/); assert.equal((await puntajes()).length, 0); await toca('Revancha'); assert.deepEqual(await f().evaluate(() => [state, G.jug.map(j => j.f)]), ['play', [200, 200]]); assert.deepEqual(P.errores, []); await P.context().close();
+});
