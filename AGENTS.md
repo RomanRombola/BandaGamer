@@ -70,8 +70,7 @@ Si necesitás tocar un archivo del área de otro agente, hacé el cambio mínimo
 - Economía con `ECONOMY_MODE`, salas en `/rooms`, tableros y dados: todo está documentado en **`CLAUDE.md`**. Seguí ese formato para juegos nuevos de mesa o casuales.
 
 ### Comunicación juego ↔ portal (postMessage)
-- Juego → portal: `{type:"bg-hello"}`, `{type:"bg-score", score, mode, order}`, `termino: true` en `bg-score` cuenta la partida aunque el puntaje sea 0, sin récord (V47.1),
-  `{type:"bg-room", code}` (código de sala o `null` al salir),
+- Juego → portal: `{type:"bg-hello"}`, `{type:"bg-score", score, mode, order}`, `{type:"bg-room", code}` (código de sala o `null` al salir),
   `{type:"bg-buy", item, price}` (comprar un cosmético propio del juego con VicioCoins).
 - Portal → juego: `{type:"bg-hello-ack", user, records, coins, items}` (`items` = cosméticos de ese juego que el jugador ya tiene),
   `{type:"bg-buy-result", item, ok, error, coins, items}`.

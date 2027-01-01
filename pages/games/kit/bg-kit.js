@@ -700,7 +700,7 @@
     const valid = score > 0;
     const better = valid && (prev == null || (order === 'desc' ? score > prev : score < prev));
     if (better) { bests[mode] = score; BG.save('best', bests); }
-    BG.portal.send('bg-score', { score, mode, order, won: !!o.won, isRecord: better, termino: !!o.termino });   // termino: cuenta la partida aunque el puntaje sea 0
+    BG.portal.send('bg-score', { score, mode, order, won: !!o.won, isRecord: better });
     return { isRecord: better && prev != null, first: better && prev == null, prev: prev == null ? null : prev, best: better ? score : prev };
   };
   BG.portal = {

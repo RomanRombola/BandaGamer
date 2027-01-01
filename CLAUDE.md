@@ -120,7 +120,7 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
   El récord `picada` es `hechos × 1000 + estrellas`; `noche` son quesos y `default` es el Clásico, con los números de siempre. El id `pacman` de `BG.init` es la llave de lo guardado: no renombrar.
 - **Botón ☰** (V45): un juego del BG Kit con `pausable: false` tiene que llevar `menu: true` en `BG.init` (`'simple'` = sin Reiniciar); si no, en el celu no hay cómo volver al menú. Avisa con los eventos `menu` y `menu-fin`.
 - **Visor en el celular** (V47.1): `body.jp-lleno` (todos los juegos) deja el marco entero en pantalla; `body.jp-pantalla` es la pantalla completa hecha con CSS cuando el navegador no la tiene. Nunca abras el juego en otra pestaña.
-- **Perder un nivel** (V47.1): `BG.submitScore(puntaje(), { termino: true, … })`, sin `Math.max(1, …)`. Con puntaje 0 (o menos de 1000 en los modos `formato: "obras"`) el visor paga la partida, pero no guarda récord ni ranking.
+- **Perder un nivel** (V47.1): en los modos `formato: "obras"` no se manda `bg-score` hasta tener un nivel completado (nada de `Math.max(1, …)`). El visor además ignora los puntajes de menos de 1000 en esos modos.
 - **Plan de identidad** (V32): `PLAN-IDENTIDAD.md` dice qué se le hace a cada juego, en qué orden y cuáles están terminados. **Leelo antes de retocar un juego.**
 - **Música** (V32): `kit/musica.js`, documentado en su encabezado. El juego lo carga con `<script src="kit/musica.js?v=N">` (el mismo `?v` que `sw.js`), declara `const CANCIONES = [ … ];` y llama `Musica.tocar(CANCIONES[i])`,
   `Musica.nivel(n)` y `Musica.parar()`. Con BG Kit se conecta solo (`music: true` en `BG.init`); en los demás, `Musica.conectar({ctx, bus, callar})`. `musica.test.js` revisa acordes, notas y duraciones.
@@ -452,7 +452,7 @@ cd tests && npm ci && npm test
 - V29: `navegacion.test.js` (barra, Atrás, amigos en el inicio, enlace de amigo y ▲/▼ del Billar).
 - V30: `futbol-chapas.test.js` (en `estatico/` la física y las reglas; en `e2e/` el online real, trampas y ausencias).
 - V32: `musica.test.js` (canciones de todos los juegos) y `rompeladrillos.test.js` (estático y e2e).
-- V47.1: `qa-v42.test.js` (el marco entero en 5 tamaños de pantalla, pantalla completa sin la función del navegador, perder sin niveles y títulos de los menús a 360 y 320 px).
+- V47.1: `qa-v42.test.js` (los 17 juegos rehechos con el marco entero en 360×640 y 390×844, y acostado; pantalla completa sin la función del navegador; perder el nivel 1 sin mandar puntaje y títulos de los menús a 360 y 320 px).
 - V47: `raton-fuga.test.js` (en `estatico/` los 20 golpes y la Noche larga terminados por el bot, oído, vista, tapitas, aspiradora, trueno, luz y los números del Clásico; en `e2e/` palanca, dos dedos, un golpe entero, pausa, récords y premio).
 - V46: `salta-rana.test.js` (en `estatico/` los 20 cruces terminados por el bot, autos, agua, tren, garza, Sin parar y los números del Clásico; en `e2e/` tocar, deslizar, botones, un cruce entero, pausa, récords y premio).
 - V45: `bodeguero.test.js` (en `estatico/` los 49 niveles resueltos, hielo, agua, etiquetas, llevar una caja y pista; en `e2e/` arrastrar, deslizar, deshacer, guardado, Clásico con lo de antes, premio y el botón ☰ de los juegos sin pausa).

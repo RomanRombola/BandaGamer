@@ -438,23 +438,12 @@ window.addEventListener("message", async (e) => {
 });
 
 const sinNiveles = (v, info) => !!info && info.formato === "obras" && v < 1000;   // niveles * 1000 + estrellas
-async function premiarTerminada() {
-  try {
-    const p = await Storage.premiarPartida({}); xpSesion += p.xp;
-    if (p.subioNivel) mostrarOverlayNivel(NOMBRES_NIVEL[p.nuevoNivel]);
-    actualizarPerfil();
-    if (p.xp) toastJuego(`Partida terminada:  +${p.xp} XP${p.monedas ? "  +" + p.monedas + " 🪙" : ""}`);
-  } catch (e) { console.warn("[Premio] no se pudo guardar:", e); }
-}
 async function registrarPuntaje(d) {
   const score = Math.round(Number(d.score));
   const modo = typeof d.mode === "string" ? d.mode : "default";
   const info = modoInfo(modo);
-  // V47.1: perder sin haber pasado ningún nivel es una partida terminada, sin récord ni ranking
-  if (!Number.isFinite(score) || score <= 0 || sinNiveles(score, info)) {
-    if (d.termino === true && !juegoActual.av) await premiarTerminada();
-    return;
-  }
+  // V47.1: en los juegos por niveles, sin ninguno completado no hay récord ni ranking
+  if (!Number.isFinite(score) || score <= 0 || sinNiveles(score, info)) return;
   const orden = info.orden || (d.order === "asc" ? "asc" : ordenDe(info));
   let res;
   try { res = await Storage.registrarPuntaje(juegoActual.id, modo, score, orden); }
