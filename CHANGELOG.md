@@ -1,5 +1,9 @@
 # AltoVicio — Changelog
 
+## 🗑️ V49.1 — Piedra Papel Tijera, fuera del catálogo
+
+Pedido de Román: `game-036` queda con `retirado: true`. No sale más en el lobby, el buscador ni las invitaciones. Los récords y el progreso no se borran, y el link directo sigue andando. Para que vuelva, alcanza con borrar ese campo.
+
 ## 🧸 V49 — Space Shooter: guerra de juguetes a cuerda
 
 `pages/games/juego-local-4.html` (`game-014`), rehecho dentro del plan de identidad: a medianoche los juguetes viejos del cuarto se rebelaron, y Botón, un osito de peluche, sale a pararlos en su avión de lata.
