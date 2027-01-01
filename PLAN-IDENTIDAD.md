@@ -29,7 +29,7 @@ Primero los más pelados. ✅ terminado.
 | ✅ | Cinco Letras | La imprenta de Minerva, la pulpa | 20 afiches (una, cadena de tres, dos a la vez, tipos gastados), palabra del día con calendario, Libre, 10.850 palabras | Contrabajo: swing, paseo, vals y noche |
 | ✅ | Trivia | El Gran Pico, con el tucán Tito | 20 programas, 9 clases de ronda, 6 rivales, 20 premios, mano a mano, Clásico, 550 preguntas | Cortinas de tele: slap, saxo y metales |
 | ✅ | Blackjack | El salón del transatlántico Doña Marea | 20 puertos, 4 crupieres que se delatan, 8 reglas de mesa, 3 favores, 20 postales, de a dos, Mesa libre | Orquesta: swing, rumba, gitano y gala |
-| 13 | Bodeguero | Depósito nocturno | Mundos, deshacer, estrellas | Bossa |
+| ✅ | Bodeguero | Turno noche en el depósito, con el mapache Nicanor | 20 turnos en 4 lugares (hielo, etiquetas, agua), arrastrar cajas, pista que avisa si no sale, 20 envíos, Clásico | Bossa nocturna, campanas, baión y bolero |
 | 14 | Salta Rana | Laguna y ruta | Zonas, coleccionar ranas | Banjo |
 | 15 | Ratón a la Fuga | Cocina de noche | Quesos, trampas, gatos con carácter | Jazz de puntillas |
 | 16 | Enjambre Estelar | Plaga de insectos gigantes en la huerta | Formaciones, jefes, mejoras | Surf rock |

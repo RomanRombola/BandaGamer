@@ -89,7 +89,7 @@ const IM = (() => {
 const { util: U, draw: D, fx: FX, sfx: SFX } = BG, W = 460, H = 785, AY = 172, AH = 352;
 const TINTA = [{ c: '#c94f35', d: '#1f5a60', p: '#f7efdc' }, { c: '#1f6a8a', d: '#3a2f2a', p: '#fbe9d2' }, { c: '#7a3f86', d: '#24423c', p: '#eef0df' }, { c: '#e8b13c', d: '#f4ead2', p: '#22303a' }, { c: '#2f8f5b', d: '#3a2f2a', p: '#f7f1e2' }], NEGRO = '#2a2521', COL = ['#7a7267', '#e5ab2e', '#2f8f5b'];
 BG.init({
-  id: 'wordle', title: 'CINCO LETRAS', icon: '🐙', accent: '#1f6a70', accent2: '#e2674a', music: true, pausable: false, muteKey: false, subtitle: 'La imprenta de Minerva: adiviná las palabras que faltan y sacá el afiche.', hud: [],
+  id: 'wordle', title: 'CINCO LETRAS', icon: '🐙', accent: '#1f6a70', accent2: '#e2674a', music: true, pausable: false, menu: 'simple', muteKey: false, subtitle: 'La imprenta de Minerva: adiviná las palabras que faltan y sacá el afiche.', hud: [],
   help: 'Escribí con el teclado y apretá <kbd>Enter</kbd>. Verde: la letra va ahí. Amarillo: va en otro lugar. Gris: no está. Las tildes no cuentan.',
   helpTouch: 'Escribí cinco letras y tocá Imprimir. Verde: va ahí. Amarillo: va en otro lugar. Gris: no está. Las tildes no cuentan.',
   onRestart: () => { cerrar(); showMenu(); }, onMenu: () => { cerrar(); showMenu(); },

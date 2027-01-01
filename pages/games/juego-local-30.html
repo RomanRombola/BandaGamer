@@ -130,7 +130,7 @@ const BJ = (() => {
 const { util: U, draw: D, fx: FX, sfx: SFX } = BG, W = 460, H = 785;
 const MAR = '#102a41', BRONCE = '#d9a441', CREMA = '#fbf3e0', CORAL = '#c9452c', TURQ = '#0f7c86', NEGRO = '#14293d', OK = '#1f7a4a', MAL = '#b5303a', ORO = '#ffd36b', TRAMO = ['#1b6a63', '#24507e', '#8a3b2e', '#4b2f6b'];
 BG.init({
-  id: 'blackjack', title: 'BLACKJACK', icon: '🂡', accent: BRONCE, accent2: CORAL, music: true, pausable: false, subtitle: 'La travesía del Doña Marea: llegá a 21 sin pasarte y mirale la cara al crupier.', hud: [],
+  id: 'blackjack', title: 'BLACKJACK', icon: '🂡', accent: BRONCE, accent2: CORAL, music: true, pausable: false, menu: true, subtitle: 'La travesía del Doña Marea: llegá a 21 sin pasarte y mirale la cara al crupier.', hud: [],
   help: '<kbd>H</kbd> pedir · <kbd>S</kbd> plantarse · <kbd>D</kbd> doblar · <kbd>P</kbd> dividir · <kbd>C</kbd> consejo · <kbd>1</kbd> a <kbd>5</kbd> fichas · <kbd>Espacio</kbd> repartir',
   helpTouch: 'Pedí cartas hasta acercarte a 21. Las figuras valen 10 y el as, 1 u 11. Las fichas son del juego: no se compran.',
   onRestart: () => { const m = modo; cerrar(); if (m && !m.demo) start(m); else showMenu(); }, onMenu: () => { cerrar(); showMenu(); },

@@ -1,5 +1,21 @@
 # AltoVicio — Changelog
 
+## 📦 V45 — Bodeguero: turno noche
+
+`pages/games/juego-local-42.html` (`game-056`), rehecho dentro del plan de identidad: un depósito de noche, en vertical, con Nicanor el mapache y doña Lechuza, la jefa, por la radio.
+
+- **20 turnos nuevos en 4 lugares**: el depósito, el frigorífico (las cajas patinan en el hielo), el correo (cada caja va a la marca de su etiqueta, con color y dibujo) y el muelle (una caja en el agua hace de puente). Todos propios y con el mínimo de empujes verificado por un resolvedor.
+- **Se arrastra la caja** hasta donde la querés y Nicanor la empuja solo. También se puede deslizar el dedo para caminar, tocar una casilla o usar las flechas.
+- **Deshacer** vuelve de a un empuje, sin límite. La **pista** dice qué caja empujar; si ya no hay solución, avisa cuántos empujes hay que volver, y eso no resta estrellas.
+- **Estrellas**: tres si te acercás al mínimo sin pistas. **20 envíos** para abrir: cada turno muestra qué había en las cajas.
+- La partida a medias queda guardada.
+- **Clásico**: los 29 niveles de antes, con tus estrellas y tu récord.
+- Cuatro canciones: bossa nocturna, campanas frías, baión con acordeón y bolero de muelle.
+
+**Arreglo**: Cinco Letras, Trivia y Blackjack no tenían cómo volver al menú en mitad de una partida desde el celu. Ahora tienen un botón ☰ (opción `menu` del BG Kit). En Trivia el reloj sigue corriendo con ese menú abierto.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/bodeguero.test.js` y `e2e/bodeguero.test.js`.
+
 ## ⚓ V44 — Blackjack: la travesía del Doña Marea
 
 `pages/games/juego-local-30.html` (`game-044`), rehecho dentro del plan de identidad: el salón de juegos de un transatlántico de los años 30, en vertical.

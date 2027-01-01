@@ -680,7 +680,7 @@ Alfajor|Medialuna|Empanada|Chocotorta|Me llevan de regalo cuando vuelven de la c
 const { util: U, draw: D, fx: FX, sfx: SFX } = BG, W = 460, H = 785;
 const ROSA = '#ff4f8b', TURQ = '#1fc8c0', AMAR = '#ffd23f', VIO = '#6d3fc0', NEGRO = '#2a1746', CREMA = '#fff8ec', OK = '#23864f', MAL = '#c8324a', CICLO = ['#d92a6b', '#0f7f86', '#6d3fc0', '#2a1746'];
 BG.init({
-  id: 'trivia', title: 'TRIVIA', icon: '🎤', accent: '#6d3fc0', accent2: '#ff4f8b', music: true, pausable: false, muteKey: false, subtitle: 'El Gran Pico, el programa de preguntas del tucán Tito.', hud: [],
+  id: 'trivia', title: 'TRIVIA', icon: '🎤', accent: '#6d3fc0', accent2: '#ff4f8b', music: true, pausable: false, menu: true, muteKey: false, subtitle: 'El Gran Pico, el programa de preguntas del tucán Tito.', hud: [],
   help: 'Respondé con <kbd>1</kbd> a <kbd>4</kbd> o <kbd>A</kbd> a <kbd>D</kbd>. <kbd>Enter</kbd> sigue y <kbd>←</kbd> <kbd>→</kbd> mueven el número.',
   helpTouch: 'Tocá la respuesta. Cuanto más rápido, más puntos. Cada comodín sirve una vez por programa.',
   onRestart: () => { const m = modo; cerrar(); if (m && !m.demo) start(m); else showMenu(); }, onMenu: () => { cerrar(); showMenu(); },
@@ -929,7 +929,9 @@ view.canvas.addEventListener('pointerdown', e => { if (!activa()) return; e.prev
 view.canvas.addEventListener('pointermove', e => { if (arr === e.pointerId && activa() && G.fase === 'pregunta' && G.tipo() === 'numero') desliza(pos(e).x); }); for (const n of ['pointerup', 'pointercancel']) view.canvas.addEventListener(n, () => { arr = false; });
 BG.input.onKey((e, code, down) => { if (!down || !activa() || G.duelo || e.ctrlKey || e.metaKey || e.altKey) return; const i = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3, KeyA: 0, KeyB: 1, KeyC: 2, KeyD: 3 }[code], ti = G.tipo(); if (ti === 'numero' && G.fase === 'pregunta' && /^Arrow(Left|Right|Up|Down)$/.test(code)) { e.preventDefault && e.preventDefault(); boton({ ArrowLeft: '-1', ArrowRight: '+1', ArrowDown: '-10', ArrowUp: '+10' }[code]); return; } if (e.repeat) return; if (code === 'Enter' || code === 'Space') { e.preventDefault && e.preventDefault(); if (G.fase === 'ronda') boton('dale'); else if (G.fase === 'respuesta' && espD - esp > .7) sigue(); else if (G.fase === 'pregunta' && ti === 'numero') boton('listo'); return; } if (i != null) boton(G.fase === 'panel' ? 'c' + i : G.fase === 'apuesta' ? 'a' + i : 'o' + i); });
 // Salir de la app con una pregunta en pantalla no frena el reloj
-document.addEventListener('visibilitychange', () => { if (document.hidden) escondida = activa() && G.fase === 'pregunta' ? Date.now() : 0; else if (escondida) { const s = (Date.now() - escondida) / 1000; escondida = 0; if (activa() && G.fase === 'pregunta') { G.paso(s); correrEv(); } } });
+// El reloj sigue con la app escondida o con el menú abierto
+const reloj = { va: () => { escondida = activa() && G.fase === 'pregunta' ? Date.now() : 0; }, vuelve: () => { if (escondida) { const s = (Date.now() - escondida) / 1000; escondida = 0; if (activa() && G.fase === 'pregunta') { G.paso(s); correrEv(); } } } };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!escondida) reloj.va(); } else if (!BG.ui.open) reloj.vuelve(); }); BG.on('menu', reloj.va); BG.on('menu-fin', reloj.vuelve);
 window.addEventListener('pagehide', () => { if (state === 'play') anota(); });
 BG.on('portal', () => { if (state === 'menu' && BG.ui.open && document.querySelector('.zonas')) showMenu(); });
 function demo() { const k = [0, 7, 1, 12][demo.i = ((demo.i ?? -1) + 1) % 4]; modo = { k, z: Math.floor(k / 5), demo: true }; limpiar(); G = TV.crear({ prog: k, semilla: 11 + k }); state = 'play'; G.seguir(); if (G.fase === 'panel') G.elegir(1); G.ev = []; entra = 1; botT = 2.6; hablar('¡Bienvenidos a El Gran Pico!', 99); }
