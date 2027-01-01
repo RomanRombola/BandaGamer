@@ -25,7 +25,7 @@ body.bg-kit { background: #6fb7dd; } #bg-stage { transition: background .6s; }
 </head>
 <body>
 <script src="kit/bg-kit.js"></script>
-<script src="kit/musica.js?v=39"></script>
+<script src="kit/musica.js?v=40"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
 //  ROMPELADRILLOS — Demoliciones AltoVicio
@@ -399,7 +399,7 @@ function showMenu() {
 function terminar() {
   if (state !== 'play') return; state = 'over'; BG.stop(); Musica.parar(); const gano = G.fin === 'gano', m = modo; let r = {}, est = 0;
   if (G.infinito) r = BG.submitScore(G.puntos, { mode: 'turno' });
-  else { if (gano) { est = G.estrellas(); const g = guardado(), k = orden(m.z, m.n); if ((g[k] || 0) < est) { g[k] = est; BG.save('obras', g); } } const p = puntajeObras(); r = BG.submitScore(Math.max(gano ? 1001 : 1, p), { mode: 'obras', won: gano }); }
+  else { if (gano) { est = G.estrellas(); const g = guardado(), k = orden(m.z, m.n); if ((g[k] || 0) < est) { g[k] = est; BG.save('obras', g); } } const p = puntajeObras(); r = BG.submitScore(gano ? Math.max(1001, p) : p, { termino: true, mode: 'obras', won: gano }); }
   const sig = gano && !G.infinito && orden(m.z, m.n) < 23 ? { z: m.n === 5 ? m.z + 1 : m.z, n: (m.n + 1) % OBRAS } : null, seg = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const html = gano ? `<div class="estrellas">${'★'.repeat(est)}<i>${'★'.repeat(3 - est)}</i></div><div class="logros"><div>★ Terreno limpio</div><div class="${G.perdidas ? 'n' : ''}">${G.perdidas ? '☆' : '★'} Sin perder la bola</div><div class="${G.tObra <= G.par ? '' : 'n'}">${G.tObra <= G.par ? '★' : '☆'} En menos de ${seg(G.par)} (tardaste ${seg(G.tObra)})</div></div>` : null;
   setTimeout(() => { if (state !== 'over') return; BG.ui.gameOver({ win: gano, icon: gano ? '🏗️' : '⛑️', title: gano ? (sig || m.n < 5 ? '¡TERRENO LIMPIO!' : '¡CIUDAD TERMINADA!') : 'SIN CASCOS', score: G.puntos, isRecord: G.infinito && (r.isRecord || r.first), html, stats: [{ label: G.infinito ? 'Obras' : 'Rotos', value: G.infinito ? G.obra : G.rotos }, { label: 'Mayor derrumbe', value: G.mejorDerrumbe }], retryLabel: sig ? '▶ SIGUIENTE OBRA' : '↻ OTRA VEZ', onRetry: () => { BG.ui.hide(); start(sig || m); }, buttons: sig && est < 3 ? [{ label: '↻ Buscar las 3 estrellas', onClick: () => { BG.ui.hide(); start(m); } }] : null, onMenu: showMenu }); }, gano ? 350 : 900);

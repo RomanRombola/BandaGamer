@@ -25,7 +25,7 @@ body.bg-kit { background: #7c3f2b; } #bg-stage { background: #a4553a; background
 </head>
 <body>
 <script src="kit/bg-kit.js"></script>
-<script src="kit/musica.js?v=39"></script>
+<script src="kit/musica.js?v=40"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
 //  CURVAS LOCAS — Tizas en el patio
@@ -232,7 +232,7 @@ function cerrar() { if (state !== 'play' || !G || G.fin) return; state = 'menu';
 const lienzoCara = (id, g, col) => { const c = document.createElement('canvas'); c.width = c.height = 150; const q = c.getContext('2d'); q.scale(3, 3); cara(q, id, 25, 25, 1, g, col); return c; };
 function terminar() {
   if (modo.k === 'demo') { G = nueva(); limpiar(); return; } if (state !== 'play') return; state = 'over'; Musica.parar(); const g = G, gano = G.fin === 1, k = modo.i; let r = {}, e = 0; const pts = Math.round(G.puntos);
-  if (modo.k === 'recreo') r = BG.submitScore(pts, { mode: 'recreo' }); else if (modo.k === 'grado') { if (gano) { e = CL.estrellas(G); const s = est(); if ((s[k] || 0) < e) { s[k] = e; BG.save('grados', s); } } r = BG.submitScore(Math.max(1, puntaje()), { mode: 'grados', won: gano }); }
+  if (modo.k === 'recreo') r = BG.submitScore(pts, { mode: 'recreo' }); else if (modo.k === 'grado') { if (gano) { e = CL.estrellas(G); const s = est(); if ((s[k] || 0) < e) { s[k] = e; BG.save('grados', s); } } r = BG.submitScore(puntaje(), { termino: true, mode: 'grados', won: gano }); }
   const bien = gano || modo.k === 'dos'; son(() => setTimeout(() => { campana(); SFX.play(bien || r.isRecord ? 'win' : 'lose'); }, 500)); const box = document.createElement('div'); if (modo.k === 'grado' && gano) { const d = document.createElement('div'); d.className = 'estrellas'; d.innerHTML = '★'.repeat(e) + `<i>${'★'.repeat(3 - e)}</i>`; box.appendChild(d); }
   if (modo.k !== 'recreo') { const d = document.createElement('div'); d.className = 'tabla'; [...G.chicos].sort((a, b) => b.puntos - a.puntos).forEach((p, i) => { const f = document.createElement('div'), n = document.createElement('span'), b = document.createElement('b'); n.textContent = nombre(p.i); b.textContent = p.puntos; f.append(lienzoCara(p.id, i ? 'ok' : 'bien', colores[p.i]), n, b); d.appendChild(f); }); box.appendChild(d); }
   const sig = modo.k === 'grado' && gano && k < 7, G1 = G.chicos[G.fin - 1]; setTimeout(() => { if (state !== 'over' || G !== g) return; BG.stop(); BG.ui.gameOver({ win: bien, icon: '🖍️', title: modo.k === 'recreo' ? 'SONÓ EL TIMBRE' : modo.k === 'dos' ? `¡GANÓ ${nombre(G1.i).toUpperCase()}!` : gano ? (k === 7 ? '¡EGRESASTE!' : '¡PASASTE DE GRADO!') : `GANÓ ${nombre(G1.i).toUpperCase()}`, score: modo.k === 'recreo' ? pts : null, isRecord: modo.k === 'recreo' && !!(r.isRecord || r.first), html: box, stats: modo.k === 'recreo' ? [{ label: 'Aguantaste', value: Math.round(G.t) + ' s' }, { label: 'Encerrados', value: G.sacados }, { label: 'Figuritas', value: G.figus }] : [], retryLabel: sig ? '▶ SIGUIENTE GRADO' : '↻ OTRA VEZ', onRetry: () => { BG.ui.hide(); start(sig ? { k: 'grado', i: k + 1 } : modo); }, onMenu: showMenu }); }, 1500);

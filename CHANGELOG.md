@@ -1,5 +1,14 @@
 # AltoVicio — Changelog
 
+## 🔧 V47.1 — Arreglos del QA de V42
+
+- **El juego entra entero en el celular** (`css/styles.css`, `pages/juego.html`): en los juegos sin SDK el marco quedaba 121 px fuera de la pantalla. Ahora abre a pantalla completa con una barra fina, como los del SDK. El ranking y los amigos siguen abajo, a un toque de 👥. Con el celular acostado se salía más de 200 px en **todos** los juegos, también en los del SDK: arreglado.
+- **Pantalla completa en iPhone**: antes abría el juego en otra pestaña, fuera del portal, y no guardaba récord ni monedas. Ahora agranda el mismo marco, sin recargar la partida, con un botón para salir en su propia franja.
+- **Perder sin haber pasado ningún nivel ya no es un récord** (Snake, Duelo de Paletas, Rocas Espaciales, Rompeladrillos, Curvas Locas y Explota Burbujas): cuenta y paga como partida terminada. Los "Recién empieza" que ya estaban en el ranking no se muestran más.
+- **Títulos de los menús**: "ROMPELADRILLOS" se salía de la tarjeta. El arreglo está en el BG Kit y vale para todos los juegos, hasta en pantallas de 320 px.
+
+**Reglas de Firebase**: sin cambios. Prueba nueva: `e2e/qa-v42.test.js`. Caché en `?v=40` y `altovicio-v40`.
+
 ## 🧀 V47 — Ratón a la Fuga: la picada de Doña Nélida
 
 `pages/games/juego-local-25.html` (`game-039`), rehecho dentro del plan de identidad: una casa a medianoche y una abuela ratona en pantuflas que roba quesos para su picada. Ahora es un juego de sigilo.

@@ -22,7 +22,7 @@ body.bg-kit { background: #5b3a26; } #bg-stage { background: #c9b28f; background
 </head>
 <body>
 <script src="kit/bg-kit.js"></script>
-<script src="kit/musica.js?v=39"></script>
+<script src="kit/musica.js?v=40"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
 //  DUELO DE PALETAS — La mesa de tejo del club
@@ -259,7 +259,7 @@ function terminar() {
   if (state !== 'play') return; const gano = G.fin === 1, R = rival(), dif = G.goles[1] - G.goles[2]; if (R) decir(DICE[R.id][gano ? 3 : 2]); SFX.play(gano || !R ? 'win' : 'lose'); hinchada(.25, 1.8);
   if (modo.k === 'rey' && gano) { modo.pts += 100 * (modo.i + 1) + dif * 50 + G.mejorRacha * 2; modo.i++; state = 'pasa'; aviso('¡Que pase el que sigue!', '#ffd166', 30, 2); entre = 2.3; return; }
   state = 'over'; BG.stop(); Musica.parar(); let r = {}, e = 0, premio = '';
-  if (modo.k === 'rey') r = BG.submitScore(Math.max(10, modo.pts + G.goles[1] * 20), { mode: 'rey' }); else if (modo.k === 'copa') { const antes = misTiros().length; if (gano) { e = 1 + (dif >= 3) + (G.goles[2] <= 1); const g = est(); if ((g[modo.i] || 0) < e) { g[modo.i] = e; BG.save('copa', g); } } r = BG.submitScore(gano ? puntajeCopa() : Math.max(1, puntajeCopa()), { mode: 'copa', won: gano }); if (misTiros().length > antes) { const k = R.tiro; BG.save('tiro', k); premio = `<div class="premio"><b>Aprendiste ${TJ.TIROS[k].n}</b><br>${TJ.TIROS[k].d}</div>`; } }
+  if (modo.k === 'rey') r = BG.submitScore(Math.max(10, modo.pts + G.goles[1] * 20), { mode: 'rey' }); else if (modo.k === 'copa') { const antes = misTiros().length; if (gano) { e = 1 + (dif >= 3) + (G.goles[2] <= 1); const g = est(); if ((g[modo.i] || 0) < e) { g[modo.i] = e; BG.save('copa', g); } } r = BG.submitScore(puntajeCopa(), { termino: true, mode: 'copa', won: gano }); if (misTiros().length > antes) { const k = R.tiro; BG.save('tiro', k); premio = `<div class="premio"><b>Aprendiste ${TJ.TIROS[k].n}</b><br>${TJ.TIROS[k].d}</div>`; } }
   const html = modo.k === 'copa' && gano ? `<div class="estrellas">${'★'.repeat(e)}<i>${'★'.repeat(3 - e)}</i></div><div class="logros"><div>★ Le ganaste a ${R.n}</div><div class="${dif >= 3 ? '' : 'n'}">${dif >= 3 ? '★' : '☆'} Por 3 goles o más</div><div class="${G.goles[2] <= 1 ? '' : 'n'}">${G.goles[2] <= 1 ? '★' : '☆'} Con 1 gol en contra o menos</div></div>${premio}` : null, sig = modo.k === 'copa' && gano && modo.i < 7;
   setTimeout(() => { if (state !== 'over') return; BG.ui.gameOver({ win: gano || !R, icon: gano || !R ? '🏆' : '🏒', title: !R ? `¡Ganó el Jugador ${G.fin}!` : modo.k === 'rey' ? `${modo.i} ${modo.i === 1 ? 'rival' : 'rivales'} al hilo` : gano ? (modo.i === 7 ? '¡CAMPEÓN DEL CLUB!' : '¡GANASTE!') : `Ganó ${R.n}`, score: modo.k === 'rey' ? modo.pts + G.goles[1] * 20 : null, isRecord: modo.k === 'rey' && (r.isRecord || r.first), html, stats: [{ label: 'Resultado', value: `${G.goles[1]} a ${G.goles[2]}` }, { label: 'Peloteo más largo', value: G.mejorRacha }], retryLabel: sig ? `▶ VA ${TJ.RIVALES[modo.i + 1].n.toUpperCase()}` : gano ? '↻ OTRA VEZ' : '↻ REVANCHA', onRetry: () => { BG.ui.hide(); start(sig ? { k: 'copa', i: modo.i + 1 } : modo); }, onMenu: showMenu }); }, 1300);
 }

@@ -25,7 +25,7 @@ body.bg-kit { background: #191427; } #bg-stage { background: radial-gradient(120
 </head>
 <body>
 <script src="kit/bg-kit.js"></script>
-<script src="kit/musica.js?v=39"></script>
+<script src="kit/musica.js?v=40"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
 //  ROCAS ESPACIALES — La cooperativa minera
@@ -209,7 +209,7 @@ function start(m) { modo = { ...m }; G = nueva(); limpiar(); state = 'play'; BG.
 function cerrar() { if (state !== 'play' || !G || G.fin) return; state = 'menu'; if (modo.inf && G.puntos > 0) BG.submitScore(G.puntos, { mode: 'extra' }); }
 function terminar() {
   if (modo.demo) { demo(); return; } if (state !== 'play') return; state = 'over'; const g = G, gano = G.fin === 'gana', k = modo.z * 5 + modo.n; let e = 0, r = {}; Musica.parar(); cara(gano ? 'bien' : 'mal', 9); if (!gano) { echar(G.nave.x, G.nave.y, ['#ff8a2f', '#ffd257', '#5b6379', '#fff'], 50, 230, 1.6, 1.5); } aviso(gano ? (G.L.j ? '¡Lo partiste!' : '¡Turno cumplido!') : G.porque === 'aire' ? 'Sin aire' : 'Nave rota', gano ? '#ffc02e' : '#ffb4a8', 42, 2); son(() => { SFX.play(gano ? 'win' : 'lose'); if (gano) for (let i = 0; i < 3; i++) tono(330, 330, .3, 'square', .07, .5 + i * .4); });
-  const antes = vales(); if (modo.inf) r = BG.submitScore(G.puntos, { mode: 'extra' }); else { if (gano) { e = G.estrellas(); const s = est(); if ((s[k] || 0) < e) { s[k] = e; BG.save('turnos', s); } } r = BG.submitScore(Math.max(1, puntaje()), { mode: 'turnos', won: gano }); } const mas = vales() - antes, sig = gano && k < 19;
+  const antes = vales(); if (modo.inf) r = BG.submitScore(G.puntos, { mode: 'extra' }); else { if (gano) { e = G.estrellas(); const s = est(); if ((s[k] || 0) < e) { s[k] = e; BG.save('turnos', s); } } r = BG.submitScore(puntaje(), { termino: true, mode: 'turnos', won: gano }); } const mas = vales() - antes, sig = gano && k < 19;
   const falta = Object.keys(G.falta).filter(q => G.falta[q] > 0).map(q => `${G.falta[q]} de ${RE.MIN[q].n.toLowerCase()}`).join(', '), html = modo.inf ? null : gano ? `<div class="estrellas">${'★'.repeat(e)}<i>${'★'.repeat(3 - e)}</i></div><div class="falta">${e < 2 ? 'Terminá con más aire para sacar otra estrella. ' : e < 3 ? 'Con un golpe como máximo sacás la tercera. ' : ''}${mas ? `Ganaste ${mas} ${mas === 1 ? 'vale' : 'vales'} para el taller.` : ''}</div>` : `<div class="falta">${G.L.j ? 'Al jefe le quedaba ' + Math.ceil((G.jefe ? G.jefe.v / G.jefe.vm : 0) * 100) + '%.' : 'Te faltó: ' + falta + '.'}</div>`;
   setTimeout(() => { if (state !== 'over' || G !== g) return; BG.stop(); BG.ui.gameOver({ win: gano, icon: '⛏️', title: gano ? (k === 19 ? '¡CAPATAZ DE LA GALAXIA!' : '¡TURNO CUMPLIDO!') : modo.inf ? 'FIN DEL TURNO' : 'NO SE LLEGÓ', score: modo.inf ? G.puntos : null, isRecord: !!modo.inf && !!(r.isRecord || r.first), html, stats: modo.inf ? [{ label: 'Aguantaste', value: Math.round(G.t) + ' s' }, { label: 'Entregas', value: G.entregas }] : [{ label: 'Puntos', value: U.fmt(G.puntos) }, { label: 'Aire', value: Math.ceil(G.aire) + ' s' }], retryLabel: sig ? '▶ SIGUIENTE TURNO' : '↻ OTRA VEZ', onRetry: () => { BG.ui.hide(); start(sig ? { z: Math.floor((k + 1) / 5), n: (k + 1) % 5 } : modo); }, onMenu: showMenu }); }, 1700);
 }

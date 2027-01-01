@@ -23,7 +23,7 @@ body.bg-kit { background: #0f5c5c; } #bg-stage { background: #bfe6df; background
 </head>
 <body>
 <script src="kit/bg-kit.js"></script>
-<script src="kit/musica.js?v=39"></script>
+<script src="kit/musica.js?v=40"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
 //  EXPLOTA BURBUJAS — La gaseosería
@@ -263,7 +263,7 @@ function start(m) { modo = { ...m }; G = nueva(); limpiar(); state = 'play'; BG.
 function cerrar() { if (state !== 'play' || !G || G.fin) return; state = 'menu'; if (modo.inf && G.puntos > 0) BG.submitScore(G.puntos, { mode: 'sinfin' }); }
 function terminar() {
   if (state !== 'play') return; state = 'over'; const gano = G.fin === 'gana', k = modo.z * 6 + modo.n; Musica.parar(); SFX.play(gano ? 'win' : 'lose'); aviso(gano ? '¡Pedido listo!' : G.porque === 'tiros' ? 'Sin tiros' : modo.inf ? '¡Se llenó!' : 'Llegaron abajo', gano ? '#ffd01a' : '#fff', 44, 2); let r = {}, e = 0;
-  if (modo.inf) r = BG.submitScore(G.puntos, { mode: 'sinfin' }); else { if (gano) { e = G.estrellas(); const g = est(); if ((g[k] || 0) < e) { g[k] = e; BG.save('recetas', g); } } r = BG.submitScore(Math.max(1, puntajeR()), { mode: 'recetas', won: gano }); }
+  if (modo.inf) r = BG.submitScore(G.puntos, { mode: 'sinfin' }); else { if (gano) { e = G.estrellas(); const g = est(); if ((g[k] || 0) < e) { g[k] = e; BG.save('recetas', g); } } r = BG.submitScore(puntajeR(), { termino: true, mode: 'recetas', won: gano }); }
   const sig = gano && k < 23, falta = () => { const L = G.L; return L.tapas ? `Te faltó soltar ${G.tapas} ${G.tapas === 1 ? 'tapita' : 'tapitas'}.` : L.limpiar ? `Quedaron ${G.todas().length} burbujas.` : 'Te faltó: ' + Object.keys(G.pedido).filter(q => G.pedido[q] > 0).map(q => `${G.pedido[q]} de ${GB.SABORES[q].toLowerCase()}`).join(', ') + '.'; };
   const html = gano ? `<div class="estrellas">${'★'.repeat(e)}<i>${'★'.repeat(3 - e)}</i></div><div class="falta">${G.sobran === 1 ? 'Sobró 1 tiro' : `Sobraron ${G.sobran} tiros`}${e < 3 ? `. Con ${G.metas[e - 1]} sacás ${e + 1} estrellas` : ''}</div>` : modo.inf ? null : `<div class="falta">${falta()}</div>`, g = G;
   setTimeout(() => { if (state !== 'over' || G !== g) return; BG.stop(); BG.ui.gameOver({ win: gano, icon: '🥤', title: gano ? (k === 23 ? '¡RECETARIO COMPLETO!' : '¡PEDIDO LISTO!') : modo.inf ? 'BARRA LIBRE' : 'CASI', score: modo.inf ? G.puntos : null, isRecord: !!modo.inf && !!(r.isRecord || r.first), html, stats: [modo.inf ? { label: 'Nivel', value: G.nivel } : { label: 'Puntos', value: U.fmt(G.puntos) }, { label: 'Mejor racha', value: G.mejor }], retryLabel: sig ? '▶ SIGUIENTE' : '↻ OTRA VEZ', onRetry: () => { BG.ui.hide(); start(sig ? { z: Math.floor((k + 1) / 6), n: (k + 1) % 6 } : modo); }, onMenu: showMenu }); }, 1700);
