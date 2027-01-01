@@ -1,5 +1,21 @@
 # AltoVicio — Changelog
 
+## 🐞 V48 — Enjambre Estelar: la huerta de Porota
+
+`pages/games/juego-local-23.html` (`game-037`), rehecho dentro del plan de identidad: una estrella cayó en la huerta y los bichos amanecieron gigantes. Ahora es en vertical, con aspecto de sobre de semillas antiguo.
+
+- **20 niveles en 4 lugares**: la quinta, el maizal, el invernadero y el panal de noche.
+- **Hay que cuidar 6 verduras**: los bichos bajan, las arrancan y se las llevan. Si los bajás a tiempo, la verdura cae en paracaídas y la tenés que atajar.
+- **8 bichos que se portan distinto**: hormigas, vaquitas con coraza, langostas que saltan, polillas que te frenan con polvo, arañas que bajan por el hilo, pulgones que se dividen, avispas que te apuntan y luciérnagas que explotan. Entran en 10 formaciones que giran, laten y se mecen.
+- **El sapo Evaristo**: se carga con cada bicho, y al tocarlo se come a los más peligrosos de un lengüetazo y devuelve las verduras.
+- **4 jefes**: Isoca Ramona, Cascarudo Anselmo, Doña Tela y Reina Zulema.
+- **4 frascos** (ají, jabón, choclo y cerca) y un **galpón** con 6 mejoras, que se pagan con los vales que da cada nivel y cada estrella.
+- **Plaga sin fin**: oleadas al azar y un jefe cada seis, con la misma carretilla para todos.
+- **Enjambre e Invasores** siguen, con sus velocidades, sus puntos y tu récord. Los dibujos ahora son los bichos de la huerta.
+- El dedo arrastra la carretilla desde cualquier lado de la pantalla y dispara sola. Cinco canciones de surf rock.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/enjambre-estelar.test.js` y `e2e/enjambre-estelar.test.js`. Caché en `?v=41` y `altovicio-v41`.
+
 ## 🔧 V47.1 — Arreglos del QA de V42
 
 - **El juego entra entero en el celular** (`css/styles.css`, `pages/juego.html`): en los juegos sin SDK el marco quedaba 121 px fuera de la pantalla. Ahora abre a pantalla completa con una barra fina, como los del SDK. El ranking y los amigos siguen abajo, a un toque de 👥. Con el celular acostado se salía más de 200 px en **todos** los juegos, también en los del SDK: arreglado.

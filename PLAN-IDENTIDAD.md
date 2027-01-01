@@ -32,7 +32,7 @@ Primero los más pelados. ✅ terminado.
 | ✅ | Bodeguero | Turno noche en el depósito, con el mapache Nicanor | 20 turnos en 4 lugares (hielo, etiquetas, agua), arrastrar cajas, pista que avisa si no sale, 20 envíos, Clásico | Bossa nocturna, campanas, baión y bolero |
 | ✅ | Salta Rana | La Orquesta del Charco, con Ramona, la rana del banjo | 20 cruces en 4 lugares, 20 músicos que son ranas de verdad, salto largo, persecuciones, Sin parar, Clásico | Banjo: pueblo, arroyo, tren y noche |
 | ✅ | Ratón a la Fuga | Doña Nélida, la abuela en pantuflas, en una casa a medianoche | Sigilo: 20 golpes en 4 lugares, gatos que ven y oyen, tapitas, escondites, 20 quesos del mundo, Noche larga, Clásico | Jazz de puntillas: cocina, despensa, vals del sótano y altillo |
-| 16 | Enjambre Estelar | Plaga de insectos gigantes en la huerta | Formaciones, jefes, mejoras | Surf rock |
+| ✅ | Enjambre Estelar | La huerta de Porota, la gallina de la manguera, con aspecto de sobre de semillas | 20 niveles en 4 lugares, 8 bichos, 10 formaciones, verduras que se roban y se atajan, el sapo Evaristo, 4 jefes, galpón con 6 mejoras, Plaga sin fin, Enjambre e Invasores | Surf rock: quinta, maizal, invernadero, panal y jefe |
 | 17 | Space Shooter | Guerra de juguetes a cuerda | Armas, mundos, jefes | Sinfónica chica |
 | 18 | Piedra Papel Tijera | Lucha libre de manos | Torneo con personajes y poderes | Mariachi |
 | 19 | Lluvia de Bloques | Mudanza / carga de camión | Muebles que se acomodan, eventos | Electro suave |
