@@ -33,7 +33,7 @@ Primero los más pelados. ✅ terminado.
 | ✅ | Salta Rana | La Orquesta del Charco, con Ramona, la rana del banjo | 20 cruces en 4 lugares, 20 músicos que son ranas de verdad, salto largo, persecuciones, Sin parar, Clásico | Banjo: pueblo, arroyo, tren y noche |
 | ✅ | Ratón a la Fuga | Doña Nélida, la abuela en pantuflas, en una casa a medianoche | Sigilo: 20 golpes en 4 lugares, gatos que ven y oyen, tapitas, escondites, 20 quesos del mundo, Noche larga, Clásico | Jazz de puntillas: cocina, despensa, vals del sótano y altillo |
 | ✅ | Enjambre Estelar | La huerta de Porota, la gallina de la manguera, con aspecto de sobre de semillas | 20 niveles en 4 lugares, 8 bichos, 10 formaciones, verduras que se roban y se atajan, el sapo Evaristo, 4 jefes, galpón con 6 mejoras, Plaga sin fin, Enjambre e Invasores | Surf rock: quinta, maizal, invernadero, panal y jefe |
-| 17 | Space Shooter | Guerra de juguetes a cuerda | Armas, mundos, jefes | Sinfónica chica |
+| ✅ | Space Shooter | Guerra de juguetes a cuerda en un cuarto, a medianoche, con Botón, el osito piloto | El avión anda a cuerda y se recarga con llavecitas; 20 niveles en 4 lugares, 10 juguetes enemigos, 4 jefes, 5 juguetes para manejar que se ganan con estrellas, caja sorpresa, Desfile de jefes y Clásico | Orquesta chica: marchita con caja de música, galope, vals de burbujas, cajita sin cuerda y metales |
 | 18 | Piedra Papel Tijera | Lucha libre de manos | Torneo con personajes y poderes | Mariachi |
 | 19 | Lluvia de Bloques | Mudanza / carga de camión | Muebles que se acomodan, eventos | Electro suave |
 | 20 | Endless Runner | Ya tiene identidad: sumar música y misiones | Misiones y zonas | Rock |

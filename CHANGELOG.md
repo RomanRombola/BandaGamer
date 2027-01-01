@@ -1,5 +1,22 @@
 # AltoVicio — Changelog
 
+## 🧸 V49 — Space Shooter: guerra de juguetes a cuerda
+
+`pages/games/juego-local-4.html` (`game-014`), rehecho dentro del plan de identidad: a medianoche los juguetes viejos del cuarto se rebelaron, y Botón, un osito de peluche, sale a pararlos en su avión de lata.
+
+- **El avión anda a cuerda**: se gasta sola y se recarga con las llavecitas que sueltan los enemigos. Con más cuerda disparás más; con la cuerda llena quedás "a toda cuerda" unos segundos. Pasar cerquita de una bala también carga.
+- **20 niveles en 4 lugares**: la alfombra con calles pintadas, el escritorio, la bañadera y el altillo. Algunos tienen ventilador que empuja, desagüe que chupa o la luz cortada.
+- **10 juguetes enemigos**: aviones de papel, paracaidistas, tanques, trompos, cubos de letras, autitos, pelotas, dentaduras, patitos y robots, que también se quedan sin cuerda.
+- **4 jefes**: Locomotora Berta, Mono Platillero, Pato Bautista y General Cascanueces.
+- **5 juguetes para manejar**, que se abren con estrellas: avión de lata, cohete, helicóptero, barrilete y plato volador. Cada uno dispara distinto.
+- **Caja sorpresa** (botón): salta el osito con resorte y limpia la pantalla. Los globos traen regalos: imán, tapa de olla, copilotos, cuerda o una caja más.
+- **Estrellas**: una por terminar, otra por juntar los 3 botones dorados y otra por recibir un golpe como máximo.
+- **Desfile de jefes**: uno atrás del otro, cada vez más bravos.
+- **Clásico**: el de siempre, con sus números y tu récord. Arreglado: a los 1,5 s del aviso de "Jefe" se largaba además la oleada siguiente; ahora el jefe viene solo.
+- Cinco canciones para orquesta chica.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/space-shooter.test.js` y `e2e/space-shooter.test.js`. Caché en `?v=42` y `altovicio-v42`.
+
 ## 🐞 V48 — Enjambre Estelar: la huerta de Porota
 
 `pages/games/juego-local-23.html` (`game-037`), rehecho dentro del plan de identidad: una estrella cayó en la huerta y los bichos amanecieron gigantes. Ahora es en vertical, con aspecto de sobre de semillas antiguo.
