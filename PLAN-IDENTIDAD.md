@@ -31,7 +31,7 @@ Primero los más pelados. ✅ terminado.
 | ✅ | Blackjack | El salón del transatlántico Doña Marea | 20 puertos, 4 crupieres que se delatan, 8 reglas de mesa, 3 favores, 20 postales, de a dos, Mesa libre | Orquesta: swing, rumba, gitano y gala |
 | ✅ | Bodeguero | Turno noche en el depósito, con el mapache Nicanor | 20 turnos en 4 lugares (hielo, etiquetas, agua), arrastrar cajas, pista que avisa si no sale, 20 envíos, Clásico | Bossa nocturna, campanas, baión y bolero |
 | ✅ | Salta Rana | La Orquesta del Charco, con Ramona, la rana del banjo | 20 cruces en 4 lugares, 20 músicos que son ranas de verdad, salto largo, persecuciones, Sin parar, Clásico | Banjo: pueblo, arroyo, tren y noche |
-| 15 | Ratón a la Fuga | Cocina de noche | Quesos, trampas, gatos con carácter | Jazz de puntillas |
+| ✅ | Ratón a la Fuga | Doña Nélida, la abuela en pantuflas, en una casa a medianoche | Sigilo: 20 golpes en 4 lugares, gatos que ven y oyen, tapitas, escondites, 20 quesos del mundo, Noche larga, Clásico | Jazz de puntillas: cocina, despensa, vals del sótano y altillo |
 | 16 | Enjambre Estelar | Plaga de insectos gigantes en la huerta | Formaciones, jefes, mejoras | Surf rock |
 | 17 | Space Shooter | Guerra de juguetes a cuerda | Armas, mundos, jefes | Sinfónica chica |
 | 18 | Piedra Papel Tijera | Lucha libre de manos | Torneo con personajes y poderes | Mariachi |

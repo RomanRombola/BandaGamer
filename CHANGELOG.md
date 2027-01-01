@@ -1,5 +1,20 @@
 # AltoVicio — Changelog
 
+## 🧀 V47 — Ratón a la Fuga: la picada de Doña Nélida
+
+`pages/games/juego-local-25.html` (`game-039`), rehecho dentro del plan de identidad: una casa a medianoche y una abuela ratona en pantuflas que roba quesos para su picada. Ahora es un juego de sigilo.
+
+- **20 golpes en 4 lugares**: la cocina, la despensa, el sótano y el altillo. Hay que llegar al queso y volver a la cuevita; cuando lo agarrás, **se despierta la casa**.
+- **Los gatos ven y oyen de verdad**: se ve lo que mira cada uno. En puntas de pie no escuchan, corriendo sí; las tablas flojas crujen y las alfombras callan.
+- **Almohadón** duerme, **Sargento** hace la ronda y **Condesa** se queda mirando para todos lados. **Pelusa**, la aspiradora, no ve ni oye, pero si te toca te saca… y tapa tu ruido.
+- **Tres tapitas** por golpe para distraerlos o desarmar trampas, repasadores para esconderse, cortes de luz (ven menos) y truenos (no escuchan).
+- **20 quesos que existen**, cada uno con su país y un dato, en "La picada". Tres aceitunas por golpe para la tercera estrella.
+- **Noche larga**: una habitación atrás de otra, a ver cuántos quesos traés.
+- **Clásico**: el de las miguitas y los cuatro gatos, con los mismos laberintos, velocidades, puntos y tu récord.
+- Palanca que nace donde apoyás el dedo (estirándola, corre), más botones de Correr y Tapita. Cuatro canciones de jazz de puntillas.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/raton-fuga.test.js` y `e2e/raton-fuga.test.js`.
+
 ## 🐸 V46 — Salta Rana: la Orquesta del Charco
 
 `pages/games/juego-local-43.html` (`game-057`), rehecho dentro del plan de identidad: un recital de pueblo al aire libre, en vertical, con Ramona, la rana del banjo.

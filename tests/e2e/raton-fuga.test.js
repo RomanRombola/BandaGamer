@@ -1,0 +1,37 @@
+// V47 · Ratón a la Fuga en el visor: palanca, correr y tapita con dos dedos, un golpe entero, premio único, la picada, Noche larga y el Clásico con el récord de antes.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { abrir, prepararBase, esperar } = require('../lib/navegador');
+
+let nav;
+before(async () => { await prepararBase(); nav = await abrir(); });
+after(async () => { if (nav) await nav.cerrar(); });
+
+const entrar = async (quien, previo) => {
+  const P = await nav.pagina(quien); await P.goto(`${nav.base}pages/juego.html?id=game-039&directo=1`); await esperar(2500); const f = () => P.frame({ url: /juego-local-25\.html/ });
+  if (previo) { await f().evaluate(previo); await P.reload(); await esperar(2500); }
+  await P.evaluate(() => { window.__s = []; addEventListener('message', e => { if (e.data && e.data.type === 'bg-score') window.__s.push(e.data); }); });
+  await f().evaluate(() => { window.dedo = (n, x, y, id = 5) => { const r = view.canvas.getBoundingClientRect(); view.canvas.dispatchEvent(new PointerEvent(n, { pointerId: id, pointerType: 'touch', clientX: r.left + r.width * x / W, clientY: r.top + r.height * y / H, bubbles: true, cancelable: true })); }; window.medio = k => { const b = BOT().find(q => q.k === k); return [b.x + b.w / 2, b.y + b.h / 2]; }; });
+  const toca = async re => { await esperar(300); await f().evaluate(s => [...document.querySelectorAll('.bg-btn')].find(b => new RegExp(s).test(b.textContent)).click(), re); }, texto = () => f().evaluate(() => document.querySelector('.bg-card').textContent);
+  return { P, f, toca, texto, puntajes: () => P.evaluate(() => window.__s) };
+};
+
+test('un golpe entero con la palanca: tres estrellas y un solo puntaje', async () => {
+  const { P, f, toca, texto, puntajes } = await entrar('rf1'); await f().click('.nv[data-k="1"]'); assert.equal(await f().evaluate(() => state), 'menu', 'el segundo empieza cerrado'); assert.equal(await f().evaluate(() => [...document.querySelectorAll('.nv, .bg-card .bg-btn')].filter(b => { const r = b.getBoundingClientRect(); return r.height < 48 || r.width < 44 || b.scrollWidth > b.clientWidth + 1; }).length), 0);
+  await toca('^Salir de la cuevita'); await esperar(300); assert.equal(await f().evaluate(() => { const k = view.canvas.getBoundingClientRect().width / W; return BOT().filter(b => b.h * k < 47.5 || b.w * k < 48).length; }), 0);
+  // El bot piensa; los pasos salen de un toque corto en el redondel
+  await f().evaluate(() => { const real = G, b = RF.bot(new Proxy(real, { get: (o, k) => k === 'mover' ? d => { const q = PAD(); dedo('pointerdown', q.x + RF_DX[d] * 30, q.y + RF_DY[d] * 30); guiar(); dedo('pointerup', q.x, q.y); return true; } : o[k], set: (o, k, v) => { o[k] = v; return true; } })); window.tic = setInterval(() => { if (G !== real || real.fin) { clearInterval(window.tic); return; } const a = real.t; if (window.__t != null) b(Math.max(0, a - window.__t)); window.__t = a; }, 12); });
+  await f().waitForFunction(() => G.fin, null, { timeout: 70000 }); await f().waitForFunction(() => BG.ui.open, null, { timeout: 6000 }); const q = await f().evaluate(() => [G.fin, G.tiene, G.estrellas()]); assert.deepEqual(q.slice(0, 2), ['gana', true]); assert.match(await texto(), /Cuartirolo, de Argentina/); const s = await puntajes(); assert.equal(s.length, 1); assert.deepEqual([s[0].mode, s[0].score, s[0].won], ['picada', 1000 + q[2], true]);
+  await toca('PRÓXIMO'); assert.equal(await f().evaluate(() => modo.k), 1); await f().evaluate(() => { BG.ui.hide(); BG.game.onMenu(); }); await toca('La picada'); assert.deepEqual(await f().evaluate(() => [document.querySelectorAll('.cuadro canvas').length, document.querySelectorAll('.cuadro.no').length]), [1, 19]); assert.deepEqual(P.errores, []); await P.context().close();
+});
+test('palanca en cualquier lado, lejos corre, dos dedos a la vez, tapita, pausa y perder', async () => {
+  const { P, f, toca, texto, puntajes } = await entrar('rf2'); await f().evaluate(() => { BG.ui.hide(); start({ k: 0 }); G.M.muro.fill(0); G.M.B = []; G.M.piso.fill(''); G.g = []; }); const r = () => f().evaluate(() => [G.r.i % 11, G.r.i / 11 | 0]), z = ms => esperar(ms);
+  await f().evaluate(() => { dedo('pointerdown', 200, 400); dedo('pointermove', 200, 370); }); await z(450); assert.equal(await f().evaluate(() => G.r.corre), false); await f().evaluate(() => dedo('pointermove', 200, 320)); await z(250); assert.equal(await f().evaluate(() => G.r.corre), true, 'estirar el dedo corre'); await f().evaluate(() => dedo('pointerup', 200, 320)); await z(350); const a = await r(); assert.ok(a[0] === 5 && a[1] < 12); await z(300); assert.deepEqual(await r(), a, 'al soltar se queda');
+  await f().evaluate(() => { const q = PAD(); dedo('pointerdown', q.x + 30, q.y); dedo('pointerdown', ...medio('corre'), 6); }); await z(250); assert.deepEqual(await f().evaluate(() => [G.r.corre, G.r.d]), [true, 1]); await f().evaluate(() => { dedo('pointerup', ...medio('corre'), 6); dedo('pointerup', 0, 0); }); await z(350); await f().evaluate(() => { G.r.d = 3; dedo('pointerdown', ...medio('tapita')); dedo('pointerup', ...medio('tapita')); }); assert.equal(await f().evaluate(() => G.tapitas), 2);
+  await f().evaluate(() => BG.pause()); const t0 = await f().evaluate(() => G.t); await z(400); assert.equal(await f().evaluate(() => G.t), t0); await toca('SEGUIR|CONTINUAR'); await z(200); assert.ok(await f().evaluate(() => G.t) > t0);
+  await f().evaluate(() => { G.vidas = 1; G.r.i = G.r.a = 60; G.armadas.add(61); dedo('pointerdown', 200, 400); dedo('pointermove', 235, 400); }); await f().waitForFunction(() => BG.ui.open, null, { timeout: 8000 }); assert.match(await texto(), /TE ECHARON/); assert.equal((await puntajes()).length, 0); await toca('OTRA VEZ'); assert.deepEqual(await f().evaluate(() => [state, G.vidas, tacto]), ['play', 3, null]); assert.deepEqual(P.errores, []); await P.context().close();
+});
+test('el récord de antes sigue en el Clásico, y la Noche larga guarda el suyo', async () => {
+  const { P, f, toca, texto, puntajes } = await entrar('rf3', () => { BG.save('best', { default: 8420 }); }); assert.match(await texto(), /8\.420 puntos/); await toca('^Clásico'); await f().waitForFunction(() => G.fase === 'juega', null, { timeout: 6000 }); await f().evaluate(() => { const q = PAD(); dedo('pointerdown', q.x + 30, q.y); }); await esperar(400); assert.equal(await f().evaluate(() => G.r.dir.x), 1, 'la palanca dobla'); await f().evaluate(() => { dedo('pointerup', 0, 0); G.puntos = 9100; G.vidas = 1; G.g[0].x = G.r.x; G.g[0].y = G.r.y; G.g[0].est = 'activo'; G.g[0].miedo = false; }); await f().waitForFunction(() => BG.ui.open, null, { timeout: 8000 }); assert.match(await texto(), /FIN DEL JUEGO/);
+  let s = await puntajes(); assert.equal(s.length, 1); assert.equal(s[0].mode || 'default', 'default'); assert.ok(s[0].score >= 9100); await f().evaluate(() => { BG.ui.hide(); BG.game.onMenu(); }); await toca('^Noche larga'); await esperar(300); await f().evaluate(() => { G.quesos = 7; G.vidas = 1; G.M.muro.fill(0); G.armadas.add(RF.SAL - 11); dedo('pointerdown', 200, 400); dedo('pointermove', 200, 365); }); await f().waitForFunction(() => BG.ui.open, null, { timeout: 8000 }); s = await puntajes(); assert.equal(s.length, 2); assert.deepEqual([s[1].mode, s[1].score], ['noche', 7]); assert.equal(await f().evaluate(() => BG.load('best').noche), 7); assert.deepEqual(P.errores, []); await P.context().close();
+});
