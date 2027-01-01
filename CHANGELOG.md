@@ -1,5 +1,23 @@
 # AltoVicio — Changelog
 
+## 🚚 V50 — Lluvia de Bloques: Mudanzas El Hornero
+
+`pages/games/juego-local-7.html` (`game-017`), rehecho dentro del plan de identidad: el tablero es la caja de un camión con fileteado porteño y cada pieza es un mueble. Lo maneja Tino, un hornero con gorra que carga las casas de otros para armar la suya.
+
+- **20 fletes en 4 lugares**: la casa de la abuela, la oficina, la ruta y la mansión, con pedidos distintos (filas, cajas frágiles, filas con cierto mueble, contra reloj).
+- **Lo frágil se rompe** si soltás un mueble de golpe encima: la sombra se pone roja para avisar.
+- **Cosas que pasan cada tantos muebles**, siempre con la cuenta a la vista: suben bultos de abajo, el camión agarra un pozo y la carga baja, o dobla y todo se corre de costado.
+- **La soga**: se carga embalando filas; al usarla aprieta toda la carga y tapa los huecos.
+- **Muebles raros** en la mansión (banquito, mesita, piano de 5 lugares y bañadera) y siguientes tapados con sábana.
+- **4 clientes difíciles**: Doña Perla, el Licenciado Bermúdez, El Colo y La Condesa Ludmila, que cambia de idea en el aire.
+- **La casa nueva**: cada flete le deja a Tino un mueble, 20 en total.
+- **Estrellas**: una por terminar, otra por no pasarse de muebles y otra por el encargo del flete.
+- **Maratón, Sprint 40 y Ultra** siguen con las mismas reglas, puntajes y récords. Los carteles están en español.
+- Guardar ahora es un botón grande al costado, y abajo hay cinco: mover, soltar y girar para los dos lados. Los gestos siguen igual.
+- Cinco canciones.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/lluvia-bloques.test.js` y `e2e/lluvia-bloques.test.js`. Caché en `?v=43` y `altovicio-v43`.
+
 ## 🗑️ V49.1 — Piedra Papel Tijera, fuera del catálogo
 
 Pedido de Román: `game-036` queda con `retirado: true`. No sale más en el lobby, el buscador ni las invitaciones. Los récords y el progreso no se borran, y el link directo sigue andando. Para que vuelva, alcanza con borrar ese campo.
