@@ -9,39 +9,35 @@ after(async () => { if (nav) await nav.cerrar(); });
 
 // ── Blackjack ──────────────────────────────────────────────────────────────
 // Cartas por valor (r): 9 = 10, 0 = As. `mazo` son las que salen, en orden. Crupier: 10 + 8 = 18 (se planta).
-const BJ = [
-  { nombre: 'pasarse + Plantarse', manos: [[9, 5]], mazo: [9], jugada: () => { hit(); stand(); }, cartas: [3], banco: 900 },
-  { nombre: 'pasarse + Pedir', manos: [[9, 5]], mazo: [9, 1], jugada: () => { hit(); hit(); }, cartas: [3], banco: 900 },
-  { nombre: '21 + Plantarse', manos: [[9, 5]], mazo: [4], jugada: () => { hit(); stand(); }, cartas: [3], banco: 1100 },
-  { nombre: 'Doblar + Plantarse', manos: [[5, 4]], mazo: [9], jugada: () => { dbl(); stand(); }, cartas: [3], banco: 1200 },
-  { nombre: 'Doblar + teclado (S, H y D)', manos: [[5, 4]], mazo: [9], jugada: () => { dbl(); for (const c of ['KeyS', 'KeyH', 'KeyD']) dispatchEvent(new KeyboardEvent('keydown', { code: c, key: c[3].toLowerCase(), bubbles: true })); }, cartas: [3], banco: 1200 },
+const BJS = [
+  { nombre: 'pasarse + Plantarse', manos: [[9, 5]], mazo: [9], jugada: () => { boton('pedir'); boton('plantarse'); }, cartas: [3], banco: 900 },
+  { nombre: 'pasarse + Pedir', manos: [[9, 5]], mazo: [9, 1], jugada: () => { boton('pedir'); boton('pedir'); }, cartas: [3], banco: 900 },
+  { nombre: '21 + Plantarse', manos: [[9, 5]], mazo: [4], jugada: () => { boton('pedir'); boton('plantarse'); }, cartas: [3], banco: 1100 },
+  { nombre: 'Doblar + Plantarse', manos: [[5, 4]], mazo: [9], jugada: () => { boton('doblar'); boton('plantarse'); }, cartas: [3], banco: 1200 },
+  { nombre: 'Doblar + teclado (S, H y D)', manos: [[5, 4]], mazo: [9], jugada: () => { boton('doblar'); for (const c of ['KeyS', 'KeyH', 'KeyD']) dispatchEvent(new KeyboardEvent('keydown', { code: c, key: c[3].toLowerCase(), bubbles: true })); }, cartas: [3], banco: 1200 },
   // Primera mano se pasa y enseguida se toca Plantarse: la segunda no se puede plantar sola
-  { nombre: 'manos divididas', manos: [[9, 5], [9, 6]], mazo: [9], jugada: () => { hit(); stand(); }, despues: () => { if (phase !== 'play' || hi !== 1 || hands[1].done) throw new Error('la segunda mano tiene que esperar su turno'); stand(); }, cartas: [3, 2], banco: 800 },
+  { nombre: 'manos divididas', manos: [[9, 5], [9, 6]], mazo: [9], jugada: () => { boton('pedir'); boton('plantarse'); }, despues: () => { if (G.fase !== 'juego' || G.hi !== 1 || G.manos[1].hecha) throw new Error('la segunda mano tiene que esperar su turno'); boton('plantarse'); }, cartas: [3, 2], banco: 800 },
 ];
 test('Blackjack: cada mano pasa al crupier y se paga una sola vez', { concurrency: true }, async t => {
-  await Promise.all(BJ.map(c => t.test(c.nombre, async () => {
+  await Promise.all(BJS.map(c => t.test(c.nombre, async () => {
     const j = await conJuego(nav, 'juego-local-30.html');
-    await j.f.waitForFunction(() => phase === 'bet' && shoe.length > 100);
+    await j.f.waitForFunction(() => state === 'menu' && BG.ui.open);
     await j.f.evaluate(({ manos, mazo }) => {
-      BG.ui.hide(); BG.start();
-      window.n = { settle: 0, dealer: 0, cartas: null, banco: null };
-      const s0 = settle, d0 = dealerPlay;
-      settle = () => { n.settle++; n.cartas = hands.map(h => h.cards.length); s0(); n.banco = bank; };
-      dealerPlay = () => { n.dealer++; d0(); };
-      const carta = r => ({ r, si: 0, up: true, t: 1 });
-      bank = 1000 - manos.length * 100; bet = 100; hi = 0;
-      hands = manos.map(m => ({ cards: m.map(carta), bet: 100, done: false, res: null }));
-      dealer = [carta(9), { ...carta(7), up: false }];
-      shoe.push(...mazo.slice().reverse().map(carta));
-      phase = 'play'; buildCtl();
+      BG.save('bank', 1000); BG.ui.hide(); start({ libre: true }); G.apostar(100); G.correr(); if (G.fase !== 'juego') { G.fase = 'juego'; } correrEv();
+      window.n = { pago: 0, destapa: 0, cartas: null, banco: null }; const p0 = EV.pago, d0 = EV.destapa;
+      EV.pago = e => { n.pago++; n.cartas = G.manos.map(h => h.c.length); n.banco = G.jug[0].f; p0(e); }; EV.destapa = e => { n.destapa++; d0(e); };
+      const carta = r => ({ r, s: 0, up: true }); G.jug[0].f = 1000 - manos.length * 100; G.hi = 0; G.fase = 'juego';
+      G.manos = manos.map(m => ({ j: 0, c: m.map(carta), bet: 100, hecha: false, res: null, dividida: manos.length > 1 })); G.banca = [carta(9), { ...carta(7), up: false }];
+      G.zapato.push(...mazo.slice().reverse().map(r => ({ r, s: 0 })));
     }, { manos: c.manos, mazo: c.mazo });
     await j.f.evaluate(c.jugada);
-    assert.equal(await j.f.evaluate(() => document.querySelectorAll('#b-hit,#b-stand,#b-dbl').length), 0, 'sin botones apenas termina la mano');
-    if (c.despues) { await esperar(800); await j.f.evaluate(c.despues); }
-    await j.f.waitForFunction(() => n.settle > 0, null, { timeout: 8000 });
-    await j.f.waitForFunction(() => phase === 'bet', null, { timeout: 6000 });
+    assert.equal(await j.f.evaluate(() => BOT().length), 0, 'sin botones apenas termina la mano');
+    if (c.despues) { await j.f.waitForFunction(() => G.fase === 'juego' && G.quieto(), null, { timeout: 5000 }); await j.f.evaluate(c.despues); }
+    await j.f.waitForFunction(() => n.pago > 0, null, { timeout: 8000 });
+    await j.f.waitForFunction(() => G.fase === 'apuesta', null, { timeout: 6000 });
     await esperar(900);
-    assert.deepEqual(await j.f.evaluate(() => n), { settle: 1, dealer: 1, cartas: c.cartas, banco: c.banco });
+    assert.deepEqual(await j.f.evaluate(() => n), { pago: 1, destapa: 1, cartas: c.cartas, banco: c.banco });
+    assert.equal(await j.f.evaluate(() => BG.load('bank')), c.banco);
     assert.deepEqual(j.p.errores, []);
     await j.p.context().close();
   })));

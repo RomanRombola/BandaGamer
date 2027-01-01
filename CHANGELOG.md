@@ -1,5 +1,21 @@
 # AltoVicio — Changelog
 
+## ⚓ V44 — Blackjack: la travesía del Doña Marea
+
+`pages/games/juego-local-30.html` (`game-044`), rehecho dentro del plan de identidad: el salón de juegos de un transatlántico de los años 30, en vertical.
+
+- **20 puertos en 4 tramos**, de Buenos Aires a Yokohama. Se gana llegando a una meta de fichas (o de manos ganadas) antes de que se acaben las manos. De 1 a 3 estrellas: llegar, cumplir el encargo y no usar favores.
+- **Cuatro crupieres que se delatan**: cuando espían su carta ponen cara de contentos (17 o más) o de preocupados (12 a 16). Nacho, el cangrejo, nunca disimula; Marisa, la foca, casi nunca; Ramón, el pelícano, a veces actúa; el capitán Bigotes pone la cara al revés.
+- **8 reglas de mesa**: cinco cartas ganan, noche de corazones, mar movido, dos manos, cartas a la vista, hora pico, mazo sin dieces y niebla.
+- **3 favores** por puerto: Catalejo (ver la carta tapada), Timón (cambiar la última) y Salvavidas (devuelve la que te pasa). El Consejo es gratis y ahora explica el porqué.
+- **20 postales** para juntar.
+- **De a dos** en el mismo celu: ocho manos cada uno contra la banca. No manda puntaje.
+- **Mesa libre**: la de siempre, con las mismas reglas, tus fichas y tu récord. Ahora manda un solo puntaje al levantarse de la mesa, no uno por mano.
+- El mazo equipado en la tienda se sigue usando. Las fichas son del juego: no se compran ni se cambian por VicioCoins.
+- Cuatro canciones de orquesta de a bordo: swing, rumba lenta, gitano y noche de gala.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/blackjack.test.js`, `e2e/blackjack.test.js` y la de "una mano se paga una vez" pasada a las reglas nuevas.
+
 ## 🎤 V43 — Trivia: El Gran Pico
 
 `pages/games/juego-local-20.html` (`game-034`), rehecho dentro del plan de identidad: un programa de concursos de los 80 conducido por el tucán Tito.

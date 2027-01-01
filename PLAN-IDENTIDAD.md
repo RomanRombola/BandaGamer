@@ -28,7 +28,7 @@ Primero los más pelados. ✅ terminado.
 | ✅ | Crucigrama | El Picotazo, el diario de la paloma Pluma | 20 páginas por tema con titular escondido, tapas para juntar, edición del día, Clásico | Tango: domingo, milonga, vals y función de noche |
 | ✅ | Cinco Letras | La imprenta de Minerva, la pulpa | 20 afiches (una, cadena de tres, dos a la vez, tipos gastados), palabra del día con calendario, Libre, 10.850 palabras | Contrabajo: swing, paseo, vals y noche |
 | ✅ | Trivia | El Gran Pico, con el tucán Tito | 20 programas, 9 clases de ronda, 6 rivales, 20 premios, mano a mano, Clásico, 550 preguntas | Cortinas de tele: slap, saxo y metales |
-| 12 | Blackjack | Salón de barco | Desafíos y crupier con gestos | Swing |
+| ✅ | Blackjack | El salón del transatlántico Doña Marea | 20 puertos, 4 crupieres que se delatan, 8 reglas de mesa, 3 favores, 20 postales, de a dos, Mesa libre | Orquesta: swing, rumba, gitano y gala |
 | 13 | Bodeguero | Depósito nocturno | Mundos, deshacer, estrellas | Bossa |
 | 14 | Salta Rana | Laguna y ruta | Zonas, coleccionar ranas | Banjo |
 | 15 | Ratón a la Fuga | Cocina de noche | Quesos, trampas, gatos con carácter | Jazz de puntillas |
