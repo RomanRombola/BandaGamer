@@ -1,5 +1,21 @@
 # AltoVicio — Changelog
 
+## 🐸 V46 — Salta Rana: la Orquesta del Charco
+
+`pages/games/juego-local-43.html` (`game-057`), rehecho dentro del plan de identidad: un recital de pueblo al aire libre, en vertical, con Ramona, la rana del banjo.
+
+- **20 cruces en 4 lugares**: la ruta del pueblo (autos, colectivos, tractores, motos y semáforos), el arroyo (troncos, tortugas, yacarés y camalotes que se hunden), la estación (trenes con campana y cintas de valijas) y la laguna de noche.
+- **En cada cruce falta un músico**: lo encontrás, viaja arriba de Ramona, se suma a la canción y lo llevás al escenario. Son **20 ranas y sapos que existen de verdad**, cada uno con su instrumento y un dato, y quedan en "La orquesta".
+- **Farolitos** (tres por cruce, para la tercera estrella; en la laguna además alumbran) y **moscas**: cada una es un **salto largo** que pasa por arriba de una fila.
+- Cada quinto cruce **algo te corre de atrás**: la barredora, la crecida, la topadora y la garza Filomena. En los demás, quedarse quieta mucho tiempo la trae, con aviso.
+- Si perdés una vida volvés al último pasto, no al principio.
+- **Sin parar**: una vida y a ver hasta dónde llegás.
+- **Clásico**: el de los 5 nidos, con las mismas velocidades, puntos y tu récord.
+- Tocar la pantalla salta para adelante, deslizar salta para ese lado, y hay botones (apretados, siguen saltando).
+- Cuatro canciones con banjo. `kit/musica.js` suma los instrumentos `banjo` y `violin`.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/salta-rana.test.js` y `e2e/salta-rana.test.js`.
+
 ## 📦 V45 — Bodeguero: turno noche
 
 `pages/games/juego-local-42.html` (`game-056`), rehecho dentro del plan de identidad: un depósito de noche, en vertical, con Nicanor el mapache y doña Lechuza, la jefa, por la radio.
