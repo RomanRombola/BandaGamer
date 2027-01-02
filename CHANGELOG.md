@@ -1,5 +1,9 @@
 # AltoVicio — Changelog
 
+## 🔧 V54.1 — Pruebas de GitHub en 4 partes
+
+La batería pasaba los 30 minutos de límite y GitHub la cortaba. Ahora corre repartida en 4 partes a la vez, con las mismas pruebas. El sitio no cambia.
+
 ## 🐞 V54 — Ludo: el mantel de picnic
 
 `pages/games/ludo.html` (`game-061`), rehecho dentro del plan de identidad. Todo está bordado en paño sobre un mantel a cuadros, y en el centro hay una torta.

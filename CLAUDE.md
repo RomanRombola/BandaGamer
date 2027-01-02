@@ -452,6 +452,7 @@ no se tiene que unir hasta arreglarla.
 cd tests && npm ci && npm test
 ```
 - Hace falta Node 22 y Java 21 (para el emulador). La primera vez, fuera de este entorno: `npx playwright install chromium`.
+- En GitHub la batería corre en 4 partes a la vez (V54.1, `npm run emu:parte` con `PARTE=1/4`): los archivos se reparten solos, así que una prueba nueva entra sin tocar nada. Si una parte se acerca a los 30 minutos, sumá otra en `pruebas.yml`.
 - `npm run estatico` (segundos, sin navegador ni Java): `estatico/catalogo.test.js` revisa el catálogo (ids y nombres sin repetir,
   juegos y portadas que existen, skins de AVKit = `cosmeticos.skin`, kit inyectado al día), el `?v=` de index/visor/Social contra `sw.js`,
   `PRECARGA`, las reglas, las fuentes prohibidas y las claves de localStorage.

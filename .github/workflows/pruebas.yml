@@ -19,8 +19,15 @@ permissions:
 
 jobs:
   pruebas:
+    name: pruebas (${{ matrix.parte }} de 4)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # La batería entera ya no entra en 30 minutos: se reparte por archivos en 4 partes que corren a la vez.
+    # Si una falla, las demás terminan igual, así se ve todo lo que hay para arreglar.
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: tests
@@ -52,7 +59,10 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Catálogo, caché de la app y kit (sin navegador)
+        if: matrix.parte == 1
         run: npm run estatico
 
       - name: Reglas de Firebase y recorridos en el navegador (emuladores)
-        run: npm run emu
+        run: npm run emu:parte
+        env:
+          PARTE: ${{ matrix.parte }}/4
