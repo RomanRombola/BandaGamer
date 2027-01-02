@@ -140,8 +140,8 @@ const juegos = [
       { id:"classic", nombre:"Clásico", precio:0,   colores:["#f8fafc","#ef4444","#22c55e","#eab308","#3b82f6"] },
       { id:"neon",    nombre:"Neón",    precio:450, colores:["#1e1b4b","#f43f5e","#10b981","#f59e0b","#06b6d4"] } ],
       dice:DADOS } },
-  { id:"game-062", nombre:"Generala",         categoria:"mesa", tags:["generala","dados","yahtzee","poker","full","online"], thumbnail:"assets/thumbs/hd-game-062.svg?v=20", embed_url:"games/generala.html", descripcion:"Armá escalera, full, póker y generala en 3 tiros. De 2 a 4 jugadores: Ranked online, en el mismo celular o contra el bot.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
-    modos:[{ id:"victorias", nombre:"Victorias" }],
+  { id:"game-062", nombre:"Generala",         categoria:"mesa", tags:["generala","dados","bar","cubilete","poker","full","online"], thumbnail:"assets/thumbs/cap-game-062.webp?v=46", embed_url:"games/generala.html", descripcion:"Sacudí el cubilete en la mesa del bar: escalera, full, póker y generala en tres tiros. 20 mesas para jugar solo en 4 bares, contra Beto, Nelly, Cacho, Lidia y el gato Ñato. Además, la Generala de siempre de 2 a 4: Ranked online, en el mismo celular o contra el bot.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }, { id:"ronda", nombre:"La ronda de bares", formato:"obras" }],
     cosmeticos:{ skin:[
       { id:"classic",    nombre:"Paño verde",  precio:0,   colores:["#064e3b","#047857"] },
       { id:"casino_red", nombre:"Casino rojo", precio:300, colores:["#7f1d1d","#b91c1c"] },

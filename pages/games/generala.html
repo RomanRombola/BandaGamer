@@ -5,511 +5,245 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Generala - AltoVicio</title>
   <style>
+    /* V55 · La mesa del bar: madera, paño, filete y papel de planilla */
     :root {
-      --bg-app: #0f172a;
-      --bg-panel: #1e293b;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --accent: #38bdf8;
-
-      /* Skin de Tapete / Mesa (Tienda AltoVicio) */
-      --felt-bg: #064e3b;
-      --felt-border: #047857;
-
-      /* Skin de Dados */
-      --dice-bg: #ffffff;
-      --dice-dot: #0f172a;
-      --dice-held: #facc15;
+      --bg-app: #6f4226; --papel: #fff6e0; --tinta: #2b1714; --suave: #6b4c40; --rojo: #b3262e; --oro: #e9b44c; --verde: #1f6b4f; --azul: #2f6fb0; --raya: #e5d3ae;
+      /* Paño y dados: los cambia la tienda (applyTheme / applyDice) */
+      --felt-bg: #064e3b; --felt-border: #047857; --dice-bg: #ffffff; --dice-dot: #0f172a; --dice-held: #facc15;
     }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg-app); color: var(--tinta); font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; touch-action: manipulation; }
+    h1, h2, h3, .mode-badge, .turn-player, .btn-primary, .mode-btn strong, .cas, #rollBtn { font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif; }
+    button { font-family: inherit; color: inherit; cursor: pointer; } button:focus-visible { outline: 3px solid var(--azul) !important; outline-offset: 2px !important; } [hidden] { display: none !important; }
+    #escena { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; } .top-bar, .screen { position: relative; z-index: 1; }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
+    .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; flex-shrink: 0; z-index: 3; }
+    .btn-icon { min-height: 48px; min-width: 48px; background: var(--papel); border: 2px solid var(--tinta); padding: 6px 12px; border-radius: 12px; font-weight: 800; font-size: 14px; box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3.5px var(--oro), 0 3px 0 var(--tinta); transition: transform .1s; }
+    .btn-icon:active { transform: translateY(2px); } .btn-icon[disabled] { opacity: .5; }
+    .mode-badge { font-size: 14px; font-weight: 800; padding: 7px 16px; border-radius: 10px; background: var(--rojo); color: #fff6e0; border: 2px solid var(--tinta); box-shadow: inset 0 0 0 1.5px var(--oro), 0 3px 0 var(--tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52vw; }
+
+    .screen { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 4px 8px 10px; gap: 6px; min-height: 0; } .screen.active { display: flex; }
+    .menu-card, .result-box, .lugar, .dock { background: var(--papel); border: 2.5px solid var(--tinta); border-radius: 18px; box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4.5px var(--oro), 0 5px 0 var(--tinta), 0 14px 26px rgba(20,5,5,.45); }
+    .menu-card { width: 100%; max-width: 384px; max-height: 100%; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 9px; }
+    .menu-card > * { flex: none; } .letrero { background: var(--rojo); border: 2.5px solid var(--tinta); border-radius: 14px; box-shadow: inset 0 0 0 2px var(--oro); display: flex; align-items: center; justify-content: center; min-height: 74px; padding: 4px; } .letrero canvas { max-width: 100%; }
+    .game-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .game-sub { text-align: center; color: var(--suave); font-size: 14px; font-weight: 600; }
+    .mode-btn { width: 100%; min-height: 54px; padding: 8px 14px; border-radius: 13px; border: 2px solid var(--tinta); background: #f4e1b8; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px; box-shadow: 0 3px 0 var(--tinta); transition: transform .1s; }
+    .mode-btn:active { transform: translateY(3px); box-shadow: none; } .mode-btn strong { display: block; font-size: 16px; font-weight: 800; } .mode-btn span { font-size: 12.5px; font-weight: 600; color: var(--suave); }
+    .mode-btn.ronda { background: var(--verde); min-height: 72px; box-shadow: inset 0 0 0 1.5px var(--oro), 0 3px 0 var(--tinta); } .mode-btn.ronda, .mode-btn.ronda span { color: #fff6e0; } .mode-btn.ronda strong { font-size: 20px; }
+    .mode-btn.ranked { background: var(--oro); } .mode-btn.ranked span { color: #573d06; } .mode-btn.casual { background: #a9cdea; } .mode-btn.casual span { color: #1f4467; }
+    .par { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; } .par .mode-btn { padding: 8px 11px; }
+    .pill-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .opt-pill { min-height: 48px; border-radius: 11px; border: 2px solid #c9ad84; background: #fffaf0; font-weight: 800; font-size: 13.5px; padding: 4px; } .opt-pill.selected { background: #f8dcd2; border-color: var(--rojo); color: #8c1f2d; }
+
+    /* La ronda de bares */
+    #rondaScreen { justify-content: flex-start; } .tira { background: var(--rojo); color: #fff6e0; border: 2px solid var(--tinta); border-radius: 10px; padding: 7px 16px; font-weight: 800; font-size: 14px; text-align: center; box-shadow: inset 0 0 0 1.5px var(--oro); }
+    .lista { width: 100%; max-width: 400px; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 2px 2px 14px; }
+    .lugar { padding: 14px 12px; flex: none; } .lugar h3 { font-size: 19px; color: var(--c); } .lugar p { font-size: 13px; color: var(--suave); font-weight: 600; margin-bottom: 8px; line-height: 1.3; } .lugar.cerrado { filter: saturate(.35) brightness(.9); }
+    .fila { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .nv { border: 2px solid transparent; border-radius: 12px; background: #f3e2bd; min-height: 78px; padding: 4px 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; } .nv[disabled] { opacity: .55; cursor: default; } .nv.sigue { background: #fff; border-color: var(--c); } .nv b { font-size: 13px; color: #9c6407; letter-spacing: 1px; line-height: 1.3; } .nv b i { color: #cdb791; font-style: normal; }
+
+    /* Partida */
+    #gameScreen { justify-content: flex-end; } #mesa { flex: 1; width: 100%; max-width: 620px; min-height: 0; touch-action: none; cursor: pointer; } #mesa:focus-visible { outline: none; }
+    .dock { width: 100%; max-width: 430px; padding: 9px 10px 10px; display: flex; flex-direction: column; gap: 6px; flex: none; }
+    .turno { display: flex; align-items: center; gap: 8px; } .turno .txt { flex: 1; min-width: 0; } .turn-player { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 16px; } #turnPlayerLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .turn-player b { background: var(--col, var(--rojo)); color: #fff; border-radius: 7px; padding: 0 8px; font-size: 15px; flex: none; }
+    #avReloj { background: var(--tinta) !important; color: #ffe9a8; margin-left: 0 !important; flex: none; }
+    .turn-hint { font-size: 13px; line-height: 1.25; font-weight: 600; color: var(--suave); min-height: 32px; display: flex; align-items: center; }
+    .turno .btn-icon { padding: 4px 8px; font-size: 12px; }
+    .casillas { display: grid; grid-template-columns: repeat(30, 1fr); gap: 4px; }
+    .cas { grid-column: span 5; min-height: 60px; border: 1.5px solid var(--raya); border-radius: 9px; background: #fffdf6; padding: 3px 1px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; position: relative; transition: transform .08s; font-weight: 800; min-width: 0; } .cas.g { grid-column: span 6; }
+    .cas .no { font-size: 12px; line-height: 1.1; color: var(--suave); display: flex; align-items: center; height: 17px; white-space: nowrap; letter-spacing: -.1px; } .cas .va { font-size: 20px; line-height: 1; min-height: 20px; color: var(--azul); } .cas .ot { font-size: 11px; line-height: 1.1; height: 13px; display: flex; gap: 5px; } .cas .ot i { font-style: normal; color: var(--k); }
+    .cas.hecha { background: #f3e5c5; } .cas.hecha .va { color: var(--tinta); } .cas.nula .va { color: #a08a72; } .cas.puede { border-color: #b99b6a; } .cas.puede:active { transform: scale(.95); } .cas.puede .va { color: #1a7a4c; } .cas.puede.cero .va { color: #b0907a; font-size: 16px; }
+    .cas.mejor { border: 2.5px solid var(--verde); background: #e4f5d9; } .cas.tacha { border: 2.5px solid var(--rojo); background: #fbe0da; } .cas.tacha .va { color: var(--rojo); font-size: 13px; } .cas.recien { animation: anota .5s ease-out; } @keyframes anota { 0% { transform: scale(1.18) rotate(-3deg); background: #ffe58f; } 100% { transform: none; } } .cas.nojuega { opacity: .3; } .cas[disabled] { cursor: default; }
+    .cas.pedido::after { content: '+10'; position: absolute; top: -11px; left: 50%; transform: translateX(-50%); line-height: 14px; background: var(--rojo); color: #fff; font-size: 11px; border-radius: 7px; padding: 1px 5px; border: 1.5px solid var(--tinta); }
+    .acciones { display: flex; gap: 7px; } #rollBtn { flex: 1; min-height: 54px; border: 2.5px solid var(--tinta); border-radius: 13px; background: var(--rojo); color: #fff6e0; font-weight: 900; font-size: 19px; box-shadow: inset 0 0 0 2px var(--oro), 0 4px 0 var(--tinta); display: flex; align-items: center; justify-content: center; gap: 9px; padding: 0 6px; } #rollBtn:active { transform: translateY(3px); box-shadow: inset 0 0 0 2px var(--oro); } #rollBtn[disabled] { background: #c9b48f; color: #5d463a; cursor: default; font-size: 15px; } #rollBtn i { width: 9px; height: 9px; border-radius: 50%; background: var(--oro); box-shadow: 0 0 0 1.5px var(--tinta); } #rollBtn i.no { background: #6b2026; } #rollBtn[disabled] i { display: none; }
+    .acciones .btn-icon { padding: 2px 4px; min-width: 62px; min-height: 54px; font-size: 11.5px; line-height: 1.1; display: flex; flex-direction: column; align-items: center; justify-content: center; } .acciones .btn-icon.activo { background: #ffe2b0; } .acciones b { font-size: 16px; }
+    .encargos { display: flex; gap: 6px; } .encargos span { flex: 1; min-width: 0; background: #f3e5c5; border-radius: 9px; padding: 4px 8px; font-size: 12px; font-weight: 700; line-height: 1.15; display: flex; gap: 5px; align-items: center; color: var(--suave); } .encargos .si { background: #ffe08a; color: #5f3f03; }
+    @media (max-height: 640px) and (orientation: portrait) { .dock { gap: 4px; padding: 7px 9px 8px; } .cas { min-height: 54px; } .cas .va { font-size: 18px; min-height: 18px; } .acciones .btn-icon, #rollBtn { min-height: 48px; } .turn-hint { min-height: 30px; font-size: 12.5px; } .screen { padding-bottom: 7px; } }
+    @media (orientation: landscape) and (max-height: 540px) {
+      #gameScreen.active { flex-direction: row; gap: 10px; margin-top: -58px; padding: 6px 8px 8px; align-items: stretch; } #mesa { max-width: none; } .dock { width: 46%; max-width: 420px; margin-top: 54px; justify-content: space-between; gap: 3px; padding: 7px 9px; align-self: stretch; } .cas { min-height: 48px; padding: 1px; } .cas .no { height: 14px; font-size: 11.5px; } .cas .va { font-size: 17px; min-height: 17px; } .turn-hint { min-height: 0; } .acciones .btn-icon, #rollBtn { min-height: 48px; } .mode-badge { visibility: hidden; }
+      .encargos span { padding: 2px 6px; font-size: 11.5px; }
     }
+    body.demo .dock { display: none; } body.demo #gameScreen.active { padding: 0; margin: 0; }
 
-    body {
-      background: radial-gradient(120% 80% at 50% 0%, #1b2540 0%, var(--bg-app) 60%);
-      color: var(--text-main);
-      font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      touch-action: manipulation;
-    }
-
-    h1, h2, .mode-badge, .roll-btn, .flash { font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif; }
-
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 4px 10px;
-      background: var(--bg-panel);
-      border-bottom: 1px solid rgba(255,255,255,0.08);
-      flex-shrink: 0;
-    }
-
-    .btn-icon {
-      min-height: 48px; min-width: 48px; background: rgba(255,255,255,0.08);
-      border: none;
-      color: var(--text-main);
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-      font-family: inherit;
-      transition: transform .1s ease, background .15s ease;
-    }
-    .btn-icon:active { transform: scale(.94); background: rgba(255,255,255,0.14); }
-
-    .mode-badge {
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent);
-    }
-
-    .screen {
-      flex: 1;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      padding: 12px;
-      gap: 10px;
-      overflow: hidden;
-      min-height: 0;
-    }
-
-    .screen.active { display: flex; animation: aparecer .25s ease-out; }
-    @keyframes aparecer { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-    #menuScreen { justify-content: center; }
-
-    /* MENÚ */
-    .menu-card {
-      width: 100%;
-      max-width: 390px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.04), transparent), var(--bg-panel);
-      border-radius: 22px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      border: 1px solid rgba(255,255,255,0.08);
-      box-shadow: 0 20px 40px rgba(0,0,0,0.35);
-    }
-
-    .menu-dados { display: flex; justify-content: center; gap: 8px; }
-    .menu-dados .die { width: 40px; cursor: default; animation: flotar 2.4s ease-in-out infinite; }
-    .menu-dados .die:nth-child(2) { animation-delay: .3s; } .menu-dados .die:nth-child(3) { animation-delay: .6s; }
-    @keyframes flotar { 50% { transform: translateY(-6px) rotate(6deg); } }
-
-    .game-title { text-align: center; font-size: 28px; font-weight: 800; }
-    .game-sub { text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 4px; }
-
-    .selector-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      margin-bottom: 6px;
-      display: block;
-    }
-
-    .pill-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-
-    .opt-pill {
-      padding: 10px 8px;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.12);
-      background: rgba(255,255,255,0.04);
-      color: var(--text-main);
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-      font-family: inherit;
-    }
-
-    .opt-pill.selected {
-      background: rgba(56, 189, 248, 0.2);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .mode-btn {
-      width: 100%;
-      padding: 13px 14px;
-      border-radius: 14px;
-      border: 1px solid rgba(255,255,255,0.1);
-      background: rgba(255,255,255,0.05);
-      color: var(--text-main);
-      text-align: left;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: inherit;
-      box-shadow: 0 3px 0 rgba(0,0,0,.25);
-      transition: transform .1s ease, box-shadow .1s ease;
-    }
-    .mode-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.25); }
-
-    .mode-btn.ranked {
-      background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(99,102,241,0.2));
-      border-color: var(--accent);
-    }
-
-    .mode-btn strong { display: block; font-size: 14px; }
-    .mode-btn span { font-size: 11px; color: var(--text-muted); }
-
-    /* PLANILLA DE PUNTAJES */
-    .scorecard-wrap {
-      width: 100%;
-      max-width: 440px;
-      flex: 1;
-      min-height: 0;
-      background: var(--bg-panel);
-      border-radius: 16px;
-      border: 1px solid rgba(255,255,255,0.08);
-      overflow-y: auto;
-      box-shadow: 0 10px 24px rgba(0,0,0,.3);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-
-    th, td {
-      padding: 7px 8px;
-      text-align: center;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
-    }
-
-    th:first-child, td:first-child {
-      text-align: left;
-      padding-left: 12px;
-      font-weight: 700;
-    }
-
-    th {
-      background: rgba(15, 23, 42, 0.92);
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      font-size: 12px;
-      color: var(--text-muted);
-      max-width: 80px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    th.active-col {
-      color: var(--accent);
-      border-bottom: 2px solid var(--accent);
-    }
-
-    td.preview {
-      color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
-      font-weight: 800;
-      cursor: pointer;
-      transition: background .15s ease, transform .1s ease;
-    }
-    td.preview:active { background: rgba(56, 189, 248, 0.3); }
-    td.preview.top { box-shadow: inset 0 0 0 2px var(--accent); }
-
-    td.preview.zero {
-      color: #f87171;
-      background: rgba(248, 113, 113, 0.08);
-      box-shadow: none;
-    }
-
-    td.locked-val {
-      font-weight: 700;
-      color: var(--text-main);
-    }
-    td.recien { animation: anotar .6s ease-out; }
-    @keyframes anotar { 0% { background: rgba(250,204,21,.55); transform: scale(1.15); } 100% { background: transparent; transform: none; } }
-
-    tr.total-row td {
-      background: rgba(15, 23, 42, 0.95);
-      font-weight: 900;
-      font-size: 14px;
-      position: sticky;
-      bottom: 0;
-    }
-
-    /* TAPETE Y DADOS */
-    .felt-dock {
-      width: 100%;
-      max-width: 440px;
-      background:
-        radial-gradient(120% 90% at 50% 20%, rgba(255,255,255,.1), transparent 60%),
-        repeating-linear-gradient(45deg, rgba(255,255,255,.025) 0 2px, transparent 2px 5px),
-        var(--felt-bg);
-      border: 4px solid var(--felt-border);
-      border-radius: 20px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      flex-shrink: 0;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.45), inset 0 4px 12px rgba(0,0,0,.35);
-    }
-
-    .turn-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
-      font-weight: 700;
-      gap: 8px;
-    }
-    #turnPlayerLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    .dice-row {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-    }
-
-    /* Dado con puntos de verdad */
-    .die {
-      aspect-ratio: 1 / 1;
-      background: radial-gradient(circle at 30% 25%, #fff 0%, var(--dice-bg) 55%);
-      border-radius: 14px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: repeat(3, 1fr);
-      padding: 16%;
-      cursor: pointer;
-      border: 3px solid transparent;
-      box-shadow: 0 5px 0 color-mix(in srgb, var(--dice-bg) 65%, #000), 0 8px 14px rgba(0,0,0,0.35);
-      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow .16s ease;
-      position: relative;
-    }
-    .die i { width: 78%; aspect-ratio: 1; border-radius: 50%; background: var(--dice-dot); place-self: center; box-shadow: inset 0 2px 2px rgba(0,0,0,.4); }
-    .die.vacio i { opacity: .18; }
-
-    .die.held {
-      border-color: var(--dice-held);
-      transform: translateY(-6px);
-      box-shadow: 0 10px 0 -2px color-mix(in srgb, var(--dice-held) 60%, #000), 0 14px 18px rgba(0,0,0,0.35);
-    }
-    .die.held::after { content: 'GUARDADO'; position: absolute; bottom: -17px; left: 50%; transform: translateX(-50%); font-size: 8px; font-weight: 900; letter-spacing: .5px; color: var(--dice-held); }
-
-    /* [CLAUDE-HOOK] cubilete: los dados se sacuden y caen rebotando uno por uno */
-    .die.rolling { animation: cubilete 0.18s linear infinite; }
-    .die.cae { animation: caer .42s cubic-bezier(.2,1.5,.45,1) both; }
-    @keyframes cubilete {
-      0%, 100% { transform: translate(0, 0) rotate(0deg) scale(.92); }
-      25% { transform: translate(-3px, -4px) rotate(-14deg) scale(.9); }
-      75% { transform: translate(3px, -2px) rotate(14deg) scale(.94); }
-    }
-    @keyframes caer {
-      0% { transform: translateY(-40px) rotate(var(--giro, 90deg)) scale(1.1); opacity: .2; }
-      60% { transform: translateY(4px) rotate(-6deg); opacity: 1; }
-      100% { transform: none; }
-    }
-
-    .roll-btn {
-      width: 100%;
-      padding: 12px;
-      border-radius: 12px;
-      border: none;
-      background: var(--accent);
-      color: #0f172a;
-      font-weight: 900;
-      font-size: 15px;
-      cursor: pointer;
-      box-shadow: 0 4px 0 #0284c7;
-      transition: transform .1s ease, box-shadow .1s ease;
-      margin-top: 6px;
-    }
-    .roll-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #0284c7; }
-
-    .roll-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    /* Cartel de jugada grande [CLAUDE-HOOK] */
-    .flash {
-      position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%) scale(.6);
-      font-size: 40px; font-weight: 900; letter-spacing: 1px; color: #fff; z-index: 45; pointer-events: none; opacity: 0;
-      text-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 24px var(--flash-color, #facc15);
-      white-space: nowrap;
-    }
-    .flash small { display: block; text-align: center; font-size: 16px; color: var(--flash-color, #facc15); }
-    .flash.show { animation: flash 1.3s ease-out forwards; }
-    @keyframes flash { 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 30% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -70%) scale(1); } }
-    .confeti { position: fixed; width: 8px; height: 12px; z-index: 44; pointer-events: none; animation: confeti 1.1s ease-in forwards; }
-    @keyframes confeti { to { transform: translate(var(--dx), 70vh) rotate(var(--rot)); opacity: 0; } }
-
-    /* MODAL / ESPERA */
-    .overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.85);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 50;
-    }
-
-    .overlay.show { display: flex; animation: aparecer .2s ease-out; }
-
-    .result-box {
-      background: var(--bg-panel);
-      padding: 24px;
-      border-radius: 22px;
-      width: 100%;
-      max-width: 340px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      border: 1px solid rgba(255,255,255,0.12);
-      box-shadow: 0 24px 50px rgba(0,0,0,.5);
-      animation: pop .3s cubic-bezier(.2,1.4,.4,1);
-    }
-    @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
-
-    .spinner { width: 42px; height: 42px; margin: 0 auto; border-radius: 50%; border: 4px solid rgba(255,255,255,.12); border-top-color: var(--accent); animation: girar .8s linear infinite; }
-    @keyframes girar { to { transform: rotate(360deg); } }
-    .toast { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 30px); opacity: 0; background: #0b1222; border: 1px solid rgba(255,255,255,.14); padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; z-index: 60; transition: all .25s ease; max-width: 90vw; text-align: center; }
-    .toast.show { opacity: 1; transform: translate(-50%, 0); }
-      /* V18 · Banner de turno (Pass & Play) y confeti de victoria */
-    #avTurnBanner {
-      position: fixed; left: 50%; top: 18%; z-index: 45; pointer-events: none;
-      display: flex; align-items: center; gap: 10px;
-      padding: 12px 22px; border-radius: 999px;
-      background: rgba(15, 23, 42, 0.92); border: 2px solid var(--banner-color);
-      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 0 24px color-mix(in srgb, var(--banner-color) 40%, transparent);
-      font-family: 'Outfit', system-ui, sans-serif; font-size: 20px; font-weight: 800; color: #fff;
-      white-space: nowrap; opacity: 0; transform: translate(-50%, -14px) scale(0.92);
-    }
-    #avTurnBanner i { width: 14px; height: 14px; border-radius: 50%; background: var(--banner-color); box-shadow: 0 0 10px var(--banner-color); }
-    #avTurnBanner.show { animation: avBanner 1.5s cubic-bezier(.2, .9, .3, 1) forwards; }
-    @keyframes avBanner {
-      0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
-      14%, 72% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-      100% { opacity: 0; transform: translate(-50%, -8px) scale(0.98); }
-    }
-    .av-confeti { position: fixed; top: -14px; width: 8px; height: 13px; border-radius: 2px; z-index: 60; pointer-events: none; animation: avConfeti 1.4s ease-in forwards; }
-    @keyframes avConfeti { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .2; } }
-    @media (prefers-reduced-motion: reduce) { #avTurnBanner.show { animation-duration: 2s; } .av-confeti { display: none; } }
+    .overlay { position: fixed; inset: 0; background: rgba(35, 14, 12, .66); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; } .overlay.show { display: flex; }
+    .result-box { padding: 20px 18px; width: 100%; max-width: 350px; max-height: 100%; overflow-y: auto; text-align: center; display: flex; flex-direction: column; gap: 10px; animation: pop .3s cubic-bezier(.2,1.4,.4,1); } @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+    .result-box > * { flex: none; } .result-box h2 { font-size: 24px; font-weight: 900; color: var(--rojo); line-height: 1.1; } .result-box p { color: var(--suave); font-size: 14.5px; font-weight: 600; line-height: 1.35; } .dibujo { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 0; }
+    .estrellas { display: flex; flex-direction: column; gap: 5px; text-align: left; } .estrellas div { display: flex; gap: 8px; align-items: center; background: #f3e5c5; border-radius: 10px; padding: 7px 11px; font-size: 14px; font-weight: 700; color: var(--suave); } .estrellas .si { background: #ffe08a; color: #5f3f03; } .estrellas b { font-size: 18px; color: #9c6407; }
+    .btn-primary { background: var(--rojo); color: #fff6e0; border: 2px solid var(--tinta); padding: 10px; min-height: 50px; border-radius: 13px; font-weight: 800; font-size: 16px; box-shadow: inset 0 0 0 1.5px var(--oro), 0 3px 0 var(--tinta); } .btn-primary:active { transform: translateY(3px); } .btn-primary.verde { background: var(--verde); }
+    .planilla { width: 100%; border-collapse: collapse; font-size: 14px; font-weight: 700; } .planilla th, .planilla td { border-bottom: 1.5px solid var(--raya); padding: 4px 3px; text-align: center; max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .planilla th:first-child, .planilla td:first-child { text-align: left; color: var(--suave); } .planilla tr:last-child td { border: none; font-size: 17px; font-weight: 900; }
+    .spinner { width: 46px; height: 46px; margin: 0 auto; border-radius: 11px; border: 5px solid var(--rojo); background: #fffaf0 radial-gradient(circle, var(--tinta) 5px, transparent 6px); animation: girar 1.6s cubic-bezier(.6,0,.4,1) infinite; } @keyframes girar { to { transform: rotate(360deg); } }
+    .toast { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 30px); opacity: 0; background: var(--tinta); color: #fff6e0; padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 700; z-index: 60; transition: all .25s ease; width: max-content; max-width: 90vw; text-align: center; pointer-events: none; } .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    #avTurnBanner, #cartel { position: fixed; left: 50%; z-index: 45; pointer-events: none; border: 2.5px solid var(--tinta); box-shadow: inset 0 0 0 2px var(--oro), 0 4px 0 var(--tinta); font-family: 'Outfit', system-ui, sans-serif; font-weight: 800; white-space: nowrap; opacity: 0; }
+    #avTurnBanner { top: 12%; display: flex; align-items: center; gap: 10px; padding: 11px 20px; border-radius: 12px; background: var(--papel); font-size: 20px; color: var(--tinta); transform: translate(-50%, -14px) scale(.92); } #avTurnBanner i { width: 16px; height: 16px; border-radius: 5px; background: var(--banner-color); } #avTurnBanner.show { animation: avBanner 1.3s cubic-bezier(.2,.9,.3,1) forwards; }
+    @keyframes avBanner { 0% { opacity: 0; transform: translate(-50%, -14px) scale(.92); } 14%, 72% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -8px) scale(.98); } }
+    #cartel { top: 30%; background: var(--rojo); color: #fff6e0; font-size: 31px; font-weight: 900; line-height: 1.05; padding: 12px 26px; border-radius: 16px; text-align: center; transform: translate(-50%, 0) scale(.6); } #cartel small { display: block; font-size: 16px; color: #ffe08a; } #cartel.show { animation: cartel 1.5s cubic-bezier(.2,1.5,.4,1) forwards; } @keyframes cartel { 0% { opacity: 0; transform: translate(-50%, 0) scale(.5) rotate(-5deg); } 14%, 76% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(-2deg); } 100% { opacity: 0; transform: translate(-50%, -14px) scale(.96) rotate(-2deg); } }
+    .av-confeti { position: fixed; top: -14px; width: 9px; height: 14px; border-radius: 3px; z-index: 60; pointer-events: none; animation: avConfeti 1.4s ease-in forwards; } @keyframes avConfeti { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .2; } }
+    @media (prefers-reduced-motion: reduce) { .av-confeti { display: none; } }
   </style>
 </head>
 <body>
-
+  <canvas id="escena" aria-hidden="true"></canvas>
   <header class="top-bar">
     <button class="btn-icon" id="btnBack">← Salir</button>
-    <span class="mode-badge" id="modeBadge">Generala AltoVicio</span>
-    <button class="btn-icon" id="btnSound">🔊</button>
+    <span class="mode-badge" id="modeBadge">AltoVicio</span>
+    <button class="btn-icon" id="btnSound" aria-label="Sonido y música">🔊</button>
   </header>
 
-  <!-- PANTALLA 1: MENÚ -->
   <main class="screen active" id="menuScreen">
     <div class="menu-card">
-      <div class="menu-dados" id="menuDados"></div>
-      <h1 class="game-title">Generala</h1>
-      <p class="game-sub">Armá las mejores combinaciones en 3 tiros</p>
-
-      <div>
-        <span class="selector-label">Cantidad de Jugadores</span>
-        <div class="pill-row" id="playerCountRow">
-          <button class="opt-pill selected" data-val="2">2 Jug.</button>
-          <button class="opt-pill" data-val="3">3 Jug.</button>
-          <button class="opt-pill" data-val="4">4 Jug.</button>
-        </div>
+      <div class="letrero" id="menuLetrero"></div><h1 class="game-title">Generala</h1>
+      <button class="mode-btn ronda" id="btnRonda"><div><strong>La ronda de bares</strong><span id="rondaSub">20 mesas para jugar solo</span></div><span id="rondaDib"></span></button>
+      <div class="pill-row" id="playerCountRow"><button class="opt-pill selected" data-val="2">2 jugadores</button><button class="opt-pill" data-val="3">3 jugadores</button><button class="opt-pill" data-val="4">4 jugadores</button></div>
+      <div class="par">
+        <button class="mode-btn ranked" onclick="AV_CASUAL=false;startGame('ranked')"><div><strong>🏆 Ranked</strong><span>Elo y ligas</span></div></button>
+        <button class="mode-btn casual" onclick="AV_CASUAL=true;startGame('ranked')"><div><strong>🌐 Casual</strong><span>Online, sin Elo</span></div></button>
       </div>
-
-      <button class="mode-btn ranked" onclick="AV_CASUAL=false;startGame('ranked')">
-        <div>
-          <strong>🏆 Ranked</strong>
-          <span>Elo y ligas · cuenta para tus misiones diarias</span>
-        </div>
-        <span>Jugar →</span>
-      </button>
-      <button class="mode-btn casual" style="border-color:rgba(52,211,153,.5)" onclick="AV_CASUAL=true;startGame('ranked')"><div><strong>🌐 Online Casual</strong><span>Rivales al azar · no cambia tu Elo</span></div><span>Jugar →</span></button>
-
-      <button class="mode-btn" onclick="startGame('local')">
-        <div>
-          <strong>📱 Mismo Celular (Pass & Play)</strong>
-          <span>2 a 4 amigos sin internet</span>
-        </div>
-        <span>Local →</span>
-      </button>
-
-      <button class="mode-btn" onclick="startGame('solo')">
-        <div>
-          <strong>🤖 1 Jugador vs Bot</strong>
-          <span>Duelo táctico offline</span>
-        </div>
-        <span>Solo →</span>
-      </button>
+      <div class="par">
+        <button class="mode-btn" id="btnLocal"><div><strong>📱 Mismo celu</strong><span>De 2 a 4</span></div></button>
+        <button class="mode-btn" onclick="startGame('solo')"><div><strong>🤖 Bot</strong><span>Generala clásica</span></div></button>
+      </div>
+      <p class="game-sub">Cinco dados, tres tiros y una planilla</p>
     </div>
   </main>
 
-  <!-- PANTALLA 2: TABLERO -->
+  <section class="screen" id="rondaScreen"><div class="tira" id="rondaTira"></div><div class="lista" id="rondaLista"></div></section>
+
   <section class="screen" id="gameScreen">
-    <div class="scorecard-wrap">
-      <table>
-        <thead>
-          <tr id="scoreHeader"></tr>
-        </thead>
-        <tbody id="scoreBody"></tbody>
-      </table>
-    </div>
-
-    <div class="felt-dock">
-      <div class="turn-header">
-        <span id="turnPlayerLabel">Turno: Vos</span>
-        <span id="rollsLeftLabel">Tiros restantes: 3</span>
-      </div>
-
-      <div class="dice-row" id="diceRow"></div>
-
-      <button class="roll-btn" id="rollBtn">Tirar Dados (3)</button>
+    <div id="mesa" role="application" tabindex="0" aria-label="Mesa de dados. Barra espaciadora para tirar y números 1 a 6 para apartar un dado."></div>
+    <div class="dock">
+      <div class="turno"><div class="txt"><div class="turn-player"><span id="turnPlayerLabel">Vos</span><b id="turnTotal">0</b></div><span class="turn-hint" id="turnHint" aria-live="polite"></span></div><button class="btn-icon" id="btnRapido" hidden aria-label="Velocidad">x1</button><button class="btn-icon" id="btnPlanilla" aria-label="Ver la planilla de todos">Planilla</button></div>
+      <div class="casillas" id="casillas"></div>
+      <div class="encargos" id="encargos" hidden></div>
+      <div class="acciones"><button class="btn-icon" id="btnCafe" hidden></button><button id="rollBtn">Tirar</button><button class="btn-icon" id="btnMedia" hidden></button></div>
     </div>
   </section>
 
-  <!-- MODAL FIN DE PARTIDA -->
-  <div class="overlay" id="resultOverlay">
-    <div class="result-box">
-      <h2 id="resultTitle" style="font-size:24px;">¡Victoria!</h2>
-      <p id="resultDesc" style="color:var(--text-muted); font-size:14px;"></p>
-      <button class="roll-btn" id="btnRematch">Jugar de nuevo</button>
-      <button class="btn-icon" id="btnMenu">Cambiar modo</button>
-    </div>
-  </div>
+  <div class="overlay" id="nivelOverlay"><div class="result-box">
+    <div class="dibujo" id="nivelDib"></div><h2 id="nivelTit"></h2><p id="nivelDesc"></p><div class="estrellas" id="nivelEnc"></div>
+    <button class="btn-primary verde" id="btnJugarNivel">Sentarse</button><button class="btn-icon" id="btnCerrarNivel">Volver</button>
+  </div></div>
 
-  <!-- ESPERA DE RIVALES (Ranked) -->
-  <div class="overlay" id="waitOverlay">
-    <div class="result-box">
-      <div class="spinner"></div>
-      <h2 style="font-size:20px;" id="waitTit">Ranked</h2>
-      <p id="waitText" style="color:var(--text-muted); font-size:14px;">Buscando rivales…</p>
-      <button class="btn-icon" id="btnCancelWait">Cancelar</button>
-    </div>
-  </div>
-  <div class="flash" id="flash"></div>
-  <div class="toast" id="toast"></div>
+  <div class="overlay" id="resultOverlay"><div class="result-box">
+    <div class="dibujo" id="resultDib"></div><h2 id="resultTitle">¡Ganaste!</h2><p id="resultDesc"></p><div class="estrellas" id="resultEstrellas" hidden></div>
+    <button class="btn-primary verde" id="btnSigue" hidden>Siguiente mesa</button><button class="btn-primary" id="btnRematch">Revancha</button><button class="btn-icon" id="btnMenu">Cambiar modo</button>
+  </div></div>
 
+  <div class="overlay" id="planillaOverlay"><div class="result-box"><h2>La planilla</h2><table class="planilla"><thead><tr id="scoreHeader"></tr></thead><tbody id="scoreBody"></tbody></table><button class="btn-icon" id="btnCerrarPlanilla">Volver a la mesa</button></div></div>
+
+  <div class="overlay" id="localOverlay"><div class="result-box">
+    <h2>¿Cómo se juega acá?</h2>
+    <button class="mode-btn" data-r=""><div><strong>Clásica</strong><span>Generala de toda la vida</span></div></button>
+    <button class="mode-btn" data-r="ases"><div><strong>Ases comodines</strong><span>El 1 vale por cualquier número</span></div></button>
+    <button class="mode-btn" data-r="pedido"><div><strong>El pedido del mozo</strong><span>Cada ronda, una casilla paga 10 más</span></div></button>
+    <button class="mode-btn" data-r="seis"><div><strong>Seis dados</strong><span>Valen los mejores cinco</span></div></button>
+    <button class="btn-icon" id="btnCancelLocal">Volver</button>
+  </div></div>
+
+  <div class="overlay" id="waitOverlay"><div class="result-box">
+    <div class="spinner"></div><h2 style="font-size:20px" id="waitTit">Ranked</h2><p id="waitText">Buscando rivales…</p><button class="btn-icon" id="btnCancelWait">Cancelar</button>
+  </div></div>
+  <div id="cartel" aria-hidden="true"></div><div class="toast" id="toast"></div>
+
+  <script src="kit/musica.js?v=46"></script>
   <script>
+    /*REGLAS*/
+    /* Las reglas de la Generala, sin dibujo ni DOM (las usan el juego, los parroquianos y las pruebas).
+       e = { n jugadores, r regla, cats casillas en juego, s[i] planilla (null = libre), ext[i] puntos de pedidos, t turno, ronda, ped, caf[i], med[i], st[i], fuera[i] }
+       Reglas de bar: '' clásica · 'ases' los 1 son comodines · 'pedido' en cada ronda se canta una casilla que paga 10 más · 'seis' se tiran seis dados y valen los mejores cinco.
+       Online se juega siempre con la regla clásica, la planilla entera y sin ayudas. */
+    const GE = (() => {
+      const CATS = ['1', '2', '3', '4', '5', '6', 'escalera', 'full', 'poker', 'generala', 'doble'], GRANDES = CATS.slice(6), PEDIDO = 10, TOPE = 3;
+      const cuenta = d => { const c = [0, 0, 0, 0, 0, 0, 0]; for (const x of d) c[x]++; return c; };
+      // Lo que vale una casilla. tiro 1 = servida; con = ya tiene la primera generala
+      function cinco(cat, c, serv, con, ases) {
+        const f = +cat; if (f) return c[f] * f;
+        const w = ases ? c[1] : 0, v = ases ? c.slice(2).filter(Boolean) : c.slice(1).filter(Boolean), max = Math.max(0, ...v);
+        if (cat === 'escalera') { if (ases) return max <= 1 ? (serv ? 25 : 20) : 0; if (max > 1) return 0; return !c[1] || !c[6] || !c[2] ? (serv ? 25 : 20) : 0; }   // 12345, 23456 o 34561
+        if (cat === 'full') return (ases ? v.length <= 2 && max <= 3 : v.length === 2 && max === 3) ? (serv ? 35 : 30) : 0;
+        if (cat === 'poker') return max + w >= 4 ? (serv ? 45 : 40) : 0;
+        if (cat === 'generala') return max + w >= 5 ? (serv ? 60 : 50) : 0;
+        return max + w >= 5 && con ? 100 : 0;
+      }
+      function puntos(cat, d, tiro, con, r) {
+        const c = cuenta(d), a = r === 'ases'; if (d.length < 6) return cinco(cat, c, tiro === 1, con, a);
+        let m = 0; for (let f = 1; f < 7; f++) if (c[f]) { c[f]--; m = Math.max(m, cinco(cat, c, tiro === 1, con, a)); c[f]++; } return m;
+      }
+      const crear = (o = {}) => { const n = o.n || 2, L = v => Array.from({ length: n }, () => v), cats = o.cats || CATS; return { n, r: o.r || '', cats, s: L(0).map(() => Object.fromEntries(CATS.map(c => [c, null]))), ext: L(0), t: 0, ronda: 0, ped: null, cant: [], caf: L(o.caf || 0), med: L(o.med || 0), con: !!o.caf, fuera: L(false), st: L(0).map(() => ({ serv: 0, gran: 0, tach: 0, caf: 0, med: 0, ped: 0 })) }; };
+      const libres = (e, i) => e.cats.filter(c => e.s[i][c] === null), tiene = (e, i) => e.s[i].generala > 0, dados = e => e.r === 'seis' ? 6 : 5;
+      const total = (e, i) => CATS.reduce((a, c) => a + (e.s[i][c] || 0), 0) + e.ext[i];
+      const vale = (e, i, c, d, tiro) => puntos(c, d, tiro, tiene(e, i), e.r), bono = (e, c, p) => p > 0 && e.ped === c ? PEDIDO : 0;
+      function anotar(e, i, c, d, tiro) {
+        const pts = vale(e, i, c, d, tiro), b = bono(e, c, pts), s = e.st[i], serv = tiro === 1 && pts > 0 && !+c; e.s[i][c] = pts; e.ext[i] += b; if (b) s.ped++; if (serv) s.serv++; if (pts && !+c) s.gran++;
+        let regalo = ''; if (!pts) s.tach++; if (e.con) { if (!pts && e.caf[i] < TOPE) { e.caf[i]++; regalo = 'caf'; } else if (serv && e.med[i] < TOPE) { e.med[i]++; regalo = 'med'; } } return { i, c, pts, bono: b, serv, regalo };
+      }
+      const termino = e => e.s.every((_, i) => e.fuera[i] || !libres(e, i).length);
+      function siguiente(e, i) { for (let k = 1; k <= e.n; k++) { const j = (i + k) % e.n; if (!e.fuera[j] && libres(e, j).length) return j; } return i; }
+      // El mozo canta un pedido por ronda: una casilla que alguien tenga libre, sin repetir
+      function pide(e, azar) { if (e.r !== 'pedido') return; const L = e.cats.filter(c => c !== 'doble' && !e.cant.includes(c) && e.s.some((_, i) => e.s[i][c] === null)); e.ped = L.length ? L[Math.floor(azar() * L.length)] : null; if (e.ped) e.cant.push(e.ped); }
+      function pasar(e, azar) { const a = e.t; e.t = siguiente(e, a); if (e.t <= a) { e.ronda++; pide(e, azar); return true; } return false; }
+
+      // ── El bot de siempre: juega en Bots, en el Ranked sin rival y cuando a alguien se le acaba el tiempo. Todos los celulares tienen que elegir igual: no cambiar
+      function viejoGuarda(e, i, d, tiro) {
+        for (const c of ['doble', 'generala', 'poker', 'full', 'escalera']) if (e.s[i][c] === null && vale(e, i, c, d, tiro) > 0) return null;
+        const c = cuenta(d); let m = 1; for (let f = 2; f <= 6; f++) if (c[f] >= c[m]) m = f; return d.map(x => x === m && c[m] >= 2);
+      }
+      function viejoElige(e, i, d, tiro) {
+        const L = CATS.filter(c => e.s[i][c] === null); let b = L[0], p = -1; for (const c of L) { const v = vale(e, i, c, d, tiro); if (v > p) { p = v; b = c; } }
+        if (p === 0) b = ['doble', '1', '2', 'generala', 'escalera'].find(c => e.s[i][c] === null) || b; return b;
+      }
+
+      // ── Los parroquianos: cuentan de verdad qué conviene guardar. Un tiro se resuelve con todas las combinaciones sin orden (252 con cinco dados)
+      const TABLAS = {}; function tabla(N) {
+        if (TABLAS[N]) return TABLAS[N]; const L = [[[]]], ix = [{ '': 0 }]; for (let k = 1; k <= N; k++) { L[k] = []; ix[k] = {}; for (const a of L[k - 1]) for (let f = a.length ? a[a.length - 1] : 1; f < 7; f++) { const q = [...a, f]; ix[k][q.join('')] = L[k].length; L[k].push(q); } }
+        const suma = L.slice(0, N).map((l, k) => l.map(a => [1, 2, 3, 4, 5, 6].map(f => ix[k + 1][[...a, f].sort().join('')]))), sub = L[N].map(a => { const o = new Map(); for (let m = 0; m < 1 << N; m++) { const q = a.filter((_, i) => m >> i & 1); o.set(q.join(''), [q.length, ix[q.length][q.join('')]]); } return [...o.values()]; });
+        return TABLAS[N] = { N, L, ix, suma, sub };
+      }
+      function esperar(T, V) { const W = []; W[T.N] = V; for (let k = T.N - 1; k >= 0; k--) W[k] = T.suma[k].map(s => (W[k + 1][s[0]] + W[k + 1][s[1]] + W[k + 1][s[2]] + W[k + 1][s[3]] + W[k + 1][s[4]] + W[k + 1][s[5]]) / 6); return W; }
+      const mejora = (T, V, W) => V.map((v, i) => { for (const [k, j] of T.sub[i]) { const x = W[k][j]; if (x > v) v = x; } return v; });
+      const PTS = {}; const pagos = (T, c, r, con) => PTS[T.N + c + r + con] || (PTS[T.N + c + r + con] = T.L[T.N].map(d => puntos(c, d, 3, con, r)));
+      const BASE = {}; function base(r, N) { if (BASE[r]) return BASE[r]; const T = tabla(N), o = {}; for (const c of CATS) { let V = pagos(T, c, r, true), W; const V0 = V; for (let k = 0; k < 2; k++) { W = esperar(T, V); V = mejora(T, V0, W); } o[c] = esperar(T, V)[0][0] * (c === 'doble' ? .15 : +c ? .85 : .8); } return BASE[r] = o; }
+      // Qué hace con estos dados: { c casilla, g qué dados guarda (null = se planta), gana cuánto espera mejorar tirando otra vez }
+      function plan(e, i, d, tiro, quedan, gusto = {}) {
+        const N = d.length, T = tabla(N), B = base(e.r, N), L = libres(e, i), con = tiene(e, i), ult = L.length === 1, val = (c, p) => p + bono(e, c, p) + (p > 0 && gusto[c] || 0) - (ult ? 0 : B[c]);
+        let c = L[0], ya = -1e9; for (const x of L) { const v = val(x, vale(e, i, x, d, tiro)); if (v > ya) { ya = v; c = x; } }
+        const V0 = T.L[N].map(() => -1e9); for (const x of L) { const P = pagos(T, x, e.r, con); for (let k = 0; k < V0.length; k++) { const v = val(x, P[k]); if (v > V0[k]) V0[k] = v; } }
+        let V = V0, W = null; for (let k = 0; k < quedan; k++) { W = esperar(T, V); V = mejora(T, V0, W); } if (!W) return { c, g: null, gana: 0, ya };
+        const o = d.map((_, k) => k).sort((a, b) => d[a] - d[b]), ds = o.map(k => d[k]), M = T.ix; let m = -1, mv = ya + 1e-9; for (let q = 0; q < (1 << N) - 1; q++) { const s = ds.filter((_, k) => q >> k & 1), x = W[s.length][M[s.length][s.join('')]]; if (x > mv) { mv = x; m = q; } }
+        if (m < 0) return { c, g: null, gana: 0, ya }; const g = d.map(() => false); o.forEach((k, j) => { g[k] = !!(m >> j & 1); }); return { c, g, gana: mv - ya, ya };
+      }
+      // Un parroquiano: err es cada cuánto se distrae y juega de memoria
+      function bot(e, i, d, tiro, err, azar, gusto) {
+        const q = Math.max(0, 3 - tiro); if (azar() < err) { const g = tiro < 3 ? viejoGuarda(e, i, d, tiro) : null; if (g) return { g }; const L = libres(e, i), c = L.slice().sort((a, b) => vale(e, i, b, d, tiro) - vale(e, i, a, d, tiro))[0]; return { c }; }
+        const p = plan(e, i, d, tiro, q, gusto); if (p.g) return { g: p.g }; if (q) return { c: p.c };
+        const poco = libres(e, i).length < 3; if (e.med[i]) { let m = -1, mv = p.ya + (poco ? 2 : 9); d.forEach((x, k) => { const v = d.slice(); v[k] = 7 - x; const z = plan(e, i, v, 3, 0, gusto).ya; if (z > mv) { mv = z; m = k; } }); if (m >= 0) return { gira: m }; }
+        if (e.caf[i]) { const z = plan(e, i, d, 3, 1, gusto); if (z.g && z.gana > (poco ? 1.5 : 6.5)) return { cafe: z.g }; } return { c: p.c };
+      }
+      return { CATS, GRANDES, PEDIDO, TOPE, crear, puntos, vale, bono, total, libres, tiene, dados, anotar, termino, siguiente, pide, pasar, viejoGuarda, viejoElige, plan, bot };
+    })();
+    // ── La ronda de bares: 4 bares, 5 mesas cada uno. q rivales (1 Beto, 2 Nelly, 3 Cacho, 4 Lidia, 5 Ñato) · c planilla (sin c = entera) · err cuánto se distraen · e encargos
+    const CORTA = { a: ['4', '5', '6', 'escalera', 'full', 'poker'], b: ['1', '2', '3', 'full', 'poker', 'generala'], c: ['2', '4', '6', 'escalera', 'full', 'generala'], d: ['3', '4', '5', '6', 'escalera', 'full', 'poker', 'generala'], e: ['1', '3', '5', '6', 'escalera', 'poker', 'generala', 'doble'], g: GE.GRANDES };
+    const BARES = [
+      { n: 'El Cafetín de la esquina', d: 'Generala de toda la vida.', r: '', c: 'cafetin', L: [
+        { n: 'Un cortado y tirá', q: [1], c: 'a', err: .5, e: [['gran', 1], ['tach', 1]] }, { n: 'Nelly hace cuentas', q: [2], c: 'c', err: .45, e: [['num', 26], ['tach', 0]] }, { n: 'Cacho va por todo', q: [3], c: 'b', err: .35, e: [['gran', 2], ['sin', 0]] },
+        { n: 'Mesa de tres', q: [1, 2], c: 'd', err: .45, e: [['gran', 2], ['dif', 15]] }, { n: 'La de la ventana', q: [4], err: .4, e: [['num', 50], ['dif', 20]] }] },
+      { n: 'El Club Social', d: 'Los ases son comodines: valen por cualquier número.', r: 'ases', c: 'club', L: [
+        { n: 'Un as en la manga', q: [3], c: 'a', err: .45, e: [['gran', 3], ['serv', 1]] }, { n: 'Después de las bochas', q: [1], c: 'b', err: .35, e: [['gran', 3], ['sin', 0]] }, { n: 'La comisión directiva', q: [2, 4], c: 'd', err: .45, e: [['serv', 1], ['tach', 1]] },
+        { n: 'Todo a lo grande', q: [3], c: 'g', err: .25, e: [['gran', 4], ['dif', 30]] }, { n: 'El gato del club', q: [5], err: .3, e: [['gran', 5], ['serv', 1]] }] },
+      { n: 'El Bodegón', d: 'El mozo canta un pedido por ronda: quien lo anota suma 10 más.', r: 'pedido', c: 'bodegon', L: [
+        { n: '¡Marche un full!', q: [1], c: 'a', err: .35, e: [['ped', 2], ['tach', 1]] }, { n: 'Dos flanes y una escalera', q: [2], c: 'c', err: .3, e: [['ped', 2], ['dif', 10]] }, { n: 'Mesa larga', q: [1, 3], c: 'd', err: .5, e: [['ped', 3], ['gran', 2]] },
+        { n: 'La cuenta, por favor', q: [4], c: 'e', err: .25, e: [['ped', 3], ['sin', 0]] }, { n: 'Domingo al mediodía', q: [2, 3, 1], err: .5, e: [['ped', 3], ['gran', 3]] }] },
+      { n: 'La Milonga', d: 'Seis dados en el cubilete: valen los mejores cinco.', r: 'seis', c: 'milonga', L: [
+        { n: 'El primer tango', q: [2], c: 'a', err: .3, e: [['gran', 3], ['dif', 15]] }, { n: 'Cacho baila solo', q: [3], c: 'b', err: .25, e: [['num', 12], ['sin', 0]] }, { n: 'Cambio de pareja', q: [4, 1], c: 'd', err: .4, e: [['gran', 4], ['dif', 10]] },
+        { n: 'La tanda larga', q: [5], c: 'e', err: .15, e: [['gran', 3], ['serv', 1]] }, { n: 'La última mesa', q: [5, 4, 3], err: .4, e: [['gran', 5], ['serv', 1]] }] }];
+    const ENCARGO = {
+      gran: { t: n => n === 1 ? 'Anotá una jugada grande' : `Anotá ${n} jugadas grandes`, v: s => s.gran, ok: (s, n) => s.gran >= n }, serv: { t: n => n === 1 ? 'Anotá una servida' : `Anotá ${n} servidas`, v: s => s.serv, ok: (s, n) => s.serv >= n },
+      tach: { t: n => n ? n === 1 ? 'Tachá una casilla o ninguna' : `Tachá ${n} casillas o menos` : 'No taches ninguna', v: s => s.tach, ok: (s, n) => s.tach <= n }, sin: { t: () => 'Sin café ni medialuna', ok: s => !s.caf && !s.med },
+      ped: { t: n => `Cumplí ${n} pedidos`, v: s => s.ped, ok: (s, n) => s.ped >= n }, num: { t: n => `Sumá ${n} con los números`, v: (s, e) => numeros(e), ok: (s, n, e) => numeros(e) >= n },
+      dif: { t: n => `Ganá por ${n} o más`, ok: (s, n, e) => GE.total(e, 0) - Math.max(...e.s.map((_, i) => i ? GE.total(e, i) : 0)) >= n } };
+    const numeros = e => [1, 2, 3, 4, 5, 6].reduce((a, k) => a + (e.s[0][k] || 0), 0), mesaDe = k => BARES[Math.floor(k / 5)].L[k % 5], reglaDe = k => BARES[Math.floor(k / 5)].r;
+    const GUSTO = { 1: {}, 2: { 4: 4, 5: 4, 6: 4, 3: 3 }, 3: { generala: 16, doble: 40, poker: 6 }, 4: {}, 5: {} };
+    const partidaDe = (k, extra = 0) => { const L = mesaDe(k); return GE.crear({ n: L.q.length + 1, r: reglaDe(k), cats: L.c ? CORTA[L.c] : GE.CATS, caf: 1 + extra, med: 1 }); };
+    /*REGLAS:FIN*/
     /**
      * =========================================================================
      * ALTOVICIO UNIVERSAL GAME SDK
@@ -546,11 +280,13 @@
       applyTheme(id) {
         const t = this.themes[id] || this.themes.classic;
         Object.entries(t).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+        if (typeof Mesa !== 'undefined') Mesa.pinta(t);
       },
 
       applyDice(id) {
         const d = this.diceSkins[id] || this.diceSkins.default;
         Object.entries(d).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+        if (typeof Mesa !== 'undefined') Mesa.pinta(d);
       },
 
       reportMatchEnd({ mode, playersCount, result }) {
@@ -631,11 +367,14 @@
             G({ dur: 0.07, frec: 420, q: 2, vol: 0.35, t: 0.15, tipo: 'lowpass' });
             T({ f: 140, f2: 80, dur: 0.12, vol: 0.25, t: 0.15 });
             break;
-          case 'dice': {     // dado que rebota: golpes cada vez más seguidos y suaves
-            let t = 0, gap = 0.11, v = 0.32;
-            for (let i = 0; i < 5; i++) { G({ dur: 0.035, frec: 2200 + Math.random() * 1200, q: 3, vol: v, t }); t += gap; gap *= 0.68; v *= 0.72; }
-            break;
-          }
+          case 'dice':       // los dados salen del cubilete y pican en el paño
+            G({ dur: 0.1, frec: 500, q: 1, vol: 0.5, tipo: 'lowpass' }); [.05, .11, .15, .24, .31, .36, .46, .55].forEach((t, i) => { G({ dur: 0.045, frec: 900 + Math.random() * 900, q: 2, vol: 0.42 * Math.pow(.84, i), t }); T({ f: 210 + Math.random() * 60, f2: 120, dur: 0.05, vol: 0.12 * Math.pow(.84, i), t }); }); break;
+          case 'agita':      for (const t of [0, .035, .07]) { G({ dur: 0.03, frec: 1500 + Math.random() * 1500, q: 4, vol: 0.32, t: t + Math.random() * .01 }); } G({ dur: 0.06, frec: 300, q: 1, vol: 0.2, tipo: 'lowpass' }); break;
+          case 'aparta':     G({ dur: 0.05, frec: 800, q: 2, vol: 0.4 }); T({ f: 260, f2: 190, dur: 0.05, vol: 0.12 }); break;
+          case 'lapiz':      [0, .06, .13].forEach((t, i) => G({ dur: 0.05, frec: 4200 - i * 500, q: 1.5, vol: 0.16, t })); break;
+          case 'cafe':       [0, .09, .17].forEach(t => T({ f: 2300 + Math.random() * 300, dur: 0.09, tipo: 'triangle', vol: 0.07, t })); G({ dur: 0.22, frec: 900, q: 1, vol: 0.14, t: 0.26 }); break;
+          case 'medialuna':  [0, .05, .11].forEach(t => G({ dur: 0.04, frec: 2600 - t * 9000, q: 2, vol: 0.34, t })); T({ f: 500, f2: 900, dur: 0.12, tipo: 'triangle', vol: 0.1, t: 0.12 }); break;
+          case 'campanita':  T({ f: 2093, dur: 0.5, tipo: 'sine', vol: 0.14 }); T({ f: 4200, dur: 0.25, tipo: 'sine', vol: 0.05 }); T({ f: 2093, dur: 0.6, tipo: 'sine', vol: 0.12, t: 0.16 }); break;
           case 'step':       T({ f: 520 + Math.random() * 60, dur: 0.05, tipo: 'triangle', vol: 0.1 }); G({ dur: 0.02, frec: 3000, vol: 0.06 }); break;
           case 'six':        T({ f: 880, dur: 0.09, tipo: 'triangle', vol: 0.14 }); T({ f: 1320, dur: 0.14, tipo: 'triangle', vol: 0.12, t: 0.08 }); break;
           case 'capture':    // golpe + barrida hacia abajo
@@ -864,602 +603,497 @@
      * MOTOR DE GENERALA
      * =========================================================================
      */
-    const CATEGORIES = [
-      { id: '1', label: '1 (Unos)' },
-      { id: '2', label: '2 (Doses)' },
-      { id: '3', label: '3 (Treses)' },
-      { id: '4', label: '4 (Cuatros)' },
-      { id: '5', label: '5 (Cincos)' },
-      { id: '6', label: '6 (Seises)' },
-      { id: 'escalera', label: 'Escalera' },
-      { id: 'full', label: 'Full' },
-      { id: 'poker', label: 'Poker' },
-      { id: 'generala', label: 'Generala' },
-      { id: 'doble', label: 'G. Doble' }
-    ];
-
-    // Posición de los puntos de cada cara en la grilla 3×3 del dado
-    const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-    // Jugadas que merecen cartel
-    const JUGADAS_GRANDES = { escalera: ['Escalera', '#38bdf8'], full: ['Full', '#a78bfa'], poker: ['Póker', '#f472b6'], generala: ['¡Generala!', '#facc15'], doble: ['¡Generala doble!', '#facc15'] };
-
-    let selectedPlayers = 2;
-    let gameMode = 'solo';
-    let players = [];
-    let currentIdx = 0;
-    let dice = [1, 2, 3, 4, 5];
-    let held = [false, false, false, false, false];
-    let rollCount = 0; // 0 = aún no tiró en este turno
-    let isBusy = false;
-    let mySeat = 0;
-    let matchId = 0;
-    let lastScored = null;   // {pIdx, catId} para resaltar la casilla recién anotada
-
-    document.querySelectorAll('#playerCountRow .opt-pill').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('#playerCountRow .opt-pill').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        selectedPlayers = Number(btn.dataset.val);
-      };
-    });
-
-    function makeDie(value, empty) {
-      const el = document.createElement('div');
-      el.className = 'die' + (empty ? ' vacio' : '');
-      const pips = PIPS[value] || PIPS[5];
-      for (let i = 0; i < 9; i++) {
-        const dot = document.createElement('i');
-        if (!pips.includes(i)) dot.style.visibility = 'hidden';
-        dot.style.gridArea = `${Math.floor(i / 3) + 1} / ${i % 3 + 1}`;
-        el.appendChild(dot);
+    // ── Los parroquianos, las cosas de la mesa y los posavasos: todo dibujado, con borde de filete ──
+    const GENTE = [
+      { n: 'Vos' },
+      { n: 'Beto', o: 'mozo de toda la vida', hola: 'Le dejo el cubilete y un vasito de soda.', grande: ['¡Marche!', 'Salió como la quería.'], tacha: ['Se me cayó la bandeja.', 'Esa va por la casa.'], otro: ['Buena mano, jefe.', '¡Mire usted!'], gana: 'Hoy la propina me la gané.', pierde: 'Le traigo otro cortado. Invito yo.' },
+      { n: 'Nelly', o: 'lleva las cuentas del barrio', hola: 'Yo anoto. Con lápiz y con prueba.', grande: ['Sumando, sumando.', 'Lo tenía calculado.'], tacha: ['Me llevo una y me la olvido.', '¡Ay, la goma de borrar!'], otro: ['A ver, déjeme contar.', 'Mmm. Está bien sumado.'], gana: 'Los números no mienten, querido.', pierde: 'Voy a revisar la suma. Dos veces.' },
+      { n: 'Cacho', o: 'siempre a la generala', hola: 'O generala o nada, pibe.', grande: ['¡TOMÁ!', '¡Con la mano fría!'], tacha: ['Era generala, eh. Casi.', 'El dado estaba gordo.'], otro: ['Culo… digo, suerte.', 'Te la presté.'], gana: '¿Viste? Hay que tenerse fe.', pierde: 'La próxima sale generala. Anotá.' },
+      { n: 'Lidia', o: 'profesora de matemática', hola: 'Hay 7.776 tiros posibles. Empecemos.', grande: ['Como indicaba el cálculo.', 'Probabilidad aplicada.'], tacha: ['Era el mal menor.', 'Estadísticamente, pasa.'], otro: ['Uno en cientos. Bien ahí.', 'Interesante.'], gana: 'No es suerte: es cuarto año.', pierde: 'Lo pongo en el próximo examen.' },
+      { n: 'Ñato', o: 'el gato del bar', hola: 'Miau.', grande: ['¡Miau!', 'Prrr.'], tacha: ['Fff.', '(Empuja el dado de la mesa.)'], otro: ['(Mira fijo.)', '¿Mrau?'], gana: '(Se duerme arriba de la planilla.)', pierde: '(Se va. Como si nada.)' }];
+    GENTE[3].otro[0] = 'Eso es pura suerte.';
+    const TINTA = '#2b1714', ORO = '#e9b44c', aRGB = h => { h = h.trim(); if (h[0] === 'r') return h.match(/\d+/g).map(Number); h = h.slice(1); if (h.length === 3) h = [...h].map(x => x + x).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+    const mezcla = (a, b, t) => { const x = aRGB(a), y = aRGB(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join()})`; }, osc = (c, t) => mezcla(c, '#160a12', t), cla = (c, t) => mezcla(c, '#ffffff', t);
+    const COLOR = ['#c8323c', '#2f6fb0', '#2c8a5a', '#8a4fa8'];   // cada asiento, su tinta
+    // Trazos cortos: fo(rma) con relleno y borde; ra(ya)
+    const fo = (c, k, f, l) => { c.beginPath(); f(c); c.fillStyle = k; c.fill(); if (l) { c.lineWidth = l; c.strokeStyle = TINTA; c.lineJoin = 'round'; c.stroke(); } }, ra = (c, k, l, f) => { c.beginPath(); f(c); c.strokeStyle = k; c.lineWidth = l; c.lineCap = c.lineJoin = 'round'; c.stroke(); }, el = (x, y, a, b = a, g = 0) => c => { c.moveTo(x + Math.cos(g) * a, y + Math.sin(g) * a); c.ellipse(x, y, a, b, g, 0, 7); }, pol = (...p) => c => { c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); }, caja = (x, y, w, h, r = 0) => c => c.roundRect(x, y, w, h, r);
+    function cara(c, x, y, d, t, q, piel) {
+      for (const s of [-1, 1]) {
+        if (q === 'feliz' || q === 'triste') { ra(c, TINTA, t * .42, c => c.arc(x + s * d, y + (q === 'feliz' ? t * .5 : -t * .3), t * .8, q === 'feliz' ? Math.PI * 1.1 : .25, q === 'feliz' ? Math.PI * 1.9 : Math.PI - .25)); continue; }
+        fo(c, '#fff', el(x + s * d, y, t, t * 1.15), t * .18); fo(c, TINTA, el(x + s * d + (q === 'piensa' ? t * .25 : 0), y + (q === 'piensa' ? -t * .35 : t * .1), t * .52));
       }
-      return el;
     }
+    const sonrisa = (c, x, y, w, q) => { if (q === 'feliz') fo(c, '#8c1f2d', c => { c.arc(x, y, w, 0, Math.PI); c.closePath(); }, w * .2); else ra(c, TINTA, w * .28, c => q === 'triste' ? c.arc(x, y + w, w * .8, Math.PI * 1.2, Math.PI * 1.8) : q === 'piensa' ? (c.moveTo(x - w * .5, y + w * .2), c.lineTo(x + w * .6, y)) : c.arc(x, y - w * .5, w * .9, .5, Math.PI - .5)); };
+    // Bustos en un cuadrado de 100 × 100. j: 1 a 5 los parroquianos; 10 a 13 las cosas de la mesa (jugadores)
+    function busto(c, j, q = 'normal') {
+      const L = 3, ropa = k => fo(c, k, c => { c.moveTo(6, 104); c.bezierCurveTo(8, 76, 30, 72, 50, 72); c.bezierCurveTo(70, 72, 92, 76, 94, 104); c.closePath(); }, L), piel = (k, w = 25, h = 29, y = 46) => { fo(c, osc(k, .18), caja(41, 62, 18, 20, 6), L); fo(c, k, el(50 - w, y + 3, 5.5, 7), L); fo(c, k, el(50 + w, y + 3, 5.5, 7), L); fo(c, k, c => c.roundRect(50 - w, y - h, w * 2, h * 2, [w, w, w * .85, w * .85]), L); };
+      if (j === 1) {
+        ropa('#fbf6ea'); fo(c, '#2a2f3f', pol(6, 104, 14, 80, 36, 73, 46, 104), L); fo(c, '#2a2f3f', pol(94, 104, 86, 80, 64, 73, 54, 104), L); piel('#f0b98d'); fo(c, '#2b2320', c => { c.moveTo(24, 42); c.bezierCurveTo(20, 8, 80, 8, 76, 42); c.bezierCurveTo(72, 28, 60, 26, 52, 27); c.bezierCurveTo(40, 26, 28, 28, 24, 42); }, L); ra(c, '#6b5a52', 2, c => { c.moveTo(38, 21); c.quadraticCurveTo(52, 14, 66, 22); });
+        cara(c, 50, 44, 11, 5.2, q); fo(c, '#e8a273', el(50, 53, 5, 6), 2.2); fo(c, '#2b2320', c => { c.moveTo(50, 57); c.bezierCurveTo(40, 53, 30, 58, 27, 66); c.bezierCurveTo(36, 66, 46, 66, 50, 62); c.bezierCurveTo(54, 66, 64, 66, 73, 66); c.bezierCurveTo(70, 58, 60, 53, 50, 57); }, 1.5); if (q === 'feliz') sonrisa(c, 50, 66, 6, q); fo(c, '#b3262e', pol(50, 84, 36, 77, 36, 92), 2.5); fo(c, '#b3262e', pol(50, 84, 64, 77, 64, 92), 2.5); fo(c, '#b3262e', el(50, 84.5, 4), 2.5);
+      } else if (j === 2) {
+        fo(c, '#d9d5de', el(50, 11, 13, 11), L); fo(c, '#d9d5de', el(50, 38, 32, 30), L); ropa('#5f8f7a'); fo(c, '#f6ead0', pol(50, 92, 30, 75, 40, 72, 50, 80, 60, 72, 70, 75), L); piel('#f5cba7', 24, 27, 48); fo(c, '#d9d5de', c => { c.moveTo(25, 46); c.bezierCurveTo(24, 14, 76, 14, 75, 46); c.bezierCurveTo(70, 32, 60, 28, 50, 34); c.bezierCurveTo(40, 28, 30, 32, 25, 46); }, L);
+        for (const s of [-1, 1]) { fo(c, 'rgba(240,120,120,.35)', el(50 + s * 15, 58, 5, 3.5)); fo(c, '#e9b44c', el(50 + s * 25, 62, 4), 2); } cara(c, 50, 48, 11, 4.6, q); for (const s of [-1, 1]) ra(c, '#7b3f98', 2.8, el(50 + s * 11, 48, 9.5, 8.5)); ra(c, '#7b3f98', 2.8, c => { c.moveTo(47.5, 46); c.lineTo(52.5, 46); }); ra(c, '#c98e68', 2.4, c => c.arc(50, 56, 3, .2, 2.9)); sonrisa(c, 50, 65, 6.5, q);
+      } else if (j === 3) {
+        ropa('#a8503a'); fo(c, '#7f3527', pol(36, 73, 50, 92, 64, 73, 58, 70, 42, 70), L); piel('#e0a071', 27, 28, 48); fo(c, '#8c8580', c => { c.moveTo(23, 50); c.bezierCurveTo(22, 88, 78, 88, 77, 50); c.bezierCurveTo(70, 60, 62, 57, 50, 58); c.bezierCurveTo(38, 57, 30, 60, 23, 50); }, L); cara(c, 50, 45, 12, 5, q); ra(c, '#6e6762', 4.5, c => { c.moveTo(30, 37); c.lineTo(44, 38.5); c.moveTo(70, 37); c.lineTo(56, 38.5); }); fo(c, '#d1845a', el(50, 53, 7.5, 7), 2.4); sonrisa(c, 50, 68, 7, q);
+        fo(c, '#3d5240', c => { c.moveTo(16, 33); c.bezierCurveTo(8, 6, 64, 0, 84, 16); c.bezierCurveTo(94, 24, 84, 32, 78, 33); c.bezierCurveTo(60, 27, 38, 27, 16, 33); }, L); ra(c, '#3d5240', 4, c => { c.moveTo(56, 8); c.lineTo(58, 2); });
+      } else if (j === 4) {
+        fo(c, '#5a2c20', c => { for (const [x, y, r] of [[28, 26, 15], [42, 16, 15], [58, 15, 15], [73, 25, 15], [80, 42, 13], [20, 42, 13], [20, 58, 10], [80, 58, 10]]) el(x, y, r)(c); }, L); fo(c, '#5a2c20', el(50, 34, 28, 24)); ropa('#2f6fb0'); piel('#c98a60', 24, 28, 47); fo(c, '#5a2c20', c => { c.moveTo(26, 40); c.bezierCurveTo(28, 20, 46, 18, 50, 26); c.bezierCurveTo(56, 17, 74, 22, 74, 40); c.bezierCurveTo(66, 30, 58, 31, 50, 32); c.bezierCurveTo(42, 31, 34, 31, 26, 40); }, 2);
+        cara(c, 50, 46, 11.5, 4.8, q); for (const s of [-1, 1]) ra(c, '#d8433c', 3.2, caja(50 + s * 11.5 - 9.5, 38.5, 19, 15, 5)); ra(c, '#d8433c', 3.2, c => { c.moveTo(48, 44); c.lineTo(52, 44); }); ra(c, '#9a6038', 2.4, c => c.arc(50, 56, 3, .2, 2.9)); sonrisa(c, 50, 65, 6.5, q); fo(c, '#f2c14e', c => { c.moveTo(28, 76); c.quadraticCurveTo(50, 92, 72, 76); c.lineTo(72, 88); c.quadraticCurveTo(50, 102, 28, 88); c.closePath(); }, L);
+      } else if (j === 5) {
+        const g = '#8d929c'; ropa(g); fo(c, '#f3f0ec', el(50, 96, 17, 17)); for (const s of [-1, 1]) { fo(c, g, pol(50 + s * 31, 38, 50 + s * 33, 6, 50 + s * 9, 22), L); fo(c, '#e8a6a8', pol(50 + s * 27, 30, 50 + s * 29, 15, 50 + s * 16, 23)); } fo(c, g, el(50, 48, 33, 29), L); ra(c, '#5c616b', 4, c => { c.moveTo(50, 21); c.lineTo(50, 31); c.moveTo(40, 22); c.lineTo(42, 30); c.moveTo(60, 22); c.lineTo(58, 30); c.moveTo(19, 46); c.lineTo(28, 48); c.moveTo(81, 46); c.lineTo(72, 48); });
+        fo(c, '#f3f0ec', el(50, 61, 15, 11)); if (q === 'feliz' || q === 'triste') cara(c, 50, 46, 14, 6, q); else for (const s of [-1, 1]) { fo(c, '#e7d14f', el(50 + s * 14, 45, 7.5, 8), 2.4); fo(c, TINTA, el(50 + s * 14, 45, q === 'piensa' ? 4.5 : 2.2, 6.5)); } fo(c, '#d9797d', pol(45, 55, 55, 55, 50, 60), 1.8); sonrisa(c, 46, 63, 4, 'normal'); sonrisa(c, 54, 63, 4, 'normal'); ra(c, '#f3f0ec', 1.6, c => { for (const s of [-1, 1]) for (const k of [-3, 3]) { c.moveTo(50 + s * 20, 61 + k * .5); c.lineTo(50 + s * 41, 59 + k * 1.8); } });
+        fo(c, '#b3262e', pol(50, 82, 34, 75, 34, 90), 2.5); fo(c, '#b3262e', pol(50, 82, 66, 75, 66, 90), 2.5); fo(c, ORO, el(50, 83, 5), 2.5);
+      } else if (j === 10) { // taza
+        ra(c, '#f6ead0', 9, el(80, 54, 12, 13)); ra(c, TINTA, 2.5, el(80, 54, 17, 18)); ra(c, TINTA, 2.5, el(80, 54, 7.5, 8.5)); fo(c, '#f6ead0', el(50, 90, 42, 8), L); fo(c, '#fffaf0', c => { c.moveTo(16, 30); c.bezierCurveTo(16, 96, 84, 96, 84, 30); c.closePath(); }, L); fo(c, '#5a2c1a', el(50, 30, 34, 9), L); ra(c, '#c8323c', 4, c => { c.moveTo(21, 66); c.quadraticCurveTo(50, 82, 79, 66); }); ra(c, 'rgba(255,255,255,.75)', 4, c => { c.moveTo(40, 18); c.quadraticCurveTo(34, 11, 41, 4); c.moveTo(58, 18); c.quadraticCurveTo(52, 11, 59, 4); }); cara(c, 50, 50, 13, 5.5, q); sonrisa(c, 50, 61, 7, q);
+      } else if (j === 11) { // sifón
+        fo(c, '#c9ced6', c => { c.moveTo(40, 26); c.lineTo(40, 12); c.lineTo(62, 12); c.lineTo(84, 20); c.lineTo(84, 28); c.lineTo(62, 22); c.lineTo(60, 26); c.closePath(); }, L); ra(c, TINTA, 6, c => { c.moveTo(44, 9); c.lineTo(22, 16); }); fo(c, '#8cc6ee', c => { c.moveTo(38, 26); c.lineTo(62, 26); c.bezierCurveTo(82, 36, 80, 50, 80, 94); c.lineTo(20, 94); c.bezierCurveTo(20, 50, 18, 36, 38, 26); }, L); fo(c, 'rgba(255,255,255,.45)', caja(27, 44, 7, 42, 4)); for (const [x, y, r] of [[66, 84, 3], [58, 78, 2.4], [70, 72, 2], [46, 86, 2.5]]) fo(c, 'rgba(255,255,255,.8)', el(x, y, r)); cara(c, 52, 52, 12, 5.5, q); sonrisa(c, 52, 64, 7, q);
+      } else if (j === 12) { // aceituna
+        fo(c, '#7fa53b', el(50, 54, 36, 38), L); fo(c, 'rgba(255,255,255,.35)', el(33, 36, 9, 6, -.7)); fo(c, '#5d7f26', el(50, 20, 13, 7), 2.5); fo(c, '#d8433c', el(50, 19, 8, 4.5), 2); ra(c, '#d9b27a', 5, c => { c.moveTo(50, 17); c.lineTo(60, 1); }); cara(c, 50, 50, 13, 6, q); sonrisa(c, 50, 64, 8, q);
+      } else { // medialuna
+        fo(c, '#dd9440', c => { c.moveTo(6, 78); c.bezierCurveTo(0, 10, 100, 10, 94, 78); c.bezierCurveTo(90, 92, 76, 86, 74, 76); c.bezierCurveTo(70, 60, 30, 60, 26, 76); c.bezierCurveTo(24, 86, 10, 92, 6, 78); }, L); ra(c, '#a8621f', 3.5, c => { for (const [a, b, d, e] of [[30, 33, 24, 62], [43, 27, 39, 36], [57, 27, 61, 36], [70, 33, 76, 62]]) { c.moveTo(a, b); c.lineTo(d, e); } }); fo(c, 'rgba(255,255,255,.4)', el(38, 32, 9, 3, -.3)); cara(c, 50, 47, 11, 5, q); sonrisa(c, 50, 56, 6, q);
+      }
+    }
+    const estampa = (w, h, f, d = 2) => { const q = document.createElement('canvas'), c = q.getContext('2d'); q.width = w * d; q.height = h * d; q.style.cssText = `width:${w}px;height:${h}px;flex:none`; c.scale(d, d); f(c); return q; };
+    const retrato = (j, t, q, fondo) => estampa(t, t, c => { c.scale(t / 100, t / 100); if (fondo) { fo(c, fondo, el(50, 50, 48)); c.save(); c.beginPath(); el(50, 50, 48)(c); c.clip(); c.translate(j < 10 ? 0 : 11, j < 10 ? 4 : 12); if (j >= 10) c.scale(.78, .78); busto(c, j, q); c.restore(); ra(c, TINTA, 4, el(50, 50, 47)); ra(c, ORO, 1.8, el(50, 50, 44)); } else busto(c, j, q); });
+
+    // ── Posavasos: uno por mesa ganada, en el orden de las mesas ──
+    const POSAVASOS = ['Cortado', 'Medialuna', 'Sifón', 'Tostado', 'Azucarera', 'Bocha', 'Trofeo', 'Paleta de ping-pong', 'Banderín', 'Ovillo del Ñato', 'Sopa', 'Flan', 'Campanita', 'Pizarra', 'Ravioles', 'Bandoneón', 'Zapatos de baile', 'Disco', 'Farol', 'Rosa'];
+    const MOTIVO = [
+      c => { fo(c, '#fffaf0', c => { c.moveTo(-24, -12); c.bezierCurveTo(-22, 26, 22, 26, 24, -12); c.closePath(); }, 2); fo(c, '#8a4b2a', el(0, -12, 24, 7), 2); fo(c, '#f1dcc0', el(0, -12, 12, 3)); ra(c, '#fffaf0', 5, el(27, 0, 7)); fo(c, '#fffaf0', el(0, 22, 30, 5), 2); },
+      c => { c.scale(.62, .62); c.translate(-50, -48); busto(c, 13); }, c => { c.scale(.62, .62); c.translate(-50, -50); busto(c, 11); },
+      c => { fo(c, '#e0a050', pol(-28, 16, 0, -24, 28, 16), 2); fo(c, '#f8d9a0', pol(-20, 12, 0, -16, 20, 12)); ra(c, '#a8621f', 2.5, c => { c.moveTo(-10, 8); c.lineTo(2, -8); c.moveTo(2, 10); c.lineTo(10, -2); }); ra(c, '#e8b93c', 5, c => { c.moveTo(-25, 20); c.lineTo(25, 20); }); ra(c, '#e88a8a', 3, c => { c.moveTo(-23, 24); c.lineTo(23, 24); }); },
+      c => { fo(c, '#d9e6ee', caja(-16, -12, 32, 36, 7), 2); fo(c, '#fff', caja(-12, 0, 24, 20, 4)); fo(c, '#b9bec8', pol(-16, -12, -8, -25, 8, -25, 16, -12), 2); ra(c, '#b9bec8', 5, c => { c.moveTo(6, -24); c.lineTo(20, -30); }); },
+      c => { fo(c, '#a8353f', el(0, 0, 24), 2); ra(c, '#7c1f2a', 2.5, c => { c.ellipse(0, 0, 24, 9, .5, 0, 7); }); fo(c, 'rgba(255,255,255,.5)', el(-9, -10, 7, 4, -.6)); fo(c, '#efe3c8', el(20, 20, 7), 2); },
+      c => { for (const s of [-1, 1]) ra(c, '#d89a2b', 5, el(s * 19, -10, 9)); fo(c, '#f2c14e', c => { c.moveTo(-18, -24); c.lineTo(18, -24); c.bezierCurveTo(18, 6, 6, 8, 5, 12); c.lineTo(-5, 12); c.bezierCurveTo(-6, 8, -18, 6, -18, -24); }, 2); fo(c, '#8a4b2a', caja(-14, 12, 28, 11, 3), 2); fo(c, '#fff6d8', el(-8, -12, 3, 8)); },
+      c => { c.rotate(.6); fo(c, '#b07a45', caja(-5, 10, 10, 22, 4), 2); fo(c, '#c8323c', el(0, -8, 19, 21), 2); fo(c, '#8c1f2d', c => { c.rect(-14, 9, 28, 4); }); c.rotate(-.6); fo(c, '#fff', el(22, -18, 7), 2); },
+      c => { ra(c, '#8a5a2b', 4, c => { c.moveTo(-22, -28); c.lineTo(-22, 30); }); fo(c, '#2c8a5a', pol(-20, -26, 30, -8, -20, 12), 2); fo(c, '#fff6d8', el(-6, -7, 7), 1.5); ra(c, '#fff6d8', 2, c => { c.moveTo(-18, -20); c.lineTo(22, -7); c.lineTo(-18, 6); }); },
+      c => { fo(c, '#d86a8a', el(0, 0, 23), 2); ra(c, '#a8406a', 2.5, c => { for (const k of [-10, -3, 4]) { c.moveTo(-20, k); c.quadraticCurveTo(0, k - 14, 20, k + 4); } c.moveTo(-10, 18); c.quadraticCurveTo(4, 2, 16, 14); }); ra(c, '#d86a8a', 3.5, c => { c.moveTo(16, 16); c.quadraticCurveTo(32, 18, 24, 30); }); },
+      c => { ra(c, 'rgba(120,90,80,.6)', 3, c => { for (const x of [-9, 3, 14]) { c.moveTo(x, -14); c.quadraticCurveTo(x - 6, -20, x, -28); } }); fo(c, '#e8a33c', el(0, -6, 27, 8), 2); fo(c, '#f6ead0', c => { c.moveTo(-28, -5); c.bezierCurveTo(-24, 28, 24, 28, 28, -5); c.quadraticCurveTo(0, 10, -28, -5); }, 2); ra(c, '#2f6fb0', 2.5, c => { c.moveTo(-21, 9); c.quadraticCurveTo(0, 20, 21, 9); }); },
+      c => { fo(c, '#fffaf0', el(0, 19, 30, 7), 2); fo(c, '#f2c868', c => { c.moveTo(-15, -14); c.lineTo(15, -14); c.lineTo(22, 17); c.quadraticCurveTo(0, 25, -22, 17); c.closePath(); }, 2); fo(c, '#8a4010', c => { c.moveTo(-15, -14); c.quadraticCurveTo(0, -23, 15, -14); c.lineTo(17, -4); c.quadraticCurveTo(12, 6, 9, -4); c.quadraticCurveTo(3, 12, -3, -3); c.quadraticCurveTo(-10, 5, -17, -4); c.closePath(); }, 1.8); },
+      c => { fo(c, '#8a5a2b', el(0, 20, 28, 6), 2); fo(c, '#f2c14e', c => { c.moveTo(-22, 17); c.bezierCurveTo(-20, -24, 20, -24, 22, 17); c.closePath(); }, 2); fo(c, '#b98418', el(0, -17, 5), 2); fo(c, '#fff6d8', el(-10, 0, 3, 9, .3)); },
+      c => { fo(c, '#a8733a', caja(-22, -26, 44, 50, 4), 2); fo(c, '#2e4a40', caja(-17, -21, 34, 40, 2)); ra(c, '#f4efe2', 2.4, c => { c.moveTo(-11, -12); c.lineTo(10, -12); c.moveTo(-11, -3); c.lineTo(5, -3); c.moveTo(-11, 6); c.lineTo(11, 6); }); },
+      c => { fo(c, '#fffaf0', el(0, 6, 31, 20), 2); ra(c, '#c8323c', 2, el(0, 6, 26, 16)); for (const [x, y] of [[-12, -1], [5, -4], [-5, 11], [13, 8]]) fo(c, '#f2d48a', caja(x - 7, y - 6, 14, 12, 3), 1.8); fo(c, '#c8323c', el(3, 3, 8, 4)); fo(c, '#2c8a5a', el(5, 1, 3, 2)); },
+      c => { c.rotate(-.1); fo(c, '#3a2a30', caja(-31, -18, 14, 36, 3), 2); fo(c, '#3a2a30', caja(17, -18, 14, 36, 3), 2); for (let i = 0; i < 6; i++) fo(c, i % 2 ? '#a8353f' : '#d8636a', c => c.rect(-17 + i * 5.7, -16 + (i % 2) * 2, 5.7, 32 - (i % 2) * 4), 1.2); for (const s of [-24, 24]) for (const y of [-10, 0, 10]) fo(c, '#f6ead0', el(s, y, 2.6)); },
+      c => { fo(c, '#c8323c', c => { c.moveTo(-28, -6); c.quadraticCurveTo(-20, 8, 2, 10); c.quadraticCurveTo(12, 12, 10, 18); c.lineTo(-10, 18); c.quadraticCurveTo(-20, 8, -24, 20); c.lineTo(-27, 20); c.closePath(); }, 2); fo(c, '#2a2f3f', c => { c.moveTo(-4, -22); c.quadraticCurveTo(6, -10, 20, -9); c.quadraticCurveTo(32, -7, 30, 1); c.lineTo(0, 1); c.closePath(); }, 2); ra(c, '#fff', 2, c => { c.moveTo(6, -13); c.lineTo(10, -6); c.moveTo(11, -12); c.lineTo(15, -6); }); },
+      c => { fo(c, '#262029', el(0, 0, 27), 2); for (const r of [22, 18, 14]) ra(c, '#4b4250', 1.2, el(0, 0, r)); fo(c, '#e9b44c', el(0, 0, 10), 1.5); fo(c, '#262029', el(0, 0, 2.2)); ra(c, 'rgba(255,255,255,.5)', 3, c => c.arc(0, 0, 20, -2.2, -1.5)); },
+      c => { ra(c, '#3a3038', 5, c => { c.moveTo(0, 30); c.lineTo(0, 6); }); fo(c, '#ffe08a', pol(-13, 6, -18, -16, 18, -16, 13, 6), 2); ra(c, '#3a3038', 2.5, c => { c.moveTo(0, -16); c.lineTo(0, 6); }); fo(c, '#3a3038', pol(-21, -16, 0, -30, 21, -16), 2); fo(c, '#3a3038', caja(-10, 26, 20, 5, 2)); },
+      c => { ra(c, '#2c8a5a', 4, c => { c.moveTo(0, 4); c.quadraticCurveTo(4, 18, -3, 31); }); fo(c, '#2c8a5a', el(10, 17, 9, 4.5, -.5), 1.8); fo(c, '#c8323c', el(0, -9, 18, 17), 2); ra(c, '#8c1f2d', 2.5, c => { c.arc(0, -9, 5, 0, 5); c.moveTo(-12, -15); c.quadraticCurveTo(-8, 5, 9, -1); c.moveTo(12, -16); c.quadraticCurveTo(14, -3, 4, 5); c.moveTo(-8, -21); c.quadraticCurveTo(4, -25, 10, -14); }); }];
+    function posavaso(c, k, x, y, r, ganado = true) {
+      const K = ['#b3262e', '#1f6b4f', '#2f6fb0', '#6b3f86'][Math.floor(k / 5)]; c.save(); c.translate(x, y); c.scale(r / 50, r / 50); if (!ganado) c.globalAlpha = .55; fo(c, 'rgba(40,20,15,.3)', el(1.5, 3.5, 49)); fo(c, ganado ? '#fdf3dc' : '#d8c8ae', el(0, 0, 49)); ra(c, ganado ? K : '#a8977f', 5, el(0, 0, 43.5)); ra(c, ganado ? ORO : '#b9aa92', 1.8, el(0, 0, 38.5));
+      if (ganado) { c.scale(1.02, 1.02); MOTIVO[k](c); } c.restore();
+    }
+    // ── Un dado de verdad: cubo en 3D con sus seis caras, visto desde la silla ──
+    const Cubo = (() => {
+      const PIP = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+      const CARA = { 1: [[0, 0, 1], [1, 0, 0], [0, 1, 0]], 6: [[0, 0, -1], [1, 0, 0], [0, -1, 0]], 2: [[0, 1, 0], [1, 0, 0], [0, 0, -1]], 5: [[0, -1, 0], [1, 0, 0], [0, 0, 1]], 3: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 4: [[-1, 0, 0], [0, -1, 0], [0, 0, 1]] };
+      const F = .5, cF = Math.cos(F), sF = Math.sin(F), mul = (A, v) => [A[0] * v[0] + A[1] * v[1] + A[2] * v[2], A[3] * v[0] + A[4] * v[1] + A[5] * v[2], A[6] * v[0] + A[7] * v[1] + A[8] * v[2]], por = (A, B) => { const o = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o.push(A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]); return o; };
+      const eje = (x, y, z, a) => { const c = Math.cos(a), s = Math.sin(a), t = 1 - c; return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c]; };
+      const Q = Math.PI / 2, ARRIBA = { 1: eje(1, 0, 0, 0), 6: eje(1, 0, 0, 2 * Q), 2: eje(1, 0, 0, Q), 5: eje(1, 0, 0, -Q), 3: eje(0, 1, 0, -Q), 4: eje(0, 1, 0, Q) };
+      const pan = v => [v[0], v[1] * cF - v[2] * sF];
+      // x, y: dónde apoya en la pantalla · z: a cuánto del paño está · giro: vuelta sobre la mesa · tumbo: [eje x, eje y, ángulo] · s: lado
+      function dibujar(c, v, x, y, s, o = {}) {
+        const h = s / 2, R = por(eje(0, 0, 1, o.giro || 0), por(o.tumbo ? eje(o.tumbo[0], o.tumbo[1], 0, o.tumbo[2]) : ARRIBA[1], ARRIBA[v])), z = h + (o.z || 0) + (o.tumbo ? h * .42 * Math.abs(Math.sin(2 * o.tumbo[2])) : 0), k = o.col || '#ffffff', p = o.punto || '#0f172a';
+        if (!o.sinSombra) { c.save(); c.globalAlpha = .34 / (1 + (o.z || 0) / s); c.translate(x + (o.z || 0) * .25 + s * .07, y + s * .12); c.scale(1, cF); c.rotate(o.giro || 0); c.fillStyle = '#0a0508'; c.beginPath(); const q = s * (1.08 + (o.z || 0) / s * .2); c.roundRect(-q / 2, -q / 2, q, q, s * .25); c.fill(); c.restore(); }
+        const cx = x, cy = y - z * sF, L = []; for (const f in CARA) { const n = mul(R, CARA[f][0]), d = n[1] * sF + n[2] * cF; if (d > .02) L.push([f, n, d]); }
+        const pone = ([f, n]) => { const u = pan(mul(R, CARA[f][1])), w = pan(mul(R, CARA[f][2])), m = pan(n); c.save(); c.transform(u[0] * h, u[1] * h, w[0] * h, w[1] * h, cx + m[0] * h, cy + m[1] * h); };
+        c.fillStyle = osc(k, .34); for (const q of L) { pone(q); c.beginPath(); c.roundRect(-1, -1, 2, 2, .2); c.fill(); c.restore(); }
+        for (const q of L) { const luz = Math.max(0, q[1][2] * .9 + q[1][1] * .12 - q[1][0] * .28); pone(q); c.beginPath(); c.roundRect(-.95, -.95, 1.9, 1.9, .36); c.fillStyle = mezcla(osc(k, .3), k, Math.min(1, .25 + luz)); c.fill(); if (q[1][2] > .9) { c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.roundRect(-.86, -.88, 1.72, .22, .11); c.fill(); }
+          c.fillStyle = o.apagado ? mezcla(p, k, .6) : p; const r = q[0] === '1' ? .27 : .19; for (const [a, b] of PIP[q[0]]) { c.beginPath(); c.arc(a * .5, b * .5, r, 0, 7); c.fill(); } c.restore(); }
+      }
+      const icono = (v, t, col, punto) => estampa(t, t, c => { fo(c, col || '#fffaf0', caja(1.5, 1.5, t - 3, t - 3, t * .24), 1.5); c.fillStyle = punto || TINTA; for (const [a, b] of PIP[v]) { c.beginPath(); c.arc(t / 2 + a * t * .24, t / 2 + b * t * .24, t * (v === 1 ? .13 : .085), 0, 7); c.fill(); } });
+      return { dibujar, icono };
+    })();
+    // Milonga, siempre: el cafetín, el club, el bodegón (un vals), la tanda de la noche y la mesa del Ñato
+    const CANCIONES = [
+      { bpm: 100, forma: 'AABA', partes: {
+        A: { acordes: ['G', 'D7', 'D7', 'G'], melodia: 'D5:3 B4:3 G4:2 B4:2 D5:2 G5:4 | F#5:3 E5:3 C5:2 A4:4 D5:4 | C5:3 A4:3 F#4:2 A4:2 C5:2 E5:4 | D5:3 C5:1 B4:4 G4:4 _:4' },
+        B: { acordes: ['Em', 'Am', 'D7', 'G'], melodia: 'G5:4 F#5:2 E5:2 B4:4 E5:4 | C5:3 E5:3 A5:2 G5:4 E5:4 | F#5:3 A5:3 C6:2 A5:4 F#5:4 | G5:4 D5:2 B4:2 G4:4 D5:4' } },
+        capas: { bajo: { ins: 'contrabajo', pat: '1..55.3.1..55.3.', oct: 2, vol: .55 }, acordes: { ins: 'guitarra', pat: '..x..x....x..x..', oct: 4, vol: .15, corte: .5 }, melodia: { ins: 'bandoneon', vol: .42, eco: .22 }, bateria: { Y: 'o...x...o...x...' }, arpegio: { ins: 'guitarra', pat: '1.3.5.3.1.3.5.3.', oct: 3, vol: .13, desde: 2 } } },
+      { bpm: 116, forma: 'AABA', partes: {
+        A: { acordes: ['Am', 'E7', 'E7', 'Am'], melodia: 'A4:1 C5:1 E5:2 A5:2 E5:2 C5:2 E5:2 A4:4 | G#4:1 B4:1 D5:2 E5:2 D5:2 B4:4 _:4 | E5:2 F5:1 E5:1 D5:2 B4:2 G#4:2 B4:2 D5:4 | C5:2 B4:1 C5:1 A4:4 E5:2 A4:2 _:4' },
+        B: { acordes: ['C', 'G7', 'Dm', 'E7'], melodia: 'G5:3 E5:3 C5:2 E5:2 G5:2 C6:4 | B5:3 G5:3 F5:2 D5:4 G5:4 | F5:3 A5:3 D5:2 F5:2 E5:2 D5:4 | E5:2 G#5:2 B5:2 G#5:2 E5:4 _:4' } },
+        capas: { bajo: { ins: 'contrabajo', pat: '1..5..5.1..5..3.', oct: 2, vol: .58, corte: .7 }, acordes: { ins: 'rhodes', pat: '...x..x....x..x.', oct: 4, vol: .18, corte: .4 }, melodia: { ins: 'violin', vol: .34, eco: .25 }, bateria: { B: 'x..o..x.x..o..x.', R: '....o.......o...' }, respuesta: { ins: 'bandoneon', pat: '............x.x.', oct: 4, vol: .12, corte: .3, desde: 2 } } },
+      { bpm: 152, pasos: 12, forma: 'AABA', partes: {
+        A: { acordes: ['F', 'F', 'C7', 'C7', 'Gm', 'C7', 'F', 'F'], melodia: 'A4:4 C5:4 F5:4 | A5:8 G5:4 | E5:4 G5:4 Bb5:4 | A5:2 G5:2 E5:4 C5:4 | D5:4 G5:4 Bb5:4 | C6:4 Bb5:4 G5:4 | A5:6 G5:2 F5:4 | F5:8 _:4' },
+        B: { acordes: ['Dm', 'A7', 'A7', 'Dm', 'Bb', 'F', 'G7', 'C7'], melodia: 'F5:6 E5:2 D5:4 | C#5:4 E5:4 A5:4 | G5:6 F5:2 E5:4 | F5:8 D5:4 | D5:4 F5:4 Bb5:4 | A5:6 C6:2 A5:4 | B5:4 G5:4 D5:4 | E5:4 G5:4 Bb5:4' } },
+        capas: { bajo: { ins: 'contrabajo', pat: '1...........', oct: 2, vol: .6 }, acordes: { ins: 'guitarra', pat: '....x...x...', oct: 4, vol: .2, corte: .6 }, melodia: { ins: 'bandoneon', vol: .4, eco: .28 }, bateria: { Y: '....o...o...' }, arpegio: { ins: 'guitarra', pat: '1.3.5.3.5.3.', oct: 4, vol: .1, desde: 2 } } },
+      { bpm: 124, forma: 'AAB', partes: {
+        A: { acordes: ['Dm', 'Dm', 'Gm', 'A7'], melodia: 'A5:3 G#5:1 A5:2 F5:2 D5:4 _:4 | D5:1 E5:1 F5:1 G5:1 A5:4 D6:4 A5:4 | Bb5:3 A5:1 G5:2 D5:2 Bb4:4 G5:4 | E5:2 G5:2 C#5:2 E5:2 A4:4 _:4' },
+        B: { acordes: ['Gm', 'Dm', 'E7', 'A7'], melodia: 'G5:6 A5:2 Bb5:8 | A5:6 F5:2 D5:8 | G#5:4 B5:4 D6:4 B5:4 | C#6:4 A5:2 G5:2 E5:4 C#5:4' } },
+        capas: { bajo: { ins: 'contrabajo', pat: '1...5...1...5...', oct: 2, vol: .62, corte: .6 }, acordes: { ins: 'bandoneon', pat: 'x...x...x...x.x.', oct: 4, vol: .17, corte: .25 }, melodia: { ins: 'violin', vol: .4, eco: .35 }, bateria: { R: '............o.o.' }, piano: { ins: 'rhodes', pat: '..1...3...5...3.', oct: 4, vol: .12, desde: 2 } } },
+      { bpm: 132, forma: 'AABA', partes: {
+        A: { acordes: ['Em', 'B7', 'B7', 'Em'], melodia: 'E5:2 G5:1 F#5:1 E5:2 B4:2 E5:2 G5:2 B5:4 | A5:2 F#5:1 A5:1 D#5:2 F#5:2 B4:4 _:4 | C6:2 B5:1 A5:1 F#5:2 A5:2 D#5:2 F#5:2 A5:4 | G5:2 F#5:1 G5:1 E5:4 B4:2 E5:2 _:4' },
+        B: { acordes: ['Am', 'D7', 'G', 'B7'], melodia: 'C6:3 A5:3 E5:2 A5:2 C6:2 E6:4 | D6:3 C6:3 A5:2 F#5:4 D5:4 | B5:3 G5:3 D5:2 G5:2 B5:2 D6:4 | D#6:2 B5:2 A5:2 F#5:2 D#5:4 _:4' } },
+        capas: { bajo: { ins: 'contrabajo', pat: '1..5..5.1..5..5.', oct: 2, vol: .62, corte: .55 }, acordes: { ins: 'guitarra', pat: '..xx..x...xx..x.', oct: 4, vol: .17, corte: .35 }, melodia: { ins: 'bandoneon', vol: .44, eco: .16 }, bateria: { B: 'x..ox.o.x..ox.o.', Y: 'o.o.x.o.o.o.x.o.' }, voz: { ins: 'violin', pat: '1-------3-------', oct: 5, vol: .1, desde: 2 } } },
+];
+    // ── La mesa del bar: fondo, parroquianos, cubilete y dados. Las reglas no dependen de esto ──
+    const Mesa = (() => {
+      const cv = document.getElementById('escena'), c = cv.getContext('2d'), hueco = document.getElementById('mesa');
+      const M = { pano: '#064e3b', borde: '#047857', dado: '#ffffff', punto: '#0f172a', guarda: '#facc15', bar: 'cafetin', gente: [], turno: -1, mio: -1, D: [], llama: false, giro: false, rapido: 1, libre: false };
+      let W = 0, H = 0, D = 1, R = { x: 0, y: 0, w: 0, h: 0 }, S = 40, B = 80, P = { x: 0, y: 0, w: 0, h: 0 }, fondo = null, sucio = true, t = 0, globos = [], chispas = [], vaso = { x: 0, y: 0, a: 0, lleno: true, an: null, ag: 0 }, sonoA = 0, casillas = [];
+      const LUZ = { cafetin: { pared: '#b9693f', p2: '#a25733', mesa: '#8a5532', m2: '#6f4226' }, club: { pared: '#7fa98c', p2: '#6a9478', mesa: '#a5713f', m2: '#87582e' }, bodegon: { pared: '#e6dcc4', p2: '#3f7f93', mesa: '#7d3f2a', m2: '#642f1f' }, milonga: { pared: '#5a2140', p2: '#481832', mesa: '#4a2b26', m2: '#3a201d' } };
+      const azarDe = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, fuente = (g, p, q = 800) => { g.font = `${q} ${p}px Outfit, 'Plus Jakarta Sans', system-ui, sans-serif`; };
+      function pinta(v) { if (v['--felt-bg']) { M.pano = v['--felt-bg']; M.borde = v['--felt-border']; } if (v['--dice-bg']) { M.dado = v['--dice-bg']; M.punto = v['--dice-dot']; M.guarda = v['--dice-held']; } sucio = true; if (typeof pintarMenu === 'function') try { pintarMenu(); } catch (e) { } }
+      // Firulete de filete porteño
+      function voluta(g, x, y, r, sx, sy, k1, k2) { g.save(); g.translate(x, y); g.scale(sx * r, sy * r); for (const [k, w] of [[TINTA, .2], [k1, .12], [k2, .035]]) ra(g, k, w, g => { g.moveTo(0, .95); g.bezierCurveTo(-.02, .3, .3, -.02, .95, 0); g.moveTo(.16, .45); g.bezierCurveTo(.55, .55, .6, .18, .38, .24); g.moveTo(.45, .16); g.bezierCurveTo(.55, .55, .9, .45, .78, .24); }); fo(g, k1, el(.2, .2, .1), .05); g.restore(); }
+      function pared(g, h, L) {
+        const k = M.bar, az = azarDe(77), u = Math.min(1, h / 130); g.fillStyle = L.pared; g.fillRect(0, 0, W, h); const cx = W / 2;
+        const cuadro = (x, y, w, a, f) => { fo(g, '#4a2c1c', caja(x - 4, y - 4, w + 8, a + 8, 3)); fo(g, '#f3e6c8', caja(x, y, w, a)); g.save(); g.beginPath(); g.rect(x, y, w, a); g.clip(); g.translate(x + w / 2, y + a / 2); f(g); g.restore(); };
+        if (k === 'cafetin') {
+          g.fillStyle = L.p2; for (let x = 0; x < W; x += 34) g.fillRect(x, 0, 17, h); const w = Math.min(190, W * .46), x = cx - w / 2; fo(g, '#3f2718', caja(x - 8, -10, w + 16, h + 10, 6)); const z = g.createLinearGradient(0, 0, 0, h); z.addColorStop(0, '#f7cf8a'); z.addColorStop(1, '#f2a56b'); fo(g, z, g => g.rect(x, 0, w, h)); g.fillStyle = 'rgba(90,50,50,.35)'; for (let i = 0; i < 7; i++) { const a = 20 + az() * 45; g.fillRect(x + i * w / 7, h - a * u - 6, w / 7 - 3, a * u + 6); } fo(g, '#3f2718', g => { g.rect(cx - 3, 0, 6, h); }); fuente(g, 17 * u + 4, 900); g.textAlign = 'center'; g.fillStyle = '#b3262e'; g.strokeStyle = '#fff3d6'; g.lineWidth = 4; g.strokeText('CAFÉ', cx, h * .44); g.fillText('CAFÉ', cx, h * .44);
+          for (const s of [-1, 1]) { const q = cx + s * (w / 2 + Math.min(58, (W - w) / 4)); cuadro(q - 21, h * .16, 42, 50 * u, g => { g.scale(.6 * u, .6 * u); MOTIVO[s < 0 ? 2 : 0](g); }); voluta(g, q - 24, h * .16 - 8, 14, 1, 1, ORO, '#fff3d6'); voluta(g, q + 24, h * .16 - 8, 14, -1, 1, ORO, '#fff3d6'); }
+        } else if (k === 'club') {
+          g.fillStyle = '#f0ead6'; g.fillRect(0, h * .55, W, h); g.fillStyle = L.p2; g.fillRect(0, h * .55, W, 4); fo(g, '#7a4e2b', caja(12, h * .42, W - 24, 7, 2)); for (let i = 0, n = Math.floor((W - 30) / 54); i < n; i++) { g.save(); g.translate(39 + i * (W - 78) / Math.max(1, n - 1), h * .42 - 18 * u); g.scale(.62 * u, .62 * u); MOTIVO[[6, 5, 8, 7][i % 4]](g); g.restore(); }
+          for (let i = 0; i * 30 < W; i++) fo(g, ['#c8323c', '#f2c14e', '#2f6fb0', '#fff6d8'][i % 4], pol(i * 30, 0, i * 30 + 26, 0, i * 30 + 13, 17 * u));
+        } else if (k === 'bodegon') {
+          const q = 24; for (let y = h - q; y > h * .3; y -= q) for (let x = (W / 2) % q - q, i = 0; x < W; x += q, i++) { fo(g, (i + Math.round(y / q)) % 2 ? '#fbf6ea' : L.p2, caja(x + 1, y + 1, q - 2, q - 2, 2)); } g.fillStyle = '#5b3a24'; g.fillRect(0, 0, W, h * .09);
+          for (let i = 0, n = Math.max(4, Math.floor(W / 62)); i < n; i++) { const x = (i + .5) * W / n; ra(g, '#4a2c1c', 2, g => { g.moveTo(x, 0); g.lineTo(x, 22 * u); }); if (i % 3 === 0) fo(g, '#a33a2c', g => { g.ellipse(x, 42 * u, 12 * u, 22 * u, 0, 0, 7); }, 2); else if (i % 3 === 1) for (const d of [[0, 26], [-5, 33], [5, 33], [0, 40], [-4, 46], [3, 48]]) fo(g, '#f3ead2', el(x + d[0], d[1] * u, 6 * u), 1.4); else { fo(g, '#3f6b3a', caja(x - 7 * u, 30 * u, 14 * u, 34 * u, 5), 2); fo(g, '#3f6b3a', caja(x - 3 * u, 18 * u, 6 * u, 16 * u, 2), 2); fo(g, '#f3e6c8', g => g.rect(x - 6 * u, 42 * u, 12 * u, 12 * u)); } }
+        } else {
+          g.fillStyle = L.p2; for (let x = 0; x < W; x += 26) { g.beginPath(); g.ellipse(x, h / 2, 8, h, 0, 0, 7); g.fill(); } for (const s of [-1, 1]) fo(g, '#a3263a', g => { const x = s < 0 ? 0 : W; g.moveTo(x, 0); g.lineTo(x - s * W * .3, 0); g.quadraticCurveTo(x - s * W * .24, h * .5, x - s * 16, h * .75); g.lineTo(x, h); g.closePath(); }, 2.5);
+          ra(g, '#2b1714', 2, g => { g.moveTo(W * .2, 0); g.quadraticCurveTo(cx, h * .34, W * .8, 0); }); for (let i = 0; i < 7; i++) { const a = (i + .5) / 7, x = W * (.2 + .6 * a), y = h * .34 * 2 * a * (1 - a); const z = g.createRadialGradient(x, y + 8, 1, x, y + 8, 24); z.addColorStop(0, 'rgba(255,214,120,.8)'); z.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = z; g.fillRect(x - 24, y - 16, 48, 48); fo(g, ['#ffd773', '#ff9f6b', '#ffe9b0'][i % 3], el(x, y + 8, 5, 7), 1.2); }
+        }
+        const s = g.createLinearGradient(0, h - 40, 0, h); s.addColorStop(0, 'rgba(30,10,10,0)'); s.addColorStop(1, 'rgba(30,10,10,.45)'); g.fillStyle = s; g.fillRect(0, h - 40, W, 40);
+      }
+      function pintarFondo() {
+        fondo = document.createElement('canvas'); fondo.width = W * D; fondo.height = H * D; const g = fondo.getContext('2d'), L = LUZ[M.bar], az = azarDe(31), h = M.juega ? R.y + B * .87 : H * .3; g.scale(D, D); pared(g, h, L);
+        g.fillStyle = L.mesa; g.fillRect(0, h, W, H - h); g.strokeStyle = L.m2; for (let y = h + 20, i = 0; y < H; y += 52, i++) { g.globalAlpha = .6; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y + 32); g.lineTo(W, y + 32); g.stroke(); g.globalAlpha = .28; g.lineWidth = 1.3; for (let k = 0; k < 5; k++) { const x = az() * W, v = y - 14 + az() * 40, l = 40 + az() * 120; g.beginPath(); g.moveTo(x, v); g.bezierCurveTo(x + l * .3, v - 5, x + l * .6, v + 5, x + l, v); g.stroke(); } } g.globalAlpha = 1;
+        fo(g, cla(L.mesa, .22), g => g.rect(0, h, W, 5)); fo(g, 'rgba(20,8,5,.45)', g => g.rect(0, h + 5, W, 3)); if (!M.juega) return;
+        // El paño, con su filete, y la repisa de los apartados
+        const q = P, r = 20; g.save(); g.shadowColor = 'rgba(15,5,5,.55)'; g.shadowBlur = 14; g.shadowOffsetY = 5; fo(g, osc(M.pano, .35), caja(q.x, q.y, q.w, q.h, r)); g.restore(); fo(g, M.borde, caja(q.x + 3, q.y + 3, q.w - 6, q.h - 6, r - 3)); const z = g.createRadialGradient(q.x + q.w / 2, q.y + q.h * .35, 10, q.x + q.w / 2, q.y + q.h * .4, q.w * .7); z.addColorStop(0, cla(M.pano, .17)); z.addColorStop(1, M.pano); fo(g, z, caja(q.x + 8, q.y + 8, q.w - 16, q.h - 16, r - 7));
+        g.save(); g.beginPath(); g.roundRect(q.x + 8, q.y + 8, q.w - 16, q.h - 16, r - 7); g.clip(); g.globalAlpha = .1; for (let i = 0; i < q.w * q.h / 38; i++) { g.fillStyle = i % 2 ? '#fff' : '#000'; g.fillRect(q.x + az() * q.w, q.y + az() * q.h, 1.4, 1.4); } g.restore();
+        ra(g, ORO, 1.3, caja(q.x + 13, q.y + 13, q.w - 26, q.h - 26, r - 11)); const v = Math.min(34, q.h * .17); for (const a of [0, 1]) for (const b of [0, 1]) voluta(g, q.x + 11 + a * (q.w - 22), q.y + 11 + b * (q.h - 22), v, a ? -1 : 1, b ? -1 : 1, ORO, '#fff3d6');
+        for (const s of casillas) { fo(g, 'rgba(0,0,0,.2)', caja(s.x - S * .62, s.y - S * .66, S * 1.24, S * 1.16, S * .26)); ra(g, 'rgba(255,255,255,.16)', 1.3, caja(s.x - S * .62, s.y - S * .66, S * 1.24, S * 1.16, S * .26)); }
+      }
+      function medir() {
+        W = innerWidth; H = innerHeight; D = Math.min(2, devicePixelRatio || 1); cv.width = W * D; cv.height = H * D; const r = hueco.getBoundingClientRect(); M.juega = r.height > 40; R = { x: r.left, y: r.top, w: r.width, h: r.height }; const n = M.cuantos || 5;
+        B = Math.max(46, Math.min(112, R.h * .3)); const y = R.y + B * 1.04, w = Math.min(R.w - 12, 560); P = { x: R.x + (R.w - w) / 2, y, w, h: R.y + R.h - y - 6 }; S = Math.max(26, Math.min(58, P.h * .235, (P.w - 40) / (n * 1.36)));
+        casillas = Array.from({ length: n }, (_, i) => ({ x: P.x + P.w / 2 + (i - (n - 1) / 2) * S * 1.36, y: P.y + P.h - S * .98 })); sucio = false; pintarFondo(); for (const [i, d] of M.D.entries()) { if (!d.an) Object.assign(d, sitio(i)); } const q = lugarVaso(); if (!vaso.an) { vaso.x = q.x; vaso.y = q.y; }
+      }
+      // Dónde va cada dado suelto: una grilla revuelta, para que nunca queden encimados
+      function repartir(n) { const k = Math.ceil(n / 2), L = []; for (let f = 0; f < 2; f++) for (let i = 0; i < k; i++) L.push([(i + (f ? .72 : .28)) / k, f]); for (let i = L.length - 1; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }
+      const campo = () => ({ x: P.x + 20 + S * .4, y: P.y + 16 + S * .75, w: P.w - 40 - S * .8 - (M.libre ? 0 : S * 1.7), h: Math.max(S * 1.1, P.h - S * 3.15) });
+      function sitio(i) { const d = M.D[i]; if (d.g) return { x: casillas[i].x, y: casillas[i].y, giro: 0 }; const q = campo(); return { x: q.x + q.w * d.u[0] + (d.u[2] - .5) * S * .3, y: q.y + q.h * (d.u[1] ? .96 : .04) + (d.u[3] - .5) * S * .16, giro: d.u[4] }; }
+      const abajo = () => M.mano || M.turno < 0 || M.gente[M.turno] && !M.gente[M.turno].enfrente, lugarVaso = () => abajo() ? { x: P.x + P.w - 18 - S * .8, y: P.y + P.h - S * 2.15 } : { x: Math.min(P.x + P.w - S * 1.1, asiento(M.turno).x + B * .62), y: P.y + S * 1.95 };
+      function asiento(i) { const L = M.gente.filter(x => x.enfrente), k = L.indexOf(M.gente[i]), n = L.length || 1, w = Math.min(R.w, 560); return { x: R.x + R.w / 2 + (k - (n - 1) / 2) * w / Math.max(n, 1.5), y: R.y, w: w / n }; }
+      const ahora = () => performance.now() / 1000;
+      function nuevos(n) { M.cuantos = n; const L = repartir(n); M.D = Array.from({ length: n }, (_, i) => ({ v: 1, g: false, en: true, u: [...L[i], Math.random(), Math.random(), 0], x: 0, y: 0, giro: 0, z: 0, an: null })); }
+      // Estado de golpe, sin viaje
+      function poner(vals, guarda, adentro) { if (M.D.length !== vals.length) nuevos(vals.length); vals.forEach((v, i) => { const d = M.D[i]; d.v = v; d.g = !!guarda[i] && !adentro; d.en = adentro; d.an = null; d.z = 0; d.tumbo = null; if (P.w) Object.assign(d, sitio(i)); }); vaso.lleno = adentro; vaso.an = null; vaso.ag = 0; }
+      function guardar(g) { g.forEach((v, i) => { const d = M.D[i]; if (d.en || d.g === !!v) return; d.g = !!v; const q = sitio(i); d.an = { k: 'va', t: ahora(), d: .22, x: d.x, y: d.y, a: d.giro, q }; }); }
+      // Junta los que no están apartados, sacude y tira. Devuelve cuánto tarda en milisegundos
+      function tirar(vals, guarda, sacudido) {
+        const k = M.rapido, t0 = ahora(), hay = M.D.some((d, i) => !d.en && !guarda[i]), junta = hay ? .2 / k : 0, sac = sacudido ? .06 : .34 / k, sale = t0 + junta + sac, b = lugarVaso(), L = repartir(vals.length); let n = 0;
+        vals.forEach((v, i) => { const d = M.D[i]; if (guarda[i]) { d.g = true; d.en = false; d.v = v; if (!d.an) Object.assign(d, sitio(i)); return; } const estaba = !d.en, de = { x: d.x, y: d.y, a: d.giro }; d.g = false; d.v0 = d.v; d.v = v; d.u = [...L[i], Math.random(), Math.random(), 0]; let q = sitio(i); const dir = Math.atan2((q.y - b.y) / .88, q.x - b.x), cu = Math.round(dir / (Math.PI / 2)) * Math.PI / 2, giro = dir - cu + (Math.random() - .5) * .35; d.u[4] = giro; q = { ...q, giro }; d.en = false;
+          d.an = { k: 'rueda', t: sale + n * .03, d: (.62 + Math.random() * .12) / Math.sqrt(k), t0, junta, de: estaba ? de : null, x: b.x - S * .2, y: b.y - S * .3, q, dir: dir - giro }; n++; });
+        vaso.an = { t: t0, sac: junta + sac, d: .42 }; vaso.ag = 0; if (!sacudido) sonar(junta, sac); return Math.round((junta + sac + .8 / Math.sqrt(k) + .1) * 1000);
+      }
+      const sonar = (a, b) => { for (let x = 0; x < b; x += .1) setTimeout(() => AltoVicioSDK.sfx('agita'), (a + x) * 1000); setTimeout(() => AltoVicioSDK.sfx('dice'), (a + b + .05) * 1000); };
+      function juntar() { for (const d of M.D) if (!d.en) { d.an = { k: 'entra', t: ahora(), d: .22, x: d.x, y: d.y, a: d.giro }; d.en = true; d.g = false; } vaso.lleno = true; vaso.an = null; }
+      const agitar = si => { vaso.ag = si ? ahora() : 0; };
+      function vuelta(i, v) { const d = M.D[i]; d.v0 = d.v; d.v = v; d.an = { k: 'vuelta', t: ahora(), d: .45, q: sitio(i) }; return 500; }
+      function globo(i, txt, seg = 2.1) { if (!txt) return; globos = globos.filter(g => g.i !== i); globos.push({ i, txt, t: ahora(), seg }); }
+      function estrellitas(n = 26) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = 60 + Math.random() * 190; chispas.push({ x: P.x + P.w / 2, y: P.y + P.h * .4, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90, t: ahora(), d: .7 + Math.random() * .6, k: [ORO, '#fff3d6', '#d8433c', '#8cc6ee'][i % 4], r: 2 + Math.random() * 3.5 }); } }
+      const sello = {}; function bust(j, q, d) { const n = Math.round(d * D), k = j + q + n; if (!sello[k]) { const x = sello[k] = document.createElement('canvas'); x.width = x.height = n; const g = x.getContext('2d'); g.scale(n / 100, n / 100); busto(g, j, q); } return sello[k]; }
+      function cubilete(x, y, u, a, lleno) {
+        c.save(); c.globalAlpha = .32; fo(c, '#0a0508', el(x + u * .1, y + u * .1, u * .72, u * .34)); c.globalAlpha = 1; c.translate(x, y - u * .8); c.rotate(a);
+        fo(c, '#7a3a22', c => { c.moveTo(-u * .72, -u * .8); c.lineTo(u * .72, -u * .8); c.lineTo(u * .56, u * .7); c.quadraticCurveTo(0, u * .98, -u * .56, u * .7); c.closePath(); }, u * .07); fo(c, 'rgba(255,220,180,.2)', pol(-u * .56, -u * .7, -u * .34, -u * .7, -u * .28, u * .74, -u * .44, u * .68)); fo(c, 'rgba(20,5,0,.25)', pol(u * .66, -u * .75, u * .3, -u * .75, u * .24, u * .82, u * .52, u * .7));
+        fo(c, '#b3262e', c => { c.moveTo(-u * .69, -u * .42); c.quadraticCurveTo(0, -u * .2, u * .69, -u * .42); c.lineTo(u * .64, 0); c.quadraticCurveTo(0, u * .24, -u * .64, 0); c.closePath(); }, u * .05); ra(c, ORO, u * .05, c => { c.moveTo(-u * .67, -u * .32); c.quadraticCurveTo(0, -u * .1, u * .67, -u * .32); c.moveTo(-u * .65, -u * .1); c.quadraticCurveTo(0, u * .13, u * .65, -u * .1); }); fo(c, ORO, c => { for (let i = 0; i < 10; i++) { const q = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? u * .07 : u * .16; c[i ? 'lineTo' : 'moveTo'](Math.cos(q) * r, -u * .1 + Math.sin(q) * r); } c.closePath(); }); c.setLineDash([u * .1, u * .08]); ra(c, '#d9a878', u * .035, c => { c.moveTo(-u * .6, u * .5); c.quadraticCurveTo(0, u * .74, u * .6, u * .5); }); c.setLineDash([]);
+        fo(c, '#9c5232', el(0, -u * .8, u * .74, u * .27), u * .07); fo(c, '#2a100a', el(0, -u * .78, u * .6, u * .18)); if (lleno) { c.save(); c.beginPath(); c.rect(-u, -u * 3, u * 2, u * 2.25); c.ellipse(0, -u * .78, u * .6, u * .18, 0, 0, 7); c.clip(); for (const [a2, b2, v, g] of [[-.26, -.5, 5, .4], [.24, -.52, 2, -.5], [0, -.42, 6, .1]]) Cubo.dibujar(c, v, a2 * u, b2 * u, u * .46, { giro: g, col: M.dado, punto: M.punto, sinSombra: true }); c.restore(); ra(c, '#9c5232', u * .1, c => { c.ellipse(0, -u * .8, u * .69, u * .235, 0, .15, Math.PI - .15); }); } c.restore();
+      }
+      const suave = x => 1 - Math.pow(1 - x, 3);
+      function mover(d) {
+        const a = d.an; if (!a) return true; const p = (t - a.t) / a.d; d.esc = 1;
+        if (a.k === 'rueda') {
+          if (t < a.t) { const j = a.junta ? Math.min(1, (t - a.t0) / a.junta) : 1; if (!a.de || j >= 1) return false; const b = lugarVaso(); d.x = a.de.x + (b.x - a.de.x) * j; d.y = a.de.y + (b.y - S * 1.5 - a.de.y) * j; d.z = Math.sin(j * Math.PI) * S; d.giro = a.de.a; d.tumbo = null; d.cara = d.v0; d.esc = 1 - j * .35; return true; } d.cara = d.v;
+          if (p >= 1) { d.an = null; d.tumbo = null; d.z = 0; Object.assign(d, sitio(M.D.indexOf(d))); return true; } const e = suave(p); d.x = a.x + (a.q.x - a.x) * e; d.y = a.y + (a.q.y - a.y) * e; d.giro = a.q.giro; d.z = p < .55 ? Math.abs(Math.cos(p / .55 * Math.PI * 1.5)) * S * 1.1 * Math.pow(1 - p / .55, .8) : 0;
+          const falta = Math.hypot(a.q.x - d.x, (a.q.y - d.y) / .88); d.tumbo = [-Math.sin(a.dir), Math.cos(a.dir), -falta / S * Math.PI / 2]; return true;
+        }
+        const e = Math.min(1, p), q = a.q || { x: vaso.x, y: vaso.y - S * 1.5, giro: 0 }; d.cara = d.v;
+        if (a.k === 'vuelta') { d.cara = d.v; d.z = Math.sin(e * Math.PI) * S * 1.3; d.tumbo = [1, 0, (1 - suave(e)) * Math.PI]; } else { const s = suave(e); d.x = a.x + (q.x - a.x) * s; d.y = a.y + (q.y - a.y) * s; d.giro = a.a + (q.giro - a.a) * s; d.z = Math.sin(e * Math.PI) * S * .5; if (a.k === 'entra') d.esc = 1 - s * .35; }
+        if (p >= 1) { d.an = null; d.tumbo = null; d.z = 0; d.esc = 1; if (d.en) return false; } return true;
+      }
+      function dibujar() {
+        c.setTransform(D, 0, 0, D, 0, 0); c.drawImage(fondo, 0, 0, W, H); if (!M.juega) return;
+        // Los que están enfrente: se asoman detrás de la mesa
+        for (const [i, p] of M.gente.entries()) { if (!p.enfrente) continue; const s = asiento(i), v = M.turno === i, b = B * (v ? 1.06 : 1), resp = Math.sin(t * 2 + i * 2) * 1.2, y = R.y + B * .97 - b + resp; if (v) { const z = c.createRadialGradient(s.x, y + b * .5, 4, s.x, y + b * .5, b * .85); z.addColorStop(0, 'rgba(255,225,150,.6)'); z.addColorStop(1, 'rgba(255,225,150,0)'); c.fillStyle = z; c.fillRect(s.x - b, y - b * .4, b * 2, b * 1.3); }
+          c.save(); c.beginPath(); c.rect(0, 0, W, R.y + B * .88); c.clip(); c.globalAlpha = p.fuera ? .35 : 1; c.drawImage(bust(p.j, p.hasta > t ? p.cara : v && !M.libre ? 'piensa' : 'normal', b), s.x - b / 2, y, b, b); c.restore();
+          fuente(c, 13); const txt = p.n.length > 11 ? p.n.slice(0, 10) + '…' : p.n, a1 = c.measureText(txt).width, num = String(p.pts), a2 = c.measureText(num).width + 14, an = a1 + a2 + 18, x = s.x - an / 2, h = R.y + B * .88 - 3; c.globalAlpha = p.fuera ? .5 : 1; fo(c, v ? '#fff3d6' : '#f3e2c0', caja(x, h, an, 22, 7), 1.6); fo(c, p.col, caja(x + an - a2 - 3, h + 3, a2, 16, 5)); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = TINTA; c.fillText(txt, x + 8, h + 12); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(num, x + an - a2 / 2 - 3, h + 12); c.globalAlpha = 1; c.textBaseline = 'alphabetic'; }
+        const L = []; let dentro = vaso.lleno; M.D.forEach((d, i) => { if (d.en && !d.an) return; if (mover(d)) L.push([d, i]); }); const va = vaso.an, q = lugarVaso(); let a = 0, dx = 0, dy = 0;
+        vaso.x += (q.x - vaso.x) * .22; vaso.y += (q.y - vaso.y) * .22; if (Math.hypot(q.x - vaso.x, q.y - vaso.y) < .5) { vaso.x = q.x; vaso.y = q.y; }
+        if (va) { const e = t - va.t; if (e < va.sac) { const w = Math.sin(e * 55); a = w * .2; dx = w * S * .09; dy = -Math.abs(Math.cos(e * 55)) * S * .28; dentro = true; } else { const p = (e - va.sac) / va.d; dentro = false; vaso.lleno = false; if (p >= 1) vaso.an = null; else { const s = Math.sin(Math.min(1, p * 1.5) * Math.PI * .5) * (p < .55 ? 1 : 1 - (p - .55) / .45); a = s * (abajo() ? -1.75 : 2); dy = -s * S * .7; dx = -s * S * .25; } } }
+        else if (vaso.ag) { const w = Math.sin((t - vaso.ag) * 52); a = w * .24; dx = w * S * .12; dy = -Math.abs(Math.cos((t - vaso.ag) * 52)) * S * .34; if (t - sonoA > .1) { sonoA = t; AltoVicioSDK.sfx('agita'); } } else if (M.llama) { const w = t % 1.7; if (w < .5) { a = Math.sin(w * 38) * .1 * (1 - w * 2); dy = -Math.sin(w * 2 * Math.PI) * S * .12; } }
+        const verVaso = !M.libre || va; const pintaVaso = () => { if (verVaso && P.h > 60) { if (M.llama && !vaso.ag) { c.globalAlpha = .55 + Math.sin(t * 5) * .25; ra(c, ORO, 3, el(vaso.x, vaso.y, S * 1.02, S * .5)); c.globalAlpha = 1; } cubilete(vaso.x + dx, vaso.y + dy, S * .95, a, dentro); } };
+        L.sort((x, y) => x[0].y - y[0].y); let puesto = false; for (const [d, i] of L) { if (!puesto && d.y > vaso.y && !(va && !dentro)) { pintaVaso(); puesto = true; } if (M.toca && !d.an && (M.giro || d.g)) { c.globalAlpha = M.giro ? .5 + Math.sin(t * 6) * .3 : .95; ra(c, M.giro ? '#ffb347' : M.guarda, 3, caja(d.x - S * .6, d.y - S * .76, S * 1.2, S * 1.3, S * .28)); c.globalAlpha = 1; } Cubo.dibujar(c, d.cara || d.v, d.x, d.y, S * (d.esc || 1), { giro: d.giro, z: d.z, tumbo: d.tumbo, col: M.dado, punto: M.punto }); } if (!puesto) pintaVaso();
+        for (const g of globos) { const p = M.gente[g.i], e = t - g.t; if (!p || !p.enfrente) continue; const s = asiento(g.i), k = Math.min(1, e / .14) * Math.min(1, (g.seg - e) / .14); fuente(c, 14); const pal = g.txt.split(' '), R2 = ['']; for (const w of pal) { const q2 = R2.length - 1, x = (R2[q2] + ' ' + w).trim(); if (c.measureText(x).width > 158 && R2[q2]) R2.push(w); else R2[q2] = x; } const an = Math.max(...R2.map(x => c.measureText(x).width)) + 22, al = R2.length * 18 + 12, x = Math.max(6, Math.min(W - an - 6, s.x - an / 2)), y = R.y + B * 1.12; c.save(); c.globalAlpha = Math.max(0, k); fo(c, '#fffaf0', c => { c.roundRect(x, y + 8, an, al, 12); c.moveTo(s.x - 8, y + 9); c.lineTo(s.x, y - 2); c.lineTo(s.x + 8, y + 9); }, 2); fo(c, '#fffaf0', g2 => g2.rect(s.x - 7, y + 8, 14, 5)); c.fillStyle = TINTA; c.textAlign = 'center'; R2.forEach((l, i) => c.fillText(l, x + an / 2, y + 27 + i * 18)); c.restore(); }
+        globos = globos.filter(g => t - g.t < g.seg); for (const s of chispas) { const e = t - s.t; c.globalAlpha = Math.max(0, 1 - e / s.d); fo(c, s.k, el(s.x + s.vx * e, s.y + s.vy * e + 170 * e * e, s.r)); } c.globalAlpha = 1; chispas = chispas.filter(s => t - s.t < s.d);
+      }
+      let cuadro = 0; function rulo() { requestAnimationFrame(rulo); t = ahora(); if (document.hidden) return; if (sucio || W !== innerWidth || H !== innerHeight) medir(); const vivo = vaso.an || vaso.ag || globos.length || chispas.length || M.D.some(d => d.an); cuadro++; if (!vivo && cuadro % 3) return; dibujar(); }
+      const tocar = (x, y) => { let m = -1, d0 = Math.max(30, S * .8); M.D.forEach((d, i) => { if (d.en || d.an) return; const e = Math.hypot(d.x - x, d.y - S * .15 - y); if (e < d0) { d0 = e; m = i; } }); return m; }, enVaso = (x, y) => Math.abs(x - vaso.x) < Math.max(28, S) && y > vaso.y - S * 2.1 && y < vaso.y + S * .7;
+      addEventListener('resize', () => { sucio = true; }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { sucio = true; }); requestAnimationFrame(rulo);
+      return { V: M, pinta, rehacer: () => { sucio = true; }, poner, guardar, tirar, juntar, agitar, vuelta, globo, callar: () => { globos = []; }, estrellitas, tocar, enVaso, nuevos, cara: (i, q, seg = 1.6) => { const p = M.gente[i]; if (p) { p.cara = q; p.hasta = ahora() + seg; } }, medida: () => ({ S, P, R, vaso, B }), dibujar: () => { t = ahora(); if (sucio) medir(); dibujar(); } };
+    })();
+    // ── Partida ──
+    const $ = id => document.getElementById(id), V = Mesa.V;
+    const NOMBRE = { 1: 'Unos', 2: 'Doses', 3: 'Treses', 4: 'Cuatros', 5: 'Cincos', 6: 'Seises', escalera: 'Escalera', full: 'Full', poker: 'Póker', generala: 'Generala', doble: 'Doble' };
+    const CARTEL = { escalera: 'Escalera', full: 'Full', poker: 'Póker', generala: '¡Generala!', doble: '¡Generala doble!' };
+    let selectedPlayers = 2, gameMode = 'solo', players = [], currentIdx = 0, dice = [1, 2, 3, 4, 5], held = [false, false, false, false, false];
+    let rollCount = 0;   // 0 = aún no tiró en este turno
+    let isBusy = false, mySeat = 0, finished = false, claveReloj = '';
+    let matchId = 0;     // los temporizadores de una partida vieja no tocan la nueva
+    let E = GE.crear(), puesto = null, reglaLocal = '', rapido = false, perdidas = 0, girado = false, modoGiro = false, sacudio = false, tachar = '', recien = null;
+    const menuScreen = $('menuScreen'), gameScreen = $('gameScreen'), rondaScreen = $('rondaScreen'), resultOverlay = $('resultOverlay'), rollBtn = $('rollBtn');
+    const verPantalla = s => { for (const x of [menuScreen, gameScreen, rondaScreen]) x.classList.toggle('active', x === s); Mesa.rehacer(); }, decir = t => { $('turnHint').textContent = t; };
+
+    // Guardado: por mesa, qué estrellas se consiguieron (1 ganar, 2 y 4 los encargos). El récord del portal (mesas * 1000 + estrellas) abre lo que falte
+    const Ronda = {
+      e: {}, nube: 0, leer() { try { const o = JSON.parse(localStorage.getItem('av_generala_ronda') || '{}'); for (let k = 0; k < 20; k++) if ([1, 3, 5, 7].includes(o[k])) this.e[k] = o[k]; } catch (e) { } },
+      guardar(k, m) { this.e[k] = (this.e[k] || 0) | m | 1; try { localStorage.setItem('av_generala_ronda', JSON.stringify(this.e)); } catch (e) { } }, mapa(k) { return this.e[k] || (k < this.nube ? 1 : 0); },
+      de(k) { const m = this.mapa(k); return (m & 1) + (m >> 1 & 1) + (m >> 2 & 1); }, hechos() { let n = 0; while (n < 20 && this.de(n)) n++; return n; }, estrellas() { let t = 0; for (let k = 0; k < this.hechos(); k++) t += this.de(k); return t; } };
+    Ronda.leer(); try { rapido = localStorage.getItem('av_generala_ritmo') === '2'; } catch (e) { }
+    addEventListener('message', e => { const d = e.data; if (!d || e.source !== parent || parent === window || d.type !== 'bg-hello-ack') return; Ronda.nube = Math.min(20, Math.floor((Number((d.records || {}).ronda) || 0) / 1000)); pintarMenu(); if (rondaScreen.classList.contains('active')) verRonda(); });
+    const elegir = v => document.querySelectorAll('#playerCountRow .opt-pill').forEach(b => b.classList.toggle('selected', b.dataset.val === String(v)));
+    $('playerCountRow').onclick = e => { const b = e.target.closest('.opt-pill'); if (!b) return; selectedPlayers = Number(b.dataset.val); elegir(selectedPlayers); AltoVicioSDK.sfx('select'); };
+
+    // Las once casillas: se crean una vez y después solo cambian de texto
+    const CAS = {}; for (const c of GE.CATS) { const b = document.createElement('button'), no = document.createElement('span'), va = document.createElement('span'), ot = document.createElement('span'); b.className = 'cas' + (+c ? '' : ' g'); no.className = 'no'; va.className = 'va'; ot.className = 'ot'; if (+c) no.append(Cubo.icono(+c, 17)); else no.textContent = NOMBRE[c]; b.append(no, va, ot); b.dataset.c = c; b.onclick = () => tocarCasilla(c); $('casillas').append(b); CAS[c] = { b, va, ot }; }
 
     function startGame(mode) {
-
       if (!_avBotArranque) avBotNombre = null;
-      avEvento('start', { mode });
-      if (mode === 'ranked') {
-        AVRoom.buscar(selectedPlayers, () => beginMatch('ranked'));
-        return;
-      }
+      if (mode !== 'ronda') puesto = null;
+      avEvento('start', { mode: mode === 'ronda' ? 'local' : mode });
+      if (mode === 'ranked') { AVRoom.buscar(selectedPlayers, () => beginMatch('ranked')); return; }
       beginMatch(mode);
     }
-
     function beginMatch(mode) {
-      gameMode = mode;
-      matchId++;
-      mySeat = mode === 'ranked' ? AVRoom.seat : 0;
-      const names = AVRoom.names || [];
-      const count = (mode === 'solo' || mode === 'preview') ? 2 : selectedPlayers;
-      players = Array.from({ length: count }, (_, idx) => {
-        const scores = {};
-        CATEGORIES.forEach(c => scores[c.id] = null);
-        return {
-          name: mode === 'solo' ? (idx === 0 ? 'Vos' : avBotNombre || 'Bot')
-            : mode === 'ranked' ? (idx === mySeat ? 'Vos' : (names[idx] || `Rival ${idx}`))
-            : mode === 'preview' ? `Bot ${idx + 1}`
-            : `Jug. ${idx + 1}`,
-          isBot: (mode === 'solo' && idx === 1) || mode === 'preview',
-          isRemote: mode === 'ranked' && idx !== mySeat,
-          out: false,   // abandonó: su turno se saltea y no puede ganar
-          scores
-        };
-      });
-
-      currentIdx = 0;
-      finished = false;
-      claveReloj = '';
-      AVReloj.parar();
-      lastScored = null;
-      document.getElementById('modeBadge').textContent = mode === 'preview' ? 'DEMO' : mode.toUpperCase();
-      document.getElementById('menuScreen').classList.remove('active');
-      document.getElementById('gameScreen').classList.add('active');
-      document.getElementById('resultOverlay').classList.remove('show');
-
-      startTurn();
+      gameMode = mode; matchId++; mySeat = mode === 'ranked' ? AVRoom.seat : 0; finished = false; claveReloj = ''; recien = null; AVReloj.parar();
+      // Online y contra el bot, siempre la planilla entera y la regla clásica
+      if (mode === 'ronda') E = partidaDe(puesto, perdidas >= 2 ? 1 : 0);
+      else { const r = mode === 'local' ? reglaLocal : ''; E = GE.crear({ n: mode === 'solo' || mode === 'preview' ? 2 : selectedPlayers, r, caf: r ? 1 : 0, med: r ? 1 : 0 }); }
+      const names = AVRoom.names || [], L = puesto == null ? null : mesaDe(puesto);
+      players = E.s.map((scores, idx) => ({
+        name: mode === 'ronda' ? (idx ? GENTE[L.q[idx - 1]].n : 'Vos') : mode === 'solo' ? (idx === 0 ? 'Vos' : avBotNombre || 'Bot') : mode === 'ranked' ? (idx === mySeat ? 'Vos' : (names[idx] || `Rival ${idx}`)) : mode === 'preview' ? GENTE[[1, 3][idx]].n : `Jug. ${idx + 1}`,
+        isBot: ((mode === 'solo' || mode === 'ronda') && idx > 0) || mode === 'preview', isRemote: mode === 'ranked' && idx !== mySeat,
+        out: false,   // abandonó: su turno se saltea y no puede ganar
+        j: mode === 'ronda' ? (idx ? L.q[idx - 1] : 10) : mode === 'preview' ? [1, 3][idx] : mode === 'solo' && idx ? 1 : 10 + idx, scores }));
+      currentIdx = 0; GE.pide(E, Math.random);
+      const i = puesto == null ? { ases: 1, pedido: 2, seis: 3 }[E.r] || 0 : Math.floor(puesto / 5); V.bar = BARES[i].c; V.rapido = ritmo(); V.libre = mode === 'preview';
+      V.gente = players.map((p, k) => ({ j: p.j, n: p.name, pts: 0, col: COLOR[k], enfrente: mode === 'local' || mode === 'preview' || k !== mySeat, cara: 'normal', hasta: 0, fuera: false }));
+      $('modeBadge').textContent = { preview: 'DEMO', ronda: `Mesa ${puesto + 1}`, ranked: AV_CASUAL ? 'Casual' : 'Ranked', local: 'Mismo celu', solo: 'Contra el bot' }[mode];
+      for (const x of ['btnCafe', 'btnMedia']) $(x).hidden = !E.con; $('btnRapido').hidden = !(mode === 'solo' || mode === 'ronda'); $('encargos').hidden = mode !== 'ronda'; $('btnRapido').textContent = rapido ? 'x2' : 'x1';
+      for (const x of [resultOverlay, $('nivelOverlay'), $('planillaOverlay')]) x.classList.remove('show'); verPantalla(gameScreen); dice = Array.from({ length: GE.dados(E) }, (_, k) => k % 6 + 1); Mesa.nuevos(dice.length); Mesa.poner(dice, dice.map(() => false), true);
+      tocarCancion(puesto != null && L.q[0] === 5 ? 4 : i); startTurn(); if (mode === 'ronda') { const id = matchId; setTimeout(() => { if (id === matchId) Mesa.globo(1, GENTE[players[1].j].hola, 2.6); }, 500); }
     }
+    const ritmo = () => rapido && (gameMode === 'solo' || gameMode === 'ronda') ? 2.2 : 1, humano = () => { const p = players[currentIdx]; return !!p && !p.isBot && !p.isRemote && !finished; }, alRato = (ms, f) => { const id = matchId; setTimeout(() => { if (id === matchId && !finished) f(); }, ms); };
+    const tiroAhora = () => girado && rollCount === 1 ? 2 : rollCount, al = L => L[Math.floor(Math.random() * L.length)];
 
     function startTurn() {
-      rollCount = 0;
-      held = [false, false, false, false, false];
-      isBusy = false;
-      renderAll();
-
-      const p = players[currentIdx];
+      rollCount = 0; held = dice.map(() => false); isBusy = girado = modoGiro = sacudio = false; tachar = ''; E.t = currentIdx; V.turno = currentIdx; V.llama = false; Mesa.agitar(false); if (!finished) Mesa.juntar();
+      renderAll(); const p = players[currentIdx]; if (!p) return;
       // Pass & Play: cartel de a quién le toca tirar
-      if (gameMode === 'local') avBanner(`Turno de ${p.name}`);
-      if (p.isBot) {
-        const id = matchId;
-        setTimeout(() => { if (id === matchId) runBotTurn(); }, 450);
-      }
+      if (gameMode === 'local') avBanner(`Turno de ${p.name}`, COLOR[currentIdx]);
+      if (p.isBot) alRato((gameMode === 'preview' ? 350 : 620) / ritmo(), turnoBot);
     }
-
-    document.getElementById('rollBtn').onclick = () => {
-      const p = players[currentIdx];
-      if (isBusy || p.isBot || p.isRemote || rollCount >= 3) return;
-      if (!puedoJugar()) return;
-      rollDice();
-    };
+    function puedoJugar() { if (gameMode !== 'ranked' || AVReloj.puedo()) return true; if (!AVReloj.red) avToast('Sin conexión: esperá a que vuelva'); return false; }
+    const puedeTirar = () => humano() && !isBusy && rollCount < 3;
+    function tirar() { if (!puedeTirar() || !puedoJugar()) { Mesa.agitar(false); return; } if (rollCount && held.every(Boolean)) { avToast('Dejá algún dado sin apartar'); return; } rollDice(); }
 
     function rollDice(callback = null) {
-      isBusy = true;
-      rollCount++;
-      AltoVicioSDK.sfx('dice');
-      renderAll();
-      renderDice(true);
-      const id = matchId;
-
+      isBusy = true; rollCount++; modoGiro = false; tachar = ''; V.llama = false; const id = matchId, antes = dice.slice(), nuevos = dice.map((v, i) => held[i] ? v : Math.floor(Math.random() * 6) + 1); if (currentIdx === mySeat) girado = false;
+      if (humano()) Mesa.callar(); const ms = Mesa.tirar(nuevos, held, sacudio); sacudio = false; renderAll();
       setTimeout(() => {
-        if (id !== matchId) return;
+        if (id !== matchId || finished) return;
         // El celu estuvo congelado en plena tirada: ese turno ya lo resolvieron los demás, lo sigue el reloj
-        if (gameMode === 'ranked' && !AVReloj.aTiempo()) { rollCount--; isBusy = false; renderAll(); return; }
-        for (let i = 0; i < 5; i++) {
-          if (!held[i]) dice[i] = Math.floor(Math.random() * 6) + 1;
-        }
-        isBusy = false;
-        // [CLAUDE-HOOK]: Efecto visual de cubilete / rebote de dados al caer
-        if (navigator.vibrate && !IS_PREVIEW) navigator.vibrate(18);
+        if (gameMode === 'ranked' && !AVReloj.aTiempo()) { rollCount--; dice = antes; isBusy = false; Mesa.poner(dice, held, !rollCount); renderAll(); return; }
+        dice = nuevos; isBusy = false; if (navigator.vibrate && !IS_PREVIEW) navigator.vibrate(18);
         if (gameMode === 'ranked') AVReloj.jugo(mySeat, 0);
-        syncOnlineState();
-        renderAll(true);
-        if (callback) callback();
-      }, 520);
+        syncOnlineState(); renderAll(); if (callback) callback();
+      }, ms);
     }
-
+    const puedeApartar = () => humano() && !isBusy && rollCount > 0 && (rollCount < 3 || E.con && E.caf[currentIdx] > 0);
     function toggleHold(i) {
-      const p = players[currentIdx];
-      if (isBusy || p.isBot || p.isRemote || rollCount === 0 || rollCount >= 3) return;
-      if (!puedoJugar()) return;
-      held[i] = !held[i];
-      AltoVicioSDK.sfx('select');
-      if (navigator.vibrate) navigator.vibrate(8);
-      syncOnlineState();
-      renderDice(false);
+      if (i < 0 || i >= dice.length || isBusy || !humano() || !rollCount) return; if (modoGiro) return girar(i); if (!puedeApartar() || !puedoJugar()) return;
+      held[i] = !held[i]; Mesa.guardar(held); AltoVicioSDK.sfx('aparta'); if (navigator.vibrate) navigator.vibrate(8); syncOnlineState(); renderAll();
     }
+    // Un cortado: un tiro más. Una medialuna: dar vuelta un dado (el 6 pasa a ser 1)
+    function tomarCafe() { if (!E.con || isBusy || !(E.caf[currentIdx] > 0) || rollCount < 3) return; if (held.every(Boolean)) { avToast('Dejá algún dado sin apartar'); return; } E.caf[currentIdx]--; E.st[currentIdx].caf++; AltoVicioSDK.sfx('cafe'); rollDice(players[currentIdx].isBot ? pensar : null); }
+    function girar(i) { if (!E.con || isBusy || !(E.med[currentIdx] > 0) || !rollCount) return; E.med[currentIdx]--; E.st[currentIdx].med++; girado = true; modoGiro = false; dice[i] = 7 - dice[i]; isBusy = true; AltoVicioSDK.sfx('medialuna'); const ms = Mesa.vuelta(i, dice[i]); renderAll(); alRato(ms, () => { isBusy = false; renderAll(); if (players[currentIdx].isBot) pensar(); }); }
+    $('btnCafe').onclick = () => { if (humano()) tomarCafe(); }; $('btnMedia').onclick = () => { if (!humano() || isBusy || !rollCount || !E.med[currentIdx]) return; modoGiro = !modoGiro; AltoVicioSDK.sfx('select'); renderAll(); };
 
-    function calculateScore(catId, currentDice, currentRoll) {
-      const counts = [0, 0, 0, 0, 0, 0, 0];
-      currentDice.forEach(d => counts[d]++);
-      const freqs = counts.slice(1).filter(n => n > 0).sort((a, b) => b - a);
-      const isServida = currentRoll === 1;
-
-      if (['1', '2', '3', '4', '5', '6'].includes(catId)) {
-        const face = Number(catId);
-        return counts[face] * face;
-      }
-
-      if (catId === 'escalera') {
-        const unique = [...new Set(currentDice)].sort((a, b) => a - b).join('');
-        if (unique === '12345' || unique === '23456' || unique === '13456') {
-          return isServida ? 25 : 20;
-        }
-        return 0;
-      }
-
-      if (catId === 'full') {
-        return (freqs[0] === 3 && freqs[1] === 2) ? (isServida ? 35 : 30) : 0;
-      }
-
-      if (catId === 'poker') {
-        return freqs[0] >= 4 ? (isServida ? 45 : 40) : 0;
-      }
-
-      if (catId === 'generala') {
-        return freqs[0] === 5 ? (isServida ? 60 : 50) : 0;
-      }
-
-      if (catId === 'doble') {
-        const p = players[currentIdx];
-        const hasFirstGenerala = p.scores['generala'] !== null && p.scores['generala'] > 0;
-        return (freqs[0] === 5 && hasFirstGenerala) ? 100 : 0;
-      }
-
-      return 0;
+    function tocarCasilla(c) {
+      const p = players[currentIdx]; if (!humano() || isBusy || !rollCount || p.scores[c] !== null || !E.cats.includes(c) || !puedoJugar()) return;
+      // Tachar se confirma con un segundo toque: un dedo apurado no arruina la planilla
+      if (GE.vale(E, currentIdx, c, dice, tiroAhora()) === 0 && tachar !== c) { tachar = c; AltoVicioSDK.sfx('select'); renderAll(); return; }
+      if (gameMode === 'ranked') AVReloj.jugo(mySeat, 0); selectCategory(c);
     }
-
-    function selectCategory(catId, enviar = true) {
-      const p = players[currentIdx];
-      if (isBusy || rollCount === 0 || p.scores[catId] !== null) return;
-
-      const pts = calculateScore(catId, dice, rollCount);
-      p.scores[catId] = pts;
-      lastScored = { pIdx: currentIdx, catId };
-      AltoVicioSDK.sfx(pts > 0 ? 'score' : 'zero');
-      if (navigator.vibrate && !IS_PREVIEW) navigator.vibrate(15);
-
-      // [CLAUDE-HOOK]: Destello / toast cuando el jugador anota Full, Poker o Generala
-      if (pts > 0) celebrarJugada(catId, pts, rollCount === 1);
-
-      if (isMatchFinished()) {
-        if (enviar) syncOnlineState();
-        finishMatch();
-        return;
-      }
-
-      currentIdx = siguiente(currentIdx);
-      startTurn();
+    function selectCategory(c, enviar = true) {
+      const i = currentIdx, p = players[i]; if (isBusy || rollCount === 0 || finished || p.scores[c] !== null) return;
+      const q = GE.anotar(E, i, c, dice, tiroAhora()); recien = { i, c }; tachar = ''; modoGiro = false;
+      AltoVicioSDK.sfx('lapiz'); AltoVicioSDK.sfx(q.pts ? 'score' : 'zero'); if (navigator.vibrate && !IS_PREVIEW) navigator.vibrate(15);
+      comentar(i, c, q.pts, q.serv, q.bono); if (q.regalo) { const t = q.regalo === 'caf' ? 'La casa invita un cortado: un tiro más para cuando quieras' : '¡Servida! Te ganaste una medialuna'; if (!p.isBot) avToast(t); AltoVicioSDK.sfx(q.regalo === 'caf' ? 'cafe' : 'medialuna'); }
+      if (isMatchFinished()) { if (enviar) syncOnlineState(); finishMatch(); return; }
+      // La jugada queda un momento a la vista; el estado ya es el del turno que viene
+      E.t = i; const otra = GE.pasar(E, Math.random); currentIdx = E.t; startTurn(); if (otra && E.ped) cantarPedido();
       // Se manda después de pasar el turno: el rival recibe la planilla nueva y de quién es el turno
       if (enviar) syncOnlineState();
     }
-
-    function celebrarJugada(catId, pts, servida) {
-      const j = JUGADAS_GRANDES[catId];
-      if (!j || IS_PREVIEW) return;
-      const f = document.getElementById('flash');
-      f.style.setProperty('--flash-color', j[1]);
-      f.textContent = j[0];
-      const s = document.createElement('small');
-      s.textContent = `+${pts}${servida ? ' · servida' : ''}`;
-      f.appendChild(s);
-      f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
-      AltoVicioSDK.sfx('big');
-      if (catId === 'generala' || catId === 'doble') {
-        const colores = ['#facc15', '#38bdf8', '#f472b6', '#34d399', '#ffffff'];
-        for (let i = 0; i < 36; i++) {
-          const c = document.createElement('i');
-          c.className = 'confeti';
-          c.style.left = (Math.random() * 100) + 'vw';
-          c.style.top = (-5 - Math.random() * 10) + 'vh';
-          c.style.background = colores[i % colores.length];
-          c.style.animationDelay = (Math.random() * 0.4) + 's';
-          c.style.setProperty('--dx', (Math.random() * 80 - 40) + 'px');
-          c.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
-          document.body.appendChild(c);
-          setTimeout(() => c.remove(), 1700);
-        }
-      }
+    function cantarPedido() { AltoVicioSDK.sfx('campanita'); avToast(`El mozo canta: ¡${NOMBRE[E.ped]}! Paga 10 más en esta ronda`); }
+    function comentar(i, c, pts, serv, bono) {
+      const grande = pts > 0 && CARTEL[c]; if (grande && !IS_PREVIEW) { const f = $('cartel'), s = document.createElement('small'); s.textContent = `+${pts}${bono ? ` y ${bono} del pedido` : ''}${serv ? ' · servida' : ''}`; f.replaceChildren(CARTEL[c], s); f.classList.remove('show'); void f.offsetWidth; f.classList.add('show'); avEvento('cartel', { text: CARTEL[c] }); AltoVicioSDK.sfx('big'); Mesa.estrellitas(c === 'generala' || c === 'doble' ? 60 : 24); }
+      else if (grande) Mesa.estrellitas(20); if (c === 'generala' && pts || c === 'doble' && pts) avConfeti();
+      Mesa.cara(i, pts ? grande ? 'feliz' : 'normal' : 'triste', 2); if (gameMode !== 'ronda') return; const g = GENTE[players[i].j]; if (i && grande) Mesa.globo(i, al(g.grande)); else if (i && !pts) Mesa.globo(i, al(g.tacha)); else if (!i && grande) { const k = 1 + Math.floor(Math.random() * (players.length - 1)); alRato(350, () => { Mesa.globo(k, al(GENTE[players[k].j].otro)); Mesa.cara(k, 'triste', 2); }); }
     }
-
-    function isMatchFinished() {
-      return players.every(p => p.out || CATEGORIES.every(c => p.scores[c.id] !== null));
-    }
+    const isMatchFinished = () => players.every(p => p.out || E.cats.every(c => p.scores[c] !== null)), getPlayerTotal = p => GE.total(E, players.indexOf(p));
 
     // ── V26.2: abandono y reloj de turno online ──
-    let claveReloj = '';
-    const anotadas = () => players.reduce((n, p) => n + CATEGORIES.filter(c => p.scores[c.id] !== null).length, 0);
-    // El turno pasa al próximo que siga en la mesa y tenga casillas libres
-    function siguiente(i) {
-      for (let k = 1; k <= players.length; k++) {
-        const j = (i + k) % players.length, p = players[j];
-        if (!p.out && CATEGORIES.some(c => p.scores[c.id] === null)) return j;
-      }
-      return i;
-    }
-    function puedoJugar() {
-      if (gameMode !== 'ranked' || AVReloj.puedo()) return true;
-      if (!AVReloj.red) avToast('Sin conexión: esperá a que vuelva');
-      return false;
-    }
-    // El plazo empieza de nuevo cuando cambia el turno o se tira; guardar dados no lo alarga
-    function relojTurno() {
-      if (gameMode !== 'ranked' || isBusy || finished) return;
-      const k = `${currentIdx}-${rollCount}-${anotadas()}`;
-      if (k === claveReloj) return;
-      claveReloj = k;
-      AVReloj.armar(currentIdx, currentIdx === mySeat);
-    }
-    AVReloj.SEG = 40;
-    AVReloj.ocupado = () => isBusy;
+    const anotadas = () => players.reduce((n, p) => n + GE.CATS.filter(c => p.scores[c] !== null).length, 0), siguiente = i => GE.siguiente(E, i);
+    // El plazo empieza de nuevo cuando cambia el turno o se tira; apartar dados no lo alarga
+    function relojTurno() { if (gameMode !== 'ranked' || isBusy || finished) return; const k = `${currentIdx}-${rollCount}-${anotadas()}`; if (k === claveReloj) return; claveReloj = k; AVReloj.armar(currentIdx, currentIdx === mySeat); }
+    AVReloj.SEG = 40; AVReloj.ocupado = () => isBusy;
     AVReloj.vencer = (enviar) => {
       if (finished) return;
       if (rollCount === 0) { const n = anotadas() * 5; dice = dice.map((_, i) => 1 + Math.floor(AVReloj.azar(n + i) * 6)); rollCount = 1; }
-      pickBestBotCategory(enviar);
+      selectCategory(GE.viejoElige(E, currentIdx, dice, rollCount), enviar);
     };
     AVReloj.abandono = (seat) => { AVReloj.prox = 0; jugadorFuera(seat); };
     function jugadorFuera(seat) {
-      const p = players[seat];
-      if (!p || p.out || finished) return;
-      p.out = true;
+      const p = players[seat]; if (!p || p.out || finished) return; p.out = E.fuera[seat] = true; if (V.gente[seat]) V.gente[seat].fuera = true;
       if (seat === mySeat) { finishMatch('Se te acabó el tiempo dos veces seguidas.'); return; }
       avToast(`${p.name} abandonó la partida`);
       if (players.filter(x => !x.out).length <= 1) { finishMatch('Tus rivales abandonaron: la victoria es tuya.'); return; }
       if (isMatchFinished()) { finishMatch(); return; }
-      if (currentIdx === seat) { currentIdx = siguiente(seat); startTurn(); }
-      else renderAll();
+      if (currentIdx === seat) { currentIdx = siguiente(seat); startTurn(); } else renderAll();
     }
 
-    function getPlayerTotal(p) {
-      return CATEGORIES.reduce((sum, c) => sum + (p.scores[c.id] || 0), 0);
-    }
-
-    /* IA TÁCTICA DE GENERALA */
-    function runBotTurn() {
-      const id = matchId;
-      rollDice(() => {
-        if (decideBotStop()) {
-          setTimeout(() => { if (id === matchId) pickBestBotCategory(); }, 380);
-          return;
-        }
-        setTimeout(() => {
-          if (id !== matchId) return;
-          rollDice(() => {
-            if (decideBotStop()) {
-              setTimeout(() => { if (id === matchId) pickBestBotCategory(); }, 380);
-              return;
-            }
-            setTimeout(() => {
-              if (id !== matchId) return;
-              rollDice(() => setTimeout(() => { if (id === matchId) pickBestBotCategory(); }, 380));
-            }, 420);
-          });
-        }, 420);
+    // ── Los bots: los parroquianos en la ronda, el de siempre en lo demás ──
+    function turnoBot() { rollDice(pensar); }
+    function pensar() {
+      const i = currentIdx, r = ritmo(); let m;
+      if (gameMode === 'ronda') m = GE.bot(E, i, dice, tiroAhora(), mesaDe(puesto).err, Math.random, GUSTO[players[i].j]);
+      else { const g = rollCount < 3 ? GE.viejoGuarda(E, i, dice, rollCount) : null; m = g ? { g } : { c: GE.viejoElige(E, i, dice, rollCount) }; }
+      alRato((gameMode === 'preview' ? 500 : 480) / r, () => {
+        if (m.c) { decir(`${players[i].name} anota ${NOMBRE[m.c]}`); return selectCategory(m.c); } if (m.gira != null) { decir(`${players[i].name} usa una medialuna`); return girar(m.gira); }
+        const g = m.g || m.cafe; held = g.slice(); Mesa.guardar(held); if (g.some(Boolean)) AltoVicioSDK.sfx('aparta'); alRato(430 / r, () => { if (m.cafe) { decir(`${players[i].name} se toma un cortado`); tomarCafe(); } else rollDice(pensar); });
       });
     }
 
-    function decideBotStop() {
-      const bot = players[currentIdx];
-      // Si sacó jugada mayor abierta, se planta
-      for (const cat of ['doble', 'generala', 'poker', 'full', 'escalera']) {
-        if (bot.scores[cat] === null && calculateScore(cat, dice, rollCount) > 0) return true;
+    // ── Lo que se ve ──
+    function renderAll() {
+      const i = currentIdx, p = players[i]; if (!p) return; const yo = humano(), q = 3 - rollCount; V.turno = i; V.mano = !p.isBot && !p.isRemote; V.toca = yo && !isBusy && rollCount > 0; V.giro = modoGiro; V.llama = yo && !isBusy && rollCount === 0;
+      players.forEach((x, k) => { if (V.gente[k]) V.gente[k].pts = GE.total(E, k); });
+      const ver = gameMode === 'local' || gameMode === 'preview' ? i : mySeat; $('turnPlayerLabel').textContent = p.name; $('turnTotal').textContent = GE.total(E, i); $('turnTotal').style.setProperty('--col', COLOR[i]);
+      decir(finished ? '' : p.isRemote ? `Juega ${p.name}…` : p.isBot ? `Está jugando ${p.name}…` : isBusy ? 'Ahí van los dados…' : modoGiro ? 'Tocá el dado que querés dar vuelta' : tachar ? `¿Tachar ${NOMBRE[tachar]}? Tocala otra vez para anotar un 0` : !rollCount ? 'Tocá el cubilete para tirar. Si lo mantenés, sacude' : rollCount < 3 ? 'Tocá los dados que querés apartar, o anotá' : E.con && E.caf[i] ? 'Anotá en la planilla, o un cortado para tirar de nuevo' : 'Elegí dónde anotar');
+      rollBtn.disabled = !puedeTirar(); rollBtn.replaceChildren(p.isRemote || p.isBot ? `Juega ${p.name}` : isBusy ? 'Tirando…' : q > 0 ? 'Tirar' : 'Anotá en la planilla', ...(q > 0 ? [1, 2, 3].map(k => { const x = document.createElement('i'); if (k > q) x.className = 'no'; return x; }) : [])); rollBtn.setAttribute('aria-label', q > 0 ? `Tirar los dados. Te quedan ${q} tiros` : 'Ya usaste los tres tiros');
+      const tira = tiroAhora(), pone = yo && !isBusy && rollCount > 0; let mejor = 0; if (pone) for (const c of GE.libres(E, i)) { const v = GE.vale(E, i, c, dice, tira); mejor = Math.max(mejor, v + GE.bono(E, c, v)); }
+      for (const c of GE.CATS) {
+        const { b, va, ot } = CAS[c], juega = E.cats.includes(c), mia = E.s[ver][c], libre = pone && juega && E.s[i][c] === null, v = libre ? GE.vale(E, i, c, dice, tira) : 0; b.className = 'cas' + (+c ? '' : ' g') + (juega ? '' : ' nojuega') + (mia !== null ? mia ? ' hecha' : ' hecha nula' : libre ? ` puede${v ? v + GE.bono(E, c, v) === mejor ? ' mejor' : '' : ' cero'}` : '') + (tachar === c ? ' tacha' : '') + (juega && E.ped === c ? ' pedido' : '') + (recien && recien.c === c && (recien.i === ver || gameMode === 'local') ? ' recien' : '');
+        b.disabled = !libre; va.textContent = tachar === c ? 'Tachar' : mia !== null ? mia || '✕' : libre ? `+${v}` : ''; ot.replaceChildren(...(juega ? players : []).map((_, k) => k).filter(k => k !== ver && E.s[k][c] !== null).map(k => { const x = document.createElement('i'); x.style.setProperty('--k', COLOR[k]); x.textContent = E.s[k][c] || '✕'; return x; })); b.setAttribute('aria-label', `${NOMBRE[c]}: ${mia !== null ? `${mia} puntos` : libre ? `anotar ${v}` : 'libre'}`);
       }
-      // Bloquear los dados más repetidos para el próximo tiro
-      const counts = [0, 0, 0, 0, 0, 0, 0];
-      dice.forEach(d => counts[d]++);
-      let bestFace = 1;
-      for (let f = 2; f <= 6; f++) {
-        if (counts[f] >= counts[bestFace]) bestFace = f;
-      }
-      held = dice.map(d => d === bestFace && counts[bestFace] >= 2);
-      renderDice(false);
-      return false;
-    }
-
-    function pickBestBotCategory(enviar = true) {
-      const bot = players[currentIdx];
-      const openCats = CATEGORIES.filter(c => bot.scores[c.id] === null);
-      let bestCat = openCats[0].id;
-      let bestPts = -1;
-
-      openCats.forEach(c => {
-        const pts = calculateScore(c.id, dice, rollCount);
-        if (pts > bestPts) {
-          bestPts = pts;
-          bestCat = c.id;
-        }
-      });
-
-      // Si todos dan 0, tachar primero G. Doble o el 1
-      if (bestPts === 0) {
-        const sacrificeOrder = ['doble', '1', '2', 'generala', 'escalera'];
-        const found = sacrificeOrder.find(id => bot.scores[id] === null);
-        if (found) bestCat = found;
-      }
-
-      selectCategory(bestCat, enviar);
-    }
-
-    /* RENDERIZADO */
-    function renderAll(landing = false) {
-      const p = players[currentIdx];
-      document.getElementById('turnPlayerLabel').textContent = `Turno: ${p.name}`;
-      document.getElementById('rollsLeftLabel').textContent = `Tiros: ${3 - rollCount}/3`;
-
-      const rollBtn = document.getElementById('rollBtn');
-      rollBtn.disabled = isBusy || p.isBot || p.isRemote || rollCount >= 3;
-      rollBtn.textContent = p.isRemote ? `Juega ${p.name}…`
-        : p.isBot ? 'Juega el bot…'
-        : rollCount === 0
-        ? 'Tirar Dados (3)'
-        : (rollCount < 3 ? `Volver a Tirar (${3 - rollCount})` : 'Elegí una casilla arriba');
-
-      if (!isBusy) renderDice(false, landing);
-      renderScorecard();
+      recien = null;
+      if (E.con) { const f = (b, n, txt, dib, si) => { b.disabled = !si; b.replaceChildren(estampa(26, 24, dib), `${txt} (${n})`); }; f($('btnCafe'), E.caf[i], 'Cortado', c => { c.translate(12, 13); c.scale(.4, .4); MOTIVO[0](c); }, yo && !isBusy && rollCount >= 3 && E.caf[i] > 0); f($('btnMedia'), E.med[i], 'Dar vuelta', c => { c.translate(13, 13); c.scale(.42, .42); MOTIVO[1](c); }, yo && !isBusy && rollCount > 0 && E.med[i] > 0); $('btnMedia').classList.toggle('activo', modoGiro); }
+      if (gameMode === 'ronda') $('encargos').innerHTML = mesaDe(puesto).e.map(([c, n]) => { const z = ENCARGO[c], ok = z.ok(E.st[0], n, E), cuenta = z.v && n ? ` (${z.v(E.st[0], E)}/${n})` : ''; return `<span class="${ok ? 'si' : ''}">${ok ? '★' : '☆'} ${z.t(n)}${cuenta}</span>`; }).join('');
       relojTurno();
     }
-
-    function renderDice(isRolling, landing = false) {
-      const row = document.getElementById('diceRow');
-      row.innerHTML = '';
-      dice.forEach((val, idx) => {
-        const rolling = isRolling && !held[idx];
-        const el = makeDie(rolling ? Math.floor(Math.random() * 6) + 1 : val, rollCount === 0 && !isRolling);
-        if (held[idx] && rollCount > 0) el.classList.add('held');
-        if (rolling) el.classList.add('rolling');
-        if (landing && !held[idx]) {
-          el.classList.add('cae');
-          el.style.animationDelay = (idx * 0.06) + 's';
-          el.style.setProperty('--giro', (Math.random() > .5 ? 1 : -1) * (90 + Math.random() * 180) + 'deg');
-        }
-        el.onclick = () => toggleHold(idx);
-        row.appendChild(el);
-      });
-    }
-
-    function renderScorecard() {
+    function verPlanilla() {
       // Los nombres pueden venir de otros jugadores (Ranked): siempre con textContent
-      const header = document.getElementById('scoreHeader');
-      header.innerHTML = '';
-      const th0 = document.createElement('th'); th0.textContent = 'Jugada'; header.appendChild(th0);
-      players.forEach((p, i) => {
-        const th = document.createElement('th');
-        th.textContent = p.name;
-        if (i === currentIdx) th.className = 'active-col';
-        header.appendChild(th);
-      });
-
-      const activeP = players[currentIdx];
-      const canClick = !isBusy && !activeP.isBot && !activeP.isRemote && rollCount > 0;
-
-      // La mejor opción del turno se marca con un borde
-      let best = 0;
-      if (canClick) CATEGORIES.forEach(c => { if (activeP.scores[c.id] === null) best = Math.max(best, calculateScore(c.id, dice, rollCount)); });
-
-      const body = document.getElementById('scoreBody');
-      body.innerHTML = '';
-
-      CATEGORIES.forEach(cat => {
-        const tr = document.createElement('tr');
-        const tdLabel = document.createElement('td');
-        tdLabel.textContent = cat.label;
-        tr.appendChild(tdLabel);
-
-        players.forEach((p, pIdx) => {
-          const td = document.createElement('td');
-          const val = p.scores[cat.id];
-
-          if (val !== null) {
-            td.className = 'locked-val';
-            td.textContent = val === 0 ? '—' : val;
-            if (lastScored && lastScored.pIdx === pIdx && lastScored.catId === cat.id) td.classList.add('recien');
-          } else if (pIdx === currentIdx && rollCount > 0 && !isBusy) {
-            const previewPts = calculateScore(cat.id, dice, rollCount);
-            td.className = `preview ${previewPts === 0 ? 'zero' : ''} ${canClick && best > 0 && previewPts === best ? 'top' : ''}`;
-            td.textContent = `+${previewPts}`;
-            if (canClick) td.onclick = () => { if (!puedoJugar()) return; if (gameMode === 'ranked') AVReloj.jugo(mySeat, 0); selectCategory(cat.id); };
-          } else {
-            td.textContent = '';
-          }
-          tr.appendChild(td);
-        });
-
-        body.appendChild(tr);
-      });
-      lastScored = null;
-
-      const totalTr = document.createElement('tr');
-      totalTr.className = 'total-row';
-      const tdT = document.createElement('td'); tdT.textContent = 'TOTAL'; totalTr.appendChild(tdT);
-      players.forEach(p => { const td = document.createElement('td'); td.textContent = getPlayerTotal(p); totalTr.appendChild(td); });
-      body.appendChild(totalTr);
+      const celda = (t, x, k) => { const q = document.createElement(t); q.textContent = x; if (k != null) q.style.color = COLOR[k]; return q; }; $('scoreHeader').replaceChildren(celda('th', 'Jugada'), ...players.map((p, k) => celda('th', p.name, k))); const filas = E.cats.map(c => { const tr = document.createElement('tr'); tr.append(celda('td', NOMBRE[c]), ...players.map(p => celda('td', p.scores[c] === null ? '' : p.scores[c] || '✕'))); return tr; });
+      if (E.ext.some(Boolean)) { const tr = document.createElement('tr'); tr.append(celda('td', 'Pedidos'), ...E.ext.map(x => celda('td', x))); filas.push(tr); } const tr = document.createElement('tr'); tr.append(celda('td', 'Total'), ...players.map((p, k) => celda('td', GE.total(E, k), k))); filas.push(tr); $('scoreBody').replaceChildren(...filas); $('planillaOverlay').classList.add('show');
     }
+    $('btnPlanilla').onclick = verPlanilla; $('btnCerrarPlanilla').onclick = () => $('planillaOverlay').classList.remove('show');
 
-    function syncOnlineState() {
-      if (gameMode === 'ranked' && window.parent !== window) {
-        window.parent.postMessage({
-          type: 'AV_SEND_STATE',
-          state: { scores: players.map(p => p.scores), currentIdx, dice, held, rollCount }
-        }, '*');
-      }
-    }
+    // ── Dedos y teclado: apretar el cubilete (o el botón) sacude; al soltar, tira ──
+    let apreta = null; const empieza = (e, de) => { if (!puedeTirar() || rollCount && held.every(Boolean)) return false; apreta = { id: e.pointerId, t: performance.now(), de }; Mesa.agitar(true); if (navigator.vibrate) navigator.vibrate([8, 60, 8, 60, 8]); return true; };
+    const termina = () => { const s = apreta && performance.now() - apreta.t > 260; apreta = null; Mesa.agitar(false); return s; };
+    $('mesa').addEventListener('pointerdown', e => { e.preventDefault(); if (Mesa.enVaso(e.clientX, e.clientY) && empieza(e, 'vaso')) return; if (!rollCount && empieza(e, 'vaso')) return; const i = Mesa.tocar(e.clientX, e.clientY); if (i >= 0) toggleHold(i); });
+    rollBtn.addEventListener('pointerdown', e => { empieza(e, 'boton'); }); rollBtn.onclick = () => { if (apreta) sacudio = termina(); tirar(); };
+    addEventListener('pointerup', e => { if (!apreta || e.pointerId !== apreta.id) return; if (apreta.de === 'vaso') { sacudio = termina(); tirar(); } else setTimeout(() => { if (apreta) termina(); }, 60); }); addEventListener('pointercancel', () => { if (apreta) termina(); });
+    addEventListener('keydown', e => { if (!gameScreen.classList.contains('active') || document.querySelector('.overlay.show')) return; if (e.key === ' ' || e.key === 'Enter') { if (e.target.closest && e.target.closest('button')) return; e.preventDefault(); if (!e.repeat) tirar(); } else if (/^[1-6]$/.test(e.key)) toggleHold(+e.key - 1); });
 
-    // La planilla es absoluta (columna = asiento), así que el estado del rival se aplica tal cual.
-    // Se valida la forma antes de usarlo.
+    function syncOnlineState() { if (gameMode === 'ranked' && window.parent !== window) window.parent.postMessage({ type: 'AV_SEND_STATE', state: { scores: players.map(p => p.scores), currentIdx, dice, held, rollCount } }, '*'); }
+    // La planilla es absoluta (columna = asiento), así que el estado del rival se aplica tal cual. Se valida la forma antes de usarlo.
     function applyRemoteState(state, seat, hace) {
       if (!state || gameMode !== 'ranked' || !Array.isArray(state.scores) || state.scores.length !== players.length) return;
-      const okDado = v => Number.isInteger(v) && v >= 1 && v <= 6;
-      if (!Array.isArray(state.dice) || state.dice.length !== 5 || !state.dice.every(okDado)) return;
-      const idx = Number(state.currentIdx), rc = Number(state.rollCount);
-      if (!Number.isInteger(idx) || idx < 0 || idx >= players.length || !Number.isInteger(rc) || rc < 0 || rc > 3) return;
-
+      const okDado = v => Number.isInteger(v) && v >= 1 && v <= 6; if (!Array.isArray(state.dice) || state.dice.length !== 5 || !state.dice.every(okDado)) return;
+      const idx = Number(state.currentIdx), rc = Number(state.rollCount); if (!Number.isInteger(idx) || idx < 0 || idx >= players.length || !Number.isInteger(rc) || rc < 0 || rc > 3) return;
       // Un estado atrasado (de quien volvió de segundo plano) no deshace lo que ya se jugó
-      const llenas = state.scores.reduce((n, sc) => n + CATEGORIES.filter(c => sc && sc[c.id] !== null && sc[c.id] !== undefined).length, 0);
-      if (finished || llenas < anotadas()) return;
-      AVReloj.jugo(Number(seat) || 0, hace);
-
-      const prevCount = rollCount, prevIdx = currentIdx;
-      // ¿Qué anotó el rival? (para el cartel y el resaltado)
-      state.scores.forEach((sc, pIdx) => {
-        if (pIdx === mySeat || !sc || typeof sc !== 'object') return;
-        CATEGORIES.forEach(c => {
-          const v = sc[c.id];
-          const nuevo = v === null || v === undefined ? null : Number(v) || 0;
-          if (players[pIdx].scores[c.id] === null && nuevo !== null) {
-            lastScored = { pIdx, catId: c.id };
-            if (nuevo > 0) celebrarJugada(c.id, nuevo, false);
-          }
-          players[pIdx].scores[c.id] = nuevo;
-        });
-      });
-      dice = state.dice.slice();
-      held = Array.isArray(state.held) ? state.held.slice(0, 5).map(Boolean) : [false, false, false, false, false];
-      rollCount = rc;
-      currentIdx = idx;
-      isBusy = false;
-      const tiro = idx === prevIdx && rc > prevCount;
-      if (tiro) AltoVicioSDK.sfx('dice');
-      renderAll(tiro);
+      const llenas = state.scores.reduce((n, sc) => n + GE.CATS.filter(c => sc && sc[c] !== null && sc[c] !== undefined).length, 0); if (finished || llenas < anotadas()) return;
+      AVReloj.jugo(Number(seat) || 0, hace); const prevCount = rollCount, prevIdx = currentIdx;
+      state.scores.forEach((sc, k) => { if (k === mySeat || !sc || typeof sc !== 'object') return; for (const c of GE.CATS) { const v = sc[c], nuevo = v === null || v === undefined ? null : Number(v) || 0; if (players[k].scores[c] === null && nuevo !== null) { recien = { i: k, c }; AltoVicioSDK.sfx('lapiz'); comentar(k, c, nuevo, false, 0); } players[k].scores[c] = nuevo; } });
+      dice = state.dice.slice(); held = Array.isArray(state.held) ? Array.from({ length: 5 }, (_, i) => !!state.held[i]) : [false, false, false, false, false]; rollCount = rc; currentIdx = E.t = idx; isBusy = false; tachar = ''; girado = modoGiro = false; V.turno = idx;
+      const tiro = idx === prevIdx && rc > prevCount; if (tiro) Mesa.tirar(dice, held, false); else if (!rc) Mesa.juntar(); else if (idx === prevIdx && rc === prevCount) Mesa.guardar(held); else Mesa.poner(dice, held, false);
+      renderAll();
       if (isMatchFinished()) finishMatch();
       else if (players[currentIdx].out) { currentIdx = siguiente(currentIdx); startTurn(); }   // quien jugó todavía no sabía que se había ido
       else if (idx === mySeat && prevIdx !== mySeat) { AltoVicioSDK.sfx('turn'); if (navigator.vibrate) navigator.vibrate(20); }
     }
 
-    let finished = false;
     function finishMatch(motivo) {
       if (finished) return;   // una sola vez por partida (también si llega el estado del rival)
-      isBusy = true;
-      finished = true;
-      AVReloj.parar();
+      isBusy = true; finished = true; AVReloj.parar(); V.llama = V.toca = false;
       // Los que abandonaron van al final, tengan los puntos que tengan
-      const ranked = players.filter(p => !p.out).sort((a, b) => getPlayerTotal(b) - getPlayerTotal(a));
-      const winner = ranked[0];
-      const me = players[mySeat];
-      const empate = ranked.length > 1 && getPlayerTotal(ranked[0]) === getPlayerTotal(ranked[1]);
-      const userWon = !empate && winner === me;
-
-      if (gameMode === 'preview') { setTimeout(() => { finished = false; beginMatch('preview'); }, 1800); return; }
-
-      document.getElementById('resultTitle').textContent = empate ? '¡Empate!'
-        : gameMode === 'local' ? `¡Ganó ${winner.name}!`
-        : (userWon ? '¡Ganaste!' : `Ganó ${winner.name}`);
-
-      document.getElementById('resultDesc').textContent = ranked
-        .map(p => `${p.name}: ${getPlayerTotal(p)} pts`)
-        .join('  •  ');
-
-      const resultado = gameMode === 'local'
-        ? (empate ? 'draw' : 'win')
-        : (userWon ? 'win' : (empate && !me.out && getPlayerTotal(me) === getPlayerTotal(winner) ? 'draw' : 'loss'));
-      if (motivo) document.getElementById('resultDesc').textContent = motivo;
-      avFinal(resultado);
-      AltoVicioSDK.reportMatchEnd({
-        mode: gameMode,
-        playersCount: players.length,
-        result: resultado
-      });
-
-      setTimeout(() => document.getElementById('resultOverlay').classList.add('show'), 650);
+      const ranked = players.filter(p => !p.out).sort((a, b) => getPlayerTotal(b) - getPlayerTotal(a)), winner = ranked[0], me = players[mySeat], empate = ranked.length > 1 && getPlayerTotal(ranked[0]) === getPlayerTotal(ranked[1]), userWon = !empate && winner === me;
+      renderAll(); players.forEach((p, k) => Mesa.cara(k, p === winner && !empate ? 'feliz' : 'triste', 1e9));
+      if (gameMode === 'preview') { const id = matchId; setTimeout(() => { if (id === matchId) beginMatch('preview'); }, 1800); return; }
+      let t = empate ? '¡Empate!' : gameMode === 'local' ? `¡Ganó ${winner.name}!` : userWon ? '¡Ganaste!' : `Ganó ${winner.name}`, d = ranked.map(p => `${p.name}: ${getPlayerTotal(p)}`).join(' · '), est = null;
+      const r = gameMode === 'local' ? (empate ? 'draw' : 'win') : (userWon ? 'win' : (empate && !me.out && getPlayerTotal(me) === getPlayerTotal(winner) ? 'draw' : 'loss')), gano = r === 'win';
+      if (gameMode === 'ronda') {
+        const L = mesaDe(puesto), F = GENTE[gano || empate ? players[1].j : winner.j]; if (gano) t = puesto === 19 ? '¡El bar es tuyo!' : '¡La mesa es tuya!'; d = `${F.n}: «${empate ? '¿Empate? Otra ronda.' : gano ? F.pierde : F.gana}» ${d}`;
+        let m = 1; est = [[gano, 'Ganar la mesa'], ...L.e.map(([c, n], i) => { const ok = gano && ENCARGO[c].ok(E.st[0], n, E); if (ok) m |= 2 << i; return [ok || Ronda.mapa(puesto) >> (i + 1) & 1, ENCARGO[c].t(n)]; })]; perdidas = gano ? 0 : perdidas + 1;
+        if (gano) { Ronda.guardar(puesto, m); const h = Ronda.hechos(); if (h && parent !== window) parent.postMessage({ type: 'bg-score', score: h * 1000 + Ronda.estrellas(), mode: 'ronda' }, '*'); }
+      }
+      if (motivo) d = motivo;
+      avFinal(r); AltoVicioSDK.reportMatchEnd({ mode: gameMode === 'ronda' ? 'solo' : gameMode, playersCount: players.length, result: r });
+      $('resultTitle').textContent = t; $('resultDesc').textContent = d; $('resultDib').replaceChildren(retrato(empate ? me.j : winner.j, 92, 'feliz', ORO), ...(gameMode === 'ronda' && gano ? [estampa(92, 92, c => posavaso(c, puesto, 46, 45, 41))] : []));
+      const e = $('resultEstrellas'); e.hidden = !est; if (est) e.innerHTML = est.map(([si, x]) => `<div class="${si ? 'si' : ''}"><b>${si ? '★' : '☆'}</b>${x}</div>`).join('') + (gano ? `<div class="si"><b>+</b>Posavasos: ${POSAVASOS[puesto]}</div>` : perdidas === 2 ? '<div><b>+</b>La próxima arrancás con un cortado más</div>' : '');
+      $('btnSigue').hidden = !(gameMode === 'ronda' && gano && puesto < 19); $('btnRematch').textContent = gameMode === 'ronda' && gano ? 'Repetir' : 'Revancha'; $('btnMenu').textContent = gameMode === 'ronda' ? 'Volver a la ronda' : 'Cambiar modo';
+      const id = matchId; setTimeout(() => { if (id === matchId) resultOverlay.classList.add('show'); }, motivo ? 450 : 1000);
     }
 
-    document.getElementById('btnRematch').onclick = () => { finished = false; startGame(gameMode); };
-    document.getElementById('btnMenu').onclick = () => {
-      matchId++;
-      AVReloj.parar();
-      finished = true;
-      document.getElementById('resultOverlay').classList.remove('show');
-      document.getElementById('gameScreen').classList.remove('active');
-      document.getElementById('menuScreen').classList.add('active');
+    // ── Menú y ronda de bares ──
+    function pintarMenu() {
+      const h = Ronda.hechos(); $('rondaSub').textContent = h >= 20 ? `¡Los 20 posavasos! ${Ronda.estrellas()} de 60 ★` : h ? `Vas por la mesa ${h + 1} de 20 · ${Ronda.estrellas()} ★` : '20 mesas para jugar solo'; $('rondaDib').replaceChildren(estampa(54, 54, c => posavaso(c, Math.min(19, h), 27, 26, 24)));
+      $('menuLetrero').replaceChildren(estampa(312, 84, c => { const s = document.documentElement.style, k = s.getPropertyValue('--dice-bg') || '#ffffff', p = s.getPropertyValue('--dice-dot') || '#0f172a'; for (const x of [0, 1]) { c.save(); c.translate(x ? 312 : 0, 0); c.scale(x ? -1 : 1, 1); for (const y of [0, 1]) ra(c, y ? ORO : '#f4a3a0', 2.5, c => { c.moveTo(6, 42); c.bezierCurveTo(10, y ? 74 : 10, 34, y ? 78 : 6, 50, y ? 66 : 18); c.moveTo(14, 42); c.quadraticCurveTo(22, y ? 60 : 24, 36, y ? 58 : 26); }); fo(c, ORO, el(7, 42, 4)); c.restore(); } c.textAlign = 'center'; c.font = "900 46px Outfit, system-ui, sans-serif"; c.lineJoin = 'round'; c.strokeStyle = TINTA; c.lineWidth = 9; c.strokeText('GENERALA', 156, 45, 236); c.fillStyle = '#ffe3a1'; c.fillText('GENERALA', 156, 45, 236); for (let i = 0; i < 5; i++) Cubo.dibujar(c, 5, 96 + i * 30, 76, 20, { giro: [-.3, .2, .5, -.1, .3][i], col: k.trim(), punto: p.trim(), sinSombra: true }); }));
+    }
+    function verMenu() { matchId++; finished = true; AVReloj.parar(); puesto = null; V.turno = -1; V.gente = []; resultOverlay.classList.remove('show'); $('modeBadge').textContent = 'AltoVicio'; V.bar = 'cafetin'; pintarMenu(); verPantalla(menuScreen); tocarCancion(0); }
+    function verRonda() {
+      const h = Ronda.hechos(), C = ['#b3262e', '#1f6b4f', '#2f6fb0', '#6b3f86'], z = Math.min(3, Math.floor(h / 5)); matchId++; finished = true; AVReloj.parar(); V.turno = -1; for (const x of [resultOverlay, $('nivelOverlay')]) x.classList.remove('show'); $('modeBadge').textContent = 'La ronda de bares'; V.bar = BARES[z].c; verPantalla(rondaScreen); tocarCancion(z);
+      $('rondaTira').textContent = h >= 20 ? `¡Los 20 posavasos! ${Ronda.estrellas()} de 60 ★` : `${h} de 20 posavasos · ${Ronda.estrellas()} ★`;
+      $('rondaLista').innerHTML = BARES.map((l, i) => `<section class="lugar${h < i * 5 ? ' cerrado' : ''}" style="--c:${C[i]}"><h3>${l.n}</h3><p>${l.d}</p><div class="fila">${l.L.map((n, j) => { const k = i * 5 + j, e = Ronda.de(k); return `<button class="nv${k === h ? ' sigue' : ''}" data-k="${k}" ${k > h ? 'disabled' : ''} aria-label="Mesa ${k + 1}: ${n.n}${e ? `, ${e} estrellas` : ''}"><b>${k < h ? '★'.repeat(e) + `<i>${'★'.repeat(3 - e)}</i>` : k + 1}</b></button>`; }).join('')}</div></section>`).join('');
+      for (const b of $('rondaLista').querySelectorAll('.nv')) b.prepend(estampa(50, 50, c => posavaso(c, +b.dataset.k, 25, 24, 22, +b.dataset.k < h))); const s = $('rondaLista').querySelector('.sigue'); if (s) s.scrollIntoView({ block: 'center' });
+    }
+    function verNivel(k) {
+      if (k !== puesto) perdidas = 0; puesto = k; const L = mesaDe(k), l = BARES[Math.floor(k / 5)], n = L.c ? CORTA[L.c].length : 11; $('nivelDib').replaceChildren(...L.q.map(j => retrato(j, L.q.length > 2 ? 72 : 84, 'normal', ORO)));
+      $('nivelTit').textContent = L.n; $('nivelDesc').textContent = [`Contra ${L.q.map(j => `${GENTE[j].n}, ${GENTE[j].o}`).join(L.q.length > 2 ? '; ' : ' y ')}.`, n < 11 ? `Se juega con ${n} casillas.` : 'Planilla entera.', l.r ? l.d : '', k === 0 ? 'Tenés un cortado (un tiro más) y una medialuna (da vuelta un dado).' : k === 1 ? 'Si tachás una casilla, la casa te invita un cortado.' : ''].filter(Boolean).join(' ');
+      $('nivelEnc').innerHTML = ['Ganar la mesa', ...L.e.map(([c, x]) => ENCARGO[c].t(x))].map((t, i) => { const si = Ronda.mapa(k) >> i & 1; return `<div class="${si ? 'si' : ''}"><b>${si ? '★' : '☆'}</b>${t}</div>`; }).join(''); $('nivelOverlay').classList.add('show');
+    }
+    $('rondaLista').onclick = e => { const b = e.target.closest('.nv'); if (b && !b.disabled) verNivel(+b.dataset.k); }; $('btnRonda').onclick = verRonda; $('btnJugarNivel').onclick = () => startGame('ronda'); $('btnCerrarNivel').onclick = verRonda; $('btnSigue').onclick = () => { const k = puesto + 1; verRonda(); verNivel(k); };
+    $('btnLocal').onclick = () => $('localOverlay').classList.add('show'); $('btnCancelLocal').onclick = () => $('localOverlay').classList.remove('show'); $('localOverlay').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; $('localOverlay').classList.remove('show'); reglaLocal = b.dataset.r; startGame('local'); };
+    $('btnRematch').onclick = () => startGame(gameMode); $('btnMenu').onclick = () => { reglaLocal = ''; if (gameMode === 'ronda' && puesto != null) verRonda(); else verMenu(); };
+    $('btnBack').onclick = () => {
+      if (rondaScreen.classList.contains('active')) return verMenu();
+      if (gameScreen.classList.contains('active')) { if (!finished && !confirm('¿Abandonar la partida actual?')) return; if (gameMode === 'ronda') return verRonda(); }
+      if (window.parent !== window) window.parent.postMessage({ type: 'AV_EXIT_GAME' }, '*'); else verMenu();
     };
-    document.getElementById('btnBack').onclick = () => {
-      if (document.getElementById('gameScreen').classList.contains('active') && !isMatchFinished()) {
-        if (!confirm('¿Abandonar la partida actual?')) return;
-      }
-      if (window.parent !== window) window.parent.postMessage({ type: 'AV_EXIT_GAME' }, '*');
-      else document.getElementById('btnMenu').click();
-    };
-    document.getElementById('btnSound').onclick = (e) => {
-      AltoVicioSDK.soundEnabled = !AltoVicioSDK.soundEnabled;
-      e.target.textContent = AltoVicioSDK.soundEnabled ? '🔊' : '🔇';
-    };
+    $('btnRapido').onclick = () => { rapido = !rapido; try { localStorage.setItem('av_generala_ritmo', rapido ? '2' : '1'); } catch (e) { } V.rapido = ritmo(); $('btnRapido').textContent = rapido ? 'x2' : 'x1'; };
 
-    [5, 6, 1].forEach(v => document.getElementById('menuDados').appendChild(makeDie(v)));
-    avPildoraReloj(document.getElementById('turnPlayerLabel'));
-    AltoVicioSDK.init();
-    AVRoom.init();
+    // ── Sonido: todo, sin música o nada ──
+    let conMusica = true, cancion = -1, bus = null; try { const s = localStorage.getItem('av_generala_sonido'); if (s === '1') conMusica = false; if (s === '2') { conMusica = false; AltoVicioSDK.soundEnabled = false; } } catch (e) { }
+    const pintarSonido = () => { const e = $('btnSound'), s = AltoVicioSDK.soundEnabled; e.textContent = !s ? '🔇' : conMusica ? '🔊' : '🔉'; e.setAttribute('aria-label', !s ? 'Sin sonido' : conMusica ? 'Con sonido y música' : 'Solo sonidos'); };
+    $('btnSound').onclick = () => { if (AltoVicioSDK.soundEnabled && conMusica) conMusica = false; else if (AltoVicioSDK.soundEnabled) AltoVicioSDK.soundEnabled = false; else { AltoVicioSDK.soundEnabled = true; conMusica = true; } try { localStorage.setItem('av_generala_sonido', !AltoVicioSDK.soundEnabled ? '2' : conMusica ? '0' : '1'); } catch (e) { } pintarSonido(); avToast(!AltoVicioSDK.soundEnabled ? 'Sin sonido' : conMusica ? 'Sonido y música' : 'Solo sonidos'); };
+    Musica.conectar({ ctx: () => IS_PREVIEW ? null : AVAudio.ctx, bus: () => { if (!bus) { bus = AVAudio.ctx.createGain(); bus.gain.value = .32; bus.connect(AVAudio.master); } return bus; }, callar: () => !conMusica || !AltoVicioSDK.soundEnabled || document.hidden });
+    function tocarCancion(i) { if (IS_PREVIEW || cancion === i) return; cancion = i; Musica.tocar(CANCIONES[i]); }
+
+    avPildoraReloj($('turnTotal')); AltoVicioSDK.init(); AVRoom.init(); pintarSonido(); pintarMenu(); tocarCancion(0); if (document.fonts && document.fonts.ready) document.fonts.ready.then(pintarMenu);
+    if (!IS_PREVIEW && window.parent !== window) window.parent.postMessage({ type: 'bg-hello' }, '*');
 
     // Desafío de un amigo desde Social (?desafio=1): el portal ya tiene la sala privada de 2
-    if (!IS_PREVIEW && window.parent !== window && new URLSearchParams(location.search).get('desafio') === '1') {
-      selectedPlayers = 2;
-      startGame('ranked');
-    }
+    if (!IS_PREVIEW && window.parent !== window && new URLSearchParams(location.search).get('desafio') === '1') { selectedPlayers = 2; elegir(2); startGame('ranked'); }
     // V27: ya se eligió cómo jugar en la ficha del juego (?modo=casual|ranked&jugadores=2-4)
     {
       const q = new URLSearchParams(location.search), modo = q.get('modo');
-      if (!IS_PREVIEW && window.parent !== window && q.get('desafio') !== '1' && (modo === 'casual' || modo === 'ranked')) {
-        AV_CASUAL = modo === 'casual';
-        const n = Number(q.get('jugadores'));
-        if (n >= 2 && n <= 4) { selectedPlayers = n; document.querySelectorAll('#playerCountRow .opt-pill').forEach(b => b.classList.toggle('selected', Number(b.dataset.val) === n)); }
-        startGame('ranked');
-      }
+      if (!IS_PREVIEW && window.parent !== window && q.get('desafio') !== '1' && (modo === 'casual' || modo === 'ranked')) { AV_CASUAL = modo === 'casual'; const n = Number(q.get('jugadores')); if (n >= 2 && n <= 4) { selectedPlayers = n; elegir(n); } startGame('ranked'); }
     }
-
-    // Vista previa del catálogo (?preview=1): dos bots juegan solos, sin sonido
-    if (IS_PREVIEW) {
-      AltoVicioSDK.soundEnabled = false;
-      document.querySelector('.top-bar').style.display = 'none';
-      beginMatch('preview');
-    }
+    // Vista previa del catálogo (?preview=1): dos parroquianos juegan solos, sin sonido
+    if (IS_PREVIEW) { AltoVicioSDK.soundEnabled = false; document.querySelector('.top-bar').style.display = 'none'; document.body.classList.add('demo'); beginMatch('preview'); }
   </script>
 </body>
 </html>

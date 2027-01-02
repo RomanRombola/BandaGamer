@@ -1,5 +1,20 @@
 # AltoVicio — Changelog
 
+## 🎲 V55 — Generala: la mesa del bar
+
+`pages/games/generala.html` (`game-062`), rehecho dentro del plan de identidad: madera, paño, filete porteño y parroquianos dibujados.
+
+- **Cubilete de verdad**: si lo mantenés apretado, sacude; al soltarlo, los dados ruedan por el paño en 3D. Los que tocás van a la repisa.
+- **La ronda de bares, para jugar solo**: 20 mesas en 4 bares contra Beto, Nelly, Cacho, Lidia y el gato Ñato, que juegan distinto. Cada mesa da un posavasos y tiene dos encargos, que se pueden cumplir en partidas distintas.
+- **Tres reglas de bar**: ases comodines, el pedido del mozo (una casilla paga 10 más en cada ronda) y seis dados. También en el mismo celu.
+- **Cortado y medialuna**: un tiro extra y dar vuelta un dado. Se gana un cortado al tachar y una medialuna con una servida.
+- **Planilla nueva**, entera abajo y al alcance del pulgar, con lo que vale cada casilla y los puntos de los rivales. Tachar pide un segundo toque.
+- **Cinco milongas** con bandoneón (instrumento nuevo en `kit/musica.js`), sonidos nuevos y botón de sonido con tres estados.
+- **Online, Ranked y Casual sin cambios**: mismas reglas, reloj, mensajes, bot y Elo. Los paños y dados de la tienda conservan id, precio y colores.
+- Portada nueva y tabla nueva en el ranking ("La ronda de bares").
+
+Pruebas nuevas: `estatico/generala.test.js` y `e2e/generala.test.js`. Sin cambios en las reglas de Firebase.
+
 ## 🔧 V54.1 — Pruebas de GitHub en 4 partes
 
 La batería pasaba los 30 minutos de límite y GitHub la cortaba. Ahora corre repartida en 4 partes a la vez, con las mismas pruebas. El sitio no cambia.

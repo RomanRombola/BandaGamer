@@ -17,7 +17,7 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
 | game-054 | Ahorcado | `juego-local-40.html` | palabras | 1P, 2P Local, Online | `STATE` (duelo) | escenarios (tienda propia) |
 | game-060 | Cuatro en Línea | `cuatro-en-linea.html` | mesa | 1P (Kermés de 20 puestos), 2P Local, Online | `MOVE` (`col`) | tableros |
 | game-061 | Ludo | `ludo.html` | mesa | 1P (Picnic de 20 mesas), 2-4P, Online | `ROLL` + `MOVE` (`tokenIdx`) | tableros, dados |
-| game-062 | Generala | `generala.html` | mesa | 1P, 2-4P, Online | `ROLL` + `STATE` | tableros, dados |
+| game-062 | Generala | `generala.html` | mesa | 1P (ronda de 20 mesas), 2-4P, Online | `STATE` | tableros, dados |
 | game-063 | Ocho Loco | `ocho-loco.html` | cartas | 1P, 2-4P, Online | `STATE` (registro de acciones) | tapetes, `card_back` |
 | game-064 | Batalla Naval | `batalla-naval.html` | mesa | 1P, 2P Local, Online | `FLEET` + `SHOT` | radares |
 | game-065 | Damas | `damas.html` | mesa | 1P, 2P Local, Online | `MOVE` (un salto por mensaje) | tableros |
@@ -135,6 +135,10 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
 - **Ludo** (V54, `ludo.html`, game-061, SDK): reglas puras entre los marcadores (`LU.crear({js, m, r, visita, ter, afuera})`, `LU.jugadas(e, v)`, `LU.mover(e, k, v)`, `LU.sigue(e, otra, seco)`, `LU.peligro`, `LU.bot`). **Online se juega siempre con 2 fichas y sin regla**: `tunel`, `dulce`, `dados`, la visita y los terrones son solo del Picnic y del mismo celu.
   `LU.clasico` es el bot de siempre (bots libres, bot del Ranked y jugada automática de `AVReloj`): todos los celulares tienen que elegir igual, no cambies sus números. Picnics en `LUGARES` (`q` rivales, `err` cuánto se distraen, `v` visita, `e` encargos de `ENCARGO`). Si tocás algo, corré `estatico/ludo.test.js`.
   `LU.mover` aplica todo de una y `Mantel.jugada(q, E)` devuelve cuánto dura el viaje: el juego espera con `setTimeout`, nunca con los cuadros, para que una pantalla dormida no trabe el online. Dibujos en `bicho()`, `laVisita()` y `comida()` (una por picnic, en el mismo orden). El récord `picnic` es `ganados × 1000 + estrellas` y las estrellas van en `localStorage.av_ludo_picnic` (1 ganar, 2 y 4 los encargos, se suman entre partidas).
+- **Generala** (V55, `generala.html`, game-062, SDK): reglas puras entre los marcadores (`GE.crear({n, r, cats, caf, med})`, `GE.vale(e, i, casilla, dados, tiro)`, `GE.anotar`, `GE.pasar`, `GE.plan`, `GE.bot`). **Online se juega siempre clásica y con la planilla entera**: `ases`, `pedido`, `seis`, el cortado y la medialuna son solo de la ronda y del mismo celu.
+  `GE.viejoGuarda` y `GE.viejoElige` son el bot de siempre (bot libre, bot del Ranked y jugada automática de `AVReloj`): todos los celulares tienen que elegir igual, no cambies sus números. `GE.plan` cuenta todas las combinaciones: lo usan los parroquianos y las pruebas.
+  Mesas en `BARES` (`q` rivales, `c` planilla de `CORTA`, `err` cuánto se distraen, `e` encargos de `ENCARGO`). Si tocás algo, corré `estatico/generala.test.js`. Parroquiano nuevo: `GENTE`, `busto()` y `GUSTO`; posavasos en `MOTIVO`, en el orden de las mesas.
+  `Mesa.tirar(valores, apartados)` devuelve cuánto tarda y el juego espera con `setTimeout`, nunca con los cuadros. `Cubo.dibujar` es el dado en 3D. El récord `ronda` es `ganadas × 1000 + estrellas` y las estrellas van en `localStorage.av_generala_ronda` (1 ganar, 2 y 4 los encargos, se suman entre partidas).
 - **Botón ☰** (V45): un juego del BG Kit con `pausable: false` tiene que llevar `menu: true` en `BG.init` (`'simple'` = sin Reiniciar); si no, en el celu no hay cómo volver al menú. Avisa con los eventos `menu` y `menu-fin`.
 - **Visor en el celular** (V47.1): `body.jp-lleno` (todos los juegos) deja el marco entero en pantalla; `body.jp-pantalla` es la pantalla completa hecha con CSS cuando el navegador no la tiene. Nunca abras el juego en otra pestaña.
 - **Perder un nivel** (V47.1): en los modos `formato: "obras"` no se manda `bg-score` hasta tener un nivel completado (nada de `Math.max(1, …)`). El visor además ignora los puntajes de menos de 1000 en esos modos.
@@ -470,6 +474,7 @@ cd tests && npm ci && npm test
 - V29: `navegacion.test.js` (barra, Atrás, amigos en el inicio, enlace de amigo y ▲/▼ del Billar).
 - V30: `futbol-chapas.test.js` (en `estatico/` la física y las reglas; en `e2e/` el online real, trampas y ausencias).
 - V32: `musica.test.js` (canciones de todos los juegos) y `rompeladrillos.test.js` (estático y e2e).
+- V55: `generala.test.js` (en `estatico/` puntajes, reglas de bar, bot de siempre, planes y dificultad de las 20 mesas; en `e2e/` cubilete y dados con el dedo, una mesa entera, cortado, medialuna, tachar, mismo celu, skins, récord y premio).
 - V54: `ludo.test.js` (en `estatico/` reglas de siempre y de picnic, terrones, visita y dificultad; en `e2e/` un picnic entero, encargos que se suman, volver a tirar, dos dados, mismo celu, skins, récord y premio).
 - V53: `cuatro-en-linea.test.js` (en `estatico/` líneas, reglas de puesto, los 24 acertijos resueltos, dificultad y dónde se decidió; en `e2e/` deslizar, un puesto entero, acertijos, tómbola y truco, repetición, récord y premio).
 - V52: `adrian-come.test.js` (en `estatico/` platos, torre, clientes, ayudas del lugar, torneos, dificultad con el bot y los números de los modos de siempre; en `e2e/` deslizar, flechas y Comer a la vez, una noche entera, carta, mouse y teclado, récords viejos y premio).

@@ -56,6 +56,7 @@
     flauta(a, f, t, d, v, s) { const e = vol(a, s, v, t, .05, d, 'sos'); const o = osc(a, 'triangle', f, t, t + d + .1, e); vibra(a, o, t, d, 5, 14); soplo(a, t, Math.min(d, .12), v * .12, f * 2, s); },
     silbido(a, f, t, d, v, s) { const e = vol(a, s, v * .8, t, .04, d, 'sos'); const o = osc(a, 'sine', f, t, t + d + .1, e); o.frequency.setValueAtTime(f * .94, t); o.frequency.exponentialRampToValueAtTime(f, t + .07); vibra(a, o, t, d, 6, 26); },
     acordeon(a, f, t, d, v, s) { const e = vol(a, s, v * .4, t, .04, d, 'sos'), l = filtro(a, e, 2400, 1900, t, .2); osc(a, 'square', f, t, t + d + .1, l, -9); osc(a, 'sawtooth', f, t, t + d + .1, l, 9); },
+    bandoneon(a, f, t, d, v, s) { const e = vol(a, s, v * .42, t, Math.min(.03, d * .3), d, 'sos'), l = filtro(a, e, 1100, 2300, t, .07, 2.2); const o = osc(a, 'sawtooth', f, t, t + d + .1, l, -4); vibra(a, o, t, d, 4.6, 7); osc(a, 'square', f * 2, t, t + d + .1, vol(a, l, .3, t, .01, d, 'sos'), 6); soplo(a, t, .03, v * .1, 1400, s, 'bandpass', 2); },
     colchon(a, f, t, d, v, s) { const e = vol(a, s, v * .35, t, Math.min(.5, d * .4), d, 'sos'), l = filtro(a, e, 700, 1500, t, d, .8); osc(a, 'sawtooth', f, t, t + d + .1, l, -11); osc(a, 'sawtooth', f, t, t + d + .1, l, 11); },
     pulso(a, f, t, d, v, s) { osc(a, 'square', f, t, t + d + .05, vol(a, s, v * .5, t, .004, d * .9)); },
     chispa(a, f, t, d, v, s) { osc(a, 'triangle', f, t, t + d + .05, vol(a, s, v * .9, t, .004, d * .9)); },

@@ -1,0 +1,58 @@
+// V55 · Generala en el visor: el cubilete y los dados con el dedo, una mesa entera, cortado, medialuna, tachar, mismo celu, récord y premio.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { abrir, prepararBase, esperar, conJuego } = require('../lib/navegador');
+
+let nav;
+before(async () => { await prepararBase(); nav = await abrir(); });
+after(async () => { if (nav) await nav.cerrar(); });
+async function entrar(n, w = 390, h = 844) {
+  const P = await nav.pagina(n); await P.setViewportSize({ width: w, height: h }); P.on('dialog', d => d.accept().catch(() => {})); await P.goto(`${nav.base}pages/juego.html?id=game-062&directo=1`); await esperar(2500); const f = () => P.frame({ url: /games\/generala/ });
+  await P.evaluate(() => { window.__s = []; addEventListener('message', e => { if (e.data && /^(bg-score|AV_MATCH_END|AV_SEND_)/.test(e.data.type)) window.__s.push(e.data); }); });
+  const turno = () => f().waitForFunction(() => humano() && !isBusy && rollCount === 0, null, { timeout: 30000 });
+  const quieto = () => f().waitForFunction(() => humano() && !isBusy && !V.D.some(d => d.an));
+  const pone = (v, t) => f().evaluate(([v, t]) => { dice = v; rollCount = t; held = v.map(() => false); isBusy = false; Mesa.poner(dice, held, false); renderAll(); }, [v, t]);
+  const dedo = (que, tipo) => f().evaluate(([q, t]) => { const m = Mesa.medida(), d = V.D[q], x = q === 'vaso' ? m.vaso.x : d.x, y = q === 'vaso' ? m.vaso.y - 10 : d.y - 6; document.getElementById('mesa').dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerType: 'touch', pointerId: 7, clientX: x, clientY: y })); }, [que, tipo]);
+  return { P, f, turno, quieto, pone, dedo, msj: t => P.evaluate(t => window.__s.filter(m => m.type === t), t) };
+}
+const grandes = f => f().evaluate(() => [...document.querySelectorAll('#gameScreen button, .top-bar button')].filter(b => b.offsetParent).filter(b => { const r = b.getBoundingClientRect(); return r.width < 47.5 || r.height < 47.5 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1; }).map(b => b.id || b.dataset.c));
+
+test('una mesa: sacudir y soltar, apartar tocando, anotar, ganar, estrellas que se suman, récord y premio', async () => {
+  const { P, f, turno, quieto, pone, dedo, msj } = await entrar('g1'); await f().click('#btnRonda'); assert.equal(await f().evaluate(() => document.querySelectorAll('.nv:not([disabled])').length), 1); await f().click('.nv.sigue'); assert.match(await f().locator('#nivelOverlay').innerText(), /Un cortado y tirá[\s\S]*Beto[\s\S]*jugada grande/); await f().click('#btnJugarNivel'); await turno(); await esperar(400);
+  assert.deepEqual(await grandes(f), []); await dedo('vaso', 'pointerdown'); await esperar(350); assert.equal(await f().evaluate(() => rollCount), 0, 'mientras sacude no tira'); await dedo('vaso', 'pointerup'); assert.equal(await f().evaluate(() => rollCount), 1); await quieto(); assert.deepEqual(await f().evaluate(() => V.D.map(d => d.v)), await f().evaluate(() => dice), 'se ve lo que salió');
+  await dedo(2, 'pointerdown'); assert.deepEqual(await f().evaluate(() => held), [false, false, true, false, false]); await quieto(); const a = await f().evaluate(() => dice[2]); await f().click('#rollBtn'); await quieto(); assert.deepEqual(await f().evaluate(() => [rollCount, dice[2], held[2]]), [2, a, true]); await dedo(2, 'pointerdown'); assert.equal(await f().evaluate(() => held[2]), false);
+  await pone([3, 3, 3, 6, 6], 1); await f().click('[data-c="full"]'); assert.deepEqual(await f().evaluate(() => [E.s[0].full, E.med[0], currentIdx]), [35, 2, 1], 'servida: 35 y una medialuna'); await turno(); assert.ok(await f().evaluate(() => GE.libres(E, 1).length === 5), 'Beto jugó su turno');
+  const saldo = () => P.evaluate(() => Storage.getUsuario().then(u => u.monedas || 0)), b = await saldo(), cierra = async x => { await f().evaluate(x => { for (const c of E.cats) { E.s[0][c] = c === '4' ? null : x && c !== '5' ? 20 : 0; E.s[1][c] = 0; } E.st[0].gran = x; E.st[0].tach = 3 - x; }, x); await pone([4, 4, 4, 1, 2], 2); await f().click('[data-c="4"]'); await f().waitForSelector('#resultOverlay.show', { timeout: 15000 }); await esperar(500); };
+  await cierra(1); assert.match(await f().locator('#resultOverlay').innerText(), /La mesa es tuya[\s\S]*Posavasos: Cortado/); const s = await msj('bg-score'), m = await msj('AV_MATCH_END'); assert.deepEqual(s.map(x => [x.mode, x.score]), [['ronda', 1002]]); assert.equal(m.length, 1); assert.deepEqual([m[0].payload.mode, m[0].payload.result, m[0].payload.playersCount], ['solo', 'win', 2]); assert.ok(await saldo() > b);
+  await f().click('#btnRematch'); await turno(); await f().evaluate(() => { E.st[0].tach = 0; }); await f().evaluate(() => { for (const c of E.cats) { E.s[0][c] = c === '4' ? null : 0; E.s[1][c] = 0; } }); await pone([4, 4, 4, 1, 2], 2); await f().click('[data-c="4"]'); await f().waitForSelector('#resultOverlay.show', { timeout: 15000 }); assert.equal(await f().evaluate(() => Ronda.e[0]), 7); await esperar(300); assert.equal((await msj('bg-score')).pop().score, 1003);
+  await f().click('#btnSigue'); assert.match(await f().locator('#nivelOverlay').innerText(), /Nelly hace cuentas/); assert.deepEqual(P.errores, []);
+});
+test('cortado, medialuna y tachar con dos toques, en un celu chico', async () => {
+  const { P, f, turno, quieto, pone, dedo } = await entrar('g2', 360, 640); await f().evaluate(() => { puesto = 1; startGame('ronda'); }); await turno(); await esperar(300); assert.deepEqual(await grandes(f), []); await pone([2, 2, 2, 5, 1], 3); assert.ok(await f().evaluate(() => document.getElementById('rollBtn').disabled));
+  for (const i of [0, 1, 2]) { await dedo(i, 'pointerdown'); await quieto(); } await f().click('#btnCafe'); await quieto(); assert.deepEqual(await f().evaluate(() => [E.caf[0], E.st[0].caf, dice.slice(0, 3).join(), rollCount]), [0, 1, '2,2,2', 4]); assert.ok(await f().evaluate(() => document.getElementById('btnCafe').disabled));
+  await pone([2, 2, 2, 2, 5], 3); await f().click('#btnMedia'); await dedo(4, 'pointerdown'); await quieto(); assert.deepEqual(await f().evaluate(() => [dice.join(), E.med[0]]), ['2,2,2,2,2', 0]);
+  await f().click('[data-c="full"]'); assert.equal(await f().evaluate(() => E.s[0].full), null, 'un toque solo no tacha'); assert.match(await f().locator('#turnHint').innerText(), /Tachar Full/); await f().click('[data-c="full"]'); assert.deepEqual(await f().evaluate(() => [E.s[0].full, E.caf[0], E.st[0].tach]), [0, 1, 1], 'y la casa invita un cortado'); assert.deepEqual(P.errores, []);
+});
+test('mismo celu de a tres con seis dados y teclado; la planilla de todos', async () => {
+  const { P, f, turno, quieto, pone, msj } = await entrar('g3'); await f().click('#playerCountRow [data-val="3"]'); await f().click('#btnLocal'); await f().click('[data-r="seis"]'); await turno(); assert.deepEqual(await f().evaluate(() => [players.length, dice.length, E.r, V.gente.every(g => g.enfrente)]), [3, 6, 'seis', true]); await f().focus('#mesa'); await P.keyboard.press(' '); await quieto(); await P.keyboard.press('6'); assert.ok(await f().evaluate(() => held[5] && rollCount === 1));
+  await pone([1, 2, 3, 4, 5, 5], 2); await f().click('[data-c="escalera"]'); assert.deepEqual(await f().evaluate(() => [currentIdx, rollCount, E.s[0].escalera]), [1, 0, 20]); await f().click('#btnPlanilla'); assert.match(await f().locator('#planillaOverlay').innerText(), /Jug\. 3[\s\S]*Escalera\s+20/); await f().click('#btnCerrarPlanilla'); await turno(); assert.equal((await msj('AV_SEND_STATE')).length, 0); assert.deepEqual(P.errores, []);
+});
+test('el bot juega la clásica, paño y dados de la tienda, sonido de tres estados y el récord del portal abre mesas', async () => {
+  const { P, f, turno, quieto, pone } = await entrar('g4', 360, 740); await P.evaluate(() => Storage.registrarPuntaje('game-062', 'ronda', 7016, 'desc')); await P.reload(); await esperar(2500); await f().click('#btnRonda'); assert.equal(await f().evaluate(() => document.querySelector('.nv.sigue').dataset.k), '7'); await f().click('#btnBack'); await f().evaluate(() => { rapido = true; startGame('solo'); }); await turno();
+  assert.deepEqual(await f().evaluate(() => [E.n, E.con, E.r, E.cats.length, dice.length]), [2, false, '', 11, 5]); await f().click('#rollBtn'); await quieto(); await pone([6, 6, 6, 1, 2], 3); await f().click('[data-c="6"]'); await turno(); assert.equal(await f().evaluate(() => GE.libres(E, 1).length), 10);
+  await P.evaluate(() => { const w = document.getElementById('juego-iframe').contentWindow; w.postMessage({ type: 'AV_EQUIP_SKIN', skinId: 'midnight' }, '*'); w.postMessage({ type: 'AV_EQUIP_DICE', diceId: 'gold' }, '*'); }); await esperar(300); assert.deepEqual(await f().evaluate(() => [V.pano, V.borde, V.dado, V.punto]), ['#1e1b4b', '#4338ca', '#fef08a', '#713f12']);
+  const son = () => f().evaluate(() => document.getElementById('btnSound').textContent), v = []; for (let i = 0; i < 3; i++) { v.push(await son()); await f().click('#btnSound'); } assert.deepEqual(v, ['🔊', '🔉', '🔇']); assert.ok(await f().evaluate(() => !!Musica.sonando)); assert.deepEqual(P.errores, []);
+});
+test('online: dos celulares conectados ven la misma planilla y los mismos dados, sin reglas de bar', async () => {
+  const J = await Promise.all([0, 1].map(async seat => { const j = await conJuego(nav, 'generala.html', '?desafio=1'); await j.esperarMensaje('AV_FIND_MATCH'); await j.p.evaluate(() => { window.__n = 0; }); await j.mandar({ type: 'AV_ROOM_READY', seat, playersCount: 2, names: seat ? ['Ana', 'Vos'] : ['Vos', 'Beto'], seed: 9, privada: true, casual: true, ranked: false }); return j; }));
+  // El cable: lo que manda uno le llega al otro, en orden
+  const cable = async () => { for (const a of [0, 1]) { const L = await J[a].p.evaluate(() => { const L = __r.filter(m => m && m.type === 'AV_SEND_STATE').slice(__n); __n += L.length; return L; }); for (const m of L) await J[1 - a].mandar({ type: 'AV_REMOTE_STATE', state: m.state, seat: a, hace: 0 }); } };
+  const foto = j => j.f.evaluate(() => JSON.stringify([E.s, currentIdx, dice, held, rollCount, V.D.map(d => d.en ? 0 : d.v)])), espera = (j, x) => j.f.waitForFunction(x => humano() === x && !isBusy && !V.D.some(d => d.an), x);
+  await espera(J[0], true); assert.deepEqual(await J[1].f.evaluate(() => [E.r, E.con, E.cats.length, document.getElementById('btnCafe').hidden]), ['', false, 11, true]);
+  for (let t = 0; t < 4; t++) {
+    const a = t % 2, yo = J[a], otro = J[1 - a]; await espera(yo, true); await yo.f.click('#rollBtn'); await espera(yo, true); await cable(); await esperar(150); await otro.f.waitForFunction(() => rollCount === 1 && !V.D.some(d => d.an)); assert.equal(await foto(yo), await foto(otro), 'después de tirar'); assert.ok(await otro.f.evaluate(() => document.getElementById('rollBtn').disabled));
+    await yo.f.evaluate(() => toggleHold(1)); await cable(); await otro.f.waitForFunction(() => held[1] && V.D[1].g && !V.D[1].an); await yo.f.click('#rollBtn'); await espera(yo, true); await cable(); await otro.f.waitForFunction(() => rollCount === 2 && !V.D.some(d => d.an)); assert.equal(await foto(yo), await foto(otro), 'después de apartar');
+    await yo.f.evaluate(() => { const c = GE.viejoElige(E, currentIdx, dice, rollCount); CAS[c].b.click(); if (players[mySeat].scores[c] === null) CAS[c].b.click(); }); await cable(); await otro.f.waitForFunction(() => humano() && rollCount === 0); assert.deepEqual(await yo.f.evaluate(() => [E.s, currentIdx]), await otro.f.evaluate(() => [E.s, currentIdx]), 'después de anotar');
+  }
+  for (const j of J) { assert.deepEqual(j.p.errores, []); await j.p.context().close(); }
+});
