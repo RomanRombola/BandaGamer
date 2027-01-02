@@ -1,5 +1,20 @@
 # AltoVicio — Changelog
 
+## 🎨 V56 — Ocho Loco: el taller de serigrafía
+
+`pages/games/ocho-loco.html` (`game-063`), rehecho dentro del plan de identidad: papel crema, tintas planas, tramas de puntos y una base de corte como mesa.
+
+- **Cartas ilustradas**: cada color es un animal (gallo rojo, tigresa amarilla, yacaré verde, ballena azul) y el pulpo Ocho está en los comodines. Así se distinguen sin depender solo del color.
+- **La mano se ordena sola**, las cartas que no van se oscurecen, y se juega tocando o arrastrando a la mesa. El mazo también se toca.
+- **El Taller, para jugar solo**: 20 tiradas en 4 lugares contra Ronco, Mandarina, Yaca, Marea y Ocho, que juegan distinto. Cada una imprime un afiche y tiene dos encargos, que se pueden cumplir en partidas distintas.
+- **Tres reglas de taller**: ochos locos, la cuenta se suma (+2 sobre +2) y en serie (los números iguales salen juntos). También en el mismo celu.
+- **Frascos de tinta** para pintar una carta del color de la mesa. Se gana uno cuando te hacen robar.
+- **Cinco temas de funk**, sonidos nuevos y botón de sonido con tres estados. Velocidad x2 contra la máquina.
+- **Online, Ranked y Casual sin cambios**: mismas reglas, reloj, mensajes, bot y Elo. Los tapetes y dorsos de la tienda conservan id, precio y colores.
+- Portada nueva y tabla nueva en el ranking ("El Taller").
+
+Pruebas nuevas: `estatico/ocho-loco.test.js` y `e2e/ocho-loco.test.js`. Sin cambios en las reglas de Firebase.
+
 ## 🎲 V55 — Generala: la mesa del bar
 
 `pages/games/generala.html` (`game-062`), rehecho dentro del plan de identidad: madera, paño, filete porteño y parroquianos dibujados.

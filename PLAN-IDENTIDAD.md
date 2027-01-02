@@ -40,7 +40,7 @@ Primero los más pelados. ✅ terminado.
 | ✅ | Cuatro en Línea | La kermés del barrio | 20 puestos (12 vecinos y 24 acertijos), 3 reglas de puesto, también en el mismo celu, repetición que muestra dónde se decidió. Online sin cambios | Organito: vals, tardecita, calesita, tómbola, noche y el lorito |
 | ✅ | Ludo | Mantel de picnic bordado: cuatro familias de bichitos corren por la torta | 20 picnics en 4 lugares, hormigueros, mermelada, dos dados, visitas que pisan, terrones para volver a tirar, encargos, canasta con 20 comidas, también en el mismo celu. Online sin cambios | Ukelele: parque, hormiguero, vals de la merienda, campamento y la visita |
 | ✅ | Generala | Mesa de bar: madera, paño y filete, con cinco parroquianos | Cubilete que se sacude y dados 3D, 20 mesas en 4 bares, ases comodines, pedido del mozo, seis dados, cortado y medialuna, encargos, 20 posavasos, también en el mismo celu. Online sin cambios | Milongas con bandoneón: cafetín, club, vals del bodegón, tanda y la mesa del Ñato |
-| 25 | Ocho Loco | Taller de serigrafía | Cartas ilustradas | Funk |
+| 25 | ✅ Ocho Loco | Taller de serigrafía | Cartas ilustradas | Funk |
 | 26 | Batalla Naval | Mesa de mapas de los años 40 | Agua y barcos dibujados | Marcha |
 | 27 | Damas | Plaza con mesas de cemento | Ambiente según la hora | Bandoneón |
 | 28 | Tutti Frutti | Cuaderno escolar | Lápices, sellos | Recreo |

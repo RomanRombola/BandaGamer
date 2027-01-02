@@ -18,7 +18,7 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
 | game-060 | Cuatro en Línea | `cuatro-en-linea.html` | mesa | 1P (Kermés de 20 puestos), 2P Local, Online | `MOVE` (`col`) | tableros |
 | game-061 | Ludo | `ludo.html` | mesa | 1P (Picnic de 20 mesas), 2-4P, Online | `ROLL` + `MOVE` (`tokenIdx`) | tableros, dados |
 | game-062 | Generala | `generala.html` | mesa | 1P (ronda de 20 mesas), 2-4P, Online | `STATE` | tableros, dados |
-| game-063 | Ocho Loco | `ocho-loco.html` | cartas | 1P, 2-4P, Online | `STATE` (registro de acciones) | tapetes, `card_back` |
+| game-063 | Ocho Loco | `ocho-loco.html` | cartas | 1P (Taller de 20 tiradas), 2-4P, Online | `STATE` (registro de acciones) | tapetes, `card_back` |
 | game-064 | Batalla Naval | `batalla-naval.html` | mesa | 1P, 2P Local, Online | `FLEET` + `SHOT` | radares |
 | game-065 | Damas | `damas.html` | mesa | 1P, 2P Local, Online | `MOVE` (un salto por mensaje) | tableros |
 | game-066 | Tutti Frutti | `tutti-frutti.html` | palabras | 1P, 2-4P, Online | `ANSWERS` | planillas |
@@ -139,6 +139,10 @@ Todos están en `pages/games/`, tienen Ranked por `/rooms`, se pueden desafiar d
   `GE.viejoGuarda` y `GE.viejoElige` son el bot de siempre (bot libre, bot del Ranked y jugada automática de `AVReloj`): todos los celulares tienen que elegir igual, no cambies sus números. `GE.plan` cuenta todas las combinaciones: lo usan los parroquianos y las pruebas.
   Mesas en `BARES` (`q` rivales, `c` planilla de `CORTA`, `err` cuánto se distraen, `e` encargos de `ENCARGO`). Si tocás algo, corré `estatico/generala.test.js`. Parroquiano nuevo: `GENTE`, `busto()` y `GUSTO`; posavasos en `MOTIVO`, en el orden de las mesas.
   `Mesa.tirar(valores, apartados)` devuelve cuánto tarda y el juego espera con `setTimeout`, nunca con los cuadros. `Cubo.dibujar` es el dado en 3D. El récord `ronda` es `ganadas × 1000 + estrellas` y las estrellas van en `localStorage.av_generala_ronda` (1 ganar, 2 y 4 los encargos, se suman entre partidas).
+- **Ocho Loco** (V56, `ocho-loco.html`, game-063, SDK): reglas puras entre los marcadores (`OL.crear({n, semilla|rnd, r, tin, m})`, `OL.aplicar(e, a)`, `OL.jugar(e, L, color)`, `OL.tanda(e, i, k)`, `OL.pide`, `OL.pasar`, `OL.entintar`, `OL.bot`). **Online se juega siempre clásico**: `ochos`, `pila`, `serie` y la tinta son solo del Taller y del mismo celu.
+  `OL.aplicar`, `OL.ACCION` y el reparto con semilla son el protocolo: celulares con versiones distintas tienen que entenderse, no los cambies. `OL.viejo` es el bot de siempre (bots libres y Ranked). `deck`, `discard`, `currentIdx`, `log`… son lecturas de `E`, no se escriben.
+  Tiradas en `TALLERES` (`q` rivales, `m` cartas de cada uno, `err` cuánto se distraen, `e` encargos de `ENCARGO`). Si tocás algo, corré `estatico/ocho-loco.test.js`. Animal: `bicho()`, `OJO` y `GENTE`; carta: `naipe()` (se imprime una vez en `Imprenta`); afiche: `AFICHES`, en el orden de las tiradas.
+  El récord `taller` es `hechas × 1000 + estrellas` y las estrellas van en `localStorage.av_ocho_taller` (1 ganar, 2 y 4 los encargos, se suman entre partidas).
 - **Botón ☰** (V45): un juego del BG Kit con `pausable: false` tiene que llevar `menu: true` en `BG.init` (`'simple'` = sin Reiniciar); si no, en el celu no hay cómo volver al menú. Avisa con los eventos `menu` y `menu-fin`.
 - **Visor en el celular** (V47.1): `body.jp-lleno` (todos los juegos) deja el marco entero en pantalla; `body.jp-pantalla` es la pantalla completa hecha con CSS cuando el navegador no la tiene. Nunca abras el juego en otra pestaña.
 - **Perder un nivel** (V47.1): en los modos `formato: "obras"` no se manda `bg-score` hasta tener un nivel completado (nada de `Math.max(1, …)`). El visor además ignora los puntajes de menos de 1000 en esos modos.
@@ -474,6 +478,7 @@ cd tests && npm ci && npm test
 - V29: `navegacion.test.js` (barra, Atrás, amigos en el inicio, enlace de amigo y ▲/▼ del Billar).
 - V30: `futbol-chapas.test.js` (en `estatico/` la física y las reglas; en `e2e/` el online real, trampas y ausencias).
 - V32: `musica.test.js` (canciones de todos los juegos) y `rompeladrillos.test.js` (estático y e2e).
+- V56: `ocho-loco.test.js` (en `estatico/` mazo, registro de acciones, reglas de taller, tinta, bot de siempre y dificultad de las 20 tiradas; en `e2e/` tocar y arrastrar, una tirada entera, cuenta, serie, tinta, mismo celu, skins, récord, premio y tres celulares online).
 - V55: `generala.test.js` (en `estatico/` puntajes, reglas de bar, bot de siempre, planes y dificultad de las 20 mesas; en `e2e/` cubilete y dados con el dedo, una mesa entera, cortado, medialuna, tachar, mismo celu, skins, récord y premio).
 - V54: `ludo.test.js` (en `estatico/` reglas de siempre y de picnic, terrones, visita y dificultad; en `e2e/` un picnic entero, encargos que se suman, volver a tirar, dos dados, mismo celu, skins, récord y premio).
 - V53: `cuatro-en-linea.test.js` (en `estatico/` líneas, reglas de puesto, los 24 acertijos resueltos, dificultad y dónde se decidió; en `e2e/` deslizar, un puesto entero, acertijos, tómbola y truco, repetición, récord y premio).

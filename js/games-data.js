@@ -148,8 +148,8 @@ const juegos = [
       { id:"midnight",   nombre:"Medianoche",  precio:450, colores:["#1e1b4b","#4338ca"] } ],
       dice:DADOS } },
   // ── V19: 5 juegos nuevos con AltoVicio SDK (Ranked por /rooms, Mismo Celu y Solo sin internet) ──
-  { id:"game-063", nombre:"Ocho Loco", categoria:"cartas", tags:["cartas","uno","ocho loco","comodin","online","2 a 4 jugadores"], thumbnail:"assets/thumbs/hd-game-063.svg?v=20", embed_url:"games/ocho-loco.html", descripcion:"Quedate sin cartas antes que el resto: saltos, reversa, +2, comodines y +4. De 2 a 4 jugadores: Ranked online, en el mismo celu o contra bots.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
-    modos:[{ id:"victorias", nombre:"Victorias" }],
+  { id:"game-063", nombre:"Ocho Loco", categoria:"cartas", tags:["cartas","ocho loco","comodin","taller","animales","solo","online","2 a 4 jugadores"], thumbnail:"assets/thumbs/cap-game-063.webp?v=46", embed_url:"games/ocho-loco.html", descripcion:"Un taller de serigrafía, cartas con animales y un pulpo que enloquece todo. 20 tiradas para jugar solo, de 2 a 4 en el mismo celu con reglas a elección, y Ranked online.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }, { id:"taller", nombre:"El Taller", formato:"obras" }],
     cosmeticosNombres:{ skin:"Tapete", card_back:"Dorso de cartas" },
     cosmeticos:{ skin:[
       { id:"classic", nombre:"Pizarra",   precio:0,   colores:["#1e293b","#334155"] },
