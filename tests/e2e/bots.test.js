@@ -19,7 +19,9 @@ async function rankedSinRival(id, archivo, iniciar) {
     await fr.locator('button, .mode-btn, [onclick]').filter({ hasText: /Ranked/ }).first().click();
     await esperar(600);
     const dos = fr.locator('button, [onclick]').filter({ hasText: /^\s*2\s*(jugadores)?\s*$/i }).first();
-    if (await dos.count() && await dos.isVisible()) await dos.click();
+    // Algunos juegos preguntan cuántos son después de tocar Ranked. Si ya está buscando, ese botón es el del menú, tapado por la espera
+    const buscando = await fr.locator('#waitOverlay.show').count();
+    if (!buscando && await dos.count() && await dos.isVisible()) await dos.click();
   }
   await esperar(8500);
   const [m] = await mensajes(fr, 'AV_MATCH_BOT');

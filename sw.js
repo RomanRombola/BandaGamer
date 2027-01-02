@@ -40,7 +40,7 @@ const PRECARGA = [
   // V30: Fútbol de Chapas
   'pages/games/futbol-chapas.html', 'assets/thumbs/cap-game-082.webp?v=37',
   'assets/logo/logo.svg', 'assets/logo/icon-192.png', 'assets/logo/icon-512.png',
-  'assets/thumbs/cap-game-060.webp?v=45', 'assets/thumbs/hd-game-061.svg' + VT, 'assets/thumbs/hd-game-062.svg' + VT,
+  'assets/thumbs/cap-game-060.webp?v=45', 'assets/thumbs/cap-game-061.webp?v=45', 'assets/thumbs/hd-game-062.svg' + VT,
   'assets/thumbs/hd-game-063.svg' + VT, 'assets/thumbs/hd-game-064.svg' + VT, 'assets/thumbs/hd-game-065.svg' + VT,
   'assets/thumbs/hd-game-066.svg' + VT, 'assets/thumbs/hd-game-067.svg' + VT,
   // V26.2: portadas en WebP. El ?v tiene que ser el mismo que en js/games-data.js (lo revisa tests/estatico)

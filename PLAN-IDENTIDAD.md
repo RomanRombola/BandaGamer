@@ -38,7 +38,7 @@ Primero los más pelados. ✅ terminado.
 | ✅ | Endless Runner | Historieta en tinta y puntos: Beto Bizcocho, panadero, corre a la Masa, su masa madre viva | 20 páginas en 4 lugares, tres cuerpos (liviano planea, pesado rompe), 4 persecuciones, encargos, historieta de 20 cuadritos; Clásico, Turbo y Contrarreloj | Rock: garaje, rockabilly, reggae de la rambla, rock con quena, punk alegre y persecución |
 | ✅ | ¡Adrián Come! | Afiche de bailanta en tinta flúor: el puesto de comidas de Adrián | 20 noches en 4 lugares, 16 platos que se arman en una torre que se tambalea, clientes con paciencia, 4 torneos de comer, la carta; Clásico, Contrarreloj y Picante | Cumbia: santafesina, corso, guitarra, bailanta, cuarteto y organito |
 | ✅ | Cuatro en Línea | La kermés del barrio | 20 puestos (12 vecinos y 24 acertijos), 3 reglas de puesto, también en el mismo celu, repetición que muestra dónde se decidió. Online sin cambios | Organito: vals, tardecita, calesita, tómbola, noche y el lorito |
-| 23 | Ludo | Mantel de picnic | Animaciones y carácter de las fichas | Ukelele |
+| ✅ | Ludo | Mantel de picnic bordado: cuatro familias de bichitos corren por la torta | 20 picnics en 4 lugares, hormigueros, mermelada, dos dados, visitas que pisan, terrones para volver a tirar, encargos, canasta con 20 comidas, también en el mismo celu. Online sin cambios | Ukelele: parque, hormiguero, vals de la merienda, campamento y la visita |
 | 24 | Generala | Mesa de bar | Cubilete de verdad | Milonga |
 | 25 | Ocho Loco | Taller de serigrafía | Cartas ilustradas | Funk |
 | 26 | Batalla Naval | Mesa de mapas de los años 40 | Agua y barcos dibujados | Marcha |

@@ -1,5 +1,22 @@
 # AltoVicio — Changelog
 
+## 🐞 V54 — Ludo: el mantel de picnic
+
+`pages/games/ludo.html` (`game-061`), rehecho dentro del plan de identidad. Todo está bordado en paño sobre un mantel a cuadros, y en el centro hay una torta.
+
+- **Las fichas son bichitos**: vaquitas, grillos, abejas y escarabajos. Duermen en su casa, saltan, se asustan si los persiguen, hablan y salen volando cuando los comen. Se distinguen por la forma, no solo por el color.
+- **El Picnic, para jugar solo**: 20 picnics en 4 lugares contra Chirri, Melina y Torito, que juegan distinto. Cada uno suma una comida a la canasta y tiene dos encargos, que se pueden cumplir en partidas distintas.
+- **Reglas de picnic**: hormigueros que adelantan, mermelada que pega, dos dados para elegir uno y una visita (perro, sapo, gata o carpincho) que pisa una casilla avisada por ronda. También en el mismo celu.
+- **Terrones de azúcar** para volver a tirar. Se gana uno si te comen o si pasás tres tiradas sin jugar.
+- **Se ve a dónde va cada ficha** antes de moverla, con aviso si queda en peligro. Se puede tocar la ficha o la casilla.
+- **Dado en 3D** con sus seis caras y botón de ritmo para acelerar a los bots.
+- **Cinco temas de ukelele** (instrumento nuevo en `kit/musica.js`) y botón de sonido con tres estados.
+- **Online, Ranked y Casual sin cambios**: mismas reglas, reloj, mensajes, bot y Elo. Los tableros y dados de la tienda conservan id, precio y colores.
+- Portada nueva y tabla nueva en el ranking ("El Picnic").
+- Cuatro en Línea: la vista previa del catálogo muestra el tablero más grande.
+
+Pruebas nuevas: `estatico/ludo.test.js` y `e2e/ludo.test.js`. Sin cambios en las reglas de Firebase.
+
 ## 🎪 V53 — Cuatro en Línea: la kermés del barrio
 
 `pages/games/cuatro-en-linea.html` (`game-060`), primer juego online del plan de identidad. Lona a rayas, banderines, madera pintada y fichas con dibujo (estrella y flor, para distinguirlas sin depender del color).

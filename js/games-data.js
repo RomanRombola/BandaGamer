@@ -134,8 +134,8 @@ const juegos = [
       { id:"classic",  nombre:"Clásico",   precio:0,   colores:["#1d4ed8","#ef4444","#facc15"] },
       { id:"obsidian", nombre:"Obsidiana", precio:350, colores:["#18181b","#f59e0b","#e2e8f0"] },
       { id:"cyber",    nombre:"Cyber",     precio:500, colores:["#311042","#06b6d4","#ec4899"] } ] } },
-  { id:"game-061", nombre:"Ludo",             categoria:"mesa", tags:["ludo","parchis","dados","fichas","online","2 a 4 jugadores"], thumbnail:"assets/thumbs/hd-game-061.svg?v=20", embed_url:"games/ludo.html", descripcion:"Llevá tus fichas al centro antes que el resto. De 2 a 4 jugadores: Ranked online, en el mismo celular o contra bots. Partida rápida (2 fichas) o clásica (4).", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
-    modos:[{ id:"victorias", nombre:"Victorias" }],
+  { id:"game-061", nombre:"Ludo",             categoria:"mesa", tags:["ludo","parchis","dados","fichas","online","2 a 4 jugadores","picnic","bichos"], thumbnail:"assets/thumbs/cap-game-061.webp?v=45", embed_url:"games/ludo.html", descripcion:"Cuatro familias de bichitos corren por el mantel y el primero que llega se queda con la torta. 20 picnics para jugar solo, con hormigueros, mermelada, dos dados y visitas que pisan. Además, el Ludo de siempre de 2 a 4: Ranked online, en el mismo celular o contra bots.", jugadores:["1P","2-4P","Online"], tipo:"local", multi:true, movil:true, nuevo:true, av:true,
+    modos:[{ id:"victorias", nombre:"Victorias" }, { id:"picnic", nombre:"El Picnic", formato:"obras" }],
     cosmeticos:{ skin:[
       { id:"classic", nombre:"Clásico", precio:0,   colores:["#f8fafc","#ef4444","#22c55e","#eab308","#3b82f6"] },
       { id:"neon",    nombre:"Neón",    precio:450, colores:["#1e1b4b","#f43f5e","#10b981","#f59e0b","#06b6d4"] } ],
