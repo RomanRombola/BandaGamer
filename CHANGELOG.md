@@ -1,5 +1,140 @@
 # AltoVicio — Changelog
 
+## 🔧 V54.1 — Pruebas de GitHub en 4 partes
+
+La batería pasaba los 30 minutos de límite y GitHub la cortaba. Ahora corre repartida en 4 partes a la vez, con las mismas pruebas. El sitio no cambia.
+
+## 🐞 V54 — Ludo: el mantel de picnic
+
+`pages/games/ludo.html` (`game-061`), rehecho dentro del plan de identidad. Todo está bordado en paño sobre un mantel a cuadros, y en el centro hay una torta.
+
+- **Las fichas son bichitos**: vaquitas, grillos, abejas y escarabajos. Duermen en su casa, saltan, se asustan si los persiguen, hablan y salen volando cuando los comen. Se distinguen por la forma, no solo por el color.
+- **El Picnic, para jugar solo**: 20 picnics en 4 lugares contra Chirri, Melina y Torito, que juegan distinto. Cada uno suma una comida a la canasta y tiene dos encargos, que se pueden cumplir en partidas distintas.
+- **Reglas de picnic**: hormigueros que adelantan, mermelada que pega, dos dados para elegir uno y una visita (perro, sapo, gata o carpincho) que pisa una casilla avisada por ronda. También en el mismo celu.
+- **Terrones de azúcar** para volver a tirar. Se gana uno si te comen o si pasás tres tiradas sin jugar.
+- **Se ve a dónde va cada ficha** antes de moverla, con aviso si queda en peligro. Se puede tocar la ficha o la casilla.
+- **Dado en 3D** con sus seis caras y botón de ritmo para acelerar a los bots.
+- **Cinco temas de ukelele** (instrumento nuevo en `kit/musica.js`) y botón de sonido con tres estados.
+- **Online, Ranked y Casual sin cambios**: mismas reglas, reloj, mensajes, bot y Elo. Los tableros y dados de la tienda conservan id, precio y colores.
+- Portada nueva y tabla nueva en el ranking ("El Picnic").
+- Cuatro en Línea: la vista previa del catálogo muestra el tablero más grande.
+
+Pruebas nuevas: `estatico/ludo.test.js` y `e2e/ludo.test.js`. Sin cambios en las reglas de Firebase.
+
+## 🎪 V53 — Cuatro en Línea: la kermés del barrio
+
+`pages/games/cuatro-en-linea.html` (`game-060`), primer juego online del plan de identidad. Lona a rayas, banderines, madera pintada y fichas con dibujo (estrella y flor, para distinguirlas sin depender del color).
+
+- **La Kermés, para jugar solo**: 20 puestos en 4 lugares con 12 vecinos que juegan y hablan distinto, hasta llegar al lorito invicto. Tres estrellas por puesto.
+- **3 reglas de puesto**: el caballito de la calesita tapa una columna por jugada, la tómbola da media vuelta cada 8 fichas y en "El truco" se puede sacar una ficha propia de abajo. También se juegan de a dos en el mismo celu.
+- **24 acertijos** de "ganá en 2 o 3 jugadas", cada uno con una sola primera jugada buena.
+- **El lorito da pistas** y se puede volver atrás (las dos cosas cuestan estrella). El bot fácil avisa dónde te ganan.
+- **Ver la partida** al terminar, en todos los modos: paso a paso, y la lupa muestra dónde se decidió.
+- **Deslizar para apuntar**: se ve dónde cae la ficha y se suelta al levantar el dedo. También anda con teclado.
+- **Seis temas de organito** y botón de sonido con tres estados: todo, sin música, nada.
+- **Online, Ranked y Casual sin cambios**: mismas reglas, 20 segundos por jugada, mismos mensajes, bot y Elo. Los tres tableros de la tienda conservan id, precio y colores.
+- Portada nueva y tabla nueva en el ranking ("La Kermés").
+
+Pruebas nuevas: `estatico/cuatro-en-linea.test.js` y `e2e/cuatro-en-linea.test.js`. Sin cambios en las reglas de Firebase.
+
+## 🍔 V52 — ¡Adrián Come!: el puesto de Adrián
+
+`pages/games/juego-local-10.html` (`game-020`), rehecho dentro del plan de identidad: ahora es un afiche de bailanta en tinta flúor. Adrián puso un puesto de comidas, con un problema: se come la mercadería.
+
+- **Armás el pedido en una bandeja**: atrapás los ingredientes en orden y los llevás al cliente. La torre se tambalea de verdad: con tirones se cae, despacio aguanta.
+- **Lo que no va, se come** con un botón. Pero la panza llena te hace lento por un rato.
+- **20 noches en 4 lugares**: la feria, el corso, la costanera y la bailanta, con globos, espuma que patina, viento, gaviotas ladronas, parlantes que hacen rebotar la comida y dos clientes a la vez.
+- **16 platos**, del choripán a El Mostro, de nueve pisos.
+- **4 torneos de comer** contra Kilo, Doña Fideo, Tía Pancha y El Flaco Pozo.
+- **Estrellas**: una por terminar, otra porque nadie se enoje (o por ganar con ventaja) y otra por el encargo de la noche.
+- **La carta**: cada noche terminada suma un plato y cada torneo, una copa.
+- **Clásico, Contrarreloj y Picante** siguen con las mismas reglas, puntajes y récords, a pantalla completa con el celular parado.
+- Se maneja deslizando el dedo o con flechas grandes. En la compu, con el mouse o el teclado.
+- Seis cumbias, una por lugar.
+- La caja de papas del dibujo compartido (también sale en Endless Runner) ahora es a rayas.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/adrian-come.test.js` y `e2e/adrian-come.test.js`. Caché en `?v=45` y `altovicio-v45`.
+
+## 🥖 V51 — Endless Runner: la masa madre se escapó
+
+`pages/games/juego-local-5.html` (`game-015`), rehecho dentro del plan de identidad: ahora es una historieta en tinta y puntos de imprenta. Beto Bizcocho, panadero, corre detrás de la Masa, su masa madre viva, que se escapó por la ventana y crece en cada capítulo.
+
+- **El peso sirve para los dos lados**: con fruta quedás liviano, saltás tres veces y planeás; con facturas quedás pesado, rompés cajones y caés de panzazo, pero las tablas flojas se hunden.
+- **20 páginas en 4 lugares**: el barrio, el parque de diversiones, la rambla y la montaña, con camas elásticas, abejas, autitos, chorros, gaviotas, aerosillas y bolas de nieve.
+- **4 persecuciones** a la Masa, juntando la harina que se le cae. En la última, te corre ella.
+- **Estrellas**: una por terminar, otra por los 3 panes y otra por el encargo de la página.
+- **La historieta**: cada página terminada dibuja un cuadrito, 20 en total.
+- **Tres vidas** por página, y un globo te saca de los pozos.
+- **Clásico, Turbo y Contrarreloj** siguen con las mismas reglas, puntajes y récords, ahora a pantalla completa con el celular parado (antes se veían en una tirita).
+- Dos botones grandes, Saltar y Agacharse. También se puede tocar la escena para saltar y deslizar para abajo.
+- Seis canciones de rock.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/endless-runner.test.js` y `e2e/endless-runner.test.js`. Caché en `?v=44` y `altovicio-v44`.
+
+## 🚚 V50 — Lluvia de Bloques: Mudanzas El Hornero
+
+`pages/games/juego-local-7.html` (`game-017`), rehecho dentro del plan de identidad: el tablero es la caja de un camión con fileteado porteño y cada pieza es un mueble. Lo maneja Tino, un hornero con gorra que carga las casas de otros para armar la suya.
+
+- **20 fletes en 4 lugares**: la casa de la abuela, la oficina, la ruta y la mansión, con pedidos distintos (filas, cajas frágiles, filas con cierto mueble, contra reloj).
+- **Lo frágil se rompe** si soltás un mueble de golpe encima: la sombra se pone roja para avisar.
+- **Cosas que pasan cada tantos muebles**, siempre con la cuenta a la vista: suben bultos de abajo, el camión agarra un pozo y la carga baja, o dobla y todo se corre de costado.
+- **La soga**: se carga embalando filas; al usarla aprieta toda la carga y tapa los huecos.
+- **Muebles raros** en la mansión (banquito, mesita, piano de 5 lugares y bañadera) y siguientes tapados con sábana.
+- **4 clientes difíciles**: Doña Perla, el Licenciado Bermúdez, El Colo y La Condesa Ludmila, que cambia de idea en el aire.
+- **La casa nueva**: cada flete le deja a Tino un mueble, 20 en total.
+- **Estrellas**: una por terminar, otra por no pasarse de muebles y otra por el encargo del flete.
+- **Maratón, Sprint 40 y Ultra** siguen con las mismas reglas, puntajes y récords. Los carteles están en español.
+- Guardar ahora es un botón grande al costado, y abajo hay cinco: mover, soltar y girar para los dos lados. Los gestos siguen igual.
+- Cinco canciones.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/lluvia-bloques.test.js` y `e2e/lluvia-bloques.test.js`. Caché en `?v=43` y `altovicio-v43`.
+
+## 🗑️ V49.1 — Piedra Papel Tijera, fuera del catálogo
+
+Pedido de Román: `game-036` queda con `retirado: true`. No sale más en el lobby, el buscador ni las invitaciones. Los récords y el progreso no se borran, y el link directo sigue andando. Para que vuelva, alcanza con borrar ese campo.
+
+## 🧸 V49 — Space Shooter: guerra de juguetes a cuerda
+
+`pages/games/juego-local-4.html` (`game-014`), rehecho dentro del plan de identidad: a medianoche los juguetes viejos del cuarto se rebelaron, y Botón, un osito de peluche, sale a pararlos en su avión de lata.
+
+- **El avión anda a cuerda**: se gasta sola y se recarga con las llavecitas que sueltan los enemigos. Con más cuerda disparás más; con la cuerda llena quedás "a toda cuerda" unos segundos. Pasar cerquita de una bala también carga.
+- **20 niveles en 4 lugares**: la alfombra con calles pintadas, el escritorio, la bañadera y el altillo. Algunos tienen ventilador que empuja, desagüe que chupa o la luz cortada.
+- **10 juguetes enemigos**: aviones de papel, paracaidistas, tanques, trompos, cubos de letras, autitos, pelotas, dentaduras, patitos y robots, que también se quedan sin cuerda.
+- **4 jefes**: Locomotora Berta, Mono Platillero, Pato Bautista y General Cascanueces.
+- **5 juguetes para manejar**, que se abren con estrellas: avión de lata, cohete, helicóptero, barrilete y plato volador. Cada uno dispara distinto.
+- **Caja sorpresa** (botón): salta el osito con resorte y limpia la pantalla. Los globos traen regalos: imán, tapa de olla, copilotos, cuerda o una caja más.
+- **Estrellas**: una por terminar, otra por juntar los 3 botones dorados y otra por recibir un golpe como máximo.
+- **Desfile de jefes**: uno atrás del otro, cada vez más bravos.
+- **Clásico**: el de siempre, con sus números y tu récord. Arreglado: a los 1,5 s del aviso de "Jefe" se largaba además la oleada siguiente; ahora el jefe viene solo.
+- Cinco canciones para orquesta chica.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/space-shooter.test.js` y `e2e/space-shooter.test.js`. Caché en `?v=42` y `altovicio-v42`.
+
+## 🐞 V48 — Enjambre Estelar: la huerta de Porota
+
+`pages/games/juego-local-23.html` (`game-037`), rehecho dentro del plan de identidad: una estrella cayó en la huerta y los bichos amanecieron gigantes. Ahora es en vertical, con aspecto de sobre de semillas antiguo.
+
+- **20 niveles en 4 lugares**: la quinta, el maizal, el invernadero y el panal de noche.
+- **Hay que cuidar 6 verduras**: los bichos bajan, las arrancan y se las llevan. Si los bajás a tiempo, la verdura cae en paracaídas y la tenés que atajar.
+- **8 bichos que se portan distinto**: hormigas, vaquitas con coraza, langostas que saltan, polillas que te frenan con polvo, arañas que bajan por el hilo, pulgones que se dividen, avispas que te apuntan y luciérnagas que explotan. Entran en 10 formaciones que giran, laten y se mecen.
+- **El sapo Evaristo**: se carga con cada bicho, y al tocarlo se come a los más peligrosos de un lengüetazo y devuelve las verduras.
+- **4 jefes**: Isoca Ramona, Cascarudo Anselmo, Doña Tela y Reina Zulema.
+- **4 frascos** (ají, jabón, choclo y cerca) y un **galpón** con 6 mejoras, que se pagan con los vales que da cada nivel y cada estrella.
+- **Plaga sin fin**: oleadas al azar y un jefe cada seis, con la misma carretilla para todos.
+- **Enjambre e Invasores** siguen, con sus velocidades, sus puntos y tu récord. Los dibujos ahora son los bichos de la huerta.
+- El dedo arrastra la carretilla desde cualquier lado de la pantalla y dispara sola. Cinco canciones de surf rock.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/enjambre-estelar.test.js` y `e2e/enjambre-estelar.test.js`. Caché en `?v=41` y `altovicio-v41`.
+
+## 🔧 V47.1 — Arreglos del QA de V42
+
+- **El juego entra entero en el celular** (`css/styles.css`, `pages/juego.html`): en los juegos sin SDK el marco quedaba 121 px fuera de la pantalla. Ahora abre a pantalla completa con una barra fina, como los del SDK. El ranking y los amigos siguen abajo, a un toque de 👥. Con el celular acostado se salía más de 200 px en **todos** los juegos, también en los del SDK: arreglado.
+- **Pantalla completa en iPhone**: antes abría el juego en otra pestaña, fuera del portal, y no guardaba récord ni monedas. Ahora agranda el mismo marco, sin recargar la partida, con un botón para salir en su propia franja.
+- **Perder sin haber pasado ningún nivel ya no es un récord** (Snake, Duelo de Paletas, Rocas Espaciales, Rompeladrillos, Curvas Locas y Explota Burbujas): no se manda ningún puntaje hasta completar el primer nivel. Los "Recién empieza" que ya estaban en el ranking no se muestran más.
+- **Títulos de los menús**: "ROMPELADRILLOS" se salía de la tarjeta. El arreglo está en el BG Kit y vale para todos los juegos, hasta en pantallas de 320 px.
+
+**Reglas de Firebase**: sin cambios. Prueba nueva: `e2e/qa-v42.test.js`. Caché en `?v=40` y `altovicio-v40`.
+
 ## 🧀 V47 — Ratón a la Fuga: la picada de Doña Nélida
 
 `pages/games/juego-local-25.html` (`game-039`), rehecho dentro del plan de identidad: una casa a medianoche y una abuela ratona en pantuflas que roba quesos para su picada. Ahora es un juego de sigilo.

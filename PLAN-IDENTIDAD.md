@@ -32,14 +32,13 @@ Primero los más pelados. ✅ terminado.
 | ✅ | Bodeguero | Turno noche en el depósito, con el mapache Nicanor | 20 turnos en 4 lugares (hielo, etiquetas, agua), arrastrar cajas, pista que avisa si no sale, 20 envíos, Clásico | Bossa nocturna, campanas, baión y bolero |
 | ✅ | Salta Rana | La Orquesta del Charco, con Ramona, la rana del banjo | 20 cruces en 4 lugares, 20 músicos que son ranas de verdad, salto largo, persecuciones, Sin parar, Clásico | Banjo: pueblo, arroyo, tren y noche |
 | ✅ | Ratón a la Fuga | Doña Nélida, la abuela en pantuflas, en una casa a medianoche | Sigilo: 20 golpes en 4 lugares, gatos que ven y oyen, tapitas, escondites, 20 quesos del mundo, Noche larga, Clásico | Jazz de puntillas: cocina, despensa, vals del sótano y altillo |
-| 16 | Enjambre Estelar | Plaga de insectos gigantes en la huerta | Formaciones, jefes, mejoras | Surf rock |
-| 17 | Space Shooter | Guerra de juguetes a cuerda | Armas, mundos, jefes | Sinfónica chica |
-| 18 | Piedra Papel Tijera | Lucha libre de manos | Torneo con personajes y poderes | Mariachi |
-| 19 | Lluvia de Bloques | Mudanza / carga de camión | Muebles que se acomodan, eventos | Electro suave |
-| 20 | Endless Runner | Ya tiene identidad: sumar música y misiones | Misiones y zonas | Rock |
-| 21 | ¡Adrián Come! | Ya tiene identidad: sumar música y combos | Clientes y platos | Cumbia |
-| 22 | Cuatro en Línea | Kermés de feria | Presentación y repetición de la jugada | Organito |
-| 23 | Ludo | Mantel de picnic | Animaciones y carácter de las fichas | Ukelele |
+| ✅ | Enjambre Estelar | La huerta de Porota, la gallina de la manguera, con aspecto de sobre de semillas | 20 niveles en 4 lugares, 8 bichos, 10 formaciones, verduras que se roban y se atajan, el sapo Evaristo, 4 jefes, galpón con 6 mejoras, Plaga sin fin, Enjambre e Invasores | Surf rock: quinta, maizal, invernadero, panal y jefe |
+| ✅ | Space Shooter | Guerra de juguetes a cuerda en un cuarto, a medianoche, con Botón, el osito piloto | El avión anda a cuerda y se recarga con llavecitas; 20 niveles en 4 lugares, 10 juguetes enemigos, 4 jefes, 5 juguetes para manejar que se ganan con estrellas, caja sorpresa, Desfile de jefes y Clásico | Orquesta chica: marchita con caja de música, galope, vals de burbujas, cajita sin cuerda y metales |
+| ✅ | Lluvia de Bloques | Mudanzas El Hornero: camión con fileteado porteño y Tino, un hornero con gorra | Cada pieza es un mueble; 20 fletes en 4 lugares, cajas frágiles, bultos que suben, pozos, curvas, muebles raros, soga, 4 clientes difíciles, la casa nueva con 20 muebles; Maratón, Sprint 40 y Ultra | Valsecito, funk de oficina, chamamé, minué y electro suave |
+| ✅ | Endless Runner | Historieta en tinta y puntos: Beto Bizcocho, panadero, corre a la Masa, su masa madre viva | 20 páginas en 4 lugares, tres cuerpos (liviano planea, pesado rompe), 4 persecuciones, encargos, historieta de 20 cuadritos; Clásico, Turbo y Contrarreloj | Rock: garaje, rockabilly, reggae de la rambla, rock con quena, punk alegre y persecución |
+| ✅ | ¡Adrián Come! | Afiche de bailanta en tinta flúor: el puesto de comidas de Adrián | 20 noches en 4 lugares, 16 platos que se arman en una torre que se tambalea, clientes con paciencia, 4 torneos de comer, la carta; Clásico, Contrarreloj y Picante | Cumbia: santafesina, corso, guitarra, bailanta, cuarteto y organito |
+| ✅ | Cuatro en Línea | La kermés del barrio | 20 puestos (12 vecinos y 24 acertijos), 3 reglas de puesto, también en el mismo celu, repetición que muestra dónde se decidió. Online sin cambios | Organito: vals, tardecita, calesita, tómbola, noche y el lorito |
+| ✅ | Ludo | Mantel de picnic bordado: cuatro familias de bichitos corren por la torta | 20 picnics en 4 lugares, hormigueros, mermelada, dos dados, visitas que pisan, terrones para volver a tirar, encargos, canasta con 20 comidas, también en el mismo celu. Online sin cambios | Ukelele: parque, hormiguero, vals de la merienda, campamento y la visita |
 | 24 | Generala | Mesa de bar | Cubilete de verdad | Milonga |
 | 25 | Ocho Loco | Taller de serigrafía | Cartas ilustradas | Funk |
 | 26 | Batalla Naval | Mesa de mapas de los años 40 | Agua y barcos dibujados | Marcha |

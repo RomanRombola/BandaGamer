@@ -25,7 +25,7 @@ body.bg-kit { background: #1d3a26; } #bg-stage { background: radial-gradient(120
 </head>
 <body>
 <script src="kit/bg-kit.js"></script>
-<script src="kit/musica.js?v=39"></script>
+<script src="kit/musica.js?v=45"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
 //  SNAKE — La víbora del monte misionero
@@ -252,7 +252,7 @@ function cerrar() { if (state !== 'play' || !G || G.fin) return; state = 'menu';
 const queFalta = () => { const L = G.L; return L.come ? Object.keys(G.falta).filter(k => G.falta[k] > 0).map(k => `${G.falta[k]} de ${VB.FRUTA[k].n.toLowerCase()}`).join(' y ') : L.orden ? `${L.orden.length - G.ix} frutas del canasto` : L.largo ? `crecer ${L.largo - G.S.length} más` : L.ranas ? `${L.ranas - G.cazadas} ranas` : `rodearlo ${G.jefe ? G.jefe.v : 0} ${G.jefe && G.jefe.v === 1 ? 'vez' : 'veces'}`; };
 function terminar() {
   if (modo.demo) { demo(); return; } if (state !== 'play') return; state = 'over'; const g = G, gano = G.fin === 'gana', k = modo.z * 5 + modo.n; let e = 0, r = {}; Musica.parar(); cara(gano ? 'bien' : 'mal', 9); aviso(gano ? (G.L.jefe ? '¡Lo atrapaste!' : '¡Tarea cumplida!') : '¡Ay, ay, ay!', gano ? '#ffd84a' : '#ffb4a8', 40, 2); son(() => SFX.play(gano ? 'win' : 'lose')); if (gano) { for (let i = 0; i < 5; i++) echar(FW * (.1 + i * .2), FH * .4, ['#ffd84a', '#ff8fa3', '#6fdc55', '#fff'], 16, 220, 1.5, 1.8); } const antes = estre();
-  if (modo.inf) r = BG.submitScore(G.puntos, { mode: 'clasico' }); else { if (gano) { e = G.estrellas(); const s = est(); if ((s[k] || 0) < e) { s[k] = e; BG.save('monte', s); } } r = BG.submitScore(Math.max(1, puntaje()), { mode: 'monte', won: gano }); } const sig = gano && k < 19, piel = COSM.skins.find(q => q.est && antes < q.est && estre() >= q.est);
+  if (modo.inf) r = BG.submitScore(G.puntos, { mode: 'clasico' }); else { if (gano) { e = G.estrellas(); const s = est(); if ((s[k] || 0) < e) { s[k] = e; BG.save('monte', s); } } if (hechos()) r = BG.submitScore(puntaje(), { mode: 'monte', won: gano }); } const sig = gano && k < 19, piel = COSM.skins.find(q => q.est && antes < q.est && estre() >= q.est);
   const html = modo.inf ? null : gano ? `<div class="estrellas">${'★'.repeat(e)}<i>${'★'.repeat(3 - e)}</i></div><div class="falta">${piel ? `¡Ganaste la piel ${piel.nombre}! Ponétela en Pieles y terrenos. ` : ''}${G.t > G.L.t ? `Hacelo en ${G.L.t} segundos y sacás otra estrella. ` : ''}${G.golpes ? 'Sin chocar sacás otra estrella.' : ''}</div>` : `<div class="falta">Te faltó: ${queFalta()}.</div>`;
   setTimeout(() => { if (state !== 'over' || G !== g) return; BG.stop(); BG.ui.gameOver({ win: gano, icon: '🐍', title: gano ? (k === 19 ? '¡REINA DEL MONTE!' : '¡TAREA CUMPLIDA!') : modo.inf ? (G.porque === 'cola' ? 'TE MORDISTE LA COLA' : 'CHOCASTE') : 'CASI, CASI', score: modo.inf ? G.puntos : null, isRecord: !!modo.inf && !!(r.isRecord || r.first), html, stats: [{ label: 'Largo', value: G.S.length }, modo.inf ? { label: 'Frutas', value: G.comidas } : { label: 'Tiempo', value: Math.round(G.t) + ' s' }], retryLabel: sig ? '▶ SIGUIENTE TAREA' : '↻ OTRA VEZ', onRetry: () => { BG.ui.hide(); start(sig ? { z: Math.floor((k + 1) / 5), n: (k + 1) % 5 } : modo); }, onMenu: showMenu }); }, 1500);
 }

@@ -580,6 +580,41 @@ nav#nav-menu {
   body.av-apaisado .jp-grid { gap: 0; grid-template-columns: minmax(0, 1fr); }
   body.av-apaisado .juego-frame-wrap { height: calc(100dvh - 48px - env(safe-area-inset-top)); min-height: 0; border-radius: 0; border: none; }
 }
+/* V47.1: lo mismo para los juegos sin SDK (BG Kit). El marco entra entero desde que abre; el ranking, los amigos y la
+   información siguen abajo, y la barra queda fija arriba para poder deslizar la página desde ahí. */
+@media (max-width: 768px) {
+  body.jp-lleno > header { display: none; }
+  body.jp-lleno .jp-wrap { padding: env(safe-area-inset-top) 0 0; }
+  body.jp-lleno .jp-top { position: sticky; top: 0; z-index: 20; margin: 0; padding: 6px 10px; height: 60px; gap: 8px; flex-wrap: nowrap; background: #0d111a; }
+  body.jp-lleno .jp-tags, body.jp-lleno .jp-btn-txt span { display: none; }
+  body.jp-lleno .jp-titulo { font-size: 16px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  body.jp-lleno .jp-acciones { gap: 6px; }
+  body.jp-lleno .jp-btn { padding: 0 10px; }
+  body.jp-lleno .jp-grid { gap: 0; }
+  body.jp-lleno .juego-frame-wrap { height: calc(100vh - 60px); height: calc(100dvh - 60px - env(safe-area-inset-top)); min-height: 0; border-radius: 0; border: none; }
+  body.jp-lleno .jp-panel { margin: 12px 12px 24px; scroll-margin-top: 72px; }
+}
+/* Con el celular acostado, todos los juegos (con o sin SDK) */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.jp-lleno > header, body.jp-lleno .jp-tags, body.jp-lleno .jp-btn-txt span { display: none; }
+  body.jp-lleno .jp-wrap { max-width: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  body.jp-lleno .jp-top { position: sticky; top: 0; z-index: 20; margin: 0; padding: 0 10px; height: 48px; gap: 8px; flex-wrap: nowrap; background: #0d111a; }
+  body.jp-lleno .jp-titulo { font-size: 16px; }
+  body.jp-lleno .jp-grid { gap: 0; grid-template-columns: minmax(0, 1fr); }
+  body.jp-lleno .juego-frame-wrap { height: calc(100vh - 48px); height: calc(100dvh - 48px - env(safe-area-inset-top)); min-height: 0; border-radius: 0; border: none; }
+  body.jp-lleno .jp-panel { margin: 12px 12px 24px; scroll-margin-top: 60px; }
+}
+/* V47.1: pantalla completa sin la función del navegador (iPhone): el mismo marco, agrandado. El botón va en una franja
+   propia (arriba, o al costado si está acostado) para no tapar los botones del juego. */
+.jp-salir { display: none; }
+body.jp-pantalla:not(.hub-abierto) { overflow: hidden; }
+body.jp-pantalla .juego-frame-wrap { position: fixed; inset: 0; z-index: 9500; width: auto; height: auto; min-height: 0; max-height: none; border: none; border-radius: 0; padding: calc(48px + env(safe-area-inset-top)) 0 0; }
+body.jp-pantalla .jp-salir { display: flex; align-items: center; justify-content: center; gap: 8px; position: absolute; left: 0; right: 0; top: env(safe-area-inset-top); height: 48px; border: none; background: #0d111a; color: #fff; font: 800 14px 'Outfit', sans-serif; }
+@media (orientation: landscape) and (max-height: 500px) {
+  body.jp-pantalla .juego-frame-wrap { padding: 0 0 0 calc(48px + env(safe-area-inset-left)); }
+  body.jp-pantalla .jp-salir { left: env(safe-area-inset-left); right: auto; top: 0; bottom: 0; width: 48px; height: auto; }
+  body.jp-pantalla .jp-salir span { display: none; }
+}
 .av-panel-fondo { position: fixed; inset: 0; z-index: 9000; background: rgba(5, 8, 15, 0.6); display: flex; align-items: flex-end; justify-content: center; }
 .av-panel { width: min(520px, 100%); max-height: 78dvh; overflow-y: auto; background: var(--color-surface); border: 1px solid rgba(255,255,255,0.1); border-radius: 22px 22px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -20px 50px rgba(0,0,0,0.5); animation: avSubir .22s ease-out; }
 @media (min-width: 769px) { .av-panel-fondo { align-items: center; } .av-panel { border-radius: 22px; } }
