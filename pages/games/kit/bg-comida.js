@@ -70,7 +70,7 @@
       const fr = [[-.46, -.62, -.12], [-.22, -.88, -.05], [.02, -.72, .04], [.26, -.92, .1], [.46, -.66, .16], [-.06, -.98, 0], [.14, -.6, -.08], [-.34, -.76, -.1]];
       for (const [x, y, a] of fr) { c.save(); c.translate(x, 0); c.rotate(a); rr(c, -.08, y, .16, .9, .05); fs(c, lin(c, y, 0, '#ffe680', '#f0b52a'), .045); c.restore(); }
       c.beginPath(); c.moveTo(-.66, -.18); c.quadraticCurveTo(0, .02, .66, -.18); c.lineTo(.5, .96); c.lineTo(-.5, .96); c.closePath(); fs(c, lin(c, -.2, 1, '#ff4b3e', '#c41f1f'));
-      c.strokeStyle = '#ffd23a'; c.lineWidth = .09; c.beginPath(); c.arc(0, .36, .2, Math.PI * .1, Math.PI * .9, true); c.stroke();
+      c.fillStyle = '#fff3d8'; for (const x of [-.34, 0, .34]) { c.beginPath(); c.moveTo(x - .07, -.06); c.lineTo(x + .07, -.06); c.lineTo(x * .8 + .055, .9); c.lineTo(x * .8 - .055, .9); c.closePath(); c.fill(); }
       brillo(c, -.42, .3, .05, .3, .1, .35);
     },
     cupcake(c) {

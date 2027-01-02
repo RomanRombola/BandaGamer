@@ -1,5 +1,23 @@
 # AltoVicio — Changelog
 
+## 🍔 V52 — ¡Adrián Come!: el puesto de Adrián
+
+`pages/games/juego-local-10.html` (`game-020`), rehecho dentro del plan de identidad: ahora es un afiche de bailanta en tinta flúor. Adrián puso un puesto de comidas, con un problema: se come la mercadería.
+
+- **Armás el pedido en una bandeja**: atrapás los ingredientes en orden y los llevás al cliente. La torre se tambalea de verdad: con tirones se cae, despacio aguanta.
+- **Lo que no va, se come** con un botón. Pero la panza llena te hace lento por un rato.
+- **20 noches en 4 lugares**: la feria, el corso, la costanera y la bailanta, con globos, espuma que patina, viento, gaviotas ladronas, parlantes que hacen rebotar la comida y dos clientes a la vez.
+- **16 platos**, del choripán a El Mostro, de nueve pisos.
+- **4 torneos de comer** contra Kilo, Doña Fideo, Tía Pancha y El Flaco Pozo.
+- **Estrellas**: una por terminar, otra porque nadie se enoje (o por ganar con ventaja) y otra por el encargo de la noche.
+- **La carta**: cada noche terminada suma un plato y cada torneo, una copa.
+- **Clásico, Contrarreloj y Picante** siguen con las mismas reglas, puntajes y récords, a pantalla completa con el celular parado.
+- Se maneja deslizando el dedo o con flechas grandes. En la compu, con el mouse o el teclado.
+- Seis cumbias, una por lugar.
+- La caja de papas del dibujo compartido (también sale en Endless Runner) ahora es a rayas.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/adrian-come.test.js` y `e2e/adrian-come.test.js`. Caché en `?v=45` y `altovicio-v45`.
+
 ## 🥖 V51 — Endless Runner: la masa madre se escapó
 
 `pages/games/juego-local-5.html` (`game-015`), rehecho dentro del plan de identidad: ahora es una historieta en tinta y puntos de imprenta. Beto Bizcocho, panadero, corre detrás de la Masa, su masa madre viva, que se escapó por la ventana y crece en cada capítulo.
