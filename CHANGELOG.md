@@ -1,5 +1,21 @@
 # AltoVicio — Changelog
 
+## 🥖 V51 — Endless Runner: la masa madre se escapó
+
+`pages/games/juego-local-5.html` (`game-015`), rehecho dentro del plan de identidad: ahora es una historieta en tinta y puntos de imprenta. Beto Bizcocho, panadero, corre detrás de la Masa, su masa madre viva, que se escapó por la ventana y crece en cada capítulo.
+
+- **El peso sirve para los dos lados**: con fruta quedás liviano, saltás tres veces y planeás; con facturas quedás pesado, rompés cajones y caés de panzazo, pero las tablas flojas se hunden.
+- **20 páginas en 4 lugares**: el barrio, el parque de diversiones, la rambla y la montaña, con camas elásticas, abejas, autitos, chorros, gaviotas, aerosillas y bolas de nieve.
+- **4 persecuciones** a la Masa, juntando la harina que se le cae. En la última, te corre ella.
+- **Estrellas**: una por terminar, otra por los 3 panes y otra por el encargo de la página.
+- **La historieta**: cada página terminada dibuja un cuadrito, 20 en total.
+- **Tres vidas** por página, y un globo te saca de los pozos.
+- **Clásico, Turbo y Contrarreloj** siguen con las mismas reglas, puntajes y récords, ahora a pantalla completa con el celular parado (antes se veían en una tirita).
+- Dos botones grandes, Saltar y Agacharse. También se puede tocar la escena para saltar y deslizar para abajo.
+- Seis canciones de rock.
+
+**Reglas de Firebase**: sin cambios. Pruebas: `estatico/endless-runner.test.js` y `e2e/endless-runner.test.js`. Caché en `?v=44` y `altovicio-v44`.
+
 ## 🚚 V50 — Lluvia de Bloques: Mudanzas El Hornero
 
 `pages/games/juego-local-7.html` (`game-017`), rehecho dentro del plan de identidad: el tablero es la caja de un camión con fileteado porteño y cada pieza es un mueble. Lo maneja Tino, un hornero con gorra que carga las casas de otros para armar la suya.

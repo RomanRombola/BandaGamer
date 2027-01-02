@@ -22,8 +22,8 @@ test('el marco entra entero desde que abre, parado y acostado, con y sin SDK', a
     assert.deepEqual(P.errores, []); await P.context().close();
   }
 });
-test('los 20 juegos rehechos: el marco no pasa el borde de abajo y los botones del juego quedan a la vista', async () => {
-  const cat = fs.readFileSync(path.join(__dirname, '../../js/games-data.js'), 'utf8'), ids = [1, 4, 7, 8, 9, 12, 14, 16, 20, 23, 24, 25, 26, 27, 28, 29, 30, 35, 42, 43].map(n => [n, new RegExp(`id:"(game-\\d+)"[^\\n]*juego-local-${n}\\.html`).exec(cat)[1]]), mal = []; assert.equal(ids.length, 20);
+test('los 21 juegos rehechos: el marco no pasa el borde de abajo y los botones del juego quedan a la vista', async () => {
+  const cat = fs.readFileSync(path.join(__dirname, '../../js/games-data.js'), 'utf8'), ids = [1, 4, 5, 7, 8, 9, 12, 14, 16, 20, 23, 24, 25, 26, 27, 28, 29, 30, 35, 42, 43].map(n => [n, new RegExp(`id:"(game-\\d+)"[^\\n]*juego-local-${n}\\.html`).exec(cat)[1]]), mal = []; assert.equal(ids.length, 21);
   await Promise.all([0, 1, 2, 3].map(async k => { const P = await nav.pagina('rehechos' + k); for (let i = k; i < ids.length; i += 4) for (const [w, h] of [[360, 640], [390, 844]]) {
     await P.setViewportSize({ width: w, height: h }); await P.goto(`${nav.base}pages/juego.html?id=${ids[i][1]}&directo=1`); await P.waitForFunction(() => { const d = document.getElementById('juego-iframe').contentDocument; return d && d.querySelector('canvas.bg-canvas, .bg-card'); }, null, { timeout: 15000 }); await esperar(300); const m = await entra(P), c = await P.evaluate(() => { const f = document.getElementById('juego-iframe'), q = f.contentDocument.querySelector('canvas.bg-canvas'), a = ['btn-volver', 'btn-fav-juego', 'btn-invitar'].every(x => { const r = document.getElementById(x).getBoundingClientRect(); return r.width >= 48 && r.top >= 0 && r.right <= innerWidth; }); return [q ? Math.round(f.getBoundingClientRect().top + q.getBoundingClientRect().bottom) : 0, a]; });
     if (m.abajo > m.pantalla || c[0] > m.pantalla || !c[1] || m.ancho > 0) mal.push([ids[i][0], w, m, c]);
