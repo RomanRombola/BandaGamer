@@ -1,5 +1,21 @@
 # AltoVicio — Changelog
 
+## 🎪 V53 — Cuatro en Línea: la kermés del barrio
+
+`pages/games/cuatro-en-linea.html` (`game-060`), primer juego online del plan de identidad. Lona a rayas, banderines, madera pintada y fichas con dibujo (estrella y flor, para distinguirlas sin depender del color).
+
+- **La Kermés, para jugar solo**: 20 puestos en 4 lugares con 12 vecinos que juegan y hablan distinto, hasta llegar al lorito invicto. Tres estrellas por puesto.
+- **3 reglas de puesto**: el caballito de la calesita tapa una columna por jugada, la tómbola da media vuelta cada 8 fichas y en "El truco" se puede sacar una ficha propia de abajo. También se juegan de a dos en el mismo celu.
+- **24 acertijos** de "ganá en 2 o 3 jugadas", cada uno con una sola primera jugada buena.
+- **El lorito da pistas** y se puede volver atrás (las dos cosas cuestan estrella). El bot fácil avisa dónde te ganan.
+- **Ver la partida** al terminar, en todos los modos: paso a paso, y la lupa muestra dónde se decidió.
+- **Deslizar para apuntar**: se ve dónde cae la ficha y se suelta al levantar el dedo. También anda con teclado.
+- **Seis temas de organito** y botón de sonido con tres estados: todo, sin música, nada.
+- **Online, Ranked y Casual sin cambios**: mismas reglas, 20 segundos por jugada, mismos mensajes, bot y Elo. Los tres tableros de la tienda conservan id, precio y colores.
+- Portada nueva y tabla nueva en el ranking ("La Kermés").
+
+Pruebas nuevas: `estatico/cuatro-en-linea.test.js` y `e2e/cuatro-en-linea.test.js`. Sin cambios en las reglas de Firebase.
+
 ## 🍔 V52 — ¡Adrián Come!: el puesto de Adrián
 
 `pages/games/juego-local-10.html` (`game-020`), rehecho dentro del plan de identidad: ahora es un afiche de bailanta en tinta flúor. Adrián puso un puesto de comidas, con un problema: se come la mercadería.

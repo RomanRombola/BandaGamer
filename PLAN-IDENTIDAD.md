@@ -37,7 +37,7 @@ Primero los más pelados. ✅ terminado.
 | ✅ | Lluvia de Bloques | Mudanzas El Hornero: camión con fileteado porteño y Tino, un hornero con gorra | Cada pieza es un mueble; 20 fletes en 4 lugares, cajas frágiles, bultos que suben, pozos, curvas, muebles raros, soga, 4 clientes difíciles, la casa nueva con 20 muebles; Maratón, Sprint 40 y Ultra | Valsecito, funk de oficina, chamamé, minué y electro suave |
 | ✅ | Endless Runner | Historieta en tinta y puntos: Beto Bizcocho, panadero, corre a la Masa, su masa madre viva | 20 páginas en 4 lugares, tres cuerpos (liviano planea, pesado rompe), 4 persecuciones, encargos, historieta de 20 cuadritos; Clásico, Turbo y Contrarreloj | Rock: garaje, rockabilly, reggae de la rambla, rock con quena, punk alegre y persecución |
 | ✅ | ¡Adrián Come! | Afiche de bailanta en tinta flúor: el puesto de comidas de Adrián | 20 noches en 4 lugares, 16 platos que se arman en una torre que se tambalea, clientes con paciencia, 4 torneos de comer, la carta; Clásico, Contrarreloj y Picante | Cumbia: santafesina, corso, guitarra, bailanta, cuarteto y organito |
-| 22 | Cuatro en Línea | Kermés de feria | Presentación y repetición de la jugada | Organito |
+| ✅ | Cuatro en Línea | La kermés del barrio | 20 puestos (12 vecinos y 24 acertijos), 3 reglas de puesto, también en el mismo celu, repetición que muestra dónde se decidió. Online sin cambios | Organito: vals, tardecita, calesita, tómbola, noche y el lorito |
 | 23 | Ludo | Mantel de picnic | Animaciones y carácter de las fichas | Ukelele |
 | 24 | Generala | Mesa de bar | Cubilete de verdad | Milonga |
 | 25 | Ocho Loco | Taller de serigrafía | Cartas ilustradas | Funk |
